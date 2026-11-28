@@ -220,6 +220,28 @@ pub fn envelope_with_result(output_schema_inlined: &Value) -> Value {
     env
 }
 
+/// Fill missing top-level `default` values from the operator's input schema (spec H-1 / P-2, v0.4.27).
+/// Only top-level properties are filled (same scope as 9.4 CF-2). `exec` is not a schema default and is
+/// left untouched; callers typically strip it before hashing.
+pub fn apply_top_level_defaults(schema: &Value, args: &Value) -> Value {
+    let mut out = args.clone();
+    let Some(obj) = out.as_object_mut() else {
+        return out;
+    };
+    let Some(props) = schema.get("properties").and_then(|p| p.as_object()) else {
+        return out;
+    };
+    for (k, spec) in props {
+        if !obj.contains_key(k) {
+            if let Some(d) = spec.get("default") {
+                obj.insert(k.clone(), d.clone());
+            }
+        }
+    }
+    out
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +279,31 @@ mod tests {
         assert_eq!(d.violations[0].0, "/system/kind");
         let d = diagnose(&s, &serde_json::json!({"system":{"kind":"ss","A":{"dtype":"f64","shape":[1,1],"data":[1]},"B":[[1]],"C":{"dtype":"f64","shape":[1,1],"data":[1]},"D":{"dtype":"f64","shape":[1,1],"data":[0]},"ts":0}}));
         assert_eq!(d.patches[0]["path"], "/system/B", "{:?}", d.violations);
+    }
+
+    #[test]
+    fn apply_top_level_defaults_fills_missing_only() {
+        let schema = serde_json::json!({"type":"object","properties":{
+            "type": {"type":"string","default":"continuous"},
+            "rel_tol": {"type":"number","default":1e-10},
+            "Q": {"type":"object"}
+        }});
+        let omitted = serde_json::json!({"Q": 1});
+        let filled = apply_top_level_defaults(&schema, &omitted);
+        assert_eq!(filled["type"], "continuous");
+        assert_eq!(filled["rel_tol"], 1e-10);
+        assert_eq!(filled["Q"], 1);
+        let written = serde_json::json!({"Q": 1, "type": "discrete", "rel_tol": 1e-10});
+        let filled2 = apply_top_level_defaults(&schema, &written);
+        assert_eq!(filled2["type"], "discrete", "must not overwrite an explicit value");
+        assert_eq!(filled2["rel_tol"], 1e-10);
+        // omit vs write-the-default must produce the same canonical object for hashing
+        let a = apply_top_level_defaults(&schema, &serde_json::json!({"Q": 1}));
+        let b = apply_top_level_defaults(&schema, &serde_json::json!({"Q": 1, "type": "continuous", "rel_tol": 1e-10}));
+        assert_eq!(a, b);
+        // exec is not filled from the schema; it is stripped by the hasher, not here
+        let with_exec = apply_top_level_defaults(&schema, &serde_json::json!({"Q": 1, "exec": {"dry_run": true}}));
+        assert_eq!(with_exec["exec"]["dry_run"], true);
+        assert_eq!(with_exec["type"], "continuous");
     }
 }

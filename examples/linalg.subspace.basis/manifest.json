@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.subspace.basis",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Orthonormal bases of range and null space",
   "description": "值域与零空间的标准正交基（= MATLAB orth 与 null，一次给出）：orth 为 U 的前 r 列 [m, r]，null 为 V 的后 n − r 列 [n, n − r]，r 为数值秩（阈值同 linalg.subspace.rank）。基不唯一，比较时应比较张成的子空间（投影矩阵）。秩不明确时两组基都标为不可依赖。",
   "category": "analysis",
@@ -48,7 +48,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/A": {
@@ -84,7 +84,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.subspace.basis/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.subspace.basis/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

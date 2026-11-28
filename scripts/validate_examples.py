@@ -38,7 +38,18 @@ def check_receipt(e, m, label):
         if r["fingerprint"]["output_hash"] != rp["output_hash"]: msgs.append("output_hash")
         if r["fingerprint"]["result"] != H({"request": req, "output_hash": rp["output_hash"]}): msgs.append("result fingerprint")
         post = m["receipt"]["postconditions"]; ch = e["trust"].get("checks") or {}
-        failed = [k for k in post if ch.get(k) is not True]
+        na = set(m["receipt"].get("na_allowed") or [])
+        # E-11 / v0.4.27: missing or false fail; JSON null is N/A only when listed in na_allowed.
+        failed = []
+        for k in post:
+            if k not in ch:
+                failed.append(k)
+            elif ch[k] is True:
+                pass
+            elif ch[k] is None and k in na:
+                pass
+            else:
+                failed.append(k)
         cov = m["receipt"].get("coverage") or {}
         sampled = any(cov.get(k) == "sampled" for k in post)  # E-12 (v0.3.6)
         claim = "unchecked" if not post else ("unverified" if failed else ("spot_checked" if sampled else "verified"))

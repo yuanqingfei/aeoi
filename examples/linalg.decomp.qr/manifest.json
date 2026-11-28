@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.qr",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "QR factorization",
   "description": "实矩阵的 QR 分解（= MATLAB qr）：A = Q·R。Householder 变换（LAPACK dgeqr2 约定），任意形状。缺省为经济型（Q 为 [m, k]，R 为 [k, n]，k = min(m, n)，同 numpy），mode = \"full\" 时 Q 为 [m, m]、R 为 [m, n]。R 的对角元归一化为非负（满秩时分解唯一；MATLAB 不归一化，符号可能不同）。不选列主元：秩亏时 R 不揭示秩。",
   "category": "analysis",
@@ -47,7 +47,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/A": {
@@ -84,7 +84,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.qr/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.qr/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

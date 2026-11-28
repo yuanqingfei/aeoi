@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.svd",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Singular value decomposition",
   "description": "实矩阵的奇异值分解 A = U·diag(s)·Vᵀ（= MATLAB svd）。mode = values 只返回奇异值，thin（缺省，= svd(A, \"econ\")）返回 [m, p] 与 [n, p] 的 U、V（p = min(m, n)），full 返回方阵 U、V。奇异值降序；每对奇异向量的符号规定为 u_k 的最大模分量为正。结果带数值秩（容差 max(m, n)·eps(s_max)，eps(x) 为 x 处的浮点间距，同 MATLAB rank）、2-范数条件数、重构残差与正交性。",
   "category": "analysis",
@@ -50,7 +50,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/A": {
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.svd/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.svd/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

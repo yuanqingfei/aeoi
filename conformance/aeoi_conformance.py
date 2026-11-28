@@ -194,10 +194,111 @@ def recompute_claim(manifest, env):
     if not pcs:
         return "unchecked"
     checks = (env.get("trust") or {}).get("checks", {})
-    if not all(checks.get(p) is True for p in pcs):
+    na = set(manifest["receipt"].get("na_allowed") or [])
+    def ok(p):
+        if p not in checks:
+            return False
+        if checks[p] is True:
+            return True
+        if checks[p] is None and p in na:
+            return True
+        return False
+    if not all(ok(p) for p in pcs):
         return "unverified"
     cov = manifest["receipt"].get("coverage", {})
     return "spot_checked" if any(cov.get(p, "full") == "sampled" for p in pcs) else "verified"      # E-11 / E-12
+
+
+def null_checks_are_allowed(manifest, env):
+    """CF-8: a check may be JSON null only when listed in receipt.na_allowed (v0.4.27)."""
+    checks = (env.get("trust") or {}).get("checks") or {}
+    na = set(manifest.get("receipt", {}).get("na_allowed") or [])
+    bad = [k for k, v in checks.items() if v is None and k not in na]
+    return (not bad, bad)
+
+
+
+def _pointer_get_parent(doc, path):
+    if not path or path[0] != "/":
+        raise ValueError(f"bad JSON pointer: {path}")
+    parts = [p.replace("~1", "/").replace("~0", "~") for p in path.split("/")[1:]]
+    if not parts:
+        raise ValueError("cannot patch the document root")
+    cur = doc
+    for p in parts[:-1]:
+        if isinstance(cur, list):
+            cur = cur[int(p)]
+        else:
+            cur = cur[p]
+    return cur, parts[-1]
+
+
+def apply_json_patch(doc, patch):
+    """Minimal RFC 6902 add/replace/remove for CF-9 (paths on the request arguments)."""
+    import copy
+    out = copy.deepcopy(doc)
+    for step in patch:
+        op, path = step["op"], step["path"]
+        parent, key = _pointer_get_parent(out, path)
+        if isinstance(parent, list):
+            idx = int(key)
+            if op == "remove":
+                parent.pop(idx)
+            elif op == "add":
+                parent.insert(idx if key != "-" else len(parent), step["value"])
+            else:
+                parent[idx] = step["value"]
+        else:
+            if op == "remove":
+                del parent[key]
+            else:
+                parent[key] = step["value"]
+    return out
+
+
+_TOL_PATHS = ("/rel_tol", "/abs_tol", "/rtol", "/atol")
+
+
+def is_relax_remediation(r):
+    if not isinstance(r, dict):
+        return False
+    if r.get("kind") == "relax_tolerance":
+        return True
+    if r.get("kind") != "modify_input":
+        return False
+    for step in r.get("patch") or []:
+        path = str(step.get("path") or "")
+        if path in _TOL_PATHS or path.endswith(_TOL_PATHS):
+            return True
+    return False
+
+
+def check_relax_remediations(add, case, env, call, manifest):
+    """CF-9 / IN-5 (v0.4.27): a offered relax-tolerance patch must yield refinement_consistent."""
+    rem = (env.get("error") or {}).get("remediation") or []
+    for r in rem:
+        if not is_relax_remediation(r) or not r.get("patch"):
+            continue
+        rid = r.get("id", "relax")
+        try:
+            req = apply_json_patch(case["request"], r["patch"])
+        except Exception as e:
+            add(f"relax remediation {rid} applies as a JSON Patch  [CF-9]", False, str(e))
+            continue
+        e2, _, prob = call(req)
+        if e2 is None:
+            add(f"relax remediation {rid} can be re-invoked  [CF-9]", False, prob or "no envelope")
+            continue
+        ok = e2.get("status") in ("ok", "ok_with_warnings")
+        need = "refinement_consistent" in (manifest.get("receipt", {}).get("postconditions") or [])
+        rc = ((e2.get("trust") or {}).get("checks") or {}).get("refinement_consistent")
+        if need:
+            add(f"relax remediation {rid} yields refinement_consistent  [IN-5, CF-9]",
+                ok and rc is True,
+                f"status={e2.get('status')} refinement_consistent={rc} code={(e2.get('error') or {}).get('code')}")
+        else:
+            add(f"relax remediation {rid} yields a successful result  [CF-9, X-9]",
+                ok, f"status={e2.get('status')} code={(e2.get('error') or {}).get('code')}")
 
 
 def judge(case, env, is_error, manifest, validators, call):
@@ -213,6 +314,8 @@ def judge(case, env, is_error, manifest, validators, call):
     if exp_err:
         add(f"expected error {exp_err}  [CF-4]", env["status"] == "error" and env["error"]["code"] == exp_err,
             f"got status={env['status']} code={(env.get('error') or {}).get('code')}")
+        if env.get("status") == "error":
+            check_relax_remediations(add, case, env, call, manifest)
         return checks
     add("status is not error  [CF-4]", env["status"] != "error", f"error={(env.get('error') or {}).get('code')}: {(env.get('error') or {}).get('message', '')[:100]}")
     if env["status"] == "error":
@@ -226,7 +329,7 @@ def judge(case, env, is_error, manifest, validators, call):
     rc = env.get("receipt") or {}
     # fingerprints recomputed by the runner (CF-4: request fingerprint must be identical across implementations)
     if not H.has_unsupported_arrays(case["request"]):
-        ih = H.input_hash(case["request"]); rfp = H.request_fingerprint(manifest["id"], manifest["version"], ih)
+        ih = H.input_hash(case["request"], manifest.get("input_schema")); rfp = H.request_fingerprint(manifest["id"], manifest["version"], ih)
         add("fingerprint.request equals the runner's recomputation  [CF-4]", (rc.get("fingerprint") or {}).get("request") == rfp,
             f"impl={(rc.get('fingerprint') or {}).get('request')} runner={rfp}")
         add("reproducibility.input_hash equals the runner's recomputation  [CF-4]", env["reproducibility"].get("input_hash") == ih)
@@ -236,6 +339,8 @@ def judge(case, env, is_error, manifest, validators, call):
     add("receipt.method.id is a registered method  [MS-1, CF-8]", (rc.get("method") or {}).get("id") in allowed, f"{(rc.get('method') or {}).get('id')} not in {sorted(allowed)}")
     add("receipt claim equals the runner's recomputation  [E-11/E-12, CF-8]", (rc.get("evidence") or {}).get("claim") == recompute_claim(manifest, env),
         f"impl={(rc.get('evidence') or {}).get('claim')} runner={recompute_claim(manifest, env)}")
+    na_ok, na_bad = null_checks_are_allowed(manifest, env)
+    add("null post-condition checks are listed in receipt.na_allowed  [E-11, CF-8]", na_ok, f"undeclared null checks: {na_bad}")
     if manifest.get("determinism") in BITWISE:                              # P-7, CF-3
         e2, _, prob = call(case["request"])
         add("repeat run gives the same output_hash  [P-7]", e2 is not None and e2["reproducibility"]["output_hash"] == env["reproducibility"]["output_hash"], prob or "")
@@ -376,11 +481,12 @@ def main():
         if m["receipt"].get("alternatives"):
             notes.add(f"{op}: manifest declares alternatives; per-method runs (CF-10) are not implemented in runner v0.1")
 
-    # CF-2 / spec 12.1 item 21: default values. Derived from the golden cases, not stored: for each top-level input
-    # field with a default in the SUITE's input schema (examples/<op>/input.schema.json, not the implementation's
+    # CF-2 / H-1 (v0.4.27, closed Q24): default values. Derived from the golden cases, not stored: for each top-level
+    # input field with a default in the SUITE's input schema (examples/<op>/input.schema.json, not the implementation's
     # manifest), a successful case that writes the default gets a variant that omits it, and one that omits the field
-    # gets a variant that writes the default. Both ask the same question (F-7), so the result MUST be bit-identical
-    # to the original run: same output_hash (a `convention` field's echo included). A variant answered with
+    # gets a variant that writes the default. Both ask the same question (F-7, H-1), so the result MUST be bit-identical
+    # to the original run: same output_hash (a `convention` field's echo included), and input_hash / fingerprint.request
+    # MUST also match. A variant answered with
     # E.VALIDATION.OPTION_CONFLICT naming the added field is skipped: that field does not apply in the request's mode
     # (F-8, e.g. Ki under PID form = standard), so writing it is not the same question.
     for op in sorted(ok_envs):
@@ -410,10 +516,20 @@ def main():
                         conflict = e2["error"]["code"] == "E.VALIDATION.OPTION_CONFLICT" and field in json.dumps((e2["error"].get("details") or {}).get("conflicting_fields", []))
                         res, det = ("skip", "field does not apply in this mode (F-8)") if conflict else ("fail", f"default {d} changed the answer to error {e2['error']['code']}")
                     else:
-                        same = e2["reproducibility"].get("output_hash") == env["reproducibility"].get("output_hash")
-                        res, det = ("pass", "") if same else ("fail", f"default {d} changed the result (output_hash differs from the original request)")
+                        same_out = e2["reproducibility"].get("output_hash") == env["reproducibility"].get("output_hash")
+                        same_in = e2["reproducibility"].get("input_hash") == env["reproducibility"].get("input_hash")
+                        fp = lambda e: ((e.get("receipt") or {}).get("fingerprint") or {}).get("request")
+                        same_fp = fp(e2) == fp(env)
+                        if same_out and same_in and same_fp:
+                            res, det = "pass", ""
+                        else:
+                            miss = []
+                            if not same_out: miss.append("output_hash")
+                            if not same_in: miss.append("input_hash")
+                            if not same_fp: miss.append("fingerprint.request")
+                            res, det = "fail", f"default {d} changed {' / '.join(miss)}"
                     results.append({"case_id": cid, "operator": op, "engine": "conformance", "group": "defaults", "result": res,
-                                    "failed_checks": [] if res != "fail" else [{"check": f"{'omitting' if d == 'omit' else 'writing'} the default {field}={json.dumps(dv)} gives the same result  [F-7, 12.1 #21]", "detail": det}],
+                                    "failed_checks": [] if res != "fail" else [{"check": f"{'omitting' if d == 'omit' else 'writing'} the default {field}={json.dumps(dv)} gives the same result and fingerprint  [F-7, H-1, CF-2]", "detail": det}],
                                     "detail": det})
 
     cli.close()

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "nonlinear.system.fsolve",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Solve a system of nonlinear equations",
   "description": "解 n 个方程 n 个未知量的非线性方程组 F(x) = 0（= MATLAB fsolve）：方程用 3.15 的表达式语言写，雅可比矩阵由表达式自动微分得到（精确，不是有限差分）。Powell dogleg 信赖域，牛顿步用共享的 LU 内核。不收敛时报错并给出目前最好的点；收敛后报告下一步牛顿修正（误差估计）与雅可比条件数，接近奇异（可能是重根）时警告。",
   "category": "analysis",
@@ -49,7 +49,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/nonlinear.system.fsolve/0.4.0/credentials",
+  "credentials": "aeoi://operators/nonlinear.system.fsolve/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

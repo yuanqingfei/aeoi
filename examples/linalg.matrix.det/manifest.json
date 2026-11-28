@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.matrix.det",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Determinant with error estimate",
   "description": "实方阵的行列式（= MATLAB det）。LU 分解（部分选主元，与 linalg.system.solve 同一内核），det = sign(P)·Π u_ii，乘积按尾数与指数分开累乘，不会中途溢出。同时返回 log|det| 与符号（超出 f64 范围时仍有意义），以及相对误差估计：估计 ≥ 1 时 det 与 0 不可区分（例如舍入后的奇异矩阵给出 1e-12 这样的小数），此时 det、sign、log|det| 标为不可依赖。判断奇异请看条件数（linalg.system.solve 或 linalg.matrix.inv 的 rcond），不要看 det 的大小。",
   "category": "analysis",
@@ -46,7 +46,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.matrix.det/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.matrix.det/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "nonlinear.root.fzero",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Scalar root finding",
   "description": "求单变量方程 f(x) = 0 的根（= MATLAB fzero）：f 用 3.15 的表达式语言写。优先给变号区间 bracket = [a, b]（根被夹在区间内）；只给初值 x0 时按 MATLAB 的方式向外搜索变号区间，结果回显搜到的区间并警告它不一定是想要的根。Brent 方法（zeroin），结果带最终区间作为误差界，并检查变号点不是极点。",
   "category": "analysis",
@@ -48,7 +48,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -80,7 +80,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/nonlinear.root.fzero/0.4.0/credentials",
+  "credentials": "aeoi://operators/nonlinear.root.fzero/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.RANGE",

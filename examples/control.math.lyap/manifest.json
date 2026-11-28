@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.math.lyap",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Lyapunov equation",
   "description": "求解连续 Lyapunov 方程 A X + X Aᵀ + Q = 0 或离散 Lyapunov 方程 A X Aᵀ − X + Q = 0。",
   "category": "utility",
@@ -59,7 +59,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -100,7 +100,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.math.lyap/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.math.lyap/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

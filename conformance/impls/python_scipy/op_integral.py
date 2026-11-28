@@ -12,7 +12,7 @@ import aeoi_expr as X
 from aeoi_common import Fail
 
 OP_ID = "calculus.quadrature.integral"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:integral:gk15-global-adaptive"
 MAX_INTERVALS = 650
 INITIAL = 10
@@ -230,6 +230,62 @@ class Integral(C.Operator):
             return result, err
 
         rel_tol, abs_tol = P["rel_tol"], P["abs_tol"]
+
+        def run_at(rel):
+            """Run the adaptive partition at `rel` and return whether refinement_consistent holds."""
+            iv2 = []
+            for i in range(INITIAL):
+                lo = tl + (tr - tl) * i / INITIAL
+                hi = tl + (tr - tl) * (i + 1) / INITIAL
+                r, e = qk15(lo, hi)
+                iv2.append([lo, hi, r, e])
+            while True:
+                Iloc = math.fsum(v[2] for v in iv2)
+                Eloc = math.fsum(v[3] for v in iv2)
+                tloc = max(abs_tol, rel * abs(Iloc))
+                if Eloc <= tloc:
+                    break
+                if len(iv2) >= MAX_INTERVALS:
+                    return False
+                k = max(range(len(iv2)), key=lambda i: (iv2[i][3], -i))
+                lo, hi = iv2[k][0], iv2[k][1]
+                mid = lo / 2 + hi / 2
+                if not (lo < mid < hi):
+                    return False
+                r1, e1 = qk15(lo, mid)
+                r2, e2 = qk15(mid, hi)
+                iv2[k:k + 1] = [[lo, mid, r1, e1], [mid, hi, r2, e2]]
+            halves = []
+            for lo, hi, _, _ in iv2:
+                mid = lo / 2 + hi / 2
+                if lo < mid < hi:
+                    halves.append(qk15(lo, mid)[0])
+                    halves.append(qk15(mid, hi)[0])
+                else:
+                    halves.append(qk15(lo, hi)[0])
+            return abs(math.fsum(halves) - Iloc) <= tloc
+
+        def fail_nc(reason, I, E, tol, iv):
+            k = max(range(len(iv)), key=lambda i: (iv[i][3], -i))
+            lo, hi = iv[k][0], iv[k][1]
+            xl, xr = xmap(lo)[0], xmap(hi)[0]
+            rem = []
+            if rel_tol < 1e-6:
+                try:
+                    if run_at(1e-6):
+                        rem.append(C.patch_remedy("relax_rel_tol", "把 rel_tol 放宽到 1e-6（MATLAB 的缺省值）；放宽后必须仍满足 refinement_consistent",
+                                                  [{"op": "replace" if "rel_tol" in P["args"] else "add", "path": "/rel_tol", "value": 1e-6}],
+                                                  confidence="low", confirm=True))
+                except Fail:
+                    pass
+            rem.append(C.ask_user("积分可能发散，或区间内有奇点：问用户是否在奇点处分段、积分是否存在", "split_at_singularity"))
+            raise Fail("E.NUMERICAL.NO_CONVERGENCE",
+                       f"没有达到容差：{reason}；当前估计 {sign * I!r}，误差估计 {E:.3e} > 容差 {tol:.3e}（IN-5）",
+                       "/expression",
+                       {"value_estimate": sign * I, "error_estimate": E, "tolerance": tol, "intervals": len(iv),
+                        "hardest_interval": [min(xl, xr), max(xl, xr)], "reason": reason},
+                       rem, agent_hint="积分可能发散或有奇点；不要在没有加密分一致性的情况下只放宽容差")
+
         iv = []
         for i in range(INITIAL):
             lo = tl + (tr - tl) * i / INITIAL
@@ -254,20 +310,7 @@ class Integral(C.Operator):
             elif ev["n"] > MAX_EVALS:
                 reason = f"求值次数超过 {MAX_EVALS}"
             if reason:
-                xl, xr = xmap(lo)[0], xmap(hi)[0]
-                p = P["args"]
-                rem = []
-                if rel_tol < 1e-6:
-                    rem.append(C.patch_remedy("relax_rel_tol", "把 rel_tol 放宽到 1e-6（MATLAB 的缺省值）；精度要求是用户的决定",
-                                              [{"op": "replace" if "rel_tol" in p else "add", "path": "/rel_tol", "value": 1e-6}],
-                                              confidence="low", confirm=True))
-                rem.append(C.ask_user("积分可能发散，或区间内有奇点：问用户是否在奇点处分段、积分是否存在", "split_at_singularity"))
-                raise Fail("E.NUMERICAL.NO_CONVERGENCE",
-                           f"没有达到容差：{reason}；当前估计 {sign * I!r}，误差估计 {E:.3e} > 容差 {tol:.3e}（IN-5）",
-                           "/expression",
-                           {"value_estimate": sign * I, "error_estimate": E, "tolerance": tol, "intervals": len(iv),
-                            "hardest_interval": [min(xl, xr), max(xl, xr)], "reason": reason},
-                           rem, agent_hint="积分可能发散或有奇点；不要只放宽容差，先确认积分是否存在")
+                fail_nc(reason, I, E, tol, iv)
             r1, e1 = qk15(lo, mid)
             r2, e2 = qk15(mid, hi)
             iv[k:k + 1] = [[lo, mid, r1, e1], [mid, hi, r2, e2]]
@@ -283,6 +326,8 @@ class Integral(C.Operator):
                 halves.append(qk15(lo, hi)[0])
         I2 = math.fsum(halves)
         diff = abs(I2 - I)
+        if diff > tol:
+            fail_nc("再二分一次后积分值变化超过容差（IN-5）", I, max(E, diff), tol, iv)
         return self._result(P, sign * I, E, diff, len(iv), ev["n"], bisections, transform, sign * I2, tol)
 
     def _result(self, P, value, ksum, diff, nint, nev, iters, transform, refined, tol=None):

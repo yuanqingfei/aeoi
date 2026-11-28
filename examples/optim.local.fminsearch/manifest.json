@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.local.fminsearch",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Derivative-free minimization (Nelder–Mead)",
   "description": "无约束最小化，不用导数（= MATLAB fminsearch，Nelder–Mead 单纯形，Lagarias 等人的参数）。目标用 3.15 的表达式语言写，可以不光滑。缺省容差同 MATLAB（tol_x = tol_fun = 1e-4），结果只在这个分辨率下是局部极小；收敛后在每个坐标方向 ±h 处探测，检查确实没有更小的值。不收敛时报错并附最好的点。",
   "category": "analysis",
@@ -43,7 +43,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T3",
   "sparse_support": {},
   "encodings": {
@@ -75,7 +75,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.local.fminsearch/0.4.0/credentials",
+  "credentials": "aeoi://operators/optim.local.fminsearch/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

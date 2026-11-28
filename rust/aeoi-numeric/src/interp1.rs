@@ -251,14 +251,13 @@ impl Operator for Interp1 {
         }
         let tol = 64.0 * U;
         let finite = out.iter().zip(i.xq.iter().cycle()).all(|(r, &v)| r.is_finite() || (i.extrap == Extrap::Nan && (v < i.x[0] || v > i.x[n - 1])));
-        // Every post-condition is reported for every method (spec 10.20 IP-6): pieces_interpolate and
-        // spline_c2 hold trivially where the method has no cubic pieces / is not a spline; local_bounds
-        // (value within the interval's end values) is a property of every method except spline.
+        // IP-6 / open question 26: checks that do not apply to this method are JSON null (not a vacuous true).
+        // pieces_interpolate is a universal claim over cubic pieces and is genuinely true when there are none.
         let checks = json!({
             "all_finite": finite,
             "pieces_interpolate": node_err <= tol,
-            "spline_c2": c2_err <= 1e3 * tol,
-            "local_bounds": shape_viol == 0,
+            "spline_c2": if i.method == Method::Spline { json!(c2_err <= 1e3 * tol) } else { Value::Null },
+            "local_bounds": if i.method != Method::Spline { json!(shape_viol == 0) } else { Value::Null },
         });
         if i.n_out > 0 && i.extrap == Extrap::Extrapolate {
             warnings.push(Warning::new("W.ACCURACY.EXTRAPOLATED", format!("{} 个查询点在数据范围外，按 {} 的端点那一段外推；外推值没有数据支持，误差无界。", i.n_out, i.method.name())).path("/xq"));
@@ -278,7 +277,7 @@ impl Operator for Interp1 {
             "checks": checks,
             "accuracy_grade": "B",
             "credentials": Value::Null,
-            "derived": {"local_bounds_violations": shape_viol, "local_bounds_applies": i.method != Method::Spline}
+            "derived": {"local_bounds_violations": shape_viol, "local_bounds_applies": i.method != Method::Spline, "spline_c2_applies": i.method == Method::Spline}
         });
         Ok(Output { result, trust, warnings })
     }
@@ -304,6 +303,9 @@ mod tests {
         let env = call(json!({"x": v(&[0.0, 1.0, 3.0]), "y": v(&[0.0, 2.0, 6.0]), "xq": v(&[0.5, 1.0, 2.0, 3.0])}));
         assert_eq!(env["status"], "ok", "{}", env["error"]);
         assert_eq!(yq(&env), vec![1.0, 2.0, 4.0, 6.0]);
+        assert!(env["trust"]["checks"]["spline_c2"].is_null(), "linear: spline_c2 must be null, got {}", env["trust"]);
+        assert_eq!(env["trust"]["checks"]["local_bounds"], true);
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified");
     }
 
     #[test]
@@ -318,6 +320,8 @@ mod tests {
             assert!((got - want).abs() < 1e-13, "{t}: {got} vs {want}");
         }
         assert_eq!(env["trust"]["checks"]["spline_c2"], true);
+        assert!(env["trust"]["checks"]["local_bounds"].is_null(), "spline: local_bounds must be null, got {}", env["trust"]);
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified");
     }
 
     #[test]

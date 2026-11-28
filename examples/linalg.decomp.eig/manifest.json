@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.eig",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Eigenvalues and eigenvectors",
   "description": "实方阵的特征值与特征向量（= MATLAB eig(A) / [V, D] = eig(A)）。A 精确对称时用对称算法：实特征值升序、正交特征向量；否则用一般算法：复特征值按实部升序、共轭对相邻（虚部为正的在前）。特征向量 2-范数为 1，最大模分量为正实数。结果带每个特征对的残差、特征值条件数与误差估计；可能亏损（重特征值）时警告。",
   "category": "analysis",
@@ -50,7 +50,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.eig/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.eig/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -168,6 +168,9 @@
       "orthonormal": [
         "/vectors"
       ]
-    }
+    },
+    "na_allowed": [
+      "orthonormal"
+    ]
   }
 }

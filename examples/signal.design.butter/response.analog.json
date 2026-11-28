@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "signal.design.butter",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -85,7 +85,7 @@
     "checks": {
       "stable": true,
       "edge_gain": true,
-      "sos_consistent": true,
+      "sos_consistent": null,
       "all_finite": true
     },
     "accuracy_grade": "B",
@@ -101,7 +101,7 @@
     "method": {
       "id": "aeoi:butter:prototype-zpk-bilinear",
       "routine": "filter::butter",
-      "provenance": "aeoi://operators/signal.design.butter/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/signal.design.butter/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -131,7 +131,7 @@
       "postconditions": {
         "stable": true,
         "edge_gain": true,
-        "sos_consistent": true,
+        "sos_consistent": null,
         "all_finite": true
       },
       "failed": [],
@@ -147,14 +147,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:5245863037c8588e95eb7df2a63cc84eac9c49a0bd9df7872be32a9992530d32",
-      "result": "sha256:e42ffd3f84e7fa98785c74702c14e55863a229b3d25a343b1c669f607cbd371c",
+      "request": "sha256:2538ab88b3e1f553ab290838a6aecd4520432202a6462912e3a47d0c88101248",
+      "result": "sha256:05e5eefdab346b9aca68eaf666e42903b440defaed64b5f2a1c6f9f01619e4ee",
       "output_hash": "sha256:961e8366b94629ace2c3fb1a8df748ecf7316261eee3f992c345f27e00edf5a1",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of signal.design.butter@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of signal.design.butter@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -167,7 +167,7 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:90182302d3c9d3be14052edd56b9a7efe5087059a0c59d214478ca1b7e9ef268",
     "output_hash": "sha256:961e8366b94629ace2c3fb1a8df748ecf7316261eee3f992c345f27e00edf5a1",

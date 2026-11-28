@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.pade",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Padé delay approximation",
   "description": "e^{-θ s} 的 [N/N] Padé 近似，返回 proper 的 biproper tf。delay 与 order 都没有默认值。逼近误差写在 result.approximation，与系数舍入分开。",
   "category": "transform",
@@ -47,7 +47,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/system/A": {
@@ -95,7 +95,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.pade/0.3.0/credentials",
+  "credentials": "aeoi://operators/control.lti.pade/0.4.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.RANGE",

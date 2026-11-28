@@ -5,8 +5,10 @@
 //! - `request` = H({operator, version, input_hash}) — identical on every platform for the same request
 //!   (input canonicalisation is exact: shortest round-trip numbers, digests for arrays, spec P-2).
 //! - `result`  = H({request, output_hash}) — equal across runs exactly when the result is bitwise equal.
-//!   With `determinism: platform_bitwise` that is guaranteed for the same build + platform (P-7) only;
-//!   across platforms (e.g. native vs wasm) `verify` falls back to a tolerance-class comparison.
+//!   With `determinism: bitwise` that is promised on every platform (M-7a). With `platform_bitwise`
+//!   it is guaranteed for the same build + platform (P-7) only; a bitwise declaration that does not
+//!   replay bit-identically is `determinism_mismatch` (4.3 R-5), even if the values fall in the
+//!   tolerance class.
 use crate::error::Warning;
 use crate::host::HostCtx;
 use crate::jcs::hash_value;
@@ -71,7 +73,8 @@ fn exactness(decl: &Value, trust: &Value) -> Value {
 }
 
 /// Build the receipt of a successful call. Applies the "no evidence, no success claim" rule (E-11):
-/// a declared post-condition that is false (or missing from trust.checks) adds W.EVIDENCE.POSTCONDITION_FAILED.
+/// a declared post-condition that is false or missing from trust.checks adds W.EVIDENCE.POSTCONDITION_FAILED.
+/// A JSON `null` check is not a failure when the name is listed in `receipt.na_allowed` (E-11, v0.4.27).
 pub fn build(m: &OperatorMeta, input_hash: &str, output_hash: &str, trust: &Value, warnings: &mut Vec<Warning>,
              build: &str, platform: &str) -> Value {
     let method = crate::method::resolve(&m.manifest, None).expect("default method");
@@ -85,13 +88,33 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
                  trust: &Value, warnings: &mut Vec<Warning>, build: &str, platform: &str) -> Value {
     let decl = &method.decl;
     let checks = &trust["checks"];
+    let na: std::collections::HashSet<&str> = decl
+        .get("na_allowed")
+        .and_then(|x| x.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_str())
+        .collect();
     let mut post = Map::new();
     let mut failed = Vec::new();
+    // E-11 (v0.4.27): a declared post-condition that is missing or false fails; JSON null is
+    // "not applicable" only when the method lists the name in `na_allowed` (profile-stated).
     for k in decl["postconditions"].as_array().into_iter().flatten().filter_map(|x| x.as_str()) {
-        let v = checks.get(k).and_then(|x| x.as_bool());
-        post.insert(k.into(), v.map(Value::from).unwrap_or(Value::Null));
-        if v != Some(true) {
-            failed.push(k.to_string());
+        match checks.get(k) {
+            Some(Value::Bool(true)) => {
+                post.insert(k.into(), Value::Bool(true));
+            }
+            Some(Value::Bool(false)) => {
+                post.insert(k.into(), Value::Bool(false));
+                failed.push(k.to_string());
+            }
+            Some(Value::Null) if na.contains(k) => {
+                post.insert(k.into(), Value::Null);
+            }
+            other => {
+                post.insert(k.into(), other.cloned().unwrap_or(Value::Null));
+                failed.push(k.to_string());
+            }
         }
     }
     // E-12 (v0.3.6): a post-condition evaluated only on a sampled/compressed copy of the result is
@@ -320,9 +343,17 @@ pub fn verify(op: &dyn DynOperator, args: &Value, claimed: &Value, host: &HostCt
         let (ok, rel, path) = compare(&crate::matrix::decode_b64_for_hash(r, host), &crate::matrix::decode_b64_for_hash(&fresh["result"], host), t);
         out["max_rel_diff"] = json!(rel);
         out["first_mismatch_path"] = json!(path);
-        verdict = if ok { "tolerance_match" } else { "mismatch" };
-        if same_build && same_platform {
-            out["note"] = json!("同 build、同平台但结果不逐位相同：违反 P-7（或结果被改动）");
+        out["within_tolerance"] = json!(ok);
+        let promised_bitwise = m.determinism == "bitwise" || (m.determinism == "platform_bitwise" && same_build && same_platform);
+        if promised_bitwise {
+            verdict = "determinism_mismatch";
+            out["note"] = if m.determinism == "bitwise" {
+                json!("声明为 bitwise，但跨次运行（含跨平台）结果不逐位相同：违背 M-7a / 4.3 R-5 的承诺")
+            } else {
+                json!("同 build、同平台但结果不逐位相同：违反 P-7（或结果被改动）")
+            };
+        } else {
+            verdict = if ok { "tolerance_match" } else { "mismatch" };
         }
     } else {
         verdict = "mismatch";
@@ -349,12 +380,49 @@ mod evidence_tests {
         let trust = json!({"checks": {"a": a, "b": b}, "convergence": {"applicable": false}, "accuracy_grade": "B", "credentials": null, "error_estimate": null});
         (build(m, "sha256:00", "sha256:11", &trust, &mut w, "b", "p"), w)
     }
+    fn meta_na() -> OperatorMeta {
+        let man = json!({"id": "test.op", "version": "0.0.1", "determinism": "bitwise", "tolerance_class": "T2",
+            "backend": {"routine": "r"},
+            "receipt": {"method_id": "m", "assumptions": [], "exactness": {"class": "approximate", "bound_kind": "none"},
+                        "postconditions": ["a", "b"], "na_allowed": ["b"]}});
+        OperatorMeta::from_json(&man.to_string(), r#"{"type":"object"}"#, r#"{"type":"object"}"#)
+    }
     #[test]
     fn claims() {
         assert_eq!(claim_of(true, true, false), "unchecked");
         assert_eq!(claim_of(false, false, true), "unverified");
         assert_eq!(claim_of(false, true, true), "spot_checked");
         assert_eq!(claim_of(false, true, false), "verified");
+    }
+    #[test]
+    fn null_check_allowed_is_not_a_failure() {
+        let m = meta_na();
+        let mut w = vec![];
+        let trust = json!({"checks": {"a": true, "b": null}, "convergence": {"applicable": false}, "accuracy_grade": "B", "credentials": null, "error_estimate": null});
+        let r = build(&m, "sha256:00", "sha256:11", &trust, &mut w, "b", "p");
+        assert_eq!(r["evidence"]["claim"], "verified", "{r}");
+        assert_eq!(r["evidence"]["postconditions"]["b"], Value::Null);
+        assert!(r["evidence"]["failed"].as_array().unwrap().is_empty());
+        assert!(w.is_empty(), "{w:?}");
+    }
+    #[test]
+    fn null_check_without_na_allowed_is_unverified() {
+        let m = meta(json!({}), json!({}));
+        let mut w = vec![];
+        let trust = json!({"checks": {"a": true, "b": null}, "convergence": {"applicable": false}, "accuracy_grade": "B", "credentials": null, "error_estimate": null});
+        let r = build(&m, "sha256:00", "sha256:11", &trust, &mut w, "b", "p");
+        assert_eq!(r["evidence"]["claim"], "unverified", "{r}");
+        assert_eq!(r["evidence"]["failed"], json!(["b"]));
+        assert_eq!(w[0].code, W_POSTCONDITION);
+    }
+    #[test]
+    fn missing_check_is_still_unverified() {
+        let m = meta_na();
+        let mut w = vec![];
+        let trust = json!({"checks": {"a": true}, "convergence": {"applicable": false}, "accuracy_grade": "B", "credentials": null, "error_estimate": null});
+        let r = build(&m, "sha256:00", "sha256:11", &trust, &mut w, "b", "p");
+        assert_eq!(r["evidence"]["claim"], "unverified", "{r}");
+        assert_eq!(r["evidence"]["failed"], json!(["b"]));
     }
     #[test]
     fn sampled_coverage_is_spot_checked_not_verified() {

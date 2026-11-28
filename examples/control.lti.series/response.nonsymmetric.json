@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.series",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-series-003",
   "result": {
@@ -139,7 +139,7 @@
     "method": {
       "id": "aeoi:series:polynomial-or-block",
       "routine": "connect::series_ss / polynomial product",
-      "provenance": "aeoi://operators/control.lti.series/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.series/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -205,14 +205,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:65b793448726fd67b249e69c806bd6d06e51c7af1be45a14573479fe5842886f",
-      "result": "sha256:99cd0b6eab466e491c6fb728e1059e4b4683eaca41fad4e5b0185d8b8973d7ef",
+      "request": "sha256:b0157d0e1fd376f4c21ec204ce042b268996789cdd4c1cac45fc3d833dbf1cb1",
+      "result": "sha256:7ef54a569b07d6bb124bb883fb5f53f78a6951a600a153aaa4e9feec8e35afc2",
       "output_hash": "sha256:f7debb69f36aee272067f09b338d240d3ef73821dfb41e626e8d0d6add6e9447",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.series@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.series@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -225,9 +225,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:d43c6792c6cb96f8e5bf6111fabb8f634be00c6ca4a198199b535a28092eed0e",
+    "input_hash": "sha256:5eab8bc87ab080f88c6a584f1ec9138199fa490bc2257f5412dfe8c3dfcf9d96",
     "output_hash": "sha256:f7debb69f36aee272067f09b338d240d3ef73821dfb41e626e8d0d6add6e9447",
     "platform": "x86_64-linux",
     "cpu_features": [

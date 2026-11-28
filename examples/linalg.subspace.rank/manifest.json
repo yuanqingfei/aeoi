@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.subspace.rank",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Numerical rank",
   "description": "矩阵的数值秩（= MATLAB rank）：奇异值大于阈值 tol 的个数。tol 缺省为 MATLAB 的 max(m, n)·eps(σ_max)，也可由调用方给出。结果同时给出阈值两侧最近的奇异值；有奇异值落在阈值附近 (tol/10, 100·tol] 时，秩取决于舍入与阈值的选择，发 W.NUMERICAL.RANK_AMBIGUOUS 并把 rank 标为不可依赖。",
   "category": "analysis",
@@ -46,7 +46,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/A": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.subspace.rank/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.subspace.rank/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

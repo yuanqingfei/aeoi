@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.poly.polyval",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Polynomial evaluation with error bounds",
   "description": "在实数点上求多项式的值（= MATLAB polyval）：p 的系数从最高次到常数项。用补偿 Horner 算法，结果与先用二倍精度算再舍入一样准；每个点同时给出严格的误差界和条件数。可以带 polyfit（scaling = center_scale）返回的 mu，在 (x − mu[0])/mu[1] 处求值。",
   "category": "analysis",
@@ -47,7 +47,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -79,7 +79,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.poly.polyval/0.4.0/credentials",
+  "credentials": "aeoi://operators/fit.poly.polyval/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

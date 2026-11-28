@@ -245,8 +245,12 @@
         },
         "checks": {
           "type": "object",
+          "description": "后置条件检查（E-4、E-11）。值为 true/false；JSON null 仅当该方法的 receipt.na_allowed 列出该名时表示“不适用”，不得当作已验证。",
           "additionalProperties": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "accuracy_grade": {

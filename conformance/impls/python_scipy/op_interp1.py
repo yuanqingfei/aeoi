@@ -13,7 +13,7 @@ import aeoi_common as C
 from aeoi_common import Fail
 
 OP_ID = "interp.grid.interp1"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:interp1:piecewise+dgtsv-spline"
 MAX_POINTS = 10_000_000
 EXTRAP_PATCHES = [("nan", "范围外给 NaN（标成缺失）", "medium"), ("clamp", "范围外取最近端点的值", "medium"),
@@ -62,6 +62,7 @@ def _manifest():
                      {"id": "model", "statement": "所选方法适合数据（插值误差相对未知函数无法估计）", "enforced_by": "caller"}],
                  "exactness": {"class": "approximate", "bound_kind": "none"},
                  "postconditions": ["pieces_interpolate", "spline_c2", "local_bounds", "all_finite"],
+                 "na_allowed": ["spline_c2", "local_bounds"],
                  "guards": {"pieces_interpolate": ["/yq"], "spline_c2": ["/yq"], "local_bounds": ["/yq"], "all_finite": ["/yq"]}},
     )
 
@@ -294,8 +295,9 @@ class Interp1(C.Operator):
                                        "spline_c2_rel = 内部节点两侧二阶导之差 / max(最大二阶导, max|y|/max(h)²)"},
             "condition": {"n": n, "min_spacing": float(np.min(np.diff(x)))},
             "error_estimate": None,
-            "checks": {"pieces_interpolate": bool(piece_rel <= 64 * C.U), "spline_c2": bool(c2_rel <= 6.4e4 * C.U),
-                       "local_bounds": bool(lb_viol == 0), "all_finite": finite},
+            "checks": {"pieces_interpolate": bool(piece_rel <= 64 * C.U),
+                       "spline_c2": (bool(c2_rel <= 6.4e4 * C.U) if method == "spline" else None),
+                       "local_bounds": (bool(lb_viol == 0) if method != "spline" else None), "all_finite": finite},
             "accuracy_grade": "C", "credentials": None,
             "derived": {"local_bounds_applies": method != "spline", "local_bounds_violations": lb_viol,
                         "pieces_interpolate_applies": cubic, "spline_c2_applies": method == "spline"},

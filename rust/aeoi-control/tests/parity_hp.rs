@@ -1,4 +1,4 @@
-//! Parity against the high-precision golden store golden/mpmath/<op>/<current op version>/ (spec V-1 ②):
+//! Parity against the high-precision golden store golden/mpmath/<op>/<generation version>/ (spec V-1 ②, V-3a):
 //! mpmath 50-digit solutions of the ill-conditioned families found by the tpt-control cross-check
 //! (cond(R) up to 1e12, discrete Lyapunov with ρ(A) → 1, continuous near the imaginary axis).
 //! Reference values are mpmath, NOT MATLAB and NOT python-control. Fixed tolerances (no V-6 relaxation):
@@ -20,8 +20,14 @@ fn parity_mpmath_high_precision() {
     let mut failures = vec![];
     for op in ["control.design.lqr", "control.math.lyap"] {
         let o = aeoi_control::find(&reg, op).unwrap();
+        // V-3a: keep the directory named when the golden was generated; do not follow the current operator version.
+        let store_ver = match op {
+            "control.design.lqr" => "0.3.0",
+            "control.math.lyap" => "0.4.0",
+            _ => unreachable!(),
+        };
         let ver = o.meta().manifest["version"].as_str().unwrap().to_string();
-        let dir = spec_root().join(format!("golden/mpmath/{op}/{ver}"));
+        let dir = spec_root().join(format!("golden/mpmath/{op}/{store_ver}"));
         let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap_or_else(|_| panic!("missing {}", dir.display())).map(|e| e.unwrap().path()).collect();
         files.sort();
         let mut fam: BTreeMap<String, Value> = BTreeMap::new();
@@ -75,7 +81,7 @@ fn parity_mpmath_high_precision() {
                 e["max"][&k] = json!(cur.max(v.as_f64().unwrap()));
             }
         }
-        report.insert(op.into(), json!({"operator_version": ver, "golden_store": format!("golden/mpmath/{op}/{ver}"), "families": fam}));
+        report.insert(op.into(), json!({"operator_version": ver, "golden_store": format!("golden/mpmath/{op}/{store_ver}"), "families": fam}));
     }
     let out = json!({"reference": "mpmath 50-digit (scripts/golden/gen_golden_mpmath.py); NOT MATLAB, NOT python-control",
                      "tolerances": {"S_K_X_rel_fro": TOL_X, "closed_loop_poles_rel": "max(1e-10, 1e2·ε·‖A − B K_ref‖_F)", "relaxation": "poles only: eigenvalue backward-error floor of A − BK"},

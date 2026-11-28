@@ -195,7 +195,7 @@ impl<T: Operator> DynOperator for T {
         ctx.seed = exec.get("seed").and_then(|x| x.as_u64());
         ctx.trust_full = exec.get("trust_level").and_then(|x| x.as_str()) == Some("full");
         ctx.method = method.id.clone();
-        let mut hash_args = args.clone();
+        let mut hash_args = crate::schema::apply_top_level_defaults(&m.input_schema, args);
         if let Some(o) = hash_args.as_object_mut() {
             o.remove("exec");
         }

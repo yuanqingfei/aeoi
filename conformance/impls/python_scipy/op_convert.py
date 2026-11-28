@@ -16,7 +16,7 @@ import aeoi_lti as L
 from aeoi_common import Fail
 
 OP_ID = "control.lti.convert"
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 METHOD_ID = "pyscipy:convert:canonical-realization+francis-qr-roots"
 DISCREPANCY = 1e-6
 

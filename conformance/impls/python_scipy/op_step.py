@@ -16,7 +16,7 @@ import aeoi_lti as L
 from aeoi_common import Fail
 
 OP_ID = "control.lti.step"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 METHOD_ID = "pyscipy:step:zoh-vanloan-expm-recursion"
 MAX_GRID_STEPS = 10_000_000      # N x nu (profile 10.2)
 MAX_OUTPUT_VALUES = 1_000_000    # returned N x ny x nu (profile 10.2)

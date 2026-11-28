@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.local.fmincon",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Constrained nonlinear minimization",
   "description": "带约束的非线性最小化（= MATLAB fmincon）：目标与非线性约束用 3.15 的表达式语言写（g(x) ≤ 0、h(x) = 0），另可给线性约束与上下界。SQP：梯度由自动微分精确给出，子问题用共享的二次规划内核，阻尼 BFGS 近似 Hessian，ℓ1 价值函数线搜索。只保证局部最优；结果用 KKT 残差验证并给出全部乘子；不收敛时报错并附最好的点。",
   "category": "design",
@@ -49,7 +49,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {},
   "encodings": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.local.fmincon/0.4.0/credentials",
+  "credentials": "aeoi://operators/optim.local.fmincon/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

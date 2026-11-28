@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "calculus.quadrature.trapz",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Trapezoidal integration of data",
   "description": "对离散数据做梯形积分（= MATLAB trapz；cumulative = true 时 = cumtrapz）。y 每行一个通道；采样位置必须显式给出：x（每个点的位置）或 dx（等间距步长）——MATLAB 的 trapz(y) 缺省步长 1，常被误用。补偿求和，对给定数据精确到一次舍入。",
   "category": "analysis",
@@ -43,7 +43,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -74,7 +74,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/calculus.quadrature.trapz/0.4.0/credentials",
+  "credentials": "aeoi://operators/calculus.quadrature.trapz/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

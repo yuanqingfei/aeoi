@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.lsim",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -476,7 +476,7 @@
     "method": {
       "id": "aeoi:lsim:block-expm-pade13-recursion",
       "routine": "lsim::simulate (block expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.lsim/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.lsim/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -545,14 +545,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:9c0a3f9b3f3511693805c17b02de36ea7e151654ccf3c879feeb3f64f751050f",
-      "result": "sha256:22f77be146a3bc609fd6b503f79dd38a2c4f2fb8d99d91b292b6090fafb38a37",
+      "request": "sha256:0ed027d58161c2d326dcd6f8a00e411dfb26d8d3748e49a353e6ac9a286a0a23",
+      "result": "sha256:cd94977b623aa19e0aa0cad8aeb687bf1e27813d58ea2c4531bf147828b6be40",
       "output_hash": "sha256:2e72c07b6076d273f7a0aa2805d5bf11d759d3043b7952c131249266a8f84856",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.lsim@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.lsim@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -565,9 +565,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
-    "input_hash": "sha256:ce34829a277c3ed6e266a10517267d83bc5abbd49085839512ed92730b64273e",
+    "input_hash": "sha256:1835f155c7917cd7dddda807b00d390dfd4f7e16f194e74015f898caa1ff56ba",
     "output_hash": "sha256:2e72c07b6076d273f7a0aa2805d5bf11d759d3043b7952c131249266a8f84856",
     "platform": "x86_64-linux",
     "cpu_features": [

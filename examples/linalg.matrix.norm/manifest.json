@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.matrix.norm",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Vector and matrix norms",
   "description": "向量或矩阵的范数（= MATLAB norm）。向量（shape [n]、[1, n] 或 [n, 1]，与 MATLAB 相同）：p ≥ 1 的 p-范数、\"inf\"（max|x_i|）、\"-inf\"（min|x_i|）、\"fro\"（同 2）。矩阵：p = 1（最大列和）、2（最大奇异值，缺省）、\"inf\"（最大行和）、\"fro\"（Frobenius）。求和用补偿算术，2-范数与 p-范数先按最大元缩放，不会中途溢出。",
   "category": "analysis",
@@ -46,7 +46,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/x": {
@@ -83,7 +83,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.matrix.norm/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.matrix.norm/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

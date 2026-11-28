@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.matrix.pinv",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Moore–Penrose pseudoinverse",
   "description": "Moore–Penrose 伪逆（= MATLAB pinv）：X = V_r·diag(1/σ_1 … 1/σ_r)·U_rᵀ，r 为数值秩（阈值同 linalg.subspace.rank）。伪逆在秩的阈值处不连续（一个 1e-17 的奇异值被保留，伪逆里就多出 1e17 的分量），所以秩不明确时 X 标为不可依赖。求最小二乘/最小范数解时，直接解比先求伪逆更准。",
   "category": "analysis",
@@ -46,7 +46,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.matrix.pinv/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.matrix.pinv/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

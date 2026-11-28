@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.polyfit",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -71,7 +71,7 @@
     "method": {
       "id": "aeoi:polyfit:vandermonde-householder-qr",
       "routine": "polyfit::fit",
-      "provenance": "aeoi://operators/fit.poly.polyfit/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.polyfit/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -130,14 +130,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:120eefbc349631cc9eee283219395228efa6bcc789462c87166edf313b80c5a8",
-      "result": "sha256:fd55945b10ea91c71edc0209b71ff98712ea52f48b59afe4fcf1e750f523c928",
+      "request": "sha256:80bcd3c8ed3acb408eb6267bb183573d4bcf97efb32ceb65a831b3bd8a016b42",
+      "result": "sha256:0f5ecd14a123cc78a21d9b554b2ddd8b8dd09830aa2d4f7c3396fb3b72f5237f",
       "output_hash": "sha256:e436c6ad5434c573f6667b63f2f4312933c1ed9411cfbd16ce97c1c6def115fb",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.polyfit@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.polyfit@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -150,12 +150,14 @@
   "warnings": [
     {
       "code": "W.NUMERICAL.ILL_CONDITIONED",
-      "message": "拟合病态：κ₁(R·D⁻¹) ≈ 6.079e10 > 1e10。对给定数据算得的系数仍然准确（误差估计 3.3e-6），但数据的相对扰动会被放大约 κ 倍传到系数上，系数之间高度相关。建议 scaling = center_scale（见 details.suggested_remediation，须用户确认）。拟合曲线本身（残差）通常仍然可用。",
+      "message": "拟合病态：κ₁(R·D⁻¹) ≈ 6.079e10 > 1e10。对给定数据算得的系数仍然准确（误差估计 3.3e-6），但数据的相对扰动会被放大约 κ 倍传到系数上，系数之间高度相关。建议 scaling = center_scale（见 warnings[].remediation，须用户确认）。拟合曲线本身（残差）通常仍然可用。",
       "path": "/degree",
       "details": {
         "kappa1_estimate": 60793518871.44739,
-        "threshold": 10000000000.0,
-        "suggested_remediation": {
+        "threshold": 10000000000.0
+      },
+      "remediation": [
+        {
           "id": "center_scale",
           "kind": "modify_input",
           "description": "加上 scaling = center_scale：系数改为对 (x − mean)/std 的多项式（mu 随结果返回），条件数通常降几个数量级。改变系数的含义，须用户确认",
@@ -169,14 +171,14 @@
             }
           ]
         }
-      }
+      ]
     }
   ],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:7bc33f7333bd5f0a3aeca964fe293184bffb001370def5200ed57c73a9f81c5a",
+    "input_hash": "sha256:ddab98136d979d6f742b29c7c08cac196c7024eb72c1c9848432aca6d5ee7f0a",
     "output_hash": "sha256:e436c6ad5434c573f6667b63f2f4312933c1ed9411cfbd16ce97c1c6def115fb",
     "platform": "x86_64-linux",
     "cpu_features": [

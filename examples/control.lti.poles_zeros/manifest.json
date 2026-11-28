@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.poles_zeros",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Poles, zeros and DC gain",
   "description": "返回 LTI 系统的极点、（不变/传输）零点、DC 增益（连续 s=0，离散 z=1）以及每个极点的自然频率与阻尼比。",
   "category": "analysis",
@@ -54,7 +54,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/system/A": {
@@ -102,7 +102,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.poles_zeros/0.3.0/credentials",
+  "credentials": "aeoi://operators/control.lti.poles_zeros/0.4.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

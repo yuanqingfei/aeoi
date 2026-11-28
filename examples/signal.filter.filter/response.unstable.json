@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "signal.filter.filter",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -69,7 +69,7 @@
     "method": {
       "id": "aeoi:filter:transposed-direct-form-ii",
       "routine": "filter::lfilter",
-      "provenance": "aeoi://operators/signal.filter.filter/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/signal.filter.filter/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -126,14 +126,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:7f746c9eee238944235aa324dfe8cc7656c8ebfa9d9ee0a9f0c3b081c8b1a1d8",
-      "result": "sha256:3e0c7fb518e16f820add3760a425ac563e2bbeaa2f3af1d082fe62dd5a505d6c",
+      "request": "sha256:493020cd94014d970ce4b84fcd219623295a4e1233826cf7918e75b0627b4843",
+      "result": "sha256:4069d694ca65181f4a5e681e9b3929ee2f657a4c868424cfcadbf77977345f2e",
       "output_hash": "sha256:4081105c5ae742b7b43b09124459168d4e730a250047b85555788113296009a5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of signal.filter.filter@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of signal.filter.filter@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -155,7 +155,7 @@
   ],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:68baa478ceed40a15a2ec00b6dd80bc8937c04792ba7a9823983f59c97d02e5a",
     "output_hash": "sha256:4081105c5ae742b7b43b09124459168d4e730a250047b85555788113296009a5",

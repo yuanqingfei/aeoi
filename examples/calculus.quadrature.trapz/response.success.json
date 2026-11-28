@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "calculus.quadrature.trapz",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -59,7 +59,7 @@
     "method": {
       "id": "aeoi:trapz:compensated",
       "routine": "quad::trapz",
-      "provenance": "aeoi://operators/calculus.quadrature.trapz/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/calculus.quadrature.trapz/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -96,14 +96,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:eefb039bc8f826d908d7569f45b043b85f58fd87f8f2dad00e2c7271a3c9bed8",
-      "result": "sha256:3301ca8f5ae7a3472a344fab3aaf2f0ef122d368a4d08676f5781393dacbac54",
+      "request": "sha256:45d2f2e2f0d9470c533e0cce0013451b21beb7b6a49f62de7f5fad9625edc92d",
+      "result": "sha256:1b38490dbf83720904432b4dd85823a271f0ec6c3336d1ee48b424a990f6106a",
       "output_hash": "sha256:863532252eb3998979546b0fcad6a9a3454605c81eb4c0aed818d3c322e800da",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of calculus.quadrature.trapz@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of calculus.quadrature.trapz@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -116,7 +116,7 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:4d0f32cd9571778eb7db594c9c772e61b95a4ede4429a820031834af9a993868",
     "output_hash": "sha256:863532252eb3998979546b0fcad6a9a3454605c81eb4c0aed818d3c322e800da",

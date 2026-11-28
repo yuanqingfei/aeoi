@@ -15,7 +15,7 @@ import aeoi_common as C
 from aeoi_common import Fail
 
 OP_ID = "linalg.system.solve"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:linsolve:lu-pp+exactdot-refine.householder-qr"
 MAX_DIM = 2000
 MAX_RHS = 1000

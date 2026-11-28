@@ -1,6 +1,6 @@
 {
   "reference": "python-control 0.10.2 / scipy 1.18.1 / numpy 2.5.5 (NOT MATLAB)",
-  "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 rustc-1.85",
+  "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
   "cpu_features": [
     "avx",
     "avx2",
@@ -11,17 +11,17 @@
     "control.lti.bode": {
       "cases": 103,
       "passed": 103,
-      "max_error_over_tolerance": 0.0002970068635477219,
+      "max_error_over_tolerance": 0.0003581135388230905,
       "kappa_scaled_cases": 3,
       "max_errors": {
-        "magnitude_db_abs": 2.8421709430404007e-13,
+        "magnitude_db_abs": 3.339550858072471e-13,
         "magnitude_db_abs (κ-scaled cases)": 7.105427357601002e-15,
         "magnitude_db_abs (κ-scaled cases) [max err/tol]": 1.2280453827459502e-11,
-        "magnitude_db_abs [max err/tol]": 0.0002842170943040401,
-        "phase_deg_abs_mod360": 2.9700686354772188e-12,
-        "phase_deg_abs_mod360 (κ-scaled cases)": 3.308722450212111e-24,
-        "phase_deg_abs_mod360 (κ-scaled cases) [max err/tol]": 8.669144172134643e-22,
-        "phase_deg_abs_mod360 [max err/tol]": 0.0002970068635477219,
+        "magnitude_db_abs [max err/tol]": 0.0003339550858072471,
+        "phase_deg_abs_mod360": 3.581135388230905e-12,
+        "phase_deg_abs_mod360 (κ-scaled cases)": 1.4210854715202004e-14,
+        "phase_deg_abs_mod360 (κ-scaled cases) [max err/tol]": 3.7233690703627285e-12,
+        "phase_deg_abs_mod360 [max err/tol]": 0.0003581135388230905,
         "w_rel": 0.0,
         "w_rel [max err/tol]": 0.0
       },
@@ -81,19 +81,19 @@
     "control.lti.step": {
       "cases": 89,
       "passed": 89,
-      "max_error_over_tolerance": 0.11535217225855376,
+      "max_error_over_tolerance": 0.11535439270460301,
       "kappa_scaled_cases": 0,
       "max_errors": {
-        "info_percent_abs": 3.219611244276166e-10,
-        "info_percent_abs [max err/tol]": 0.0003219611244276166,
+        "info_percent_abs": 1.7644197214394808e-10,
+        "info_percent_abs [max err/tol]": 0.00017644197214394808,
         "info_time_abs_(tol=dt)_ratio": 0.0,
         "info_time_abs_(tol=dt)_ratio [max err/tol]": 0.0,
-        "info_value_rel": 1.1545172224954472e-11,
-        "info_value_rel [max err/tol]": 0.011545172224954471,
+        "info_value_rel": 1.1545394482577438e-11,
+        "info_value_rel [max err/tol]": 0.011545394482577437,
         "t_abs": 0.0,
         "t_abs [max err/tol]": 0.0,
-        "y_rel_to_max|y|": 1.1535217225855376e-11,
-        "y_rel_to_max|y| [max err/tol]": 0.11535217225855376
+        "y_rel_to_max|y|": 1.1535439270460301e-11,
+        "y_rel_to_max|y| [max err/tol]": 0.11535439270460301
       },
       "tolerances": {
         "info_percent_abs": 1e-6,
@@ -161,7 +161,7 @@
           "passed": 5
         }
       },
-      "memory_order_mismatch_ratio": 12799999242.093311,
+      "memory_order_mismatch_ratio": 12799999242.093313,
       "failures": []
     },
     "control.design.lqr": {
@@ -176,8 +176,8 @@
         "S_rel_fro [max err/tol]": 0.0006785321711436033,
         "care_rel_scaled (invariant, tol 1e-12)": 8.885549054087976e-17,
         "care_rel_scaled (invariant, tol 1e-12) [max err/tol]": 0.00008885549054087976,
-        "poles_rel": 5.0546261216299785e-8,
-        "poles_rel [max err/tol]": 0.00008461360436171251
+        "poles_rel": 2.558364355870325e-8,
+        "poles_rel [max err/tol]": 0.00008461363421063201
       },
       "tolerances": {
         "K_rel_fro": 1e-9,

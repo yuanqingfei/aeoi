@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "ode.ivp.solve",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Initial value problem for ODEs",
   "description": "求解常微分方程组的初值问题 dy/dt = f(t, y)，y(t0) = y0。右端 f 用 AEOI 表达式语言写（3.15），状态与参数用名字声明，不按下标引用。显式 Runge–Kutta：Dormand–Prince 5(4)（与 MATLAB ode45、scipy RK45 同一方法），自适应步长按 rtol/atol 控制，输出点用 4 阶稠密输出。并用 10 倍更严的容差重解一遍，报告估计的全局误差。",
   "category": "analysis",
@@ -58,7 +58,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T4",
   "sparse_support": {},
   "encodings": {
@@ -94,7 +94,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/ode.ivp.solve/0.4.0/credentials",
+  "credentials": "aeoi://operators/ode.ivp.solve/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.EXPRESSION",

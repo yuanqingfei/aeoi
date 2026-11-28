@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.bode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Bode frequency response",
   "description": "计算连续或离散 LTI 系统（tf/ss/zpk，SISO 或 MIMO）在给定频率点上的幅值（dB）与相位（deg）。",
   "category": "analysis",
@@ -52,7 +52,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T3",
   "sparse_support": {
     "/system/A": {
@@ -101,7 +101,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.bode/0.2.0/credentials",
+  "credentials": "aeoi://operators/control.lti.bode/0.3.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

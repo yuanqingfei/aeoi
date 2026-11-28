@@ -78,11 +78,13 @@ pub struct Warning {
     pub message: String,
     pub path: Option<String>,
     pub details: Option<Value>,
+    /// Optional remediation array, same shape as error remediations (E-7, v0.4.27; was open question 27).
+    pub remediation: Vec<Value>,
 }
 
 impl Warning {
     pub fn new(code: &str, message: impl Into<String>) -> Self {
-        Warning { code: code.into(), message: message.into(), path: None, details: None }
+        Warning { code: code.into(), message: message.into(), path: None, details: None, remediation: Vec::new() }
     }
     pub fn path(mut self, p: &str) -> Self {
         self.path = Some(p.into());
@@ -90,6 +92,10 @@ impl Warning {
     }
     pub fn details(mut self, d: Value) -> Self {
         self.details = Some(d);
+        self
+    }
+    pub fn remedy(mut self, r: Value) -> Self {
+        self.remediation.push(r);
         self
     }
     pub fn to_json(&self) -> Value {
@@ -101,6 +107,9 @@ impl Warning {
         }
         if let Some(d) = &self.details {
             m.insert("details".into(), d.clone());
+        }
+        if !self.remediation.is_empty() {
+            m.insert("remediation".into(), Value::Array(self.remediation.clone()));
         }
         Value::Object(m)
     }

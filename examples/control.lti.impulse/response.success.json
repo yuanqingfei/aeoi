@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.impulse",
-    "version": "0.3.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.4.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-impulse-001",
   "result": {
@@ -501,7 +501,7 @@
     "method": {
       "id": "aeoi:impulse:zoh-expm-pade13-recursion",
       "routine": "step::simulate_impulse (expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.impulse/0.3.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.impulse/0.4.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -550,14 +550,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:026b3084504eeb82e6c9705ecbc125acaf7290b0d45685cdde40d0ba82666a24",
-      "result": "sha256:0708f7c4ef466cfa35085fffdeb276db84841cadb741b7a87f3523524348e05c",
+      "request": "sha256:defa86fa366ab209c034ba3876d1d2d0ab54d83c3d0063d4d0e8dcebeca6428e",
+      "result": "sha256:dcd54bb81c64cb46ea7169409678bc45a40271a8f1e853b90386295dd7479088",
       "output_hash": "sha256:4e5809cdfc1b534de7c183757528866f09ccf54c47e93b312d73eb3fb7ae7b75",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.impulse@0.3.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.impulse@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -570,9 +570,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
-    "input_hash": "sha256:312dc186259c886b6bfbc901688831202c4b3147d9c6ad84ec1c961055103119",
+    "input_hash": "sha256:8657ac54691ab27718a08b33ab5c084a6a304f78f59d6d284be76654be49fc9b",
     "output_hash": "sha256:4e5809cdfc1b534de7c183757528866f09ccf54c47e93b312d73eb3fb7ae7b75",
     "platform": "x86_64-linux",
     "cpu_features": [

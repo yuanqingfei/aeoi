@@ -97,8 +97,13 @@ fn parity_butter() {
             assert!(d <= 1e-12, "{fam}: b/a coefficients {d:e}");
             worst_ba = worst_ba.max(d);
         }
-        for c in ["stable", "edge_gain", "sos_consistent", "all_finite"] {
+        for c in ["stable", "edge_gain", "all_finite"] {
             assert_eq!(env["trust"]["checks"][c], true, "{fam}: {c} {}", env["trust"]);
+        }
+        if env["trust"]["derived"]["sos_consistent_applies"] == false {
+            assert!(env["trust"]["checks"]["sos_consistent"].is_null(), "{fam}: analog sos_consistent {}", env["trust"]);
+        } else {
+            assert_eq!(env["trust"]["checks"]["sos_consistent"], true, "{fam}: sos_consistent {}", env["trust"]);
         }
         rows.push(json!({"family": fam, "zpk_error": ez, "ba_deviation": env["trust"]["residual"]["ba_relative_deviation"], "scipy_ba_deviation": x["scipy_ba_response_deviation"]}));
     }

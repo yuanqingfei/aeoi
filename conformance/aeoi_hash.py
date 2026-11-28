@@ -103,8 +103,23 @@ def has_unsupported_arrays(v):
     return False
 
 
-def input_hash(arguments):
+def apply_top_level_defaults(schema, arguments):
+    """Fill missing top-level schema defaults (spec H-1 / P-2, v0.4.27). Same scope as 9.4 CF-2."""
+    if not isinstance(arguments, dict) or not isinstance(schema, dict):
+        return arguments
+    props = schema.get("properties") or {}
+    out = dict(arguments)
+    for k, spec in props.items():
+        if k not in out and isinstance(spec, dict) and "default" in spec:
+            out[k] = spec["default"]
+    return out
+
+
+def input_hash(arguments, schema=None):
     args = {k: x for k, x in arguments.items() if k != "exec"}
+    if schema is not None:
+        args = apply_top_level_defaults(schema, args)
+        args = {k: x for k, x in args.items() if k != "exec"}
     return sha256_hex(jcs(canonicalize_for_hash(args)).encode("utf-8"))
 
 

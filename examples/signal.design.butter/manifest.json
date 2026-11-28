@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "signal.design.butter",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Butterworth filter design",
   "description": "设计巴特沃斯滤波器（= MATLAB butter）：低通、高通、带通、带阻；数字（缺省，双线性变换并预畸变）或模拟。结果同时给出零极点 z/p/k、二阶节 sos（数字滤波器的推荐形式）和多项式 b/a（高阶时可能失去精度，会警告）。截止频率必须显式给出：数字滤波器用 cutoff_hz + sample_rate_hz，或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist）；模拟滤波器用 cutoff_rad_s 或 cutoff_hz。",
   "category": "design",
@@ -49,7 +49,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -80,7 +80,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/signal.design.butter/0.4.0/credentials",
+  "credentials": "aeoi://operators/signal.design.butter/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -158,6 +158,9 @@
       "sos_consistent": [
         "/sos"
       ]
-    }
+    },
+    "na_allowed": [
+      "sos_consistent"
+    ]
   }
 }

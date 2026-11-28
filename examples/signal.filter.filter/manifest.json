@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "signal.filter.filter",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Apply a digital filter",
   "description": "用 IIR/FIR 数字滤波器处理信号（= MATLAB filter；sos 形式 = sosfilt）。滤波器给 b/a（z⁻¹ 升幂，a[0] ≠ 0）或二阶节 sos（推荐，数值更稳）；x 每行一个通道；可给初始状态 zi，返回末状态 zf。检查每个样本满足差分方程，极点在单位圆上或外时警告。",
   "category": "analysis",
@@ -45,7 +45,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -76,7 +76,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/signal.filter.filter/0.4.0/credentials",
+  "credentials": "aeoi://operators/signal.filter.filter/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

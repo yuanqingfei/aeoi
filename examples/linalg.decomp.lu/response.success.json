@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.decomp.lu",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -80,7 +80,7 @@
     "method": {
       "id": "aeoi:lu:partial-pivoting",
       "routine": "decomp::lu",
-      "provenance": "aeoi://operators/linalg.decomp.lu/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.decomp.lu/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -122,14 +122,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:9465555fac830300287782f66a55dfe7ea3bcb0c11c0d3963f72ba12b2b931a1",
-      "result": "sha256:2a6a51238e64dead295a742d851a33386cf660c707f1d858246ee97a9b978ff5",
+      "request": "sha256:044030a0f6aa7299b342f87245ae86d659b974158f45b3a90e268acb2dbb70ae",
+      "result": "sha256:0d346e72dc455138140a0d2632aa8cdb418282c4218f90ebbaf73f444ab5852b",
       "output_hash": "sha256:2299400155b519e89eb3cf2f0e38600c7d539baec99a922b5063647caa61320c",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.decomp.lu@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.decomp.lu@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -142,7 +142,7 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:40ed97ae552aab60c53723e61cb4d2dd726ea48c87cf441108ce368f2138d919",
     "output_hash": "sha256:2299400155b519e89eb3cf2f0e38600c7d539baec99a922b5063647caa61320c",

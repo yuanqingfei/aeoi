@@ -15,7 +15,7 @@ import aeoi_kernels as K
 from aeoi_common import Fail
 
 OP_ID = "fit.poly.roots"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:roots:balanced-companion-francis-qr+newton+inclusion"
 MAX_DEGREE = 500
 

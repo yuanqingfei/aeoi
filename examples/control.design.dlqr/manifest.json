@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.design.dlqr",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Discrete-time LQR",
   "description": "求解离散代数 Riccati 方程 (DARE)，返回最优状态反馈增益 K（u_k=−Kx_k）、Riccati 解 S 与闭环极点，使 J=Σ(xᵀQx+uᵀRu+2xᵀNu) 最小。",
   "category": "design",
@@ -54,7 +54,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -107,7 +107,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.design.dlqr/0.3.0/credentials",
+  "credentials": "aeoi://operators/control.design.dlqr/0.4.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

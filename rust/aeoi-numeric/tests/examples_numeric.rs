@@ -166,8 +166,8 @@ fn polyfit_example() {
         }
         if rq == "request.ill.json" {
             let w = env["warnings"].as_array().unwrap().iter().find(|w| w["code"] == "W.NUMERICAL.ILL_CONDITIONED").unwrap();
-            assert_eq!(w["details"]["suggested_remediation"]["requires_user_confirmation"], true);
-            assert_eq!(w["details"]["suggested_remediation"]["patch"][0]["value"], "center_scale");
+            assert_eq!(w["remediation"][0]["requires_user_confirmation"], true);
+            assert_eq!(w["remediation"][0]["patch"][0]["value"], "center_scale");
         }
     }
     let e = call(op, &read(&format!("{dir}/request.error.json")));

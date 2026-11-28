@@ -178,7 +178,7 @@ impl Operator for Butter {
                 "definition": "edge_gain_error = max |‖H(截止点)‖² − 1/2|；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|"},
             "condition": {"max_pole_radius": num(max_radius), "note": if i.analog { "最右极点的实部" } else { "极点最大模（越接近 1，滤波越敏感）" }},
             "error_estimate": {"applicable": false},
-            "checks": {"stable": stable, "edge_gain": edge_err <= 1e-10, "sos_consistent": sos_dev.map(|d| d <= 1e-10).unwrap_or(true), "all_finite": finite},
+            "checks": {"stable": stable, "edge_gain": edge_err <= 1e-10, "sos_consistent": if i.analog { Value::Null } else { json!(sos_dev.map(|d| d <= 1e-10).unwrap_or(false)) }, "all_finite": finite},
             "accuracy_grade": "B",
             "credentials": Value::Null,
             "derived": {"sos_consistent_applies": !i.analog, "cutoff_given_as": i.given, "prewarp": if i.analog { "none" } else { "4·tan(π·Wn/2)（fs = 2，同 scipy）" }}
@@ -218,6 +218,9 @@ mod tests {
         assert_eq!(e["status"], "ok", "{e}");
         assert_eq!(e["result"]["system"]["kind"], "zpk");
         assert_eq!(e["result"]["sos"], Value::Null);
+        assert_eq!(e["trust"]["checks"]["sos_consistent"], Value::Null, "{}", e["trust"]);
+        assert_eq!(e["trust"]["derived"]["sos_consistent_applies"], false);
+        assert_eq!(e["receipt"]["evidence"]["claim"], "verified", "null sos_consistent must not drop the claim");
     }
     #[test]
     fn high_order_ba_warns() {

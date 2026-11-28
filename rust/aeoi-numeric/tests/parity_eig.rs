@@ -104,8 +104,13 @@ fn parity_eig() {
                 }
             }
         }
-        for c in ["residual_small", "orthonormal", "all_finite"] {
+        for c in ["residual_small", "all_finite"] {
             assert_eq!(env["trust"]["checks"][c], true, "{fam}: {c} ({})", env["trust"]["residual"]);
+        }
+        if env["trust"]["derived"]["orthonormal_applies"] == false {
+            assert!(env["trust"]["checks"]["orthonormal"].is_null(), "{fam}: orthonormal should be null {}", env["trust"]);
+        } else {
+            assert_eq!(env["trust"]["checks"]["orthonormal"], true, "{fam}: orthonormal ({})", env["trust"]["residual"]);
         }
         // condition numbers: within a factor 2 of the truth while the eigenvalue is not (nearly) defective
         let est: Vec<f64> = env["trust"]["condition"]["eigenvalue_condition"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap_or(f64::INFINITY)).collect();

@@ -28,6 +28,7 @@ pub struct InQ {
     sign: f64,
     rel_tol: f64,
     abs_tol: f64,
+    rel_tol_given: bool,
     max_intervals: usize,
 }
 
@@ -68,12 +69,13 @@ impl Operator for Integral {
             (true, false) => Map::Upper(a),
             (false, true) => Map::Lower(b),
         };
+        let rel_tol_given = args.get("rel_tol").is_some();
         let rel_tol = args.get("rel_tol").and_then(|v| v.as_f64()).unwrap_or(1e-10);
         let abs_tol = args.get("abs_tol").and_then(|v| v.as_f64()).unwrap_or(1e-12);
         let max_intervals = self.meta.manifest["limits"]["max_intervals"].as_u64().unwrap() as usize;
         let mut vars = vec![0.0];
         vars.extend(pv);
-        Ok((InQ { expr, vars, a, b, map, sign, rel_tol, abs_tol, max_intervals }, Vec::new()))
+        Ok((InQ { expr, vars, a, b, map, sign, rel_tol, abs_tol, rel_tol_given, max_intervals }, Vec::new()))
     }
 
     fn execute(&self, i: InQ, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -106,15 +108,7 @@ impl Operator for Integral {
             Ok(s) => s,
             Err(AdaptErr::Stopped(e)) => return Err(e),
             Err(AdaptErr::Budget { segs, value: v, error: e }) => {
-                let worst = segs.iter().max_by(|a, b| a.err.partial_cmp(&b.err).unwrap()).unwrap();
-                let back = |t: f64| i.map.x(t);
-                return Err(OpError::new("E.NUMERICAL.NO_CONVERGENCE", format!("{} 个子区间后误差估计 {e:.3e} 仍大于容差 {:.3e}；当前估计值 {:.15e}。", segs.len(), tol(v), i.sign * v), "被积函数可能在某处奇异、剧烈振荡或积分发散：在难点处分段积分，或放宽 rel_tol / abs_tol。")
-                    .path("/expression")
-                    .detail("estimate", json!(num(i.sign * v)))
-                    .detail("error_estimate", json!(num(e)))
-                    .detail("hardest_subinterval", json!([num(back(worst.lo).min(back(worst.hi))), num(back(worst.lo).max(back(worst.hi)))]))
-                    .remedy(modify_input("loosen", "把 rel_tol 放宽到 1e-6（MATLAB 的缺省），须用户确认", "medium", true, json!([{"op": "add", "path": "/rel_tol", "value": 1e-6}])))
-                    .remedy(ask_user("singularity", "被积函数在哪里有奇点或剧烈变化？可以在那里分段。")));
+                return Err(no_convergence(&i, &mut g, t0, t1, &poll, ctx, &segs, v, e, false));
             }
         };
         let (v, e) = total(&segs);
@@ -122,6 +116,12 @@ impl Operator for Integral {
         // post-condition: split every subinterval once more and compare
         let v2 = bisected_value(&mut g, &segs);
         let consistent = (v2 - v).abs() <= tol(v);
+        // IN-5 / open question 29: a result that does not survive one further bisection is not a
+        // success, even if the interval budget appeared to meet the tolerance (e.g. a divergent
+        // integral at a loosened 1e-6). Return NO_CONVERGENCE rather than an unverified finite value.
+        if !consistent {
+            return Err(no_convergence(&i, &mut g, t0, t1, &poll, ctx, &segs, v, e.max((v2 - v).abs()), true));
+        }
         // reported error: the larger of the Kronrod estimate and the change under one more bisection everywhere
         // (the Kronrod estimate alone under-reports near endpoint singularities)
         let e_rep = e.max((v2 - v).abs());
@@ -149,6 +149,60 @@ impl Operator for Integral {
             "derived": {"transform": transform}
         });
         Ok(Output { result, trust, warnings: Vec::new() })
+    }
+}
+
+
+/// Build E.NUMERICAL.NO_CONVERGENCE. The "loosen rel_tol to 1e-6" patch is offered only when a
+/// probe at 1e-6 would itself be `refinement_consistent` (spec IN-5, CF-9, v0.4.27).
+fn no_convergence<G, P>(
+    i: &InQ,
+    g: &mut G,
+    t0: f64,
+    t1: f64,
+    poll: &P,
+    ctx: &ExecCtx,
+    segs: &[aeoi_core::kernels::quad::Seg],
+    v: f64,
+    e: f64,
+    refinement_failed: bool,
+) -> OpError
+where
+    G: FnMut(f64) -> f64,
+    P: Fn() -> Result<(), OpError>,
+{
+    let tol = i.abs_tol.max(i.rel_tol * v.abs());
+    let worst = segs.iter().max_by(|a, b| a.err.partial_cmp(&b.err).unwrap()).unwrap();
+    let back = |t: f64| i.map.x(t);
+    let reason = if refinement_failed {
+        format!("再二分一次后积分值变化 {e:.3e}，大于容差 {tol:.3e}；当前估计值 {:.15e}。", i.sign * v)
+    } else {
+        format!("{} 个子区间后误差估计 {e:.3e} 仍大于容差 {tol:.3e}；当前估计值 {:.15e}。", segs.len(), i.sign * v)
+    };
+    let mut err = OpError::new("E.NUMERICAL.NO_CONVERGENCE", reason, "被积函数可能在某处奇异、剧烈振荡或积分发散：在难点处分段积分。不要在没有加密分一致性的情况下只放宽容差。")
+        .path("/expression")
+        .detail("estimate", json!(num(i.sign * v)))
+        .detail("error_estimate", json!(num(e)))
+        .detail("hardest_subinterval", json!([num(back(worst.lo).min(back(worst.hi))), num(back(worst.lo).max(back(worst.hi)))]));
+    if i.rel_tol < 1e-6 && probe_loose(g, t0, t1, i.abs_tol, i.max_intervals, poll, ctx) {
+        let op = if i.rel_tol_given { "replace" } else { "add" };
+        err = err.remedy(modify_input("loosen", "把 rel_tol 放宽到 1e-6（MATLAB 的缺省），须用户确认；放宽后必须仍满足 refinement_consistent", "medium", true, json!([{"op": op, "path": "/rel_tol", "value": 1e-6}])));
+    }
+    err.remedy(ask_user("singularity", "被积函数在哪里有奇点或剧烈变化？可以在那里分段。积分是否存在？"))
+}
+
+fn probe_loose<G, P>(g: &mut G, t0: f64, t1: f64, abs_tol: f64, max_intervals: usize, poll: &P, ctx: &ExecCtx) -> bool
+where
+    G: FnMut(f64) -> f64,
+    P: Fn() -> Result<(), OpError>,
+{
+    match adaptive(g, t0, t1, abs_tol, 1e-6, max_intervals, poll, &|| ctx.check()) {
+        Ok(segs) => {
+            let (v, _) = total(&segs);
+            let v2 = bisected_value(g, &segs);
+            (v2 - v).abs() <= abs_tol.max(1e-6 * v.abs())
+        }
+        _ => false,
     }
 }
 
@@ -251,6 +305,19 @@ mod tests {
         assert!((e["result"]["value"].as_f64().unwrap() + 2.0).abs() < 1e-13, "{e}");
         let e = q(json!({"expression": "1/x", "limits": [0.0, 1.0]}));
         assert!(e["error"]["code"] == "E.NUMERICAL.NO_CONVERGENCE" || e["error"]["code"] == "E.NUMERICAL.NON_FINITE_EVALUATION", "{e}");
+    }
+    #[test]
+    fn divergent_half_line_does_not_succeed_at_loose_tol() {
+        // 1/x on [1, ∞) is divergent (open question 29 / PY-27). A loosened rel_tol = 1e-6 must not
+        // produce a finite "success" (previously 36.62 with refinement_consistent = false).
+        let loose = q(json!({"expression": "1/x", "limits": [1.0, "Inf"], "rel_tol": 1e-6}));
+        assert_eq!(loose["error"]["code"], "E.NUMERICAL.NO_CONVERGENCE", "rel_tol=1e-6 must still be NO_CONVERGENCE, got {loose}");
+        assert!(loose["trust"].is_null() || loose["status"] == "error");
+        let tight = q(json!({"expression": "1/x", "limits": [1.0, "Inf"]}));
+        assert_eq!(tight["error"]["code"], "E.NUMERICAL.NO_CONVERGENCE", "{tight}");
+        let kinds: Vec<&str> = tight["error"]["remediation"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap()).collect();
+        assert!(!kinds.contains(&"loosen"), "must not offer a relax-tolerance patch that would still fail refinement, got {kinds:?} {}", tight["error"]);
+        assert!(kinds.contains(&"singularity"), "{kinds:?}");
     }
     #[test]
     fn trapz_cases() {

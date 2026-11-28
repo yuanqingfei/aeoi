@@ -64,9 +64,14 @@ fn receipts_on_all_golden_requests() {
         let req = request_fingerprint(&m.id, &m.version, rp["input_hash"].as_str().unwrap());
         assert_eq!(r["fingerprint"]["request"], json!(req));
         assert_eq!(r["fingerprint"]["result"], json!(result_fingerprint(&req, rp["output_hash"].as_str().unwrap())));
-        // E-11: claim follows the manifest post-conditions; golden successes never fail one
+        // E-11: claim follows the manifest post-conditions; allowed JSON null is not a failure (v0.4.27).
         let post: Vec<&str> = m.manifest["receipt"]["postconditions"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
-        let all_true = post.iter().all(|k| env["trust"]["checks"][*k] == json!(true));
+        let na: std::collections::HashSet<&str> = m.manifest["receipt"].get("na_allowed").and_then(|x| x.as_array()).into_iter().flatten().filter_map(|x| x.as_str()).collect();
+        let all_true = post.iter().all(|k| match env["trust"]["checks"].get(*k) {
+            Some(Value::Bool(true)) => true,
+            Some(Value::Null) if na.contains(k) => true,
+            _ => false,
+        });
         // E-12 (v0.3.6): a post-condition the manifest declares "sampled" caps the claim at spot_checked
         let cov = &m.manifest["receipt"]["coverage"];
         let any_sampled = post.iter().any(|k| cov[*k] == json!("sampled"));
@@ -114,7 +119,8 @@ fn verify_negative_paths_and_cross_platform() {
     let mut req2 = req.clone();
     req2["R"]["data"][0] = json!(2.0);
     assert_eq!(verify(op, &req2, &env, &h)["verdict"], "request_mismatch");
-    // a different platform with last-bit differences: tolerance comparison (T2, rtol 1e-10)
+    // bitwise declaration (M-7a / 4.3 R-5): a result-hash mismatch is determinism_mismatch even
+    // when the values fall in the tolerance class, including a simulated other platform.
     let mut other = env.clone();
     let s0 = f(&env["result"]["S"]["data"][0]);
     other["result"]["S"]["data"][0] = json!(s0 * (1.0 + 4.0 * f64::EPSILON));
@@ -122,10 +128,11 @@ fn verify_negative_paths_and_cross_platform() {
     other["receipt"]["fingerprint"]["output_hash"] = json!("sha256:0000000000000000000000000000000000000000000000000000000000000000");
     other["receipt"]["fingerprint"]["result"] = json!("sha256:1111111111111111111111111111111111111111111111111111111111111111");
     let v = verify(op, &req, &other, &h);
-    assert_eq!(v["verdict"], "tolerance_match", "{v}");
+    assert_eq!(v["verdict"], "determinism_mismatch", "{v}");
+    assert_eq!(v["within_tolerance"], json!(true), "{v}");
     assert!(v["max_rel_diff"].as_f64().unwrap() > 0.0);
     other["result"]["S"]["data"][0] = json!(s0 * (1.0 + 1e-6));
-    assert_eq!(verify(op, &req, &other, &h)["verdict"], "mismatch");
+    assert_eq!(verify(op, &req, &other, &h)["verdict"], "determinism_mismatch");
     // bare receipt (no result) with a different result fingerprint → mismatch (nothing to compare)
     assert_eq!(verify(op, &req, &other["receipt"], &h)["verdict"], "mismatch");
     assert_eq!(verify(op, &req, &env["receipt"], &h)["verdict"], "bitwise_match");

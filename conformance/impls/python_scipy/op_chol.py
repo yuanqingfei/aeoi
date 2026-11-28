@@ -12,7 +12,7 @@ import aeoi_kernels as K
 from aeoi_common import Fail
 
 OP_ID = "linalg.decomp.chol"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:chol:column-exactdot"
 MAX_DIM = 1000
 

@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.place",
-    "version": "0.3.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.4.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-place-001",
   "result": {
@@ -72,7 +72,7 @@
     "method": {
       "id": "aeoi:place:knv0-complex",
       "routine": "place::knv0",
-      "provenance": "aeoi://operators/control.design.place/0.3.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.place/0.4.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -112,14 +112,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:03cb75e677cd411717fe432149eadcc60e9f3557180ce5f06503dc5519a53398",
-      "result": "sha256:c990b3d3708c9bfe7665a79c8b35ae5af5d5348aa998fb460e07c77db2086361",
+      "request": "sha256:192357750a9429c30a1ee366526794dd1285bfb1548d804cfe75fe698eccc466",
+      "result": "sha256:3266b9200e4a95661e542c3eef280375920369d0dc07400f540f284bce3c8484",
       "output_hash": "sha256:2d38474ebd5145bab7445dee524d58cd3c88d0a0ab220c2dc9288999784f983a",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.place@0.3.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.place@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -132,9 +132,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
-    "input_hash": "sha256:fc645b827a90ff0e3685068d7b789a332d038da91170e7c0fda6697b6c25516a",
+    "input_hash": "sha256:be2d98a98a6de26629181400c0ac81165bbeeaed94dc7781b72e795d7e4b0b9c",
     "output_hash": "sha256:2d38474ebd5145bab7445dee524d58cd3c88d0a0ab220c2dc9288999784f983a",
     "platform": "x86_64-linux",
     "cpu_features": [

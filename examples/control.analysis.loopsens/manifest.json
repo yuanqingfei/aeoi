@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.analysis.loopsens",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Loop analysis from plant and controller",
   "description": "一步得到单回路负反馈的开环、闭环和指标。输入对象 plant、控制器 controller（省略 = 1）、反馈通路 sensor（省略 = 单位反馈）。拓扑固定：r → e = r − sensor·y → controller → plant → y。返回 open_loop L = sensor·plant·controller（裕度、穿越频率作用在 L 上）、closed_loop T = plant·controller/(1+L)（r→y，阶跃指标作用在 T 上）、sensitivity S = 1/(1+L)；闭环极点与稳定性；L 的增益/相位裕度；两种带宽并各给 rad/s 与 Hz 两个字段：gain_crossover_*（|L| = 1 的开环穿越频率，常被叫作“回路带宽”）和 bandwidth_*（|T| 比直流增益低 3 dB 的闭环带宽）；给出 time 时还返回 T 的阶跃指标。结果等于依次调用 series、feedback、margin、stepinfo 的结果（同一 build 逐位相同），只是不会接错。",
   "category": "analysis",
@@ -57,7 +57,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T3",
   "sparse_support": {
     "/plant/A": {
@@ -141,7 +141,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.analysis.loopsens/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.analysis.loopsens/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

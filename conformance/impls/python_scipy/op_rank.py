@@ -13,7 +13,7 @@ import aeoi_kernels as K
 from aeoi_common import Fail
 
 OP_ID = "linalg.subspace.rank"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:rank:hestenes-jacobi-svd"
 MAX_DIM = 500
 

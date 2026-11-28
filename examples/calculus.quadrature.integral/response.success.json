@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "calculus.quadrature.integral",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -57,7 +57,7 @@
     "method": {
       "id": "aeoi:integral:adaptive-gauss-kronrod-7-15",
       "routine": "quad::integral",
-      "provenance": "aeoi://operators/calculus.quadrature.integral/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/calculus.quadrature.integral/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -112,14 +112,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:28ef4bcabf85799700ee6a5956851873337749af232a302fe9a84c7f20ef3d76",
-      "result": "sha256:c4f8a19e75724e45e0c2b89541502b65285a924e8554a5f5511515eae5e9fb61",
+      "request": "sha256:82d52d478f81f3a0708e25f238b92315d66dfa222261799c592e96b87bcd7194",
+      "result": "sha256:2c04cd829f5ce7483236112c239aab4399eec2ccacf76492aa61d1c90298b991",
       "output_hash": "sha256:d3c72aa0b61f8e10bccdf4ac5a6600819dbca485de0491b94256a08c1699f4c6",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of calculus.quadrature.integral@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of calculus.quadrature.integral@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -132,9 +132,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:f37648fedcc867b6e2b7f7e4cc44fafecb823e0b54c6f98f74915a0d5a65f823",
+    "input_hash": "sha256:91cc32fc393b77bb7175a341f4534c5001eca4b4c5a03e1a92ba1c7ae07bcc2c",
     "output_hash": "sha256:d3c72aa0b61f8e10bccdf4ac5a6600819dbca485de0491b94256a08c1699f4c6",
     "platform": "x86_64-linux",
     "cpu_features": [

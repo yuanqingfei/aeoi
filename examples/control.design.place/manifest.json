@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.design.place",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Pole placement",
   "description": "求状态反馈增益 K（u = −Kx）使 A − BK 的特征值为给定极点；多输入时用 KNV 方法 0 选择条件数较小的特征向量组（鲁棒配置）。",
   "category": "design",
@@ -53,7 +53,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -94,7 +94,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.design.place/0.3.0/credentials",
+  "credentials": "aeoi://operators/control.design.place/0.4.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -194,11 +194,12 @@ impl Operator for PolyFit {
         };
         let mut warnings = Vec::new();
         if !(kappa1 <= COND_WARN) {
-            let mut det = json!({"kappa1_estimate": num(kappa1), "threshold": COND_WARN});
+            let det = json!({"kappa1_estimate": num(kappa1), "threshold": COND_WARN});
+            let mut w = Warning::new("W.NUMERICAL.ILL_CONDITIONED", format!("拟合病态：κ₁(R·D⁻¹) ≈ {kappa1:.3e} > {COND_WARN:.0e}。对给定数据算得的系数仍然准确（误差估计 {fwd:.1e}），但数据的相对扰动会被放大约 κ 倍传到系数上，系数之间高度相关。{}", if i.center { "已经中心化缩放；考虑降低次数。" } else { "建议 scaling = center_scale（见 warnings[].remediation，须用户确认）。拟合曲线本身（残差）通常仍然可用。" })).path("/degree").details(det);
             if !i.center {
-                det["suggested_remediation"] = modify_input("center_scale", "加上 scaling = center_scale：系数改为对 (x − mean)/std 的多项式（mu 随结果返回），条件数通常降几个数量级。改变系数的含义，须用户确认", "high", true, json!([{"op": "add", "path": "/scaling", "value": "center_scale"}]));
+                w = w.remedy(modify_input("center_scale", "加上 scaling = center_scale：系数改为对 (x − mean)/std 的多项式（mu 随结果返回），条件数通常降几个数量级。改变系数的含义，须用户确认", "high", true, json!([{"op": "add", "path": "/scaling", "value": "center_scale"}])));
             }
-            warnings.push(Warning::new("W.NUMERICAL.ILL_CONDITIONED", format!("拟合病态：κ₁(R·D⁻¹) ≈ {kappa1:.3e} > {COND_WARN:.0e}。对给定数据算得的系数仍然准确（误差估计 {fwd:.1e}），但数据的相对扰动会被放大约 κ 倍传到系数上，系数之间高度相关。{}", if i.center { "已经中心化缩放；考虑降低次数。" } else { "建议 scaling = center_scale（见 details.suggested_remediation，须用户确认）。拟合曲线本身（残差）通常仍然可用。" })).path("/degree").details(det));
+            warnings.push(w);
         }
         let finite = p.iter().all(|v| v.is_finite());
         let result = json!({

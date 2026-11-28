@@ -537,10 +537,24 @@
                   "T5",
                   "T6"
                 ]
+              },
+              "na_allowed": {
+                "type": "array",
+                "description": "v0.4.27 E-11：这些后置条件在不适用时 MUST 报 JSON null（不得报空真）。未列出的后置条件不得为 null。由对应 profile 写明何时不适用。",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "additionalProperties": false,
             "description": "v0.4 MS-1：另一个已登记的方法，与 receipt（default 方法）同形，另加 backend 与 algorithm"
+          }
+        },
+        "na_allowed": {
+          "type": "array",
+          "description": "v0.4.27 E-11：这些后置条件在不适用时 MUST 报 JSON null（不得报空真）。未列出的后置条件不得为 null。由对应 profile 写明何时不适用。",
+          "items": {
+            "type": "string"
           }
         }
       },

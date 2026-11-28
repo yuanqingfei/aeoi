@@ -158,10 +158,10 @@ impl Operator for Eig {
                 "condition": {"eigenvalue_condition": cond.iter().map(|c| num(*c)).collect::<Vec<_>>(), "definition": "1/|yᴴx|（x、y 为单位右、左特征向量）"},
                 "error_estimate": {"value_abs": res.iter().zip(&cond).map(|(r, c)| if *c <= COND_WARN { num(r * c) } else { Value::Null }).collect::<Vec<_>>(), "vector_angle": Value::Null,
                     "basis": "一阶估计 |Δλ_k| ≲ cond_k·‖r_k‖₂；cond_k > 1e8（可能亏损）时一阶估计失效，记为 null：误差可达 ‖A‖·u^(1/m)（m 为 Jordan 块阶数）"},
-                "checks": {"residual_small": worst <= threshold, "orthonormal": true, "all_finite": finite},
+                "checks": {"residual_small": worst <= threshold, "orthonormal": Value::Null, "all_finite": finite},
                 "accuracy_grade": "B",
                 "credentials": Value::Null,
-                "derived": {"orthonormal_applies": false, "note": "一般矩阵的特征向量不正交，orthonormal 不适用，按空真报告（规范 IP-6、开放问题 26）"}
+                "derived": {"orthonormal_applies": false, "note": "一般矩阵的特征向量不正交，orthonormal 不适用（规范 EG-5）"}
             });
             (result, trust)
         };

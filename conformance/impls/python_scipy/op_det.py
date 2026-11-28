@@ -14,7 +14,7 @@ import op_linsolve as LS
 from aeoi_common import Fail
 
 OP_ID = "linalg.matrix.det"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:det:lu-pp+frexp-product"
 MAX_DIM = 1000
 LN2 = math.log(2.0)

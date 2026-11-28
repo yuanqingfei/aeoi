@@ -12,7 +12,7 @@ import aeoi_kernels as K
 import op_rank as RK
 
 OP_ID = "linalg.matrix.pinv"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:pinv:hestenes-jacobi-svd"
 MAX_DIM = RK.MAX_DIM
 

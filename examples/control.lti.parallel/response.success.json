@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.parallel",
-    "version": "0.3.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.4.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-parallel-001",
   "result": {
@@ -78,7 +78,7 @@
     "method": {
       "id": "aeoi:parallel:polynomial-or-block",
       "routine": "connect::parallel_ss / polynomial sum",
-      "provenance": "aeoi://operators/control.lti.parallel/0.3.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.parallel/0.4.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -144,14 +144,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:2a0da635dc42156ea28a2749ca31b36aea6fb88ec3b46ecc039ec83fe1a0872a",
-      "result": "sha256:0d6aac305268af359153a04be92b1c8697524dfc1fb43181ce2a2e48ee7f20e3",
+      "request": "sha256:ba7741df8eb94afff89290ac3578cc3e17becdd229b16e72e0f88763b16e1184",
+      "result": "sha256:f7a35f128906386b5cd4b48ff94b89e283e80d8b542e7976f15b55232f523e12",
       "output_hash": "sha256:14c04a3dd367aa718ccff76a3197f9989607f9009ebb6139c4ec9f2306ace651",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.parallel@0.3.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.parallel@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -164,9 +164,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:54ed12bb4d8b86482eac33f241d898237285301483f011a209103b290c4858a3",
+    "input_hash": "sha256:ccb36c25b0ba18a4401bd768b0ea8f0f1ef9b94249a9ee6e1c168a982d7b7269",
     "output_hash": "sha256:14c04a3dd367aa718ccff76a3197f9989607f9009ebb6139c4ec9f2306ace651",
     "platform": "x86_64-linux",
     "cpu_features": [

@@ -2,7 +2,7 @@
 
 规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.17-draft。
 
-**状态（2026-11-26，规范 v0.4.26-draft）**
+**状态（2026-11-28，规范 v0.4.27-draft）**
 
 - 39 / 51 个算子（76%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`lsim`、`pidtune`
@@ -58,7 +58,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.26-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 1458 通过 / 0 失败 / 217 跳过，共 1675 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.27-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 1458 通过 / 0 失败 / 217 跳过，共 1675 个用例：
 
 - 1172 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
 - 54 个来自 `golden/mpmath`（高精度真值）；

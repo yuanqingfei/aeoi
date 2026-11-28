@@ -1196,7 +1196,26 @@ GUARDS["signal.spectral.fft"]={"parseval":["/X"],"dft_spot_check":["/X","/freque
 GUARDS["control.design.pidtune"]={"target_met":["/controller","/gains","/gains_standard"],"sub_operator_checks":["/achieved"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
+# v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
+NA_ALLOWED={
+ "interp.grid.interp1":["spline_c2","local_bounds"],
+ "linalg.decomp.eig":["orthonormal"],
+ "signal.design.butter":["sos_consistent"],
+}
+for op,names in NA_ALLOWED.items():
+    RECEIPT[op]["na_allowed"]=names
+def _bump_minor(v):
+    a,b,c=v.split(".")
+    return f"{a}.{int(b)+1}.{c}"
+# v0.4.27 (open question 25A): all operators that passed the 5-platform + wasm bit-identity
+# pipeline on v0.4.26-draft main (run 46195046155: 1421/1421, 0 differ; wasm pages run
+# 45887937391: 1570/1570) bump MINOR and declare bitwise (G-2, V-3a keeps golden dirs).
 for op,(m,i,o) in ALL_OPS.items():
+    m["version"]=_bump_minor(m["version"])
+    m["determinism"]="bitwise"
+    cred=m.get("credentials")
+    if isinstance(cred,str) and "/credentials" in cred:
+        m["credentials"]=f"aeoi://operators/{op}/{m['version']}/credentials"
     m["receipt"]=RECEIPT[op]
     if "E.VALIDATION.METHOD_UNAVAILABLE" not in m["errors"]: m["errors"].append("E.VALIDATION.METHOD_UNAVAILABLE")  # v0.4 3.14, every operator (v0.2 dicts bypass man())
     d=f"examples/{op}/"; w(d+"manifest.json",m); w(d+"input.schema.json",i); w(d+"output.schema.json",o)

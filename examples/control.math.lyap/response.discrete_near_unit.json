@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.math.lyap",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-lyap-004-rho-near-1",
   "result": {
@@ -62,7 +62,7 @@
     "method": {
       "id": "aeoi:lyap:complex-schur-bartels-stewart+dot2-refinement",
       "routine": "sysalg::lyap_refined (complex Schur Bartels–Stewart + compensated-residual iterative refinement)",
-      "provenance": "aeoi://operators/control.math.lyap/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.math.lyap/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -98,14 +98,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:665950c14c5b1edd91a5c44c49436d30ac1187b53b19c9aa66f8d6fd446f3718",
-      "result": "sha256:242ddec760c5d5f683312d141cfcdcb0b699e944ba6596a15c5a29725d5b2be6",
+      "request": "sha256:64eef29bf9923964dccdfe72ff2383ba4e0ebe9982d5e817f51a0dd8c0ed7052",
+      "result": "sha256:f8bda4ad799a9176186a99e7cc2cfd65c82df4e3fca516cb16ff9b1ee9837cd0",
       "output_hash": "sha256:c1662d14676f4f730730efc10971df3e0fb163517120cd64a09bc2c2b5597303",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.math.lyap@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.math.lyap@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -118,7 +118,7 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:e2b8e7db24d11f0ff14a190a76513f2f1f225377f78cd223752fed46e154df19",
     "output_hash": "sha256:c1662d14676f4f730730efc10971df3e0fb163517120cd64a09bc2c2b5597303",

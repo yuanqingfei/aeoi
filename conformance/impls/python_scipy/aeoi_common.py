@@ -441,8 +441,11 @@ def _canon(v):
     return v
 
 
-def input_hash(args):
+def input_hash(args, schema=None):
     a = {k: x for k, x in args.items() if k != "exec"}
+    if schema is not None:
+        a = H.apply_top_level_defaults(schema, a)
+        a = {k: x for k, x in a.items() if k != "exec"}
     return H.sha256_hex(H.jcs(_canon(a)).encode("utf-8"))
 
 
@@ -641,7 +644,23 @@ def _call_operator(op, args):
     rec = man["receipt"]
     checks = trust.get("checks", {})
     posts = rec["postconditions"]
-    failed = [p for p in posts if checks.get(p) is not True]
+    na = set(rec.get("na_allowed") or [])
+    failed = []
+    reported = {}
+    for p in posts:
+        if p not in checks:
+            reported[p] = None
+            failed.append(p)
+        elif checks[p] is True:
+            reported[p] = True
+        elif checks[p] is False:
+            reported[p] = False
+            failed.append(p)
+        elif checks[p] is None and p in na:
+            reported[p] = None
+        else:
+            reported[p] = checks[p]
+            failed.append(p)
     coverage = rec.get("coverage")
     if not posts:
         claim = "unchecked"
@@ -665,7 +684,7 @@ def _call_operator(op, args):
         if w["code"] not in declared:
             raise RuntimeError(f"undeclared warning {w['code']}")
 
-    in_hash = input_hash(args)
+    in_hash = input_hash(args, man.get("input_schema"))
     out_hash = output_hash(result)
     req_fp = H.request_fingerprint(op.OP_ID, op.VERSION, in_hash)
     res_fp = H.result_fingerprint(req_fp, out_hash)
@@ -676,7 +695,7 @@ def _call_operator(op, args):
     exactness = {"class": rec["exactness"]["class"], "bound_kind": bk if (bound or bk == "none") else "none_reported",
                  "bound": bound or None, "basis": ee.get("basis")}
     method = next(m for m in op.methods() if m["method_id"] == used)
-    evidence = {"claim": claim, "postconditions": {p: checks.get(p) for p in posts}, "failed": failed,
+    evidence = {"claim": claim, "postconditions": reported, "failed": failed,
                 "convergence": ({k: trust["convergence"][k] for k in ("converged", "iterations") if k in trust["convergence"]}
                                 if trust["convergence"].get("applicable") else None),
                 "accuracy_grade": trust["accuracy_grade"], "tolerance_class": man["tolerance_class"], "credentials": None}

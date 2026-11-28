@@ -1,6 +1,6 @@
 {
   "reference": "python-control 0.10.2 / scipy 1.18.1 / numpy 2.5.5 (python-control/scipy reference values; not MATLAB)",
-  "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 rustc-1.85",
+  "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
   "cpu_features": [
     "avx",
     "avx2",
@@ -14,16 +14,16 @@
       "max_error_over_tolerance": 0.0007429109469322877,
       "kappa_scaled_comparisons": 133,
       "max_errors": {
-        "tf coefficients (T2·Π(1+|λ|)/‖den‖₁)": 1.9353003238264077e-14,
-        "tf coefficients (T2·Π(1+|λ|)/‖den‖₁) [max err/tol]": 0.00019095246397697935,
+        "tf coefficients (T2·Π(1+|λ|)/‖den‖₁)": 1.5193026325364564e-14,
+        "tf coefficients (T2·Π(1+|λ|)/‖den‖₁) [max err/tol]": 0.00012970185067146602,
         "tf→ss matrices rel_fro (T1)": 0.0,
         "tf→ss matrices rel_fro (T1) [max err/tol]": 0.0,
         "zpk gain k rel (T2)": 7.429109469322877e-14,
         "zpk gain k rel (T2) [max err/tol]": 0.0007429109469322877,
-        "zpk poles (T2·κ_root)": 7.036990122310263e-14,
-        "zpk poles (T2·κ_root) [max err/tol]": 8.441568565744093e-6,
-        "zpk zeros (T2·κ_root)": 1.1445279420450065e-14,
-        "zpk zeros (T2·κ_root) [max err/tol]": 0.00004329508380754021
+        "zpk poles (T2·κ_root)": 8.706019830806928e-14,
+        "zpk poles (T2·κ_root) [max err/tol]": 5.949230953540335e-6,
+        "zpk zeros (T2·κ_root)": 8.589574880178957e-15,
+        "zpk zeros (T2·κ_root) [max err/tol]": 0.000039931076178122466
       },
       "base_tolerances": {
         "tf coefficients (T2·Π(1+|λ|)/‖den‖₁)": 1e-10,
@@ -75,28 +75,28 @@
           "passed": 10
         }
       },
-      "memory_order_mismatch_ratio": 25479557613.11477,
+      "memory_order_mismatch_ratio": 25479557613.11467,
       "notes": [],
       "failures": []
     },
     "control.lti.poles_zeros": {
       "cases": 47,
       "passed": 47,
-      "max_error_over_tolerance": 0.0000454342550280024,
+      "max_error_over_tolerance": 0.0002390385628983224,
       "kappa_scaled_comparisons": 165,
       "max_errors": {
-        "damping_ratio abs (T2·κ_root)": 3.674838211509268e-14,
-        "damping_ratio abs (T2·κ_root) [max err/tol]": 0.000036410334005109234,
-        "dcgain abs/max(1,|ref|) (T2·κ)": 8.261519081083424e-16,
-        "dcgain abs/max(1,|ref|) (T2·κ) [max err/tol]": 1.1040603837524784e-6,
+        "damping_ratio abs (T2·κ_root)": 3.5860203695392556e-14,
+        "damping_ratio abs (T2·κ_root) [max err/tol]": 0.000017177455962087814,
+        "dcgain abs/max(1,|ref|) (T2·κ)": 1.032689885135428e-15,
+        "dcgain abs/max(1,|ref|) (T2·κ) [max err/tol]": 1.3565262282382074e-6,
         "dcgain ±Inf agreement (T0)": 0.0,
         "dcgain ±Inf agreement (T0) [max err/tol]": 0.0,
-        "natural_frequency rel (T2·κ_root)": 2.8580406966499337e-12,
-        "natural_frequency rel (T2·κ_root) [max err/tol]": 0.0000454342550280024,
-        "poles (T2·κ_root)": 2.8580406966499337e-12,
-        "poles (T2·κ_root) [max err/tol]": 0.000026164547539919806,
-        "zeros (T2·κ_root)": 2.142619037509804e-12,
-        "zeros (T2·κ_root) [max err/tol]": 0.00003943619915551758
+        "natural_frequency rel (T2·κ_root)": 2.9289279613286942e-12,
+        "natural_frequency rel (T2·κ_root) [max err/tol]": 0.000033878455519194443,
+        "poles (T2·κ_root)": 2.9289279613286942e-12,
+        "poles (T2·κ_root) [max err/tol]": 0.000033878455519194443,
+        "zeros (T2·κ_root)": 2.0978680497647438e-12,
+        "zeros (T2·κ_root) [max err/tol]": 0.0002390385628983224
       },
       "base_tolerances": {
         "damping_ratio abs (T2·κ_root)": 1e-10,
@@ -142,24 +142,24 @@
           "passed": 5
         }
       },
-      "memory_order_mismatch_ratio": 17850000000.000004,
+      "memory_order_mismatch_ratio": 17850000000.0,
       "notes": [],
       "failures": []
     },
     "control.analysis.ctrb_obsv": {
       "cases": 26,
       "passed": 26,
-      "max_error_over_tolerance": 0.001076976999763892,
+      "max_error_over_tolerance": 0.0009902506806891873,
       "kappa_scaled_comparisons": 0,
       "max_errors": {
         "ctrb/obsv matrices rel_fro (T1)": 4.959733850454864e-16,
         "ctrb/obsv matrices rel_fro (T1) [max err/tol]": 0.0004959733850454864,
         "ctrb/obsv rank (T0)": 0.0,
         "ctrb/obsv rank (T0) [max err/tol]": 0.0,
-        "gramians rel_fro (T2; max(1e-10, 10·res/min(1,sep)))": 9.129022666831063e-15,
-        "gramians rel_fro (T2; max(1e-10, 10·res/min(1,sep))) [max err/tol]": 0.00009129022666831063,
-        "singular values abs/σ_max (T1)": 1.076976999763892e-15,
-        "singular values abs/σ_max (T1) [max err/tol]": 0.001076976999763892
+        "gramians rel_fro (T2; max(1e-10, 10·res/min(1,sep)))": 1.3896334388553586e-14,
+        "gramians rel_fro (T2; max(1e-10, 10·res/min(1,sep))) [max err/tol]": 0.00013896334388553586,
+        "singular values abs/σ_max (T1)": 9.902506806891873e-16,
+        "singular values abs/σ_max (T1) [max err/tol]": 0.0009902506806891873
       },
       "base_tolerances": {
         "ctrb/obsv matrices rel_fro (T1)": 1e-12,
@@ -203,12 +203,12 @@
       "max_error_over_tolerance": 0.11820198366980196,
       "kappa_scaled_comparisons": 0,
       "max_errors": {
-        "crossover frequencies rel (T3 1e-9)": 6.275958797915025e-15,
-        "crossover frequencies rel (T3 1e-9) [max err/tol]": 6.275958797915025e-6,
-        "gain_margin rel (T3 1e-9)": 1.942890293094023e-14,
-        "gain_margin rel (T3 1e-9) [max err/tol]": 0.00001942890293094023,
-        "phase_margin abs deg (T3 1e-8)": 1.9895196601282805e-13,
-        "phase_margin abs deg (T3 1e-8) [max err/tol]": 0.000019895196601282805,
+        "crossover frequencies rel (T3 1e-9)": 4.811568411734852e-15,
+        "crossover frequencies rel (T3 1e-9) [max err/tol]": 4.8115684117348524e-6,
+        "gain_margin rel (T3 1e-9)": 1.3322676295501872e-14,
+        "gain_margin rel (T3 1e-9) [max err/tol]": 0.000013322676295501872,
+        "phase_margin abs deg (T3 1e-8)": 4.121147867408581e-13,
+        "phase_margin abs deg (T3 1e-8) [max err/tol]": 0.00004121147867408581,
         "stability_margin frequency rel (continuous: 1e-6, flat minimum)": 2.348933016286768e-15,
         "stability_margin frequency rel (continuous: 1e-6, flat minimum) [max err/tol]": 2.3489330162867683e-9,
         "stability_margin frequency rel (discrete: 1e-3, optimizer xtol)": 0.00011820198366980196,
@@ -263,13 +263,13 @@
     "control.lti.c2d": {
       "cases": 47,
       "passed": 47,
-      "max_error_over_tolerance": 0.000013580368338491073,
+      "max_error_over_tolerance": 4.648313995053992e-6,
       "kappa_scaled_comparisons": 44,
       "max_errors": {
-        "discrete ss matrices rel_fro (T2·κ: cond(I−αA) | e^{‖A‖₁T})": 5.702864648261072e-16,
-        "discrete ss matrices rel_fro (T2·κ: cond(I−αA) | e^{‖A‖₁T}) [max err/tol]": 5.314944256856361e-6,
-        "discrete tf coefficients (T2·κ·Π(1+|λ|)/‖den‖₁)": 2.7307941590819615e-15,
-        "discrete tf coefficients (T2·κ·Π(1+|λ|)/‖den‖₁) [max err/tol]": 0.000013580368338491073
+        "discrete ss matrices rel_fro (T2·κ: cond(I−αA) | e^{‖A‖₁T})": 4.336547221070177e-16,
+        "discrete ss matrices rel_fro (T2·κ: cond(I−αA) | e^{‖A‖₁T}) [max err/tol]": 3.8988550223287315e-6,
+        "discrete tf coefficients (T2·κ·Π(1+|λ|)/‖den‖₁)": 2.8173213326042467e-15,
+        "discrete tf coefficients (T2·κ·Π(1+|λ|)/‖den‖₁) [max err/tol]": 4.648313995053992e-6
       },
       "base_tolerances": {
         "discrete ss matrices rel_fro (T2·κ: cond(I−αA) | e^{‖A‖₁T})": 1e-10,
@@ -326,11 +326,11 @@
     "control.lti.impulse": {
       "cases": 28,
       "passed": 28,
-      "max_error_over_tolerance": 0.00030134072545934856,
+      "max_error_over_tolerance": 0.00030607382585923356,
       "kappa_scaled_comparisons": 0,
       "max_errors": {
-        "y max abs / max|y| (T2)": 3.0134072545934855e-14,
-        "y max abs / max|y| (T2) [max err/tol]": 0.00030134072545934856
+        "y max abs / max|y| (T2)": 3.060738258592336e-14,
+        "y max abs / max|y| (T2) [max err/tol]": 0.00030607382585923356
       },
       "base_tolerances": {
         "y max abs / max|y| (T2)": 1e-10,
@@ -369,11 +369,11 @@
     "control.math.lyap": {
       "cases": 31,
       "passed": 31,
-      "max_error_over_tolerance": 0.00016248881748000127,
+      "max_error_over_tolerance": 0.00011071844413698304,
       "kappa_scaled_comparisons": 0,
       "max_errors": {
-        "X rel_fro (T2; max(1e-10, 10·trust X_rel))": 1.6248881748000128e-14,
-        "X rel_fro (T2; max(1e-10, 10·trust X_rel)) [max err/tol]": 0.00016248881748000127
+        "X rel_fro (T2; max(1e-10, 10·trust X_rel))": 1.1071844413698304e-14,
+        "X rel_fro (T2; max(1e-10, 10·trust X_rel)) [max err/tol]": 0.00011071844413698304
       },
       "base_tolerances": {
         "X rel_fro (T2; max(1e-10, 10·trust X_rel))": 1e-10,
@@ -409,21 +409,21 @@
           "passed": 3
         }
       },
-      "memory_order_mismatch_ratio": 15738598478.5354,
+      "memory_order_mismatch_ratio": 15738598478.535383,
       "notes": [],
       "failures": []
     },
     "control.design.place": {
       "cases": 28,
       "passed": 28,
-      "max_error_over_tolerance": 1.2005314650050706e-6,
+      "max_error_over_tolerance": 1.6888362819528615e-6,
       "kappa_scaled_comparisons": 25,
       "max_errors": {
-        "SISO K rel_fro (T2·cond(X)·(1+‖K‖_F))": 3.035616563196426e-13,
-        "SISO K rel_fro (T2·cond(X)·(1+‖K‖_F)) [max err/tol]": 2.725154572698407e-7,
-        "achieved poles rel (T2·cond(X)·(1+‖K‖_F))": 4.2724320017260426e-10,
-        "achieved poles rel (T2·cond(X)·(1+‖K‖_F)) [max err/tol]": 1.2005314650050706e-6,
-        "cond(X) ours / scipy-YT (informational)": 1.078614775467472
+        "SISO K rel_fro (T2·cond(X)·(1+‖K‖_F))": 3.274334244106375e-12,
+        "SISO K rel_fro (T2·cond(X)·(1+‖K‖_F)) [max err/tol]": 2.7291396899714346e-7,
+        "achieved poles rel (T2·cond(X)·(1+‖K‖_F))": 4.192740476544051e-10,
+        "achieved poles rel (T2·cond(X)·(1+‖K‖_F)) [max err/tol]": 1.6888362819528615e-6,
+        "cond(X) ours / scipy-YT (informational)": 1.0786147754674782
       },
       "base_tolerances": {
         "SISO K rel_fro (T2·cond(X)·(1+‖K‖_F))": 1e-10,
@@ -458,22 +458,22 @@
           "passed": 1
         }
       },
-      "memory_order_mismatch_ratio": 431165104.0174323,
+      "memory_order_mismatch_ratio": 431165104.017431,
       "notes": [],
       "failures": []
     },
     "control.design.dlqr": {
       "cases": 25,
       "passed": 25,
-      "max_error_over_tolerance": 0.0005390017825472817,
+      "max_error_over_tolerance": 0.000815906015594845,
       "kappa_scaled_comparisons": 15,
       "max_errors": {
-        "K rel_fro (T2; lqr V-6 rule)": 4.8417314167444683e-14,
-        "K rel_fro (T2; lqr V-6 rule) [max err/tol]": 0.0003925193911288741,
-        "S rel_fro (T2; lqr V-6 rule)": 6.648593478999903e-14,
-        "S rel_fro (T2; lqr V-6 rule) [max err/tol]": 0.0005390017825472817,
-        "closed-loop poles (T2·κ_root, lqr rule)": 2.2398749521812533e-14,
-        "closed-loop poles (T2·κ_root, lqr rule) [max err/tol]": 0.00022398749521812533
+        "K rel_fro (T2; lqr V-6 rule)": 7.772221401682178e-14,
+        "K rel_fro (T2; lqr V-6 rule) [max err/tol]": 0.0006300943504954827,
+        "S rel_fro (T2; lqr V-6 rule)": 1.0064210528440457e-13,
+        "S rel_fro (T2; lqr V-6 rule) [max err/tol]": 0.000815906015594845,
+        "closed-loop poles (T2·κ_root, lqr rule)": 1.3933298959045715e-14,
+        "closed-loop poles (T2·κ_root, lqr rule) [max err/tol]": 0.00009897834119730768
       },
       "base_tolerances": {
         "K rel_fro (T2; lqr V-6 rule)": 1e-10,
@@ -513,7 +513,7 @@
           "passed": 1
         }
       },
-      "memory_order_mismatch_ratio": 28304169542.600502,
+      "memory_order_mismatch_ratio": 28304169542.60051,
       "notes": [],
       "failures": []
     }

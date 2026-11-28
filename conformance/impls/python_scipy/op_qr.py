@@ -12,7 +12,7 @@ import op_rank as RK
 from aeoi_common import Fail
 
 OP_ID = "linalg.decomp.qr"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:qr:householder-dlarfg+signfix"
 MAX_DIM = 2000
 MAX_OUTPUT_ELEMENTS = 10 ** 6      # by analogy with L-6 (inline JSON arrays <= 10^6 elements); QR-2 gives no value

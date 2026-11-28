@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.parallel",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "title": "Parallel interconnection",
   "description": "并联：同一输入，输出相加，结果是 sys1+sys2。",
   "category": "transform",
@@ -46,7 +46,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/sys1/A": {
@@ -112,7 +112,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.parallel/0.3.0/credentials",
+  "credentials": "aeoi://operators/control.lti.parallel/0.4.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

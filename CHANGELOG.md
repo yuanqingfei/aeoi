@@ -2,6 +2,46 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.27-draft（2026-11-28）
+
+起因：作者批准一次处理开放问题 24A、25A、26B、关闭 27、29B。不新增算子。升级 `bitwise` 声明之前，先在当前 main 上重跑 5 平台 + wasm 逐位流水线。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| 1 | 3.7 H-1、6 P-2、4.3 R-3、9.4 CF-2 | 计算 `input_hash` 前，按 input schema 补齐缺失的顶层 `default`（范围与 CF-2 相同；不覆盖已写出的值；嵌套默认值本批不做）。省略与写出顶层默认值是同一个问题，`input_hash` 与 `fingerprint.request` 相同。 | 开放问题 24A |
+| 2 | 2.1 M-7 / M-7a、4.3 R-5、6 P-3 | 参考实现满足 M-7a 后，全部算子声明升为 `bitwise`（G-2 MINOR）。`aeoi_verify` 在 `bitwise`（或 `platform_bitwise` 且同 build、同平台）下，结果哈希不一致即为 `determinism_mismatch`，即使落在容差内。 | 开放问题 25A |
+| 3 | 4.1 E-4、E-11、4.3 R-1、9.4 CF-8、`schemas/envelope.schema.json`、`schemas/manifest.schema.json` | `trust.checks` 允许 JSON `null`，仅当该名在 `receipt.na_allowed` 且 profile 写明何时不适用时表示“不适用”。缺失或 false 仍失败；不得用空真表示不适用。CF-8 机械拒绝未授权的 `null`。 | 开放问题 26B |
+| 4 | 10.20 IP-6、10.22 EG-5、10.24 BW-5 | 不适用的后置条件改报 `null`，不再报空真。 | 随 26B |
+| 5 | 10.21 PF-4 | 病态警告的修复建议放到已有的 `warning.remediation`（E-7），不再放 `details.suggested_remediation`。 | 开放问题 27（字段本来就有） |
+| 6 | 10.31 IN-5、5 X-9、9.4 CF-9 | 放宽容差的补丁仅当按放宽后的容差探测仍 `refinement_consistent` 时才可给出；达到所请求容差但精化失败仍报 `NO_CONVERGENCE`，不得返回会掩盖发散的有限成功。套件在套用放宽补丁后检查 `refinement_consistent`。顺手去掉 X-9 标题里误留的 `****`。 | 开放问题 29B |
+| 7 | 12.1 | 关闭 24、25、26、27、29，全文移入本文件附录 | — |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core` | 哈希前 `apply_top_level_defaults`；claim 承认 `na_allowed` 下的 `null`；`Warning.remediation`；verify 的 `determinism_mismatch` |
+| `interp1` / `eig` / `butter` | 不适用的检查改报 `null` |
+| `polyfit` | `ILL_CONDITIONED` 的补丁改挂在 `warnings[].remediation` |
+| `integral` | 精化失败仍 `NO_CONVERGENCE`；放宽补丁先按 1e-6 探测；新增 1/x 在 [1, ∞) 上的测试 |
+| `conformance/aeoi_hash.py`、Python 第二实现、运行器 | 同样的默认值补齐、CF-8 null 检查、CF-9 放宽补丁、CF-2 比较 `input_hash` / `fingerprint.request` |
+| manifest | 51 个算子版本 MINOR +1，`determinism` 改为 `bitwise`；`interp1`/`eig`/`butter` 增加 `na_allowed`。golden 目录按 V-3a 不改 |
+| 示例 | `scripts/regen_examples.py` 一次重生成（同时覆盖 24 与 25） |
+
+**开发中发现的问题**
+
+- 开放问题 27 的原文已过时：E-7 早就允许 `warning.remediation`，只是 `polyfit` 没用。关闭该问题只需把建议迁到这个字段。
+- `parity_hp.rs` 按当前算子版本找 `golden/mpmath/<op>/<ver>/`，与 V-3a 冲突；改为钉在生成时的目录（lqr 0.3.0、lyap 0.4.0）。
+
+**结果**
+
+- 升级声明前的 5 平台流水线（当时 main v0.4.26-draft，[run 46195046155](https://github.com/yuanqingfei/aeoi/actions/runs/46195046155)）：1421 个 golden 用例在 linux-aarch64、linux-x86_64、macos-arm64、macos-x86_64、windows-x86_64 上 `output_hash` 全部相同，0 处不同。未打 tag，`release` 作业跳过。
+- wasm 对位（同一份 main 的 pages 工作流，[run 45887937391](https://github.com/yuanqingfei/aeoi/actions/runs/45887937391)）：1570 / 1570 逐位相同。全部 51 个算子升 MINOR 并声明 `bitwise`。
+- `cargo test --workspace --release` 通过；`scripts/validate_examples.py` 退出码 0（golden 请求 1123）；参考实现一致性 1458 通过 / 0 失败 / 217 跳过（共 1675，含 CF-2 默认值变体的指纹核对）；Python 第二实现 14 个算子 620 / 0 / 0；变异测试通过。
+- 新增测试：`divergent_half_line_does_not_succeed_at_loose_tol`（29B，1/x 在 [1, ∞)）；`null_check_allowed_is_not_a_failure` 等（26B）。
+
 ## v0.4.26-draft（2026-11-26）
 
 起因：第五批，`quadprog` 与 `fminbnd`。前者直接包装 fmincon 子问题已经在用的 QP 内核，后者在 bracket 内核里加 Brent 极小化。
@@ -1077,3 +1117,8 @@ python-control golden 上 `lqr` 的输出普遍有末位变化（修正后的 S�
 21. ~~**（v0.4 新，一致性套件发现）默认值没有用例**~~ **已决定（v0.4.4）：运行器派生默认值用例（9.4 CF-2）。** 参考实现 77 个变体中 73 个通过、4 个按 F-8 跳过（PID 的模式专属字段）；`lyap` 有了 3 个省略 `type` 的用例；变异“缺省 `type` 当作 discrete”在这 3 个用例上全部失败。原问题：：`lyap` 的 `type` 默认 `continuous`，golden 里没有省略它的用例，F-7 的“默认值回显”也无人检验。套件需要“省略可选字段”的用例族。
 22. ~~**（v0.4.2 新，一致性规则发现）`bode` 的相位分支不被检验**~~ **已决定（v0.4.3）：检验。** 10.x 的分支约定是规范性的，套件按它比较（不取模）；参考值距分支边界 1e-6° 以内时才取模，因为那里舍入就可能让正确的实现落到另一边（unwrap 时整条通道，否则单点）。参考实现不取模的最大误差为容差的 3e-12 倍，现有 golden 首点距边界最近 0.027°。原问题：：`parity.yaml` 按“模 360”比较相位，`branch_center_deg` 与 unwrap 规则规定的分支（v0.2，12.1 第 4 项）因此不进入一致性判定，相位整体差 360° 的实现能通过。要么在套件里加分支检查（同一 `branch_center_deg` 下逐点差 < 180°），要么写明分支只是参考实现约定。
 23. ~~**（v0.4.2 新，一致性规则发现）`lyap` 的 mpmath 容差不一致**~~ **已决定（v0.4.3）：一致性对所有参考引擎用同一个 κ 缩放容差。** 高精度参考（mpmath）只是更准的参考值，不是更严的要求。`parity.yaml` 里的“1e-12 不放宽”是参考实现自己的精度目标，由它的 `cargo test` 检验：参考实现带精化，实测 `lyap` ≤ 7e-15；而没有精化的后向稳定算法达不到，SciPy 在 `lyap`（κ ≈ 1.6e8）上为 7.5e-9，在 `lqr`（cond(R) = 1e11）上为 3.7e-9。把它当门槛会让标准实现无法通过。`lqr` 的 mpmath 分支同样改为 `cond_S` 缩放（v0.4.2 时误设为 1e-12）。试过用 CARE 的一阶条件数（闭环 Lyapunov 算子）缩放，最病态的用例容差 ≥ 1，等于不检查，所以没有采用；剩下的个别超差（上面 SciPy 的 `lqr` 用例超出 6.5 倍）按 CF-7 登记 `known_deviations`。原问题：：`parity.yaml` 对 mpmath 用例写“rel_fro ≤ 1e-12，不放宽”，运行器的 `lyap` 规则对所有引擎都用 T2 × max(1, κ/100)。`lqr` 的新规则对 mpmath 用 1e-12。改 `lyap` 规则会影响 Python 第二实现在病态用例上的结果，需要先重跑。
+24. ~~**（v0.4.4 新，写默认值用例时发现）默认值与请求指纹**~~ **已决定（v0.4.27）：计算 `input_hash` 前按 input schema 补齐缺失的顶层 `default`（H-1、P-2，范围与 CF-2 相同）；省略与写出顶层默认值是同一个问题，`fingerprint.request` 相同（R-3）。嵌套默认值本批不做。已发布的、省略了默认值的 `input_hash` 会变，随算子 MINOR 升级与示例重生成一起迁移。** 原问题：H-1 按请求原样计算 `input_hash`，不补默认值，所以“省略 `type`”与“写出 `type: continuous`”的请求指纹不同，而 4.3 R-3 说请求指纹表示“同一个问题”。要么在哈希前补齐 schema 默认值，要么在 R-3 写明指纹只认字面相同的请求。一致性套件当时只要求结果相同，不比较这两个指纹。
+25. ~~**（v0.4.9 新，发布流水线证实全平台逐位相同后）`platform_bitwise` 升为 `bitwise`**~~ **已决定（v0.4.27）：在当前 main 上重跑 5 平台 + wasm 流水线，全部 golden `output_hash` 逐位相同后，51 个算子一起升 MINOR 并声明 `bitwise`（G-2）。`aeoi_verify` 在 `bitwise`（或 `platform_bitwise` 且同 build、同平台）下，哈希不一致即为 `determinism_mismatch`，即使落在容差内（R-5）。** 原问题：参考实现已在 5 个平台上对全部 golden 逐位相同（2.1、M-7a），但 manifest 仍声明较弱的 `platform_bitwise`。改声明是新的承诺，要一起升版本、重新生成 manifest 与示例；还要决定 `aeoi_verify` 在 `bitwise` 下遇到跨平台差异时的判定（当时跨平台只给 `tolerance_match`）。
+26. ~~**（v0.4.10 新）只对部分方法有意义的后置条件**~~ **已决定（v0.4.27）：`trust.checks` 允许 JSON `null` 表示“不适用”，但仅当该名列入 `receipt.na_allowed` 且 profile 写明何时不适用（E-4、E-11、CF-8）。缺失或 false 仍失败；不得用空真表示不适用。** 用于 `interp1` 的 `spline_c2`/`local_bounds`（IP-6）、`eig` 的 `orthonormal`（EG-5）、`butter` 的 `sos_consistent`（BW-5）。原问题：E-11 把缺失的后置条件算作不成立，所以只能按空真报告。可选做法是按 method 条件列出，或允许 `null`。两种都改核心 schema（MINOR）。
+27. ~~**（v0.4.11 新）警告附修复建议**~~ **已决定（v0.4.27）：使用 E-7 已有的 `warning.remediation`。`polyfit` 的病态警告把补丁从 `details.suggested_remediation` 迁到该字段（PF-4）。不新增字段。** 原问题：当时以为 5.1 的 warning 没有 `remediation` 字段，把与错误 remediation 同形的对象放在 `details`。可选做法是给 warning 增加可选的 `remediation` 数组，或维持放在 `details` 的约定。核实后字段本来就有。
+29. ~~**（v0.4.19 新，PY-27）放宽容差的补丁可能掩盖发散**~~ **已决定（v0.4.27）：放宽补丁 MUST 只在套用后 `refinement_consistent` 仍成立时给出，否则 MUST NOT 给出（IN-5、X-9、CF-9）。达到所请求容差但精化失败，仍报 `NO_CONVERGENCE`，不得返回 `unverified` 的有限成功。** 原问题：IN-5 的“放宽到 1e-6”补丁套到发散积分（1/x 在 [1, ∞)）上，结果“收敛”为 36.62，只靠 `refinement_consistent` 不成立把 claim 降为 `unverified`。CF-9 只要求套用补丁后通过校验，套件会接受。

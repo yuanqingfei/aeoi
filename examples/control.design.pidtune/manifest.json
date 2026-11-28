@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.design.pidtune",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "PI/PID tuning by crossover and phase margin",
   "description": "按给定的穿越频率 ωc 与相位裕度整定 PI 或 PID：使开环 L = G·C 满足 |L(jωc)| = 1、∠L(jωc) = −180° + PM，并核验闭环稳定。PI 有封闭解且唯一；PID 用 Ti = α·Td（缺省 α = 4）与微分滤波 Tf = Td/N（缺省 N = 10）固定多出的自由度，Td 取规范规定扫描下的最小解。",
   "category": "design",
@@ -50,7 +50,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/system/A": {
@@ -101,7 +101,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.design.pidtune/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.design.pidtune/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

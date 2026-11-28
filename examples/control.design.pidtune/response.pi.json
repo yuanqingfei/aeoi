@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.pidtune",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -120,7 +120,7 @@
     "method": {
       "id": "aeoi:pidtune:frequency-point",
       "routine": "pidtune::frequency_point (closed-form PI; log-scan + bisection for PID Td)",
-      "provenance": "aeoi://operators/control.design.pidtune/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.pidtune/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -188,14 +188,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:f3e716b952a1546bc1e67facbeb04b273efaa11f44c7ef1afcb4c1740e5584a8",
-      "result": "sha256:5f1854e66789358c49b466b6b58cb9347d0d046e1da297abce10cebcf327e855",
+      "request": "sha256:d59a72891199f6ce01880a7b74cc9e7ea42b76e6f7565bb504b64eab44e4dac3",
+      "result": "sha256:b6046a086428b53ef6b6da3bc580115183c682fddfa36a63c2dde06238a792e9",
       "output_hash": "sha256:fa8c48f2c2e9bd2993d6dc5609a2ff0da17585cba7628864960e6dfad929e5a7",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.pidtune@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.pidtune@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -208,9 +208,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
-    "input_hash": "sha256:744a82fdebff6b17ca26d46950c718d6429e63f5a2190441313fb163b5f57485",
+    "input_hash": "sha256:dea832fad623dd6a7bd87fe2d0d959d35b680c504dc57c09a793ee3bd9bd2b8a",
     "output_hash": "sha256:fa8c48f2c2e9bd2993d6dc5609a2ff0da17585cba7628864960e6dfad929e5a7",
     "platform": "x86_64-linux",
     "cpu_features": [

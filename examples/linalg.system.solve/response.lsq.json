@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.system.solve",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -64,7 +64,7 @@
     "method": {
       "id": "aeoi:linsolve:lu-refine-or-householder-qr",
       "routine": "linsolve::solve",
-      "provenance": "aeoi://operators/linalg.system.solve/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.system.solve/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -118,14 +118,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:b1d78bff662fb42fea9df7c600ba8a45a527122ace6aa0acdecbdf9f88f02330",
-      "result": "sha256:48f3f34234f0cb6d5259686301c96c88754ffa05deb1f81798f692ebcdf0244f",
+      "request": "sha256:3c9a316f78db0674aef41dbb0f41155168e208f0ebce50e7110df37f39e252c3",
+      "result": "sha256:45abc510121956333eb37eba32ce35e16ffb57730316db98e55fc258e7413e1c",
       "output_hash": "sha256:44cea25251511a762c5f55796d24bd809b5bdb908177f4d234ef56787ba23466",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.system.solve@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.system.solve@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -138,9 +138,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:91df4f5557d272fc5f0cb30b53d0d3737ebaa4ead9a33bcdbe1062eeaf3158d6",
+    "input_hash": "sha256:f523b5fa337c2e5d9e7479e1b8267cb5643c97106229ddafec2490a6d1d81181",
     "output_hash": "sha256:44cea25251511a762c5f55796d24bd809b5bdb908177f4d234ef56787ba23466",
     "platform": "x86_64-linux",
     "cpu_features": [

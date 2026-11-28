@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.design.pid",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "PID controller",
   "description": "按 parallel 或 standard 形式构造 PID，返回可被其他算子使用的 tf（或 proper 时的 ss）。两种形式的字段互斥：parallel 只用 Kp、Ki、Kd、Tf；standard 只用 Kp、Ti、Td、Tf。不要的项直接省略，不要填 0 占位（尤其不要写 Ti = 0：没有积分就省略 Ti，或改用 parallel 并省略 Ki）。混用报 E.VALIDATION.OPTION_CONFLICT，附可直接应用的 JSON Patch。Tf = 0 表示不加微分滤波，微分项非零时结果 improper。返回的 result.system 原样作为 control_lti_series / control_lti_feedback 的 controller。",
   "category": "design",
@@ -47,7 +47,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -78,7 +78,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.design.pid/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.design.pid/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.RANGE",

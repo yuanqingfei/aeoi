@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "interp.grid.interp1",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "1-D interpolation",
   "description": "一维插值：给定严格递增的采样点 x 与数据 y，求查询点 xq 上的值。方法 linear（缺省）、nearest、previous、next、pchip（保形三次）、spline（not-a-knot 三次样条），与 MATLAB interp1 的同名方法相同。查询点超出数据范围时缺省报错，由调用方显式选择 nan、clamp 或 extrapolate。",
   "category": "analysis",
@@ -54,7 +54,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/interp.grid.interp1/0.4.0/credentials",
+  "credentials": "aeoi://operators/interp.grid.interp1/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -169,6 +169,10 @@
       "local_bounds": [
         "/yq"
       ]
-    }
+    },
+    "na_allowed": [
+      "spline_c2",
+      "local_bounds"
+    ]
   }
 }

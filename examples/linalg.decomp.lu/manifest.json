@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.lu",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "LU factorization with partial pivoting",
   "description": "实方阵的 LU 分解（= MATLAB [L, U, P] = lu(A)）：A[perm, :] = L·U，L 为单位下三角，U 为上三角，perm 是 0 起始的行置换向量（P·A = L·U 中 P 的第 i 行是 e_{perm[i]}ᵀ）。部分选主元，与 linalg.system.solve、inv、det 同一内核。奇异矩阵（某步主元为 0）照样给出分解并发警告。",
   "category": "analysis",
@@ -46,7 +46,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {
     "/A": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.lu/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.lu/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

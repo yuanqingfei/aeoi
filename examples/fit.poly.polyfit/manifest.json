@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.poly.polyfit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Polynomial least-squares fit",
   "description": "最小二乘多项式拟合：求 d 次多项式 p（系数从最高次到常数项，与 MATLAB polyfit、numpy.polyfit 相同）使 ‖V·p − y‖₂ 最小。Householder QR 求解；结果带每个系数的标准误差、残差范数、自由度、条件数估计与后向误差。病态时照原样拟合并警告，建议（须用户确认）改用中心化缩放 scaling = center_scale（= MATLAB 的 [p, S, mu]）。",
   "category": "analysis",
@@ -49,7 +49,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -81,7 +81,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.poly.polyfit/0.4.0/credentials",
+  "credentials": "aeoi://operators/fit.poly.polyfit/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

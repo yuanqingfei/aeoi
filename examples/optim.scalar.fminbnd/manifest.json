@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.scalar.fminbnd",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Bounded scalar minimization",
   "description": "在区间 [x1, x2] 上求单变量函数的极小（= MATLAB fminbnd）：f 用 3.15 的表达式语言写。Brent 方法（黄金分割 + 抛物插值，FMM fmin，MATLAB fminbnd 的算法），容差缺省同 MATLAB（tol_x = 1e-4，求值上限 500）。结果只是局部极小：之后在两端点与 101 个等距点上探测 f，发现更低的点时警告并给出该点。",
   "category": "analysis",
@@ -49,7 +49,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {},
   "encodings": {
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.scalar.fminbnd/0.4.0/credentials",
+  "credentials": "aeoi://operators/optim.scalar.fminbnd/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.RANGE",

@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.analysis.ctrb_obsv",
-    "version": "0.3.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.4.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-ctrb_obsv-003-nonsym",
   "result": {
@@ -152,7 +152,7 @@
     "method": {
       "id": "aeoi:ctrb-obsv:krylov-svd-rank+pbh+bartels-stewart-gramian",
       "routine": "ctrb_obsv::analyze",
-      "provenance": "aeoi://operators/control.analysis.ctrb_obsv/0.3.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.analysis.ctrb_obsv/0.4.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -195,14 +195,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:4336a9324825408cde8f8d422524ce4aa3cc702a4c82bf5e3701bd696b0a725d",
-      "result": "sha256:198fa9f4be6a6aceb3f212e442325af288500c66079d346c9f6553d0ad6e4fd2",
+      "request": "sha256:c6a740dc0ebdd91468772cb87eb00e39f5528722a807943e73addc4f94e24d9f",
+      "result": "sha256:5babd5d6dcf1081dfb27d92d15be3b7c9abb30f3d8b59bb626616ab457adc825",
       "output_hash": "sha256:969893373de982f233670ca1ab22aa5b071817814f94a802cfebc290742d8276",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.analysis.ctrb_obsv@0.3.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.analysis.ctrb_obsv@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -215,7 +215,7 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:d00e1360a61133b97b0e831a1549821e5941f191a9ea8787072c90eeab66ce7e",
     "output_hash": "sha256:969893373de982f233670ca1ab22aa5b071817814f94a802cfebc290742d8276",

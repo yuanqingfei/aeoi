@@ -16,7 +16,7 @@ import aeoi_lti as L
 from aeoi_common import Fail
 
 OP_ID = "control.lti.bode"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 METHOD_ID = "pyscipy:bode:horner-zpk-product-complex-lu"
 NEAR_POLE_REL = 1e-6
 DB_PER_REL = 20.0 / math.log(10.0)

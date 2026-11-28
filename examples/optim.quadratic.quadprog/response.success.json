@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "optim.quadratic.quadprog",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -80,7 +80,7 @@
     "method": {
       "id": "aeoi:quadprog:active-set",
       "routine": "qp::solve",
-      "provenance": "aeoi://operators/optim.quadratic.quadprog/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.quadratic.quadprog/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -130,14 +130,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:054eb23259abd8bf9629796614fc8c949a2c83c985a97b63e2171b51f700347d",
-      "result": "sha256:dadc44ffe39cc0ae7592a4bd8aab757edd38da55fb2acdd5675c384560ee102c",
+      "request": "sha256:d4758f3decbf4149cb92c97627c7aa2a116f8a1ecb419aa3ffc6b95e28333f4d",
+      "result": "sha256:c34fa41960c91243bf1178d7cb67b2238bd8df3178bc70d14995189ff0438737",
       "output_hash": "sha256:f7d940317d32197cff4e914452d5076331f2e028ce8c251e47779716436aaca5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.quadratic.quadprog@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.quadratic.quadprog@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -150,7 +150,7 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:a2bf8b8b8dd6ed6dc3cc09850cd1606ffead39c8088ece9918350f7340136cf9",
     "output_hash": "sha256:f7d940317d32197cff4e914452d5076331f2e028ce8c251e47779716436aaca5",

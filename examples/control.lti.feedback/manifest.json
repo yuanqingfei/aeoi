@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.feedback",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Feedback interconnection",
   "description": "闭环。推荐用具名角色：plant（必填）、controller（可省略 = 1）、sensor（反馈通路，可省略 = 单位反馈）。拓扑固定为 r → e = r − sensor·y → controller → plant → y，结果是闭环 T = plant·controller/(1 + sensor·plant·controller)（r→y），composition.loop_role = closed_loop：送给 stepinfo/step，不要送给 margin（裕度要用开环 L）。控制器永远在前向通路。也可用 sys1（前向）/sys2（反馈通路），角色由调用方负责；两种写法不能混用。",
   "category": "transform",
@@ -52,7 +52,7 @@
     "binding": "native",
     "license": "MIT OR Apache-2.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/sys1/A": {
@@ -166,7 +166,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.feedback/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.lti.feedback/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

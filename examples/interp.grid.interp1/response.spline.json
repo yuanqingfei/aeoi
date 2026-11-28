@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "interp.grid.interp1",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -53,13 +53,14 @@
       "all_finite": true,
       "pieces_interpolate": true,
       "spline_c2": true,
-      "local_bounds": true
+      "local_bounds": null
     },
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
       "local_bounds_violations": 0,
-      "local_bounds_applies": false
+      "local_bounds_applies": false,
+      "spline_c2_applies": true
     }
   },
   "receipt": {
@@ -67,7 +68,7 @@
     "method": {
       "id": "aeoi:interp1:piecewise",
       "routine": "interp1::eval",
-      "provenance": "aeoi://operators/interp.grid.interp1/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/interp.grid.interp1/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -108,7 +109,7 @@
         "all_finite": true,
         "pieces_interpolate": true,
         "spline_c2": true,
-        "local_bounds": true
+        "local_bounds": null
       },
       "failed": [],
       "convergence": null,
@@ -123,14 +124,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:68f903d39cddd33bb80afa30b54a0341993b0042899d50de4c266e695b8b83a5",
-      "result": "sha256:2c11b82e395e3dd7219b22744be616d717ed363705d161e256c30e98010c468d",
+      "request": "sha256:38bb2ba319cd6de74e3fdec579bbbce2ac80a6c7756d214832e393291c15613f",
+      "result": "sha256:e6c15094a7e16a0464e6ef54c15cb6311d7956db5831832dffabc71ae9a07408",
       "output_hash": "sha256:67445aafdbe764cf0e3eaf1964b4689fe77fd0a06de1aa102143ac8879b4d388",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of interp.grid.interp1@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of interp.grid.interp1@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -143,9 +144,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:f751711b2289d6a81286f4fe5b78c80bee0d786e907866e1a8b9656ea0e806f1",
+    "input_hash": "sha256:969f5b9fdbd82114bbb040be912b5ef254f259aba6902b49087604e88993091a",
     "output_hash": "sha256:67445aafdbe764cf0e3eaf1964b4689fe77fd0a06de1aa102143ac8879b4d388",
     "platform": "x86_64-linux",
     "cpu_features": [

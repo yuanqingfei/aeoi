@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.quadratic.quadprog",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Convex quadratic programming",
   "description": "凸二次规划（= MATLAB quadprog）：min ½xᵀHx + fᵀx，s.t. A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub。H 必须正定（严格凸）：最优解唯一，而且是全局最优。H 不对称时按 (H + Hᵀ)/2 处理（目标不变）并发警告。有效集法（可行起点由线性规划内核给出），与 fmincon 的 SQP 子问题同一内核；给出全部乘子（MATLAB 的分组与符号）并用 KKT 残差验证。",
   "category": "analysis",
@@ -49,7 +49,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T1",
   "sparse_support": {},
   "encodings": {
@@ -81,7 +81,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.quadratic.quadprog/0.4.0/credentials",
+  "credentials": "aeoi://operators/optim.quadratic.quadprog/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "optim.local.fmincon",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -85,7 +85,7 @@
     "method": {
       "id": "aeoi:fmincon:sqp-bfgs-ad",
       "routine": "optim::fmincon",
-      "provenance": "aeoi://operators/optim.local.fmincon/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.local.fmincon/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -135,14 +135,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:af274215c991a9df64fb2b4ab8a8a2d51d7e2f227250dd66f5ea2bc0f013cc93",
-      "result": "sha256:2d8281459884a9847a9d79519a9b3e86e887ede88077fa437b4a5486da9bbbbf",
+      "request": "sha256:5d17bec07f474fa1e084fbf67810f32e8529b6cd5a2fe044d1c2ee7f9cf5b212",
+      "result": "sha256:03f94caa8fc20e29cf713f9fc9f7dfd4e2e64acd216140b53a915c8f6e858d78",
       "output_hash": "sha256:57017a387a90e1ccca9d0356fc1d8cb44963b3e54a31873f67b02090a9769f54",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.local.fmincon@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.local.fmincon@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -155,9 +155,9 @@
   "warnings": [],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
-    "input_hash": "sha256:2a68aed8f8218da3045d762ced4d514a62af0e1bb0471506e2c31ff183626802",
+    "input_hash": "sha256:8ef87879baf74f0d131e3787944168c46a3344af5ec56cbb12a4dc3368c6d4da",
     "output_hash": "sha256:57017a387a90e1ccca9d0356fc1d8cb44963b3e54a31873f67b02090a9769f54",
     "platform": "x86_64-linux",
     "cpu_features": [

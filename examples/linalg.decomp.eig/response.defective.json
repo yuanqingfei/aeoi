@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.decomp.eig",
-    "version": "0.4.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
   "result": {
@@ -105,14 +105,14 @@
     },
     "checks": {
       "residual_small": true,
-      "orthonormal": true,
+      "orthonormal": null,
       "all_finite": true
     },
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
       "orthonormal_applies": false,
-      "note": "一般矩阵的特征向量不正交，orthonormal 不适用，按空真报告（规范 IP-6、开放问题 26）"
+      "note": "一般矩阵的特征向量不正交，orthonormal 不适用（规范 EG-5）"
     }
   },
   "receipt": {
@@ -120,7 +120,7 @@
     "method": {
       "id": "aeoi:eig:symmetric-jacobi-or-schur-backsubstitution",
       "routine": "eig::eig",
-      "provenance": "aeoi://operators/linalg.decomp.eig/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.decomp.eig/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -164,7 +164,7 @@
       "claim": "verified",
       "postconditions": {
         "residual_small": true,
-        "orthonormal": true,
+        "orthonormal": null,
         "all_finite": true
       },
       "failed": [],
@@ -179,14 +179,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:916184f6a323ea492c14e7008c87f6640204d1a8a75fb0db7f39bb1b73d70328",
-      "result": "sha256:7b019784050a42fd5fa8b73263a2f63481fb0034033e75e420fb176525b8ee6c",
+      "request": "sha256:39e73a20683a53e39bb6a6a90e796bca3d616c2f272a860c597d68840f87e508",
+      "result": "sha256:195a9611173045f75bd7a474b73780cff96f26c7d4fc8c29dc28998d98baf583",
       "output_hash": "sha256:b5f9bafdf3015f59737e348f690c658cbdf55d02ab2f0ae0e29448e501439308",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.decomp.eig@0.4.0; result: same build + platform guaranteed (platform_bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.decomp.eig@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -210,9 +210,9 @@
   ],
   "error": null,
   "reproducibility": {
-    "determinism": "platform_bitwise",
+    "determinism": "bitwise",
     "tolerance_class": "T2",
-    "input_hash": "sha256:85bffea5b724b7f3ef1204d8f6cad9642a79ca377a2b08b058594738d6d17677",
+    "input_hash": "sha256:b86695cd3f2fd7368063e2089b0538e3f35b5f39368ce852d4eaccdf3809f78b",
     "output_hash": "sha256:b5f9bafdf3015f59737e348f690c658cbdf55d02ab2f0ae0e29448e501439308",
     "platform": "x86_64-linux",
     "cpu_features": [

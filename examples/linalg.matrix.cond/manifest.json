@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.matrix.cond",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Condition number",
   "description": "矩阵的条件数（= MATLAB cond）。p = 2（缺省）：σ_max/σ_min，矩形矩阵也可以；p = 1、\"inf\"、\"fro\"：‖A‖_p·‖A⁻¹‖_p，只用于方阵，A⁻¹ 与 linalg.matrix.inv 同一算法。奇异时为 \"Inf\"。同时给出相对误差估计：σ_min 只有绝对精度，条件数越大越不准（大到 1/u 量级时只有量级有意义）。",
   "category": "analysis",
@@ -44,7 +44,7 @@
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
   },
-  "determinism": "platform_bitwise",
+  "determinism": "bitwise",
   "tolerance_class": "T2",
   "sparse_support": {
     "/A": {
@@ -80,7 +80,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.matrix.cond/0.4.0/credentials",
+  "credentials": "aeoi://operators/linalg.matrix.cond/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

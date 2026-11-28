@@ -16,7 +16,7 @@ import aeoi_common as C
 from aeoi_common import Fail
 
 OP_ID = "signal.spectral.fft"
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 METHOD_ID = "pyscipy:fft:mixed-radix-dit+bluestein"
 MAX_INPUT = 10_000_000
 MAX_OUTPUT = 10_000_000
