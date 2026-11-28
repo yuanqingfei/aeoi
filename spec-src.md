@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.27-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.28-draft
 
-> 状态：Draft v0.4.27 · 2026-11-28 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.28 · 2026-11-28 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -658,9 +658,11 @@ v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.met
 | `exclusiveMinimum`/`exclusiveMaximum` | `minimum`/`maximum` + description "必须 > x" | 是（边界值本身） |
 | `default` | 写进 description（"默认 …"） | 是 |
 | `additionalProperties: false` | 不表达 | 是（由算子 schema 兜底） |
-| 只有 `additionalProperties` 的自由映射 | 整个字段对模型隐藏 | 是 |
+| 只有 `additionalProperties` 的自由映射 | 收窄为无固定属性的 `object`，键名写在 description | 是 |
 | 数/复数/布尔/非有限值的标量联合 | 收窄为 `number` | 是 |
 | 其他关键字（`$schema`、`title`、扩展关键字） | 丢弃 | 是 |
+
+`required` 里的每个名字 MUST 出现在 `properties` 中。隐藏某个必填字段、却把它留在 `required` 里时，Gemini 会以 HTTP 400 拒绝整份函数声明（v0.4.28 在把 51 个算子一并交给模型时发现）。
 
 **回合预算（AL = agent loop）**：模型常在已经拿到结果后仍不提交，直到回合用完（v0.3.6 的真模型运行里 7 题有 4 题如此）。
 - AL-1 有回合上限、且只能通过某个工具提交答案的循环（设计评测的 `submit_design`）MUST 在系统提示词里写明上限（“最多 N 个模型回合，最后一个回合只能提交”）。

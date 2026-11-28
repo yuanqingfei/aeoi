@@ -252,16 +252,34 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
             pm.insert(k.clone(), child);
         }
         m.insert("type".into(), json!("object"));
+        if let Some(Value::Array(req)) = o.get("required") {
+            let dropped: Vec<&str> = req.iter().filter_map(|n| n.as_str()).filter(|s| !pm.contains_key(*s)).collect();
+            if !dropped.is_empty() {
+                losses.push(Loss { path: path.into(), what: format!("required 中已隐藏的字段已去掉，以免 provider 拒绝声明：{}", dropped.join(", ")) });
+            }
+            let kept: Vec<Value> = req.iter().filter(|n| n.as_str().map(|s| pm.contains_key(s)).unwrap_or(false)).cloned().collect();
+            if !kept.is_empty() {
+                m.insert("required".into(), Value::Array(kept));
+            }
+        }
         m.insert("properties".into(), Value::Object(pm));
-    }
-    if let Some(r) = o.get("required") {
+    } else if let Some(r) = o.get("required") {
         m.insert("required".into(), r.clone());
     }
     if let Some(ap) = o.get("additionalProperties") {
         if ap != &Value::Bool(false) && o.get("properties").is_none() {
-            // free-form map (e.g. exec.tolerance): Gemini needs declared properties
-            losses.push(Loss { path: path.into(), what: "additionalProperties 映射（无固定属性）不可表达，整个字段对模型隐藏".into() });
-            return json!({});
+            // Free-form map (e.g. ode.ivp.solve `initial`). Hiding it left a required name
+            // without a property, and Gemini rejected the whole FunctionDeclaration (HTTP 400).
+            // A bare object still lets the model pass {"x": 1, "v": 0}; do not emit empty
+            // "properties": {} — some providers treat that as "no keys allowed".
+            losses.push(Loss { path: path.into(), what: "additionalProperties 映射收窄为无固定属性的 object（键名无法在声明中列出）".into() });
+            let mut map_obj = Map::new();
+            map_obj.insert("type".into(), json!("object"));
+            if let Some(d) = o.get("description") {
+                map_obj.insert("description".into(), d.clone());
+            }
+            append_desc(&mut map_obj, "键到数值的映射，键名由调用方给出，函数声明无法列出");
+            return Value::Object(map_obj);
         }
         if ap == &Value::Bool(false) {
             // Gemini rejects unknown properties anyway is NOT guaranteed; the operator schema still enforces it
@@ -358,7 +376,27 @@ mod tests {
             let g = to_gemini(&s, &mut losses);
             assert_gemini_clean(&g, "");
             assert_eq!(g["type"], "object", "{}", op.meta().id);
+            if let Some(req) = g["required"].as_array() {
+                let props = g["properties"].as_object().unwrap();
+                for r in req {
+                    let name = r.as_str().unwrap();
+                    assert!(props.contains_key(name), "{}: required `{name}` missing from Gemini properties (provider would reject the declaration)", op.meta().id);
+                }
+            }
         }
+    }
+
+    #[test]
+    fn freeform_required_map_is_object_not_hidden() {
+        let reg = aeoi_ops::registry();
+        let ode = aeoi_ops::find(&reg, "ode.ivp.solve").unwrap();
+        let mut l = vec![];
+        let g = to_gemini(&llm_surface(&ode.meta().input_schema), &mut l);
+        assert_eq!(g["properties"]["initial"]["type"], "object", "{g}");
+        assert!(g["properties"]["initial"].get("properties").is_none());
+        let req: Vec<&str> = g["required"].as_array().unwrap().iter().filter_map(|x| x.as_str()).collect();
+        assert!(req.contains(&"initial"), "{req:?}");
+        assert!(l.iter().any(|x| x.path.ends_with("initial") && x.what.contains("无固定属性的 object")), "{l:?}");
     }
 
     #[test]

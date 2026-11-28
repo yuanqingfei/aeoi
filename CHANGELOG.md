@@ -2,6 +2,30 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.28-draft（2026-11-28）
+
+起因：用真模型重跑 EngDesign 时，Gemini 对带齐 51 个算子的函数声明返回 HTTP 400：`ode.ivp.solve` 的必填字段 `initial` 是只有 `additionalProperties` 的自由映射，绑定层把它整项隐藏，却仍留在 `required` 里，provider 拒绝整份声明，10 道题全部无法开跑。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| 1 | 8.4 | 只有 `additionalProperties` 的自由映射改为收窄成无固定属性的 `object`，键名写在 description；并规定 `required` 的每个名字 MUST 出现在 `properties` 中 | 隐藏必填映射会使 Gemini 拒绝全部工具 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-bridge` `schema_conv.rs` | 自由映射不再隐藏；若仍有字段被隐藏，从 `required` 中去掉，以免 provider 拒收 |
+
+**开发中发现的问题**
+
+- 8 处自由映射被隐藏，其中只有 `ode.ivp.solve` 的 `initial` 是必填，所以错误在加上 ODE 算子之后才出现。先前 19 个算子的评测不受影响。
+
+**结果**
+
+- 新增测试：全部算子转换后 `required ⊆ properties`；`ode.ivp.solve` 的 `initial` 以 `object` 出现且仍为必填。
+
 ## v0.4.27-draft（2026-11-28）
 
 起因：作者批准一次处理开放问题 24A、25A、26B、关闭 27、29B。不新增算子。升级 `bitwise` 声明之前，先在当前 main 上重跑 5 平台 + wasm 逐位流水线。
