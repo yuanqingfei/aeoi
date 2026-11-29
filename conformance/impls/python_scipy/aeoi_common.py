@@ -172,15 +172,59 @@ def envelope_output_schema(output_schema):
     return env
 
 
-def _branch_score(branch_schema, inst):
-    """How well an instance fits a oneOf branch by its discriminators (F-3)."""
+FREQ_EXPLICIT_EXAMPLE = '{"mode":"explicit","values":[0.1,1,10],"unit":"rad/s"}'
+FREQ_LOGSPACE_EXAMPLE = '{"mode":"logspace","min":0.1,"max":100,"n":50,"unit":"Hz"}'
+
+
+def frequency_example_note():
+    return f"合法例子：`{FREQ_EXPLICIT_EXAMPLE}` 或 `{FREQ_LOGSPACE_EXAMPLE}`"
+
+
+def _unique_required_keys(branches):
+    owners = {}
+    for i, b in enumerate(branches):
+        if not isinstance(b, dict):
+            continue
+        for k in b.get("required") or []:
+            owners.setdefault(k, []).append(i)
+    return {k: idxs[0] for k, idxs in owners.items() if len(idxs) == 1}
+
+
+def _const_keys_of(b):
+    props = (b or {}).get("properties") or {}
+    return {k for k, sub in props.items()
+            if isinstance(sub, dict) and isinstance(sub.get("const"), str) and k not in ("time_unit", "unit")}
+
+
+def _common_const_keys(branches):
+    if not branches or not all(isinstance(b, dict) for b in branches):
+        return set()
+    keys = _const_keys_of(branches[0])
+    for b in branches[1:]:
+        keys &= _const_keys_of(b)
+    return keys
+
+
+def _is_frequency_grid_oneof(branches):
+    def mode(b):
+        return (((b or {}).get("properties") or {}).get("mode") or {}).get("const")
+    return bool(branches) and all(mode(b) in ("explicit", "logspace") for b in branches)
+
+
+def _branch_score(branch_schema, inst, unique_req=None, common_const=None):
+    """How well an instance fits a oneOf branch (F-3): unique required keys first, then common consts."""
     if not isinstance(branch_schema, dict) or not isinstance(inst, dict):
         return 0
+    unique_req = unique_req or set()
+    common_const = common_const or set()
     score = 0
     for k in branch_schema.get("required", []):
-        score += 1 if k in inst else -1
-    for k, sub in (branch_schema.get("properties") or {}).items():
-        if isinstance(sub, dict) and "const" in sub and isinstance(sub["const"], str) and k in inst:
+        hit = k in inst
+        score += (5 if hit else -5) if k in unique_req else (1 if hit else -1)
+    props = branch_schema.get("properties") or {}
+    for k in common_const:
+        sub = props.get(k)
+        if isinstance(sub, dict) and "const" in sub and k in inst:
             score += 3 if inst[k] == sub["const"] else -3
     return score
 
@@ -191,12 +235,91 @@ def _leaf_errors(err):
         for e in err.context:
             branches.setdefault(e.relative_schema_path[0], []).append(e)
         schemas = err.validator_value
-        best = sorted(branches.items(), key=lambda kv: (-_branch_score(schemas[kv[0]], err.instance), len(kv[1]), kv[0]))[0][1]
+        uniq = set(_unique_required_keys(schemas))
+        common = _common_const_keys(schemas)
+        best = sorted(
+            branches.items(),
+            key=lambda kv: (-_branch_score(schemas[kv[0]], err.instance, uniq, common), len(kv[1]), kv[0]),
+        )[0][1]
         out = []
         for e in best:
             out.extend(_leaf_errors(e))
         return out
     return [err]
+
+
+def _flatten_frequency(v):
+    if not isinstance(v, dict):
+        return None
+    for key in ("explicit", "logspace"):
+        inner = v.get(key)
+        if not isinstance(inner, dict):
+            continue
+        lifted = dict(inner)
+        if "mode" in v:
+            lifted.setdefault("mode", v["mode"])
+        else:
+            lifted.setdefault("mode", key)
+        if "unit" in v:
+            lifted.setdefault("unit", v["unit"])
+        for k in ("values", "min", "max", "n", "unit", "mode"):
+            if k in v:
+                lifted[k] = v[k]
+        lifted.pop("explicit", None)
+        lifted.pop("logspace", None)
+        if lifted.get("mode") == "explicit" and "values" in lifted and "unit" in lifted:
+            return lifted
+        if lifted.get("mode") == "logspace" and all(k in lifted for k in ("min", "max", "n", "unit")):
+            return lifted
+    if v.get("mode") == "explicit" and "values" in v and "unit" in v and ("explicit" in v or "logspace" in v):
+        m = dict(v)
+        m.pop("explicit", None)
+        m.pop("logspace", None)
+        return m
+    return None
+
+
+def _flatten_nested_data_array(o):
+    """If o is a {dtype,shape,data} object whose data is rectangular nested rows, return the flat data list."""
+    if not isinstance(o, dict):
+        return None
+    data = o.get("data")
+    if not (isinstance(data, list) and data and isinstance(data[0], list)):
+        return None
+    dm = _nested_to_dense(data)
+    if dm is None:
+        return None
+    shape = o.get("shape")
+    if isinstance(shape, list) and shape:
+        try:
+            prod = 1
+            for x in shape:
+                prod *= int(x)
+        except (TypeError, ValueError):
+            return None
+        if len(dm["data"]) != prod:
+            return None
+    return dm["data"]
+
+
+def _collect_lossless_patches(obj, path=""):
+    patches = []
+    if isinstance(obj, dict):
+        flat_f = _flatten_frequency(obj)
+        if flat_f is not None:
+            patches.append((path or "/", "frequency", flat_f))
+            return patches
+        flat_d = _flatten_nested_data_array(obj)
+        if flat_d is not None:
+            patches.append((path + "/data", "data", flat_d))
+        for k, v in obj.items():
+            if flat_d is not None and k == "data":
+                continue
+            patches.extend(_collect_lossless_patches(v, f"{path}/{k}"))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            patches.extend(_collect_lossless_patches(v, f"{path}/{i}"))
+    return patches
 
 
 def _pointer(parts):
@@ -229,24 +352,49 @@ def schema_check(args, schema):
                                                      confidence="medium", confirm=True))
                 if extra:
                     path = "/" + extra[0]
+            if "frequency" in path or "frequency" in msg or "logspace" in msg or "explicit" in msg:
+                if "合法例子" not in msg:
+                    msg = msg + frequency_example_note()
             violations.append({"path": path, "message": msg})
-    # F-4: rectangular nested arrays -> row-major DenseMatrix (lossless)
+    # F-4: lossless representation fixes (nested arrays, nested matrix data, frequency wrappers)
     if isinstance(args, dict):
         for k, val in args.items():
             dm = _nested_to_dense(val)
             if dm is not None:
                 remedies.insert(0, patch_remedy("nested_array_to_dense", f"把嵌套数组 {k} 改写为 row-major DenseMatrix（数值不变）",
                                                 [{"op": "replace", "path": "/" + k, "value": dm}], confidence="high", confirm=False))
+        collected = _collect_lossless_patches(args, "")
+        ops = []
+        kinds = set()
+        for pth, kind, value in collected:
+            kinds.add(kind)
+            ops.append({"op": "replace", "path": pth, "value": value})
+        if ops:
+            has_freq = "frequency" in kinds
+            has_data = "data" in kinds
+            if has_freq and not has_data:
+                rid, desc = "flatten_frequency_grid", "把频率网格改写成带顶层 mode 的对象（无损）"
+            elif has_data and not has_freq:
+                rid, desc = "flatten_matrix_data", "把矩阵 data 从嵌套行列展平为 row-major 一维数组（无损，数值不变）"
+            else:
+                rid, desc = "lossless_schema_fix", "按补丁无损改写矩阵或频率网格（数值不变）"
+            remedies.insert(0, patch_remedy(rid, desc, ops, confidence="high", confirm=False))
     seen, uniq = set(), []
     for x in violations:
         key = (x["path"], x["message"])
         if key not in seen:
             seen.add(key)
             uniq.append(x)
+    note = frequency_example_note()
+    if any("frequency" in x["path"] or "合法例子" in x["message"] for x in uniq):
+        if "合法例子" not in uniq[0]["message"]:
+            uniq[0]["message"] = uniq[0]["message"] + note
     remedies.append(ask_user("请对照工具的 input schema 修正参数；不确定的物理量先问用户"))
+    hint = "按 details.violations 逐条修正；矩阵用 {dtype, shape, data}（row-major 展平）"
+    if any("frequency" in x["path"] or "合法例子" in x["message"] for x in uniq):
+        hint = hint + " " + note
     raise Fail("E.VALIDATION.SCHEMA", f"输入不符合 schema：{uniq[0]['path'] or '/'}: {uniq[0]['message']}",
-               uniq[0]["path"], {"violations": uniq}, remedies,
-               agent_hint="按 details.violations 逐条修正；矩阵用 {dtype, shape, data}（row-major 展平）")
+               uniq[0]["path"], {"violations": uniq}, remedies, agent_hint=hint)
 
 
 def _nested_to_dense(val):

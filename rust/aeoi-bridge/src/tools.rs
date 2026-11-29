@@ -171,24 +171,56 @@ fn squash(s: &str) -> String {
     crate::answer::normalize(s).chars().filter(|c| !c.is_whitespace() && !"$*`\\{}".contains(*c)).collect::<String>().to_lowercase()
 }
 
+/// Split a quote into per-element pieces (array parameters may be quoted element-wise, F-5(c)).
+fn quote_pieces(raw: &Value) -> Vec<String> {
+    if let Some(s) = raw.as_str() {
+        let seps = [',', '，', ';', '、', '–', '—'];
+        let mut parts: Vec<String> = vec![s.to_string()];
+        for sep in seps {
+            parts = parts.into_iter().flat_map(|p| p.split(sep).map(|x| x.to_string()).collect::<Vec<_>>()).collect();
+        }
+        for word in [" and ", "及", "和", "至", "到"] {
+            parts = parts.into_iter().flat_map(|p| p.split(word).map(|x| x.to_string()).collect::<Vec<_>>()).collect();
+        }
+        let parts: Vec<String> = parts.into_iter().map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect();
+        if parts.is_empty() { vec![s.trim().to_string()] } else { parts }
+    } else if let Some(arr) = raw.as_array() {
+        arr.iter().filter_map(|x| x.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect()
+    } else {
+        vec![]
+    }
+}
+
+fn numeric_values(v: &Value) -> Option<Vec<f64>> {
+    if let Some(x) = v.as_f64() {
+        Some(vec![x])
+    } else if let Some(a) = v.as_array() {
+        let xs: Vec<f64> = a.iter().filter_map(|x| x.as_f64()).collect();
+        if xs.len() == a.len() && !xs.is_empty() { Some(xs) } else { None }
+    } else {
+        None
+    }
+}
+
 /// Spec F-5 grounding check (binding level). Returns an error envelope when a user-provenance
 /// input is not backed by the user's own words.
 pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_text: &str) -> Option<Value> {
     for f in &t.user_fields {
         let Some(v) = args.get(f.as_str()) else { continue }; // absent → operator reports the missing input
-        let q = quotes.and_then(|q| q.get(f.as_str())).and_then(|x| x.as_str()).unwrap_or("").trim();
-        let problem = if q.is_empty() {
+        let raw_q = quotes.and_then(|q| q.get(f.as_str()));
+        let pieces = raw_q.map(quote_pieces).unwrap_or_default();
+        let q_display = raw_q.and_then(|x| x.as_str()).unwrap_or("").trim();
+        let problem = if pieces.is_empty() || pieces.iter().all(|p| p.is_empty()) {
             Some(format!("缺少 {USER_QUOTE}.{f}：没有说明 {f} = {v} 来自用户的哪句话"))
-        } else if !squash(user_text).contains(&squash(q)) {
-            Some(format!("{USER_QUOTE}.{f} 的引用“{q}”不在用户消息中"))
-        } else if let Some(x) = v.as_f64() {
-            // the quote must state this number (s, or ms/μs converted)
-            let scale: &[f64] = if q.contains("ms") || q.contains("毫秒") { &[1e-3, 1.0] } else if q.contains("μs") || q.contains("us") || q.contains("微秒") { &[1e-6, 1.0] } else { &[1.0] };
-            let ok = crate::answer::candidates(q).iter().any(|c| scale.iter().any(|s| (c.value * s - x).abs() <= 1e-9 * x.abs().max(1e-12) + c.half_ulp * s));
-            if ok {
-                None
+        } else if let Some(p) = pieces.iter().find(|p| !squash(user_text).contains(&squash(p))) {
+            Some(format!("{USER_QUOTE}.{f} 的引用“{p}”不在用户消息中"))
+        } else if let Some(xs) = numeric_values(v) {
+            let joined = pieces.join(" ");
+            let missing = xs.iter().copied().find(|x| !crate::answer::quote_states_number(&joined, *x));
+            if let Some(x) = missing {
+                Some(format!("{USER_QUOTE}.{f} 的引用“{}”里没有数值 {x}", if q_display.is_empty() { joined } else { q_display.to_string() }))
             } else {
-                Some(format!("{USER_QUOTE}.{f} 的引用“{q}”里没有数值 {x}"))
+                None
             }
         } else {
             None
@@ -202,7 +234,7 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
             .detail("source", json!("aeoi-web bridge"))
             .detail("field", json!(f))
             .detail("value", v.clone())
-            .detail("quote", json!(q))
+            .detail("quote", raw_q.cloned().unwrap_or(json!(q_display)))
             .path(&format!("/{f}"))
             .remedy(aeoi_core::error::ask_user("ask_user_for_value", &format!("向用户询问 {f}（含单位）")));
             return Some(json!({"spec": aeoi_core::SPEC, "status": "error", "result": null, "trust": null, "error": e.to_json()}));
@@ -425,5 +457,23 @@ mod tests {
         // without user text (direct UI call) the quote is just stripped
         let (ok, _) = b.call("control_lti_c2d", &json!({"system": sys, "ts": 0.1, "_user_quote": {"ts": "x"}}));
         assert!(!is_error(&ok), "{ok}");
+    }
+
+    #[test]
+    fn f5_si_prefixes_and_array_element_quotes() {
+        let b = Bridge::new();
+        // AV_03: the prompt writes 3.5kHz / 48kHz; the value is in Hz.
+        let av03 = "The input signal is sampled at 48kHz. The useful frequency bandwidth of the original signal is between 0 and 3.5kHz.";
+        let butter = json!({"order": 4, "type": "low", "domain": "digital", "cutoff_hz": 3500, "sample_rate_hz": 48000, "_user_quote": {"cutoff_hz": "3.5kHz", "sample_rate_hz": "48kHz"}});
+        let (ok, _) = b.call_grounded("signal_design_butter", &butter, Some(av03));
+        assert_ne!(ok["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{ok}");
+        let (e, _) = b.call_grounded("signal_design_butter", &json!({"order": 4, "type": "low", "domain": "digital", "cutoff_hz": 3500, "sample_rate_hz": 48000, "_user_quote": {"cutoff_hz": "3.5kHz", "sample_rate_hz": "48kHz"}}), Some("a 10 kHz clock and nothing else"));
+        assert_eq!(e["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{e}");
+        // AV_02-style: 115Hz and 125Hz appear separately; a comma-joined quote is accepted per element.
+        let av02 = "The sensor signal is being sampled at a rate of 2000Hz. Attenuation less than 3dB at 115Hz. Attenuation less than 3dB at 125Hz. The resonant frequency is 120Hz.";
+        let (ok, _) = b.call_grounded("signal_design_butter", &json!({"order": 2, "type": "bandstop", "domain": "digital", "cutoff_hz": [115, 125], "sample_rate_hz": 2000, "_user_quote": {"cutoff_hz": "115Hz, 125Hz", "sample_rate_hz": "2000Hz"}}), Some(av02));
+        assert_ne!(ok["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{ok}");
+        let (ok, _) = b.call_grounded("signal_design_butter", &json!({"order": 2, "type": "bandstop", "domain": "digital", "cutoff_hz": [115, 125], "sample_rate_hz": 2000, "_user_quote": {"cutoff_hz": ["115Hz", "125Hz"], "sample_rate_hz": "2000Hz"}}), Some(av02));
+        assert_ne!(ok["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{ok}");
     }
 }

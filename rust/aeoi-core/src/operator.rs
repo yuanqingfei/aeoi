@@ -169,11 +169,32 @@ impl<T: Operator> DynOperator for T {
             // spec E-9 (v0.4): resolve oneOf failures to leaf violations; offer lossless patches
             let diag = crate::schema::diagnose(&m.input_schema, args);
             let leaf = if diag.violations.is_empty() { viol.clone() } else { diag.violations };
-            let mut e = OpError::new("E.VALIDATION.SCHEMA", format!("输入不符合 {} 的 inputSchema（{} 处违规）：{}", m.id, leaf.len(), leaf[0].1), "按 details.violations 中的 JSON Pointer 逐项修正后重试；注意所有对象都禁止多余字段。")
+            let mut message = format!("输入不符合 {} 的 inputSchema（{} 处违规）：{}", m.id, leaf.len(), leaf[0].1);
+            let mut hint = "按 details.violations 中的 JSON Pointer 逐项修正后重试；注意所有对象都禁止多余字段。".to_string();
+            if leaf.iter().any(|(path, msg)| path.contains("frequency") || msg.contains("合法例子")) {
+                let note = crate::schema::frequency_example_note();
+                if !message.contains("合法例子") {
+                    message = format!("{message} {note}");
+                }
+                hint = format!("{hint} {note}");
+            }
+            let mut e = OpError::new("E.VALIDATION.SCHEMA", message, hint)
                 .detail("violations", Value::Array(leaf.iter().map(|(p, msg)| json!({"path": p, "message": msg})).collect()))
                 .detail("path", Value::from(leaf[0].0.clone()));
             if !diag.patches.is_empty() {
-                e = e.remedy(crate::error::modify_input("nested_array_to_dense", "把嵌套数组形式的矩阵改写为 row-major DenseMatrix（无损，数值不变）", "high", false, Value::Array(diag.patches)));
+                let has_matrix = diag.patches.iter().any(|p| p["path"].as_str().is_some_and(|s| !s.ends_with("/data") && !s.contains("frequency")));
+                let has_data = diag.patches.iter().any(|p| p["path"].as_str().is_some_and(|s| s.ends_with("/data")));
+                let has_freq = diag.patches.iter().any(|p| p["path"].as_str().is_some_and(|s| s.contains("frequency")));
+                let (id, desc) = if has_freq && !has_matrix && !has_data {
+                    ("flatten_frequency_grid", "把频率网格改写成带顶层 mode 的对象（无损）")
+                } else if has_data && !has_matrix && !has_freq {
+                    ("flatten_matrix_data", "把矩阵 data 从嵌套行列展平为 row-major 一维数组（无损，数值不变）")
+                } else if has_matrix && !has_data && !has_freq {
+                    ("nested_array_to_dense", "把嵌套数组形式的矩阵改写为 row-major DenseMatrix（无损，数值不变）")
+                } else {
+                    ("lossless_schema_fix", "按补丁无损改写矩阵或频率网格（数值不变）")
+                };
+                e = e.remedy(crate::error::modify_input(id, desc, "high", false, Value::Array(diag.patches)));
             }
             let e = e.remedy(ask_user("ask", "若无法确定字段含义，向用户确认"));
             return error_envelope(m, &request_id, &e, &[], t0);

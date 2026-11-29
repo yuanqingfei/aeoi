@@ -1,8 +1,8 @@
 # AEOI 跨实现一致性套件（v0.3）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.17-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.29-draft。
 
-**状态（2026-11-28，规范 v0.4.28-draft）**
+**状态（2026-11-28，规范 v0.4.29-draft）**
 
 - 39 / 51 个算子（76%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`lsim`、`pidtune`
@@ -23,6 +23,7 @@
 | `aeoi_hash.py` | 规范 3.7 / 4.3 R-3 / P-2 的独立重写（RFC 8785 JCS、数组摘要、请求指纹）。运行器用它重算指纹，不采信被测实现自报的值 |
 | `rules_numeric.py` | 控制以外的 28 个算子：`fft`（规范 v0.4.7，含运行器从请求的 x 与返回的 X 独立重算 Parseval）；`ode.ivp.solve`（规范 v0.4.8：对照精确解而不是参考求解器的步长序列；运行器用精确解检查 `tolerance_consistent = true` 的声明是否属实）；`linalg.system.solve`（规范 v0.4.10：运行器用有理数精确重算后向误差，并检查 `backward_stable = true` 的声明是否属实）；`interp.grid.interp1`（规范 v0.4.10：节点处必须精确、范围外点数由运行器重数）；`fit.poly.polyfit`、`linalg.decomp.eig`、`linalg.decomp.svd`（规范 v0.4.11：特征向量、奇异向量不唯一，只比较不变量——特征值最近匹配、运行器从请求重算残差、正交性与规一化规则）；`butter`、`filter`（v0.4.12：零极点按集合对照精确构造，运行器从返回的 sos / zpk 重算截止点增益与 b/a 偏差，并从请求重算差分方程残差）；`fzero`、`fsolve`（v0.4.13：运行器用自己的表达式求值器重算残差与变号）；`linprog`、`quadprog`、`fmincon`、`fminsearch`、`fminbnd`（v0.4.14：对照独立核对过的最优点，运行器从请求重算可行性与乘子的 KKT 条件）；`integral`、`trapz`（v0.4.15：对照 50 位真值并核查误差估计是否覆盖真实误差，`trapz` 对照精确有理数求和） |
 | `rules_control.py` | `poles_zeros`、`bode`、`step`、`lqr`、`c2d` 的数值规则（v0.2），`lsim`（规范 v0.4.5）、`pidtune`（规范 v0.4.6，含运行器用返回的控制器重算 L(jωc)）、`convert`（规范 v0.4.21，运行器由请求重算被测结果与输入系统的响应差）；`lyap` 的规则在运行器里 |
+| `aeoi_grounding.py`、`tests/test_grounding.py` | F-5(c) 来源核对的 Python 第二实现（SI 词头与数组按元素引用；含 AV_03 用例）。不属于算子实现（CF-12） |
 | `impls/python_scipy/` | 第二实现：Python + numpy/scipy，线级（MCP stdio）。`server.py` 提供 14 个工具；共享层 `aeoi_common.py`（信封、收据、指纹、method_policy、数组编码）、表达式语言 `aeoi_expr.py`、LTI 表示 `aeoi_lti.py`、自写数值内核 `aeoi_kernels.py`、每个算子一个 `op_*.py`；`SPEC_FINDINGS.md` 是只读规范时发现的问题及处理结果 |
 | `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 69 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
 | `tests/proxy_mutant.py` | 包住参考实现的 MCP 代理，按 `$AEOI_MUTANT` 改写一个算子的结果并重算 `output_hash` |

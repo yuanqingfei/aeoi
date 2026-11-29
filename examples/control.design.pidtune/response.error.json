@@ -26,9 +26,24 @@
         0.0
       ],
       "plant_phase_deg": -135.0,
-      "type": "PI"
+      "type": "PI",
+      "suggested_wc_rad_s": 0.6493816315762113
     },
     "remediation": [
+      {
+        "id": "lower_wc",
+        "kind": "modify_input",
+        "description": "把 ωc 从 1 降到计算得到的可达值 0.6493816315762113 rad/s（按对象与目标相位裕度算出，不是猜测）",
+        "confidence": "high",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/wc_rad_s",
+            "value": 0.6493816315762113
+          }
+        ]
+      },
       {
         "id": "change_target",
         "kind": "ask_user",

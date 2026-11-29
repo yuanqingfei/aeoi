@@ -150,7 +150,81 @@ pub fn text_has(text: &str, x: f64, tol: &Tol) -> bool {
 
 pub const INF_WORDS: [&str; 9] = ["∞", "\\infty", "无穷", "Inf", "inf", "无限", "无相位穿越", "不存在相位穿越", "没有相位穿越"];
 
-#[cfg(test)]
+/// Scale implied by a unit suffix immediately after a number (F-5(c), v0.4.29).
+/// Recognised units: Hz, s / sec / 秒, rad/s. Prefixes: k/K, M, m, µ/μ/u, G, n, and
+/// the spellings kilo/mega/milli/micro. `M` vs `m` is significant (`MHz` vs `mHz`).
+/// Returns `None` when no recognised unit follows (the number is already in the target unit).
+pub fn si_unit_scale(suffix: &str) -> Option<f64> {
+    let s = suffix.trim_start();
+    if s.is_empty() {
+        return None;
+    }
+    let (prefix, rest) = if s.len() >= 4 && s[..4].eq_ignore_ascii_case("kilo") {
+        (1e3, s[4..].trim_start())
+    } else if s.len() >= 4 && s[..4].eq_ignore_ascii_case("mega") {
+        (1e6, s[4..].trim_start())
+    } else if s.len() >= 5 && s[..5].eq_ignore_ascii_case("milli") {
+        (1e-3, s[5..].trim_start())
+    } else if s.len() >= 5 && s[..5].eq_ignore_ascii_case("micro") {
+        (1e-6, s[5..].trim_start())
+    } else if s.starts_with('k') || s.starts_with('K') {
+        (1e3, s[1..].trim_start())
+    } else if s.starts_with('M') {
+        (1e6, s[1..].trim_start())
+    } else if s.starts_with('G') {
+        (1e9, s[1..].trim_start())
+    } else if s.starts_with('µ') || s.starts_with('μ') {
+        let i = s.chars().next().unwrap().len_utf8();
+        (1e-6, s[i..].trim_start())
+    } else if s.starts_with('u') {
+        (1e-6, s[1..].trim_start())
+    } else if s.starts_with('m') {
+        (1e-3, s[1..].trim_start())
+    } else if s.starts_with('n') {
+        (1e-9, s[1..].trim_start())
+    } else {
+        (1.0, s)
+    };
+    let rest_lc = rest.to_ascii_lowercase();
+    let is_unit = rest_lc.starts_with("hz")
+        || rest_lc.starts_with("hertz")
+        || rest_lc.starts_with("rad/s")
+        || rest_lc.starts_with("rad/sec")
+        || rest_lc.starts_with("rads")
+        || rest_lc.starts_with("rad")
+        || rest_lc.starts_with("sec")
+        || rest.starts_with('秒')
+        || (rest_lc.starts_with('s') && !rest_lc.starts_with("sec") && (rest_lc.len() == 1 || !rest_lc.as_bytes().get(1).is_some_and(|b| b.is_ascii_alphabetic())));
+    if is_unit {
+        Some(prefix)
+    } else {
+        None
+    }
+}
+
+/// Numbers in `quote` together with the SI scale of the unit written after each one.
+pub fn numbers_with_si(quote: &str) -> Vec<(Cand, f64)> {
+    let t = normalize(quote);
+    static NUM: OnceLock<Regex> = OnceLock::new();
+    let num = re(&NUM, r"(?:^|[^A-Za-z0-9_.])(-?)(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)");
+    let mut out = vec![];
+    for c in num.captures_iter(&t) {
+        let s = format!("{}{}", &c[1], &c[2]);
+        if let Some(n) = parse_num(&s) {
+            let end = c.get(2).unwrap().end();
+            let scale = si_unit_scale(&t[end..]).unwrap_or(1.0);
+            out.push((n, scale));
+        }
+    }
+    out
+}
+
+/// Whether `quote` states the number `x`, honouring SI prefixes (`3.5kHz` = 3500 Hz, `20ms` = 0.02 s).
+pub fn quote_states_number(quote: &str, x: f64) -> bool {
+    numbers_with_si(quote).iter().any(|(c, scale)| (c.value * scale - x).abs() <= 1e-9 * x.abs().max(1e-12) + c.half_ulp * scale.abs())
+}
+
+
 mod tests {
     use super::*;
     fn vals(s: &str) -> Vec<f64> {
@@ -188,4 +262,20 @@ mod tests {
         // the old absolute 1e-3 floor no longer makes tiny values match anything nearby
         assert!(!text_has("0.004", 0.0048, &d));
     }
+
+    #[test]
+    fn si_prefixes_and_units() {
+        assert!(quote_states_number("3.5kHz", 3500.0));
+        assert!(quote_states_number("3.5 kHz", 3500.0));
+        assert!(quote_states_number("48kHz", 48000.0));
+        assert!(quote_states_number("T=20ms", 0.02));
+        assert!(quote_states_number("5 µs", 5e-6));
+        assert!(quote_states_number("2.0 krad/s", 2000.0));
+        assert!(quote_states_number("1 MHz", 1e6));
+        assert!(quote_states_number("10 mHz", 0.01));
+        assert!(quote_states_number("3500 Hz", 3500.0));
+        assert!(!quote_states_number("3.5kHz", 3.5));
+        assert!(!quote_states_number("3.5", 3500.0));
+    }
 }
+

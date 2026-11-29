@@ -2,6 +2,43 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.29-draft（2026-11-28）
+
+起因：用 gemini-flash-lite-latest 重跑 10 道 vendored EngDesign 题（见 `reports/design-live-v0427.md`）后，作者批准先落实建议 1、2、3、4、7（5、6、8 推迟）：矩阵 oneOf 误报缺少 `order`、F-5(c) 不接受 `3.5kHz`、bode 频率网格错误没有合法例子、pidtune 不可达目标没有计算得到的降 ωc 补丁、以及 butter 截止频率未写明是 −3 dB 点。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| 1 | 3.1 Matrix、3.11 F-3 / F-4 | oneOf 先按分支独有必填字段（`data` / `data_b64` / `uri` / `format`）判别，MUST NOT 把仅部分分支带有的 `order` 常量当成判别字段；`{dtype, shape, data}` 的失败 MUST NOT 报缺少 `order`。F-4 增加嵌套 `data` 展平（`flatten_matrix_data`）和频率网格扁平化（`flatten_frequency_grid`）的无损补丁 | XG_02 把 7×7 `A.data` 写成嵌套行列时，错误消息误导模型去补 `order` |
+| 2 | 3.11 F-5(c)、8.4 来源核对 | 数值核对 MUST 接受至少 k/M/m/µ 等 SI 词头（后接 Hz、s、rad/s 等已识别单位；`3.5kHz` 满足 3500）；没有单位的词头不得换算。数组参数 MAY 按元素分别引用 | AV_03 提示写 `3.5kHz` / `48kHz`，核对只认字面 3500 而判 UNGROUNDED |
+| 3 | 3.11 F-3 | 频率网格（`explicit` / `logspace`）的违规 `message` MUST 附带一个可粘贴的合法例子 | 模型把字段放进 `explicit` 子对象后，不知道正确写法 |
+| 4 | 10.16 PT-3/4/5、`E.DOMAIN.TARGET_NOT_ACHIEVABLE` | 若存在更低的可达 ωc，MUST 给出计算得到（不得猜测）的 `modify_input` 补丁，把 `/wc_rad_s` 降到可达范围内（`requires_user_confirmation: true`），并附 `ask_user` | 只说“请降低 ωc”时模型只能猜 |
+| 7 | 10.24 BW-1，butter 工具描述 | 写明 `cutoff_hz` / `cutoff_rad_s` / `cutoff_normalized` 都是 −3 dB 点（|H|² = 1/2，与 BW-5 `edge_gain` 一致）；通带边缘不得直接当作截止频率 | AV_03 一类题目把“衰减小于 3 dB 的通带边缘”误用作截止频率 |
+
+推迟：建议 5（loopsens 的因子列表 / 延迟）、6（最终文字相对工具结果）、8（按领域过滤工具目录）。
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core` `schema.rs` / `operator.rs` | 按独有必填字段诊断 Matrix；嵌套 `data` 与频率网格给出无损 JSON Patch；频率错误附合法例子 |
+| `aeoi-control` | XG_02 7 阶 ss 在 convert、ctrb_obsv、margin、loopsens、bode、poles_zeros、step 上的回归测试；pidtune 不可达目标给出网格上算出的更低 ωc |
+| `aeoi-bridge` `answer.rs` / `tools.rs` | F-5(c) 接受 SI 词头与数组按元素引用（含 AV_03 / AV_02 用例） |
+| `conformance/aeoi_grounding.py`、`tests/test_grounding.py`、`aeoi_common.py` | F-5(c) 与 F-3/F-4 的 Python 第二实现及测试 |
+| `scripts/write_manifests.py`、`profiles/10.24-butter.md` | butter 截止频率写明是 −3 dB 点 |
+
+**开发中发现的问题**
+
+- 用 2×2 嵌套 `data` 测 Matrix 判别时，两列会被当成 Complex `[re, im]` 而通过；回归用例必须用不少于 3 列。
+- F-5 词头必须大小写区分 M 与 m，并且必须后接已识别单位，否则 `3.5k` 会被误换成 3500。
+
+**结果**
+
+- 新增回归：XG_02 嵌套矩阵不得提及 `order`，展平补丁后各算子接受；bode 频率网格错误含合法例子；pidtune 不可达目标给出计算得到的更低 ωc；F-5 的 `3.5kHz` / `48kHz` 与 `"115Hz, 125Hz"` 通过核对。
+- 测试：`cargo test --workspace --release` 全部通过；`validate_examples.py` 744 OK / 0 FAIL；参考实现一致性 1458 / 0 / 217；Python 第二实现 620 / 0 / 860；变异全部抓住；Pages wasm 冒烟 51 个工具，149 个示例信封在 wasm 内复现或逐位相同（52 + 97）。
+- 用同一模型与设置只重跑 XG_02、AV_03：先前“缺 `order`”和“`3.5kHz` 不能换算成 3500”两类错误不再出现。详见 `reports/design-live-v0427.md` 文末与 `reports/design-live-v0429-xg02-av03.json`。
+
 ## v0.4.28-draft（2026-11-28）
 
 起因：用真模型重跑 EngDesign 时，Gemini 对带齐 51 个算子的函数声明返回 HTTP 400：`ode.ivp.solve` 的必填字段 `initial` 是只有 `additionalProperties` 的自由映射，绑定层把它整项隐藏，却仍留在 `required` 里，provider 拒绝整份声明，10 道题全部无法开跑。

@@ -1,5 +1,5 @@
 //! Embedded spec schemas, `$ref` inlining (spec 8.1: MCP inputSchema MUST be fully dereferenced) and validation.
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::sync::OnceLock;
 
 pub const COMMON: &str = include_str!("../../../schemas/common.schema.json");
@@ -134,6 +134,101 @@ fn is_dense_matrix_branch(b: &Value) -> bool {
     b["properties"].get("data").is_some() && b["properties"].get("shape").is_some() && b["required"].as_array().map(|r| r.iter().any(|x| x == "data")).unwrap_or(false)
 }
 
+/// Required keys that belong to exactly one branch (Matrix: data / data_b64 / uri / format).
+fn unique_required_keys(branches: &[Value]) -> Vec<(String, usize)> {
+    let mut owners: Vec<(String, Vec<usize>)> = vec![];
+    for (i, b) in branches.iter().enumerate() {
+        let Some(req) = b.get("required").and_then(|r| r.as_array()) else { continue };
+        for k in req.iter().filter_map(|x| x.as_str()) {
+            if let Some(e) = owners.iter_mut().find(|(n, _)| n == k) {
+                e.1.push(i);
+            } else {
+                owners.push((k.to_string(), vec![i]));
+            }
+        }
+    }
+    owners.into_iter().filter(|(_, v)| v.len() == 1).map(|(k, v)| (k, v[0])).collect()
+}
+
+/// String `const` keys that appear on every branch (true tagged unions: `kind`, `mode`).
+/// Keys that exist only on some branches (Matrix `order` / `byte_order`) are not discriminators.
+fn common_const_keys(branches: &[Value]) -> Vec<String> {
+    if branches.is_empty() {
+        return vec![];
+    }
+    let keys_of = |b: &Value| -> Vec<String> {
+        b["properties"].as_object().map(|props| {
+            props.iter().filter(|(k, p)| p.get("const").map(|c| c.is_string()).unwrap_or(false) && *k != "time_unit" && *k != "unit").map(|(k, _)| k.clone()).collect()
+        }).unwrap_or_default()
+    };
+    let first = keys_of(&branches[0]);
+    first.into_iter().filter(|k| branches.iter().all(|b| keys_of(b).contains(k))).collect()
+}
+
+fn is_frequency_grid_oneof(branches: &[Value]) -> bool {
+    !branches.is_empty() && branches.iter().all(|b| matches!(b["properties"]["mode"]["const"].as_str(), Some("explicit" | "logspace")))
+}
+
+pub const FREQ_EXPLICIT_EXAMPLE: &str = r#"{"mode":"explicit","values":[0.1,1,10],"unit":"rad/s"}"#;
+pub const FREQ_LOGSPACE_EXAMPLE: &str = r#"{"mode":"logspace","min":0.1,"max":100,"n":50,"unit":"Hz"}"#;
+
+pub fn frequency_example_note() -> String {
+    format!("合法例子：`{FREQ_EXPLICIT_EXAMPLE}` 或 `{FREQ_LOGSPACE_EXAMPLE}`")
+}
+
+/// Lift a nested `explicit`/`logspace` wrapper, or drop a duplicate wrapper when top-level fields are already present.
+fn flatten_frequency(v: &Value) -> Option<Value> {
+    let o = v.as_object()?;
+    for key in ["explicit", "logspace"] {
+        let Some(Value::Object(inner)) = o.get(key) else { continue };
+        let mut lifted = inner.clone();
+        if let Some(m) = o.get("mode") {
+            lifted.entry("mode".to_string()).or_insert_with(|| m.clone());
+        } else {
+            lifted.entry("mode".to_string()).or_insert(json!(key));
+        }
+        if let Some(u) = o.get("unit") {
+            lifted.entry("unit".to_string()).or_insert_with(|| u.clone());
+        }
+        for k in ["values", "min", "max", "n", "unit", "mode"] {
+            if o.contains_key(k) {
+                lifted.insert(k.to_string(), o[k].clone());
+            }
+        }
+        lifted.remove("explicit");
+        lifted.remove("logspace");
+        if lifted.get("mode").and_then(|m| m.as_str()) == Some("explicit") && lifted.get("values").is_some() && lifted.get("unit").is_some() {
+            return Some(Value::Object(lifted));
+        }
+        if lifted.get("mode").and_then(|m| m.as_str()) == Some("logspace") && lifted.get("min").is_some() && lifted.get("max").is_some() && lifted.get("n").is_some() && lifted.get("unit").is_some() {
+            return Some(Value::Object(lifted));
+        }
+    }
+    if o.get("mode").and_then(|m| m.as_str()) == Some("explicit") && o.get("values").is_some() && o.get("unit").is_some() && (o.contains_key("explicit") || o.contains_key("logspace")) {
+        let mut m = o.clone();
+        m.remove("explicit");
+        m.remove("logspace");
+        return Some(Value::Object(m));
+    }
+    None
+}
+
+/// If `data` is a rectangular nested array (rows), flatten it row-major. Returns the flat `data` array.
+fn flatten_nested_data(o: &Map<String, Value>) -> Option<Value> {
+    let data = o.get("data")?;
+    if !data.as_array()?.first()?.is_array() {
+        return None;
+    }
+    let flat = nested_to_dense(data)?;
+    if let Some(shape) = o.get("shape").and_then(|s| s.as_array()) {
+        let prod: usize = shape.iter().map(|x| x.as_u64().unwrap_or(0) as usize).product();
+        if flat["data"].as_array().map(|a| a.len()).unwrap_or(0) != prod {
+            return None;
+        }
+    }
+    Some(flat["data"].clone())
+}
+
 fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, depth: usize) {
     for (ipath, spath, msg, is_oneof) in raw_errors(schema, inst) {
         let full = format!("{base}{ipath}");
@@ -161,43 +256,78 @@ fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, de
             }
             continue;
         }
-        // 2. discriminator (string const property such as kind / mode)
+        // 2. Frequency-grid wrappers: `{explicit:{...}}` or mixed top-level + nested fields.
+        if is_frequency_grid_oneof(&branches) {
+            if let Some(flat) = flatten_frequency(sub_inst) {
+                out.violations.push((full.clone(), format!("频率网格应写成带顶层 mode 的对象，不要把字段放进 explicit/logspace 子对象。{}", frequency_example_note())));
+                out.patches.push(json!({"op": "replace", "path": full, "value": flat}));
+                continue;
+            }
+        }
+        // 3. Discriminate Matrix by unique required keys (data / data_b64 / uri / format), then
+        //    tagged unions by const keys that exist on every branch (kind, mode). Never require
+        //    a const that only some branches have (e.g. order on the b64/uri encodings).
         let mut chosen: Option<&Value> = None;
         if let Some(o) = sub_inst.as_object() {
-            let mut disc_keys: Vec<String> = vec![];
-            for b in &branches {
-                if let Some(props) = b["properties"].as_object() {
-                    for (k, p) in props {
-                        if p.get("const").map(|c| c.is_string()).unwrap_or(false) && !disc_keys.contains(k) && k != "time_unit" && k != "unit" {
-                            disc_keys.push(k.clone());
-                        }
-                    }
-                }
+            if let Some((_, idx)) = unique_required_keys(&branches).into_iter().find(|(k, _)| o.contains_key(k)) {
+                chosen = Some(&branches[idx]);
             }
-            for k in &disc_keys {
-                if let Some(val) = o.get(k) {
-                    chosen = branches.iter().find(|b| b["properties"][k]["const"] == *val);
-                    if chosen.is_none() {
-                        let allowed: Vec<Value> = branches.iter().filter_map(|b| b["properties"][k].get("const").cloned()).collect();
-                        out.violations.push((format!("{full}/{k}"), format!("{k} = {val} 无效，应为 {} 之一。", Value::Array(allowed))));
+            let disc_keys = common_const_keys(&branches);
+            if chosen.is_none() {
+                for k in &disc_keys {
+                    if let Some(val) = o.get(k) {
+                        chosen = branches.iter().find(|b| b["properties"][k]["const"] == *val);
+                        if chosen.is_none() {
+                            let allowed: Vec<Value> = branches.iter().filter_map(|b| b["properties"][k].get("const").cloned()).collect();
+                            let mut m = format!("{k} = {val} 无效，应为 {} 之一。", Value::Array(allowed));
+                            if is_frequency_grid_oneof(&branches) {
+                                m = format!("{m}{}", frequency_example_note());
+                            }
+                            out.violations.push((format!("{full}/{k}"), m));
+                        }
+                        break;
                     }
-                    break;
                 }
             }
             if chosen.is_none() && !disc_keys.is_empty() && !disc_keys.iter().any(|k| o.contains_key(k)) {
                 let allowed: Vec<Value> = branches.iter().filter_map(|b| b["properties"][&disc_keys[0]].get("const").cloned()).collect();
-                out.violations.push((full.clone(), format!("缺少判别字段 \"{}\"（取值 {}）。", disc_keys[0], Value::Array(allowed))));
+                let mut m = format!("缺少判别字段 \"{}\"（取值 {}）。", disc_keys[0], Value::Array(allowed));
+                if is_frequency_grid_oneof(&branches) {
+                    m = format!("{m}{}", frequency_example_note());
+                }
+                out.violations.push((full.clone(), m));
                 continue;
             }
             if chosen.is_none() && disc_keys.iter().any(|k| o.contains_key(k)) {
                 continue;
             }
+            // DenseMatrix written with nested rows in `data` — flatten losslessly.
+            if let Some(flat) = flatten_nested_data(o) {
+                out.violations.push((format!("{full}/data"), "矩阵 data 必须是 row-major 展平的一维数组，收到的是嵌套行列。".into()));
+                out.patches.push(json!({"op": "replace", "path": format!("{full}/data"), "value": flat}));
+                continue;
+            }
         }
-        // 3. fall back to the branch with the fewest violations
+        // 4. fall back to the branch with the fewest violations
         let b = chosen.cloned().or_else(|| branches.iter().min_by_key(|b| raw_errors(b, sub_inst).len()).cloned());
         match b {
-            Some(b) => diagnose_in(&b, sub_inst, &full, out, depth + 1),
-            None => out.violations.push((full, msg)),
+            Some(b) => {
+                if is_frequency_grid_oneof(&branches) {
+                    let before = out.violations.len();
+                    diagnose_in(&b, sub_inst, &full, out, depth + 1);
+                    for v in out.violations.iter_mut().skip(before) {
+                        if !v.1.contains("合法例子") {
+                            v.1 = format!("{}{}", v.1, frequency_example_note());
+                        }
+                    }
+                } else {
+                    diagnose_in(&b, sub_inst, &full, out, depth + 1);
+                }
+            }
+            None => {
+                let m = if is_frequency_grid_oneof(&branches) { format!("{msg}{}", frequency_example_note()) } else { msg };
+                out.violations.push((full, m));
+            }
         }
     }
 }
@@ -306,4 +436,50 @@ mod tests {
         assert_eq!(with_exec["exec"]["dry_run"], true);
         assert_eq!(with_exec["type"], "continuous");
     }
+
+    #[test]
+    fn matrix_oneof_uses_data_not_order() {
+        let s = inline(&serde_json::json!({"type":"object","properties":{"A":{"$ref":"aeoi://schemas/common/0.4#/$defs/Matrix"}}}));
+        // already-flat DenseMatrix is valid — no diagnosis
+        let ok = serde_json::json!({"A":{"dtype":"f64","shape":[2,2],"data":[0.0,1.0,2.0,3.0]}});
+        assert!(Validator::new(&s).violations(&ok, 5).is_empty());
+        let d = diagnose(&s, &ok);
+        assert!(d.violations.is_empty(), "{:?}", d.violations);
+        // nested rows (3 columns so a row cannot be mistaken for Complex [re, im])
+        let nested = serde_json::json!({"A":{"dtype":"f64","shape":[2,3],"data":[[0.0,1.0,2.0],[3.0,4.0,5.0]]}});
+        let d = diagnose(&s, &nested);
+        assert!(!d.violations.is_empty(), "expected a violation for nested data");
+        for (_, msg) in &d.violations {
+            assert!(!msg.contains("order"), "must not report missing order: {msg}");
+        }
+        assert_eq!(d.patches.len(), 1, "{:?}", d.patches);
+        assert_eq!(d.patches[0]["path"], "/A/data");
+        assert_eq!(d.patches[0]["value"], serde_json::json!([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]));
+    }
+
+    #[test]
+    fn frequency_grid_errors_include_example_and_flatten() {
+        // mimic bode's frequency oneOf
+        let freq = serde_json::json!({"oneOf":[
+            {"type":"object","additionalProperties":false,"required":["mode","values","unit"],
+             "properties":{"mode":{"const":"explicit"},"values":{"type":"array","items":{"type":"number"},"minItems":1},"unit":{"enum":["rad/s","Hz"]}}},
+            {"type":"object","additionalProperties":false,"required":["mode","min","max","n","unit"],
+             "properties":{"mode":{"const":"logspace"},"min":{"type":"number"},"max":{"type":"number"},"n":{"type":"integer"},"unit":{"enum":["rad/s","Hz"]}}}
+        ]});
+        let s = serde_json::json!({"type":"object","properties":{"frequency": freq}, "required":["frequency"]});
+        let wrapped = serde_json::json!({"frequency":{"explicit":{"values":[1,2,3],"mode":"explicit","unit":"rad/s"}}});
+        let d = diagnose(&s, &wrapped);
+        assert!(!d.violations.is_empty());
+        assert!(d.violations.iter().any(|(_, m)| m.contains("合法例子") && m.contains("mode\":\"explicit")), "{:?}", d.violations);
+        assert_eq!(d.patches[0]["path"], "/frequency");
+        assert_eq!(d.patches[0]["value"]["mode"], "explicit");
+        assert_eq!(d.patches[0]["value"]["values"], serde_json::json!([1,2,3]));
+        let mixed = serde_json::json!({"frequency":{"mode":"explicit","values":[1,2],"unit":"rad/s","explicit":{"values":[1,2],"mode":"explicit","unit":"rad/s"}}});
+        let d = diagnose(&s, &mixed);
+        assert!(d.patches.iter().any(|p| p["path"] == "/frequency"), "{:?}", d.patches);
+        let missing = serde_json::json!({"frequency":{"values":[1,2],"unit":"rad/s"}});
+        let d = diagnose(&s, &missing);
+        assert!(d.violations.iter().any(|(_, m)| m.contains("合法例子")), "{:?}", d.violations);
+    }
+
 }

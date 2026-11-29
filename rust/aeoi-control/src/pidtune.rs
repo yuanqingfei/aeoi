@@ -56,6 +56,134 @@ fn not_achievable(msg: String, hint: &str, details: Value) -> OpError {
             e = e.detail(&k, v);
         }
     }
+    e
+}
+
+fn g_at(plant: &Lti, w: f64) -> Option<C64> {
+    eval_tf(plant, C64::new(0.0, w)).map(|m| m[(0, 0)]).filter(|z| z.re.is_finite() && z.im.is_finite() && z.norm() > 0.0)
+}
+
+/// Whether a PI/PID exists at ωc with the requested phase margin (frequency-point condition only).
+fn phase_achievable(plant: &Lti, wc: f64, pm: f64, pid: bool, alpha: f64, n: f64) -> bool {
+    let Some(g) = g_at(plant, wc) else { return false };
+    let c_req = C64::from_polar(1.0, (pm - 180.0).to_radians()) / g;
+    if !pid {
+        let kp = c_req.re;
+        let mut ki = -wc * c_req.im;
+        if ki < 0.0 && ki >= -4.0 * U * wc * c_req.norm() {
+            ki = 0.0;
+        }
+        return kp > 0.0 && ki >= 0.0;
+    }
+    let theta = deg(c_req);
+    let phi = |x: f64| deg(h(x, alpha, n));
+    (0..SCAN_K).any(|k| {
+        let x0 = 10f64.powf(-6.0 + 12.0 * k as f64 / SCAN_K as f64);
+        let x1 = 10f64.powf(-6.0 + 12.0 * (k + 1) as f64 / SCAN_K as f64);
+        let a = phi(x0) - theta;
+        let b = phi(x1) - theta;
+        a == 0.0 || a.signum() != b.signum()
+    })
+}
+
+fn gains_at(plant: &Lti, wc: f64, pm: f64, pid: bool, alpha: f64, n: f64) -> Option<Value> {
+    let g = g_at(plant, wc)?;
+    let c_req = C64::from_polar(1.0, (pm - 180.0).to_radians()) / g;
+    if !pid {
+        let kp = c_req.re;
+        let mut ki = -wc * c_req.im;
+        if ki < 0.0 && ki >= -4.0 * U * wc * c_req.norm() {
+            ki = 0.0;
+        }
+        if kp > 0.0 && ki >= 0.0 {
+            return Some(json!({"form": "parallel", "Kp": kp, "Ki": ki, "Kd": 0.0, "Tf": 0.0}));
+        }
+        return None;
+    }
+    let theta = deg(c_req);
+    let phi = |x: f64| deg(h(x, alpha, n));
+    let xs: Vec<f64> = (0..=SCAN_K).map(|k| 10f64.powf(-6.0 + 12.0 * k as f64 / SCAN_K as f64)).collect();
+    let k = (0..SCAN_K).find(|&k| {
+        let a = phi(xs[k]) - theta;
+        let b = phi(xs[k + 1]) - theta;
+        a == 0.0 || a.signum() != b.signum()
+    })?;
+    let (mut lo, mut hi) = (xs[k], xs[k + 1]);
+    if phi(xs[k]) - theta != 0.0 {
+        for _ in 0..MAX_BISECT {
+            if (hi - lo) <= 4.0 * U * hi {
+                break;
+            }
+            let mid = (lo * hi).sqrt();
+            if (phi(mid) - theta).signum() == (phi(lo) - theta).signum() {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+    }
+    let x = if phi(xs[k]) - theta == 0.0 { xs[k] } else { (lo * hi).sqrt() };
+    let hx = h(x, alpha, n);
+    let kp = c_req.norm() / hx.norm();
+    let td = x / wc;
+    let ti = alpha * td;
+    let tf = td / n;
+    Some(json!({"form": "parallel", "Kp": kp, "Ki": kp / ti, "Kd": kp * td, "Tf": tf}))
+}
+
+fn loop_stable_at(plant_json: &Value, gains: &Value) -> bool {
+    let host = HostCtx::default();
+    let mut pid_args = json!({"form": "parallel", "Kp": gains["Kp"], "Ki": gains["Ki"]});
+    if gains["Kd"].as_f64().unwrap_or(0.0) != 0.0 || gains["Tf"].as_f64().unwrap_or(0.0) != 0.0 {
+        pid_args["Kd"] = gains["Kd"].clone();
+        pid_args["Tf"] = gains["Tf"].clone();
+    }
+    let mut warnings = Vec::new();
+    let (pid_res, _) = sub(&crate::pid::Pid::new(), &pid_args, "/controller", "control.design.pid", &host, &mut warnings);
+    let controller = pid_res["system"].clone();
+    if controller.is_null() {
+        return false;
+    }
+    let (ls, _) = sub(&crate::loopsens::LoopSens::new(), &json!({"plant": plant_json, "controller": controller}), "/achieved", "control.analysis.loopsens", &host, &mut warnings);
+    ls["closed_loop_stable"].as_bool().unwrap_or(false)
+}
+
+/// Largest ωc′ ∈ (w_min, wc) at which the frequency-point condition holds (and, if
+/// `require_stable`, the resulting closed loop is stable). Computed on a log grid, not guessed.
+fn suggest_lower_wc(plant: &Lti, plant_json: &Value, wc: f64, pm: f64, pid: bool, alpha: f64, n: f64, require_stable: bool) -> Option<f64> {
+    const N: usize = 32;
+    let w_min = (wc * 1e-6).max(1e-6);
+    if !(wc > w_min && wc.is_finite()) {
+        return None;
+    }
+    for i in 1..=N {
+        let t = i as f64 / N as f64;
+        let w = wc * (w_min / wc).powf(t);
+        if w >= wc || !phase_achievable(plant, w, pm, pid, alpha, n) {
+            continue;
+        }
+        if require_stable {
+            let Some(gains) = gains_at(plant, w, pm, pid, alpha, n) else { continue };
+            if !loop_stable_at(plant_json, &gains) {
+                continue;
+            }
+        }
+        return Some(w);
+    }
+    None
+}
+
+fn fail_target(msg: String, hint: &str, details: Value, i: &In, require_stable: bool) -> OpError {
+    let mut e = not_achievable(msg, hint, details);
+    if let Some(w) = suggest_lower_wc(&i.plant, &i.plant_json, i.wc, i.pm, i.pid, i.alpha, i.n, require_stable) {
+        e = e.detail("suggested_wc_rad_s", json!(w)).remedy(modify_input(
+            "lower_wc",
+            &format!("把 ωc 从 {} 降到计算得到的可达值 {w} rad/s（按对象与目标相位裕度算出，不是猜测）", i.wc),
+            "high",
+            true,
+            json!([{"op": "replace", "path": "/wc_rad_s", "value": w}]),
+        ));
+    }
     e.remedy(ask_user("change_target", "与用户确认：降低 ωc（更慢的响应）、降低相位裕度目标，或换控制器类型"))
 }
 
@@ -108,10 +236,12 @@ impl Operator for PidTune {
         let s = C64::new(0.0, i.wc);
         let g = eval_tf(&i.plant, s).map(|m| m[(0, 0)]).filter(|z| z.re.is_finite() && z.im.is_finite() && z.norm() > 0.0);
         let Some(g) = g else {
-            return Err(not_achievable(
+            return Err(fail_target(
                 format!("对象在 jωc = j{} 处为零或为极点（G(jωc) = 0 或无穷），任何有限的控制器都不能使 |L(jωc)| = 1 且相位确定。", i.wc),
                 "换一个 ωc（离开对象在虚轴上的零点或极点）。",
                 json!({"wc_rad_s": i.wc}),
+                &i,
+                false,
             ));
         };
         let target = C64::from_polar(1.0, (i.pm - 180.0).to_radians());
@@ -128,10 +258,12 @@ impl Operator for PidTune {
             }
             if !(kp > 0.0 && ki >= 0.0) {
                 let hint = if theta > 0.0 { "所需控制器相位为超前，PI 只能提供 (−90°, 0°]：改用 type = PID，或降低 ωc / 降低相位裕度目标。" } else { "所需控制器相位滞后超过 90°，PI 给不了：提高 ωc 或降低相位裕度目标（对象在 ωc 处的相位滞后不够）。" };
-                return Err(not_achievable(
+                return Err(fail_target(
                     format!("PI 达不到目标：在 ωc = {} rad/s 处需要控制器相位 {:.4}°，PI 的可达范围是 (−90°, 0°]（对象相位 {:.4}°，目标相位裕度 {}°）。", i.wc, theta, plant_phase, i.pm),
                     hint,
                     json!({"required_controller_phase_deg": theta, "achievable_range_deg": [-90.0, 0.0], "plant_phase_deg": plant_phase, "type": "PI"}),
+                    &i,
+                    false,
                 ));
             }
             (json!({"form": "parallel", "Kp": kp, "Ki": ki, "Kd": 0.0, "Tf": 0.0}), json!({"Kp": kp, "Ti": if ki > 0.0 { num(kp / ki) } else { Value::Null }, "Td": 0.0, "Tf": 0.0}), Value::Null)
@@ -142,10 +274,12 @@ impl Operator for PidTune {
             let gs: Vec<f64> = xs.iter().map(|&x| phi(x) - theta).collect();
             let (lo_ph, hi_ph) = gs.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v + theta), b.max(v + theta)));
             let Some(k) = (0..SCAN_K).find(|&k| gs[k] == 0.0 || gs[k].signum() != gs[k + 1].signum()) else {
-                return Err(not_achievable(
+                return Err(fail_target(
                     format!("PID（Ti = {}·Td，N = {}）达不到目标：在 ωc = {} rad/s 处需要控制器相位 {:.4}°，可达范围约为 [{:.4}°, {:.4}°]（对象相位 {:.4}°）。", i.alpha, i.n, i.wc, theta, lo_ph, hi_ph, plant_phase),
                     "降低 ωc 或相位裕度目标；需要更多超前时可增大 derivative_filter_n 或减小 ti_td_ratio。",
                     json!({"required_controller_phase_deg": theta, "achievable_range_deg": [lo_ph, hi_ph], "plant_phase_deg": plant_phase, "type": "PID", "ti_td_ratio": i.alpha, "derivative_filter_n": i.n}),
+                    &i,
+                    false,
                 ));
             };
             let (mut lo, mut hi) = (xs[k], xs[k + 1]);
@@ -202,10 +336,12 @@ impl Operator for PidTune {
         let stable = ls["closed_loop_stable"].as_bool().unwrap_or(false);
         let poles = ls["closed_loop_poles"].clone();
         if !stable {
-            return Err(not_achievable(
+            return Err(fail_target(
                 format!("在 ωc = {} rad/s 处满足了 |L| = 1、相位裕度 {}°，但闭环不稳定（L 还有别的穿越或对象不稳定的极点没被包围）。频率点条件只约束一个频率。", i.wc, i.pm),
                 "降低 ωc，或提高相位裕度目标；对不稳定对象先确认目标是否合理。",
                 json!({"closed_loop_poles": poles, "gains": gains}),
+                &i,
+                true,
             ));
         }
         // post-condition: L(jωc) of the built controller meets the target (independent of the gain formulas)
@@ -328,5 +464,23 @@ mod tests {
         // plant zero on the imaginary axis at ωc
         let e = call(json!({"plant": tf(&[1.0, 0.0, 4.0], &[1.0, 3.0, 3.0, 1.0]), "type": "PID", "wc_rad_s": 2.0}));
         assert_eq!(e["error"]["code"], "E.DOMAIN.TARGET_NOT_ACHIEVABLE");
+    }
+
+    #[test]
+    fn unreachable_target_offers_computed_lower_wc() {
+        // 1/(s+1)^3, PI, ωc=1, PM=60° needs +15° lead (request.error.json). A lower ωc is PI-achievable.
+        let req = json!({"plant": tf(&[1.0], &[1.0, 3.0, 3.0, 1.0]), "type": "PI", "wc_rad_s": 1.0, "phase_margin_deg": 60});
+        let e = call(req.clone());
+        assert_eq!(e["error"]["code"], "E.DOMAIN.TARGET_NOT_ACHIEVABLE", "{e}");
+        let w = e["error"]["details"]["suggested_wc_rad_s"].as_f64().expect(&format!("missing suggested_wc: {e}"));
+        assert!(w < 1.0 && w > 0.0, "suggested {w}");
+        let rem = e["error"]["remediation"].as_array().unwrap();
+        let patch = rem.iter().find(|r| r["id"] == "lower_wc").expect("lower_wc remediation");
+        assert_eq!(patch["requires_user_confirmation"], true);
+        assert_eq!(patch["patch"][0]["value"], w);
+        let mut fixed = req;
+        *fixed.pointer_mut("/wc_rad_s").unwrap() = json!(w);
+        let ok = call(fixed);
+        assert_eq!(ok["status"], "ok", "applying computed ωc={w} should succeed: {ok}");
     }
 }
