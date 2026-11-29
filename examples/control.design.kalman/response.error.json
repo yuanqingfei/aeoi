@@ -1,0 +1,87 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "control.design.kalman",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-kalman-003-undetectable",
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.NOT_DETECTABLE",
+    "category": "domain",
+    "retryable": false,
+    "message": "(C, A) 不可检测：A 的特征值 λ = 1.000000+0.000000j（Re ≥ 0）对应的模态不出现在量测 y = Cx + v 中，任何观测器增益都不能使估计误差稳定，稳态 Kalman 滤波器不存在。",
+    "agent_hint": "这是传感器配置问题，调 Qn/Rn 无效。需要增加能看到该模态的量测（修改 C），或确认 A、C 的录入（含 row-major 顺序）。",
+    "details": {
+      "path": "/C",
+      "undetectable_eigenvalue": [
+        1.0,
+        0.0
+      ],
+      "pbh_min_singular_value_rel": 0.0,
+      "pbh_test": "σ_min([Aᵀ−λ̄I, Cᵀ]) / ‖[Aᵀ, Cᵀ]‖_F ≤ 1e-10（对偶问题的 PBH）"
+    },
+    "remediation": [
+      {
+        "id": "add_sensor",
+        "kind": "modify_input",
+        "description": "示例：量测全部状态（C = I，Rn = I），仅用于确认问题出在传感器配置",
+        "confidence": "low",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/C",
+            "value": {
+              "dtype": "f64",
+              "shape": [
+                2,
+                2
+              ],
+              "data": [
+                1.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "op": "replace",
+            "path": "/Rn",
+            "value": {
+              "dtype": "f64",
+              "shape": [
+                2,
+                2
+              ],
+              "data": [
+                1.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认 A、C 与传感器配置",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.211809
+  }
+}

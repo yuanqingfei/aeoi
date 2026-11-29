@@ -1,0 +1,201 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "control.design.kalman",
+  "version": "0.5.0",
+  "title": "Steady-state Kalman estimator",
+  "description": "设计稳态 Kalman 滤波器（= MATLAB kalman / lqe / dlqe）：系统 ẋ = Ax + Bu + Gw、y = Cx + v（离散 x[k+1] = Ax[k] + Bu[k] + Gw[k]），E[wwᵀ] = Qn、E[vvᵀ] = Rn、E[wvᵀ] = Nn。返回估计器增益 L、稳态估计误差协方差 P 与估计器极点 eig(A − LC)；离散时另给新息增益 M 与量测更新后的协方差 Z。",
+  "category": "design",
+  "tags": [
+    "estimation",
+    "kalman",
+    "riccati",
+    "lti",
+    "observer"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A [n,n]、C [p,n]、G [n,w]（缺省 I）、Qn [w,w]、Rn [p,p] 对称正定、Nn [w,p]（缺省 0）",
+      "[[Qn,Nn],[Nnᵀ,Rn]] 半正定（是协方差）",
+      "(C,A) 可检测",
+      "过程噪声激励虚轴（离散：单位圆）上的全部模态"
+    ],
+    "not_for": [
+      "时变或有限时域 Kalman 滤波",
+      "非线性系统（EKF/UKF）",
+      "量测含过程噪声直通项（H ≠ 0）",
+      "估计器的状态空间实现 kest（用返回的 L 自行组装）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "对偶 Riccati 问题：Ad = Aᵀ、Bd = Cᵀ、Qd = G·Qn·Gᵀ、Rd = Rn、Nd = G·Nn，连续用 control.math.care（= lqr）的求解流程，离散用 control.math.dare（= dlqr）的求解流程，同一 Riccati 内核。L = Kdᵀ：连续 L = (PCᵀ + GNn)Rn⁻¹；离散 L = (APCᵀ + GNn)(CPCᵀ + Rn)⁻¹（预测型增益，x̂[k+1|k] = Ax̂[k|k−1] + Bu[k] + L(y[k] − Cx̂[k|k−1])）。离散另给 M = PCᵀ(CPCᵀ + Rn)⁻¹、Z = P − M·C·P（Nn 只影响时间更新，不影响量测更新）。对偶问题的错误与警告映射回本算子的输入（KF-6）",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "R. E. Kalman, R. S. Bucy, New results in linear filtering and prediction theory, J. Basic Eng. 83(1), 1961",
+        "doi": "10.1115/1.3658902"
+      },
+      {
+        "type": "textbook",
+        "cite": "B. D. O. Anderson, J. B. Moore, Optimal Filtering, Prentice-Hall 1979"
+      },
+      {
+        "type": "textbook",
+        "cite": "P. Lancaster, L. Rodman, Algebraic Riccati Equations, Oxford 1995"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-control (pure Rust) + nalgebra 0.33",
+    "routine": "riccati (dual care / dare pipelines)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/C": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/G": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/Qn": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/Rn": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/Nn": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_states": 200,
+    "max_states_for_refinement": 200,
+    "max_sign_iterations": 100,
+    "max_newton_iterations": 20,
+    "max_sda_iterations": 100
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/control.design.kalman/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.NOT_SYMMETRIC",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.R_NOT_POSITIVE_DEFINITE",
+    "E.DOMAIN.COVARIANCE_NOT_PSD",
+    "E.DOMAIN.NOT_DETECTABLE",
+    "E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG",
+    "E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.NUMERICAL.SINGULAR",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.LARGE_RESIDUAL",
+    "W.NUMERICAL.NEAR_UNDETECTABLE",
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.VALIDATION.SYMMETRIZED",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "control_design_kalman",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:kalman:dual-riccati",
+    "assumptions": [
+      {
+        "id": "noise_model",
+        "statement": "w、v 为零均值白噪声，协方差 Qn、Rn、Nn 准确（来自用户或题目）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "cov_psd",
+        "statement": "[[Qn,Nn],[Nnᵀ,Rn]] 半正定",
+        "enforced_by": "error:E.DOMAIN.COVARIANCE_NOT_PSD"
+      },
+      {
+        "id": "Rn_pd",
+        "statement": "Rn 正定",
+        "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "detectable",
+        "statement": "(C,A) 可检测",
+        "enforced_by": "error:E.DOMAIN.NOT_DETECTABLE"
+      },
+      {
+        "id": "excited",
+        "statement": "过程噪声激励虚轴/单位圆上的全部模态",
+        "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
+      },
+      {
+        "id": "discrete_form",
+        "statement": "离散增益为预测型（MATLAB kalman 的 L、python-control dlqe 的 L）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "P_psd",
+      "estimator_stable",
+      "residual_small"
+    ]
+  }
+}

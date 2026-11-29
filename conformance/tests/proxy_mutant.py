@@ -398,6 +398,24 @@ def m_trapz_value_ulps(r):                  # value 8 ulps off (a naive sum woul
         r["value"] = v
 
 
+def m_care_X_wrong(r):                      # symmetric relative error 1e-7 in X
+    d = r["X"]["data"]
+    d[:] = [x * (1 + 1e-7) for x in d]
+
+
+def m_dare_poles_reordered(r):              # same closed-loop spectrum, other order: equivalent answer
+    _reverse_c128(r["L"])
+
+
+def m_dare_weight_psd_flipped(r):           # echoes the wrong definiteness of the joint weight
+    r["weight_psd"] = not r["weight_psd"]
+
+
+def m_kalman_filter_gain_as_L(r):           # discrete: innovation (filter) gain M returned as the predictor gain L
+    if r.get("M") is not None:
+        r["L"] = json.loads(json.dumps(r["M"]))
+
+
 # name -> (operator, transform)
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
@@ -407,6 +425,10 @@ MUTANTS = {
     "step_y_wrong": ("control.lti.step", m_step_y_wrong),
     "lqr_S_wrong": ("control.design.lqr", m_lqr_S_wrong),
     "lqr_poles_reordered": ("control.design.lqr", m_lqr_poles_reordered),
+    "care_X_wrong": ("control.math.care", m_care_X_wrong),
+    "dare_poles_reordered": ("control.math.dare", m_dare_poles_reordered),
+    "dare_weight_psd_flipped": ("control.math.dare", m_dare_weight_psd_flipped),
+    "kalman_filter_gain_as_L": ("control.design.kalman", m_kalman_filter_gain_as_L),
     "c2d_A_wrong": ("control.lti.c2d", m_c2d_A_wrong),
     "c2d_equivalent": ("control.lti.c2d", m_c2d_equivalent),
     "lsim_y_wrong": ("control.lti.lsim", m_lsim_y_wrong),

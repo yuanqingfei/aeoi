@@ -1,5 +1,6 @@
 """Numeric comparison rules (spec 9.4 CF-6) for control.lti.poles_zeros, control.lti.bode, control.lti.step,
-control.design.lqr, control.lti.c2d, control.lti.lsim (v0.4.5) and control.design.pidtune (v0.4.6).
+control.design.lqr, control.lti.c2d, control.lti.lsim (v0.4.5), control.design.pidtune (v0.4.6) and
+control.math.care, control.math.dare, control.design.kalman (v0.4.31).
 
 Each rule is rule(case, env, manifest, req=None, expected=None) -> [(check, ok, max_error, tolerance, detail)].
 The first entry is the operator's primary field; the runner reuses its deviation for the section-0 column-major check.
@@ -302,6 +303,101 @@ def rule_lqr(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- control.math.care / control.math.dare (v0.4.31, parity.yaml: T2)
+def _n2(M):
+    return np.linalg.norm(M, 2) if M.size else 0.0
+
+
+def _are_rule(case, env, manifest, req, expected, disc):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    X, K, P = arr(r["X"]), arr(r["K"]), arr(r["L"]).ravel()
+    eX, eK, eP = arr(e["X"]), arr(e["K"]), arr(e["L"]).ravel()
+    A, B, Q, R = (arr(req[k]) for k in ("A", "B", "Q", "R"))
+    S = arr(req["S"]) if req.get("S") is not None else np.zeros(B.shape)
+    c = max(1.0, num(e["cond_X"]) / 1e2)                                    # cond of the reference solution (CF-6)
+    pairs = match(P, eP)
+    pe = max((abs(g - w) / max(1.0, abs(w)) for w, g in pairs), default=0.0) if pairs is not None else np.inf
+    out = [check("X: rel_fro ≤ 1e-10·max(1, cond_X/100)", rel_fro(X, eX), 1e-10 * c),
+           check("K: rel_fro ≤ 1e-9·max(1, cond_X/100)", rel_fro(K, eK), 1e-9 * c),
+           check("L: matched set, |Δ|/max(1,|p|) ≤ 1e-8·max(1, cond_X/100)  [V-5]", pe, 1e-8 * c)]
+    W = np.block([[Q, S], [S.T, R]])
+    wpsd = bool(np.linalg.eigvalsh(W).min() >= -1e-10 * np.linalg.norm(W))
+    out.append(("weight_psd equals the runner's eigenvalue test of [[Q,S],[Sᵀ,R]]", r.get("weight_psd") is wpsd, None, None, f"impl={r.get('weight_psd')} runner={wpsd}"))
+    if X.shape == A.shape and K.shape == (B.shape[1], A.shape[0]):
+        # independent invariants (CF-8), backward-error form; R and R + BᵀXB are never inverted
+        if disc:
+            Rk = R + B.T @ X @ B; rhs = B.T @ X @ A + S.T
+            res = A.T @ X @ A - X - K.T @ Rk @ K + Q                       # = DARE residual when Rk K = BᵀXA + Sᵀ
+            den = _n2(A) ** 2 * _n2(X) + _n2(X) + _n2(K) ** 2 * _n2(Rk) + _n2(Q)
+            name = "DARE residual AᵀXA − X − Kᵀ(R + BᵀXB)K + Q, recomputed by the runner: ‖·‖₂ / (‖A‖²‖X‖ + ‖X‖ + ‖K‖²‖R + BᵀXB‖ + ‖Q‖) ≤ 1e-12"
+        else:
+            Rk = R; rhs = B.T @ X + S.T
+            res = A.T @ X + X @ A - K.T @ R @ K + Q
+            den = 2 * _n2(A) * _n2(X) + _n2(K) ** 2 * _n2(R) + _n2(Q)
+            name = "CARE residual AᵀX + XA − KᵀRK + Q, recomputed by the runner: ‖·‖₂ / (2‖A‖‖X‖ + ‖K‖²‖R‖ + ‖Q‖) ≤ 1e-12"
+        out.append(check(name, _n2(res) / max(den, 1e-300), 1e-12))
+        out.append(check("K consistent with X: ‖R̃K − rhs‖ / (‖R̃‖‖K‖ + ‖rhs‖) ≤ 1e-12 (R̃ = R or R + BᵀXB)", _n2(Rk @ K - rhs) / max(_n2(Rk) * _n2(K) + _n2(rhs), 1e-300), 1e-12))
+        out.append(check("X symmetric: ‖X − Xᵀ‖/‖X‖ ≤ 1e-12", np.linalg.norm(X - X.T) / max(np.linalg.norm(X), 1e-300), 1e-12))
+        ev = np.linalg.eigvals(A - B @ K)
+        st = bool(np.all(np.abs(ev) < 1)) if disc else bool(np.all(ev.real < 0))
+        out.append(("A − BK is stable (stabilizing solution), recomputed by the runner", st, None, None, f"eig = {ev}"))
+    return out
+
+
+def rule_care(case, env, manifest, req=None, expected=None):
+    return _are_rule(case, env, manifest, req, expected, False)
+
+
+def rule_dare(case, env, manifest, req=None, expected=None):
+    return _are_rule(case, env, manifest, req, expected, True)
+
+
+# ---------------------------------------------------------------- control.design.kalman (v0.4.31, parity.yaml: T2)
+def rule_kalman(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    disc = req.get("type", "continuous") == "discrete"
+    L, P, E = arr(r["L"]), arr(r["P"]), arr(r["poles"]).ravel()
+    c = max(1.0, num(e["cond_P"]) / 1e2)
+    pairs = match(E, arr(e["poles"]).ravel())
+    pe = max((abs(g - w) / max(1.0, abs(w)) for w, g in pairs), default=0.0) if pairs is not None else np.inf
+    out = [check("P: rel_fro ≤ 1e-10·max(1, cond_P/100)", rel_fro(P, arr(e["P"])), 1e-10 * c),
+           check("L: rel_fro ≤ 1e-9·max(1, cond_P/100)", rel_fro(L, arr(e["L"])), 1e-9 * c),
+           check("poles: matched set, |Δ|/max(1,|p|) ≤ 1e-8·max(1, cond_P/100)  [V-5]", pe, 1e-8 * c)]
+    out.append(("type echoed", r.get("type") == ("discrete" if disc else "continuous"), None, None, f"type = {r.get('type')}"))
+    if disc:
+        if r.get("M") is None or r.get("Z") is None:
+            out.append(fail("M, Z present for type = discrete", "M or Z is null"))
+        else:
+            out.append(check("M: rel_fro ≤ 1e-9·max(1, cond_P/100)", rel_fro(arr(r["M"]), arr(e["M"])), 1e-9 * c))
+            out.append(check("Z: rel_fro ≤ 1e-9·max(1, cond_P/100)", rel_fro(arr(r["Z"]), arr(e["Z"])), 1e-9 * c))
+    else:
+        out.append(("M, Z null for type = continuous", r.get("M") is None and r.get("Z") is None, None, None, ""))
+    A, C, Qn, Rn = (arr(req[k]) for k in ("A", "C", "Qn", "Rn"))
+    n, p = A.shape[0], C.shape[0]
+    G = arr(req["G"]) if req.get("G") is not None else np.eye(n)
+    Nn = arr(req["Nn"]) if req.get("Nn") is not None else np.zeros((G.shape[1], p))
+    if P.shape == A.shape and L.shape == (n, p):
+        Qd = G @ Qn @ G.T; Nd = G @ Nn
+        if disc:
+            Sg = C @ P @ C.T + Rn; rhs = A @ P @ C.T + Nd
+            res = A @ P @ A.T - P - L @ Sg @ L.T + Qd                     # = dual DARE residual when L Sg = APCᵀ + GNn
+            den = _n2(A) ** 2 * _n2(P) + _n2(P) + _n2(L) ** 2 * _n2(Sg) + _n2(Qd)
+        else:
+            Sg = Rn; rhs = P @ C.T + Nd
+            res = A @ P + P @ A.T - L @ Rn @ L.T + Qd
+            den = 2 * _n2(A) * _n2(P) + _n2(L) ** 2 * _n2(Rn) + _n2(Qd)
+        out.append(check("filter Riccati residual, recomputed by the runner from P, L and the request: ‖·‖₂ / (term sizes) ≤ 1e-12", _n2(res) / max(den, 1e-300), 1e-12))
+        out.append(check("L consistent with P: ‖L·Σ − rhs‖ / (‖L‖‖Σ‖ + ‖rhs‖) ≤ 1e-12 (Σ = Rn or CPCᵀ + Rn)", _n2(L @ Sg - rhs) / max(_n2(L) * _n2(Sg) + _n2(rhs), 1e-300), 1e-12))
+        ev = np.linalg.eigvals(A - L @ C)
+        st = bool(np.all(np.abs(ev) < 1)) if disc else bool(np.all(ev.real < 0))
+        out.append(("A − LC is stable, recomputed by the runner", st, None, None, f"eig = {ev}"))
+        if disc and r.get("M") is not None and r.get("Z") is not None:
+            Mm, Z = arr(r["M"]), arr(r["Z"])
+            out.append(check("M consistent with P: ‖M(CPCᵀ + Rn) − PCᵀ‖ / (‖M‖‖CPCᵀ+Rn‖ + ‖PCᵀ‖) ≤ 1e-12", _n2(Mm @ Sg - P @ C.T) / max(_n2(Mm) * _n2(Sg) + _n2(P @ C.T), 1e-300), 1e-12))
+            out.append(check("Z = P − M·C·P: ‖·‖ / ‖P‖ ≤ 1e-12", _n2(Z - (P - Mm @ C @ P)) / max(_n2(P), 1e-300), 1e-12))
+    return out
+
+
 # ---------------------------------------------------------------- control.lti.c2d (parity.yaml: T2·kappa)
 def _c2d_kappa(req):
     """kappa from the reference request (parity.yaml): cond(I − αA) for tustin, e^{‖A‖₁·ts} for zoh/foh.
@@ -555,6 +651,9 @@ RULES = {
     "control.lti.bode": rule_bode,
     "control.lti.step": rule_step,
     "control.design.lqr": rule_lqr,
+    "control.math.care": rule_care,
+    "control.math.dare": rule_dare,
+    "control.design.kalman": rule_kalman,
     "control.lti.c2d": rule_c2d,
     "control.lti.lsim": rule_lsim,
     "control.design.pidtune": rule_pidtune,

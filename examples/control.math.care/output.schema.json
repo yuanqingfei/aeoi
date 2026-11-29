@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.math.care/0.4.0/output",
+  "type": "object",
+  "required": [
+    "X",
+    "K",
+    "L",
+    "weight_psd"
+  ],
+  "properties": {
+    "X": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "[n,n] 对称；稳定化解（A − BK 的特征值全部在左半平面 / 单位圆内）"
+    },
+    "K": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "[m,n] 增益"
+    },
+    "L": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "c128 向量 [n]，eig(A − BK)，按实部升序、虚部降序"
+    },
+    "weight_psd": {
+      "type": "boolean",
+      "description": "联合权重 [[Q,S],[Sᵀ,R]] 是否半正定（是则 X ⪰ 0 为定理，trust.checks.X_psd 为后置条件；否则 X_psd 为 null）"
+    }
+  }
+}

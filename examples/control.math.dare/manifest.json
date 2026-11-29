@@ -1,0 +1,190 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "control.math.dare",
+  "version": "0.5.0",
+  "title": "Discrete algebraic Riccati equation",
+  "description": "求离散代数 Riccati 方程 AᵀXA − X − (AᵀXB + S)(BᵀXB + R)⁻¹(BᵀXA + Sᵀ) + Q = 0 的稳定化解 X（= MATLAB dare/idare 的基本形式），并给出增益 K = (BᵀXB + R)⁻¹(BᵀXA + Sᵀ) 与闭环特征值 L = eig(A − BK)。Q 可以不定（与 dlqr 不同）；R 必须对称正定。",
+  "category": "utility",
+  "tags": [
+    "matrix-equation",
+    "riccati",
+    "dare",
+    "lti",
+    "discrete-time"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A [n,n]、B [n,m]、Q [n,n] 对称、R [m,m] 对称正定、S [n,m]（缺省 0）",
+      "(A,B) 可镇定（|λ| ≥ 1 的模态可控）",
+      "辛矩阵束在单位圆上无特征值",
+      "联合权重半正定时稳定化解一定存在（且 X ⪰ 0）；不定时可能不存在（AR-3）"
+    ],
+    "not_for": [
+      "描述子形式 E ≠ I、idare 的其他推广（以后的版本）",
+      "R 不定的方程",
+      "最优控制设计本身（用 control.design.dlqr）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "与 control.design.dlqr 同一求解流程与同一 Riccati 内核：消去交叉项，|λ| ≥ 1 模态的 PBH 可镇定性检验，单位圆上不被 Q̄ 观测的模态检验，结构保持倍增算法 SDA，至多 3 步 Newton–Hewer 修正（闭环离散 Lyapunov 方程用 Bartels–Stewart），最后要求 A − BK 的谱半径 < 1",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "P. Lancaster, L. Rodman, Algebraic Riccati Equations, Oxford 1995"
+      },
+      {
+        "type": "paper",
+        "cite": "E. K.-W. Chu, H.-Y. Fan, W.-W. Lin, A structure-preserving doubling algorithm for continuous-time algebraic Riccati equations, Linear Algebra Appl. 396, 2005",
+        "doi": "10.1016/j.laa.2004.10.010"
+      },
+      {
+        "type": "paper",
+        "cite": "G. A. Hewer, An iterative technique for the computation of the steady state gains for the discrete optimal regulator, IEEE TAC 16(4), 1971",
+        "doi": "10.1109/TAC.1971.1099755"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-control (pure Rust) + nalgebra 0.33",
+    "routine": "riccati::sda + newton_hewer (shared with dlqr)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/B": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/Q": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/R": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/S": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_states": 200,
+    "max_sda_iterations": 100
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/control.math.dare/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.NOT_SYMMETRIC",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.R_NOT_POSITIVE_DEFINITE",
+    "E.DOMAIN.NOT_STABILIZABLE",
+    "E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.NUMERICAL.SINGULAR",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.LARGE_RESIDUAL",
+    "W.NUMERICAL.NEAR_UNCONTROLLABLE",
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.VALIDATION.SYMMETRIZED",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "control_math_dare",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:dare:sda+newton-hewer",
+    "assumptions": [
+      {
+        "id": "R_pd",
+        "statement": "R 对称正定",
+        "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "stabilizable",
+        "statement": "(A,B) 可镇定",
+        "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
+      },
+      {
+        "id": "no_unit_circle_unobservable",
+        "statement": "单位圆上没有不被 Q̄ 观测的模态",
+        "enforced_by": "error:E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG"
+      },
+      {
+        "id": "existence",
+        "statement": "联合权重不定时稳定化解存在",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "convention",
+        "statement": "方程约定 AᵀXA − X − (AᵀXB+S)(BᵀXB+R)⁻¹(BᵀXA+Sᵀ) + Q = 0（与 MATLAB dare/idare、scipy solve_discrete_are 相同）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "X_psd",
+      "closed_loop_stable",
+      "residual_small"
+    ],
+    "na_allowed": [
+      "X_psd"
+    ]
+  }
+}

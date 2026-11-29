@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.design.kalman/0.4.0/output",
+  "type": "object",
+  "required": [
+    "L",
+    "P",
+    "poles",
+    "M",
+    "Z",
+    "type"
+  ],
+  "properties": {
+    "L": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "[n,p] 估计器增益（离散为预测型增益）"
+    },
+    "P": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "[n,n] 稳态估计误差协方差（离散：先验协方差 P[k|k−1]）"
+    },
+    "poles": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "c128 向量 [n]，eig(A − LC)，按实部升序、虚部降序"
+    },
+    "M": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+          "description": "离散：[n,p] 新息增益 PCᵀ(CPCᵀ+Rn)⁻¹；连续为 null"
+        }
+      ]
+    },
+    "Z": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+          "description": "离散：[n,n] 量测更新后的协方差 P[k|k]；连续为 null"
+        }
+      ]
+    },
+    "type": {
+      "enum": [
+        "continuous",
+        "discrete"
+      ]
+    }
+  }
+}

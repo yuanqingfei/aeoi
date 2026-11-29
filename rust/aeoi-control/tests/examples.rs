@@ -364,3 +364,49 @@ fn pidtune_example() {
     assert!((f(&e["error"]["details"]["required_controller_phase_deg"]) - 15.0).abs() < 1e-9);
     assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "remediation");
 }
+
+/// v0.4.31 (10.47 – 10.49): care, dare, kalman examples reproduce python-control/scipy (NOT MATLAB) and the
+/// published responses bit-for-bit on the same platform; hand checks of the closed forms; error examples.
+#[test]
+fn riccati_examples() {
+    let h = HostCtx::default();
+    let cases: [(&str, &str, &[&str]); 5] = [
+        ("control.math.care", "request.json", &["X", "K"]),
+        ("control.math.care", "request.indefinite.json", &["X", "K"]),
+        ("control.math.dare", "request.json", &["X", "K"]),
+        ("control.design.kalman", "request.json", &["L", "P"]),
+        ("control.design.kalman", "request.discrete.json", &["L", "P", "M", "Z"]),
+    ];
+    for (op, rq, keys) in cases {
+        let dir = format!("examples/{op}");
+        let env = call(op, &read(&format!("{dir}/{rq}")), &h);
+        assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{op} {rq}: {}", env["error"]);
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{op} {rq}");
+        let pub_ = read(&format!("{dir}/response.{}", if rq == "request.json" { "success.json".to_string() } else { rq["request.".len()..].to_string() }));
+        assert_hash_on_same_platform(&env, &pub_, &format!("{op} {rq}: bitwise determinism on this platform"));
+        let rf = &read(&format!("{dir}/reference.python-control.json"))[rq];
+        let r = &env["result"];
+        let err = keys.iter().map(|k| relf(&fvec(&r[*k]["data"]), &fvec(&rf[*k]["data"]))).fold(0.0, f64::max);
+        println!("{op} {rq} vs python-control/scipy: max err {err:.3e}");
+        assert!(err <= 1e-12, "{op} {rq}: deviates from python-control/scipy by {err:e}");
+    }
+    // closed forms: care double integrator X = [[√3, 1], [1, √3]]; indefinite X = diag(√2 − 1, √3 − 2), X_psd not applicable;
+    // kalman double integrator P = [[√2, 1], [1, √2]]
+    let (s2, s3) = (2f64.sqrt(), 3f64.sqrt());
+    let x = fvec(&call("control.math.care", &read("examples/control.math.care/request.json"), &h)["result"]["X"]["data"]);
+    assert!(maxabs(&x, &[s3, 1.0, 1.0, s3]) <= 4.0 * f64::EPSILON * s3, "{x:?}");
+    let e = call("control.math.care", &read("examples/control.math.care/request.indefinite.json"), &h);
+    assert!(maxabs(&fvec(&e["result"]["X"]["data"]), &[s2 - 1.0, 0.0, 0.0, s3 - 2.0]) <= 4.0 * f64::EPSILON);
+    assert_eq!(e["result"]["weight_psd"], false);
+    assert!(e["trust"]["checks"]["X_psd"].is_null(), "AR-5: X_psd is not applicable for an indefinite weight");
+    let p = fvec(&call("control.design.kalman", &read("examples/control.design.kalman/request.json"), &h)["result"]["P"]["data"]);
+    assert!(maxabs(&p, &[s2, 1.0, 1.0, s2]) <= 4.0 * f64::EPSILON * s2, "{p:?}");
+    for op in ["control.math.care", "control.math.dare", "control.design.kalman"] {
+        let dir = format!("examples/{op}");
+        let e = call(op, &read(&format!("{dir}/request.error.json")), &h);
+        let pe = read(&format!("{dir}/response.error.json"));
+        assert_eq!(e["status"], "error");
+        assert_eq!(e["error"]["code"], pe["error"]["code"], "{op}: error code");
+        assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "{op}: domain errors carry remediation");
+    }
+}

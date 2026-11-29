@@ -1,0 +1,192 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.math.dare",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-dare-001",
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        17.834931322188975,
+        10.012492197250403,
+        10.012492197250403,
+        17.85658646032884
+      ]
+    },
+    "K": {
+      "dtype": "f64",
+      "shape": [
+        1,
+        2
+      ],
+      "data": [
+        0.9170745631140953,
+        1.6355961850466318
+      ]
+    },
+    "L": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          0.9159275043398831,
+          0.045853692377174946
+        ],
+        [
+          0.9159275043398831,
+          -0.045853692377174946
+        ]
+      ]
+    },
+    "weight_psd": true
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 9,
+      "criterion": "SDA：‖H_{k+1}−H_k‖_F/‖H_{k+1}‖_F ≤ 1e-15 或停滞",
+      "final_value": 0.0,
+      "newton_hewer_steps": 0,
+      "sda_residual_fro": 2.0411201962889075e-15
+    },
+    "residual": {
+      "dare_abs_fro": 2.0411201962889075e-15,
+      "dare_rel": 7.053279481530721e-17,
+      "dare_rel_scaled": 1.9366556644389042e-17,
+      "definition": "dare_rel = ‖AᵀXA − X − (AᵀXB+S)(R+BᵀXB)⁻¹(BᵀXA+Sᵀ) + Q‖_F / ‖X‖_F；dare_rel_scaled 分母为 ‖Q‖+‖X‖(1+‖A‖²)+(‖A‖‖X‖‖B‖+‖S‖)²/‖R‖"
+    },
+    "condition": {
+      "cond_R": 1.0,
+      "cond_X": 3.556406139635854,
+      "pbh_min_sv_rel_unstable_modes": 0.0686223199582594,
+      "closed_loop_spectral_radius": 0.9170745631140944,
+      "unit_circle_unobservable_pbh_min": 0.4993761694389223,
+      "sep_closed_loop_eig": 0.1589742456890928,
+      "weight_psd": true
+    },
+    "error_estimate": {
+      "X_abs_fro": 1.283931360983302e-14,
+      "X_rel": 4.436743480654644e-16,
+      "basis": "启发式：‖Res‖_F / min|λ_iλ̄_j − 1|（λ ∈ eig(A_cl)），A_cl 非正规时偏乐观；非严格上界"
+    },
+    "checks": {
+      "X_symmetric": true,
+      "X_psd": true,
+      "closed_loop_stable": true,
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:dare:sda+newton-hewer",
+      "routine": "riccati::sda + newton_hewer (shared with dlqr)",
+      "provenance": "aeoi://operators/control.math.dare/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "R_pd",
+        "statement": "R 对称正定",
+        "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "stabilizable",
+        "statement": "(A,B) 可镇定",
+        "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
+      },
+      {
+        "id": "no_unit_circle_unobservable",
+        "statement": "单位圆上没有不被 Q̄ 观测的模态",
+        "enforced_by": "error:E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG"
+      },
+      {
+        "id": "existence",
+        "statement": "联合权重不定时稳定化解存在",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "convention",
+        "statement": "方程约定 AᵀXA − X − (AᵀXB+S)(BᵀXB+R)⁻¹(BᵀXA+Sᵀ) + Q = 0（与 MATLAB dare/idare、scipy solve_discrete_are 相同）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "X_abs_fro": 1.283931360983302e-14,
+        "X_rel": 4.436743480654644e-16
+      },
+      "basis": "启发式：‖Res‖_F / min|λ_iλ̄_j − 1|（λ ∈ eig(A_cl)），A_cl 非正规时偏乐观；非严格上界"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "X_psd": true,
+        "closed_loop_stable": true,
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 9
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:fc346e27165c97c77e64aefacec6a382e31fb1486313098018157f8cfcaadb09",
+      "result": "sha256:da2c3278107300cd6d6c9f77ad0957a0a5ec8af647e7fe8d2fbaac3eec76aedd",
+      "output_hash": "sha256:c0c011dd1a49b7b8daaa2c0d7451ebbac714d11fb3c1686f39325e46e00cf992",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.math.dare@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:6e0f68e0c845b975fb61284a7a63eaff37380aeb5e998e65bd8788af79f90dea",
+    "output_hash": "sha256:c0c011dd1a49b7b8daaa2c0d7451ebbac714d11fb3c1686f39325e46e00cf992",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.280891
+  }
+}

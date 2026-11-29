@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.math.care/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "A",
+    "B",
+    "Q",
+    "R"
+  ],
+  "properties": {
+    "A": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "状态矩阵 A，[n,n]"
+    },
+    "B": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "输入矩阵 B，[n,m]"
+    },
+    "Q": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "Q，[n,n] 对称；可以不定（与 lqr/dlqr 不同）"
+    },
+    "R": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "R，[m,m] 对称正定（标量写成 [1,1]）"
+    },
+    "S": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "交叉项 S，[n,m]，缺省为 0（MATLAB care/icare 的 S）"
+    },
+    "symmetry_tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1e-10,
+      "x-aeoi-provenance": "convention",
+      "description": "Q、R 的相对对称容差（缺省 1e-10）：超出报 E.VALIDATION.NOT_SYMMETRIC，范围内对称化并给 W.VALIDATION.SYMMETRIZED"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "A: [n,n]",
+    "B: [n,m]",
+    "Q: [n,n]",
+    "R: [m,m]",
+    "S: [n,m]，缺省为 0"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "control.math.care",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-care-003-no-solution",
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG",
+    "category": "domain",
+    "retryable": true,
+    "message": "Hamiltonian 矩阵在虚轴上（或数值上极接近虚轴）有特征值（平衡后 min|Re λ| / ‖H̃‖₁ = 0.00e0；符号函数迭代失败），不存在稳定化解。（Q 不定时这不一定意味着有不被 Q 观测的模态；Hamiltonian / 辛矩阵束的特征值落在稳定边界上，本身就说明不存在稳定化解。）",
+    "agent_hint": "在 Q 中给这些模态加权（例如 Q 加一个小的正定项 εI），或检查系统是否有纯虚极点未被 Q 观测。",
+    "details": {
+      "path": "/Q",
+      "min_abs_real_rel": 0.0,
+      "basis": "符号函数迭代失败",
+      "numerical_failure": "E.NUMERICAL.SINGULAR",
+      "weight_indefinite": true
+    },
+    "remediation": [
+      {
+        "id": "regularize_q",
+        "kind": "modify_input",
+        "description": "Q ← Q + 1e-6·I（小正则项，改变优化目标，需确认）",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/Q",
+            "value": {
+              "dtype": "f64",
+              "shape": [
+                1,
+                1
+              ],
+              "data": [
+                -0.999999
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.19429700000000003
+  }
+}

@@ -1,0 +1,26 @@
+# Parity test spec — control.math.dare 0.5.0 (AEOI v0.4.31-draft)
+operator: control.math.dare
+references:
+  - {engine: python-control, version: "0.10.2 (scipy 1.18.1, numpy 2.5.5)", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_riccati.py, golden_store: "golden/python-control/control.math.dare/0.4.0/*.json",
+     note: "python-control/scipy reference values, validated (stabilizing, residual ≤ 1e-10) before they are stored; scalar cases closed form at 50 digits (mpmath). NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "no generator script; MATLAB only lends the function name"}
+runner: "cargo test --release -p aeoi-control --test parity_riccati"
+tolerance_class: T2
+compare:
+  "X": "rel_fro ≤ 1e-10·max(1, cond(X)/1e2)  (same rule as dlqr)"
+  "K": "rel_fro ≤ 1e-9·max(1, cond(X)/1e2)"
+  "L": "matched set (V-5), |Δ|/max(1,|p|) ≤ 1e-8·max(1, cond(X)/1e2)"
+conformance_compare: "conformance/rules_control.py rule_dare: same tolerances, cond from the reference values (CF-6); plus the runner's own residual of the equation recomputed from the request and the returned matrices, gain consistency and closed-loop stability"
+case_families:   # n = golden cases
+  - {name: Q_not_symmetric, n: 1, expect: E.VALIDATION.NOT_SYMMETRIC}
+  - {name: R_indefinite, n: 1, expect: E.DOMAIN.R_NOT_POSITIVE_DEFINITE}
+  - {name: S_wrong_shape, n: 1, expect: E.VALIDATION.SHAPE}
+  - {name: cross_term, n: 5}
+  - {name: indefinite_Q, n: 6, note: "joint weight indefinite, stabilizing solution exists (validated); X_psd is null (AR-5)"}
+  - {name: memory_order_nonsymmetric, n: 1, note: "non-symmetric A; the column-major (A(:)) request must deviate > 1e3 × tolerance"}
+  - {name: not_stabilizable, n: 1, expect: E.DOMAIN.NOT_STABILIZABLE}
+  - {name: random, n: 12}
+  - {name: scalar_closed_form, n: 1}
+  - {name: unit_circle_unobservable, n: 1, expect: E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; every emitted code declared in the manifest; post-conditions true (X_psd may be null only when weight_psd = false); outputs validate against envelope+output schema"

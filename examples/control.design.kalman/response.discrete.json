@@ -1,0 +1,220 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.design.kalman",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-kalman-002-discrete",
+  "result": {
+    "L": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        1
+      ],
+      "data": [
+        0.44000000000000017,
+        0.8
+      ]
+    },
+    "P": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.005625000000000002,
+        0.0125,
+        0.0125,
+        0.05
+      ]
+    },
+    "poles": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          0.7799999999999999,
+          0.1777638883463117
+        ],
+        [
+          0.7799999999999999,
+          -0.1777638883463117
+        ]
+      ]
+    },
+    "M": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        1
+      ],
+      "data": [
+        0.36000000000000015,
+        0.8
+      ]
+    },
+    "Z": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.0036000000000000008,
+        0.007999999999999998,
+        0.007999999999999998,
+        0.04
+      ]
+    },
+    "type": "discrete"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 8,
+      "criterion": "SDA：‖H_{k+1}−H_k‖_F/‖H_{k+1}‖_F ≤ 1e-15 或停滞",
+      "final_value": 0.0,
+      "newton_hewer_steps": 0,
+      "sda_residual_fro": 2.965743832502694e-18
+    },
+    "residual": {
+      "dare_abs_fro": 2.965743832502694e-18,
+      "dare_rel": 5.561066686875924e-17,
+      "dare_rel_scaled": 3.9957637085834454e-18,
+      "definition": "dare_rel = ‖A P Aᵀ − P − (A P Cᵀ + G Nn)(C P Cᵀ + Rn)⁻¹(C P Aᵀ + Nnᵀ Gᵀ) + G Qn Gᵀ‖_F / ‖P‖_F（对偶 DARE；dare_rel_scaled 的分母按对偶问题 Ad = Aᵀ、Bd = Cᵀ、Qd = G Qn Gᵀ、Rd = Rn、Nd = G Nn 计算，同 control.math.dare）"
+    },
+    "condition": {
+      "cond_R": 1.0,
+      "cond_P": 22.709089769607857,
+      "pbh_min_sv_rel_unstable_modes": 0.057639041770423505,
+      "sep_closed_loop_eig": 0.3600000000000002,
+      "unit_circle_unobservable_pbh_min": 0.007062001532713375,
+      "estimator_spectral_radius": 0.7999999999999999
+    },
+    "error_estimate": {
+      "P_abs_fro": 8.238177312507479e-18,
+      "P_rel": 1.5447407463544226e-16,
+      "basis": "启发式：‖Res‖_F / min|λ_iλ̄_j − 1|（λ ∈ eig(A_cl)），A_cl 非正规时偏乐观；非严格上界"
+    },
+    "checks": {
+      "P_symmetric": true,
+      "P_psd": true,
+      "estimator_stable": true,
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:kalman:dual-riccati",
+      "routine": "riccati (dual care / dare pipelines)",
+      "provenance": "aeoi://operators/control.design.kalman/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "noise_model",
+        "statement": "w、v 为零均值白噪声，协方差 Qn、Rn、Nn 准确（来自用户或题目）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "cov_psd",
+        "statement": "[[Qn,Nn],[Nnᵀ,Rn]] 半正定",
+        "enforced_by": "error:E.DOMAIN.COVARIANCE_NOT_PSD"
+      },
+      {
+        "id": "Rn_pd",
+        "statement": "Rn 正定",
+        "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "detectable",
+        "statement": "(C,A) 可检测",
+        "enforced_by": "error:E.DOMAIN.NOT_DETECTABLE"
+      },
+      {
+        "id": "excited",
+        "statement": "过程噪声激励虚轴/单位圆上的全部模态",
+        "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
+      },
+      {
+        "id": "discrete_form",
+        "statement": "离散增益为预测型（MATLAB kalman 的 L、python-control dlqe 的 L）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "P_abs_fro": 8.238177312507479e-18,
+        "P_rel": 1.5447407463544226e-16
+      },
+      "basis": "启发式：‖Res‖_F / min|λ_iλ̄_j − 1|（λ ∈ eig(A_cl)），A_cl 非正规时偏乐观；非严格上界"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "P_psd": true,
+        "estimator_stable": true,
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 8
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:1c4b23f5af42b92c78f76487582a1c90824f13283026bb85ad17da0ace0f4f25",
+      "result": "sha256:c05bac709cbc77b5fae3ae8b6a4c8e388c0431c1bac971df3703a9f5fad4d124",
+      "output_hash": "sha256:dd023492f3c4f6a58e49aa8d2ceb5a3b21dc053e909020945ca5ea7cf37e29e4",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.design.kalman@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:fb8202de7e86d016c6870dfe0fbc62fd57cefb1aadabaeeb25ca59af98b138ae",
+    "output_hash": "sha256:dd023492f3c4f6a58e49aa8d2ceb5a3b21dc053e909020945ca5ea7cf37e29e4",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.331335
+  }
+}

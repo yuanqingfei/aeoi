@@ -1,0 +1,105 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.design.kalman",
+ "operator_version": "0.4.0",
+ "case_family": "random_continuous",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    -1.063659280122162
+   ]
+  },
+  "C": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    -0.4755518423928172
+   ]
+  },
+  "Qn": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    0.20224451127430507,
+    -0.1623905805725031,
+    -0.1623905805725031,
+    0.6193040904198734
+   ]
+  },
+  "Rn": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.608215261618065
+   ]
+  },
+  "G": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    2
+   ],
+   "data": [
+    -0.5831341172932342,
+    -0.5991415658442946
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "python-control",
+  "python_control": "0.10.2",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "mpmath": "1.4.1",
+  "python": "3.13.5",
+  "slycot": false,
+  "seed": 20261129,
+  "note": "python-control/scipy reference values (validated: stabilizing, residual ≤ 1e-10); scalar cases closed form at 50 digits; NOT MATLAB output"
+ },
+ "expected": {
+  "L": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    -0.02455369670833055
+   ]
+  },
+  "P": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.08303538385381905
+   ]
+  },
+  "poles": [
+   [
+    -1.075335835829363,
+    0.0
+   ]
+  ],
+  "cond_P": 1.0,
+  "type": "continuous",
+  "M": null,
+  "Z": null
+ }
+}

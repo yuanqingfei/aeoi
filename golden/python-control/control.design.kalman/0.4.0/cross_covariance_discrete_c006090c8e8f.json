@@ -1,0 +1,137 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.design.kalman",
+ "operator_version": "0.4.0",
+ "case_family": "cross_covariance_discrete",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.09853203671695
+   ]
+  },
+  "C": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    1
+   ],
+   "data": [
+    -0.31827666462751586,
+    -1.1354542507021275
+   ]
+  },
+  "Qn": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.2968608543344873
+   ]
+  },
+  "Rn": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    1.2800959310161404,
+    0.0,
+    0.0,
+    1.7716150253154455
+   ]
+  },
+  "G": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.4400043534194803
+   ]
+  },
+  "Nn": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    2
+   ],
+   "data": [
+    0.07501836330151178,
+    -0.011121924238268951
+   ]
+  },
+  "type": "discrete"
+ },
+ "reference_env": {
+  "engine": "python-control",
+  "python_control": "0.10.2",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "mpmath": "1.4.1",
+  "python": "3.13.5",
+  "slycot": false,
+  "seed": 20261129,
+  "note": "python-control/scipy reference values (validated: stabilizing, residual ≤ 1e-10); scalar cases closed form at 50 digits; NOT MATLAB output"
+ },
+ "expected": {
+  "L": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    2
+   ],
+   "data": [
+    -0.06837509044851876,
+    -0.2454841735389804
+   ]
+  },
+  "P": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.4745559093400308
+   ]
+  },
+  "poles": [
+   [
+    0.7980337926604567,
+    0.0
+   ]
+  ],
+  "cond_P": 1.0,
+  "type": "discrete",
+  "M": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    2
+   ],
+   "data": [
+    -0.08532144809744513,
+    -0.21993594934718153
+   ]
+  },
+  "Z": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.3431594291267497
+   ]
+  }
+ }
+}

@@ -29,6 +29,7 @@ macro_rules! operator_struct {
     };
 }
 
+pub mod are;
 pub mod bode;
 pub mod c2d;
 pub mod connect;
@@ -37,6 +38,7 @@ pub mod ctrb_obsv;
 pub mod dlqr;
 pub mod loopsens;
 pub mod lqr;
+pub mod kalman;
 pub mod lsim;
 pub mod lyap;
 pub mod margin;
@@ -74,6 +76,9 @@ pub fn registry() -> Vec<Box<dyn DynOperator>> {
         Box::new(loopsens::LoopSens::new()),
         Box::new(lsim::Lsim::new()),
         Box::new(pidtune::PidTune::new()),
+        Box::new(are::Care::new()),
+        Box::new(are::Dare::new()),
+        Box::new(kalman::Kalman::new()),
     ]
 }
 

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.design.kalman/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "A",
+    "C",
+    "Qn",
+    "Rn"
+  ],
+  "properties": {
+    "A": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "状态矩阵 A，[n,n]"
+    },
+    "C": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "量测矩阵 C，[p,n]（y = Cx + v）"
+    },
+    "G": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "过程噪声输入矩阵 G，[n,w]；缺省 I（噪声直接加在每个状态上，w = n）"
+    },
+    "Qn": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "过程噪声协方差 E[wwᵀ]，[w,w]，对称半正定；必须来自用户或题目"
+    },
+    "Rn": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "量测噪声协方差 E[vvᵀ]，[p,p]，对称正定；必须来自用户或题目"
+    },
+    "Nn": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "互协方差 E[wvᵀ]，[w,p]，缺省为 0"
+    },
+    "type": {
+      "enum": [
+        "continuous",
+        "discrete"
+      ],
+      "default": "continuous",
+      "description": "continuous（缺省）或 discrete；离散时 A、C 是采样系统的矩阵，返回预测型增益 L 以及 M、Z"
+    },
+    "symmetry_tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1e-10,
+      "x-aeoi-provenance": "convention",
+      "description": "Qn、Rn 的相对对称容差（缺省 1e-10）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "A: [n,n]",
+    "C: [p,n]",
+    "G: [n,w]，缺省 I（w = n）",
+    "Qn: [w,w]",
+    "Rn: [p,p]",
+    "Nn: [w,p]，缺省为 0"
+  ]
+}

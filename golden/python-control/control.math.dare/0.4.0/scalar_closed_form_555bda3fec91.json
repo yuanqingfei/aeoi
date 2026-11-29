@@ -1,0 +1,90 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.math.dare",
+ "operator_version": "0.4.0",
+ "case_family": "scalar_closed_form",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.0
+   ]
+  },
+  "B": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.0
+   ]
+  },
+  "Q": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.0
+   ]
+  },
+  "R": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "python-control",
+  "python_control": "0.10.2",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "mpmath": "1.4.1",
+  "python": "3.13.5",
+  "slycot": false,
+  "seed": 20261129,
+  "note": "python-control/scipy reference values (validated: stabilizing, residual ≤ 1e-10); scalar cases closed form at 50 digits; NOT MATLAB output"
+ },
+ "expected": {
+  "X": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.618033988749895
+   ]
+  },
+  "K": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.6180339887498949
+   ]
+  },
+  "L": [
+   [
+    0.3819660112501051,
+    0.0
+   ]
+  ],
+  "weight_psd": true,
+  "cond_X": 1.0,
+  "truth": "closed form at 50 digits (mpmath)"
+ }
+}

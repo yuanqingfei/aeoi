@@ -1,0 +1,293 @@
+{
+  "operator": "control.design.kalman",
+  "reference": "python-control 0.10.2 / scipy (validated: stabilizing, residual ≤ 1e-10); scalar cases closed form at 50 digits. Not MATLAB.",
+  "cases": 41,
+  "error_cases": 8,
+  "families": {
+    "G_default_continuous": 3,
+    "G_default_discrete": 3,
+    "Qn_wrong_shape": 1,
+    "Rn_not_positive_definite": 1,
+    "Rn_not_symmetric": 1,
+    "covariance_not_psd": 1,
+    "cross_covariance_continuous": 4,
+    "cross_covariance_discrete": 4,
+    "memory_order_nonsymmetric": 1,
+    "not_detectable_continuous": 1,
+    "not_detectable_discrete": 1,
+    "random_continuous": 8,
+    "random_discrete": 8,
+    "scalar_closed_form_continuous": 1,
+    "scalar_closed_form_discrete": 1,
+    "unexcited_imag_axis": 1,
+    "unexcited_unit_circle": 1
+  },
+  "worst_error_over_tolerance": 0.00015740331353362194,
+  "tolerance": "P: rel_fro ≤ 1e-10·max(1, cond_P/100); gains [\"L\", \"M\", \"Z\"]: 1e-9·max(1, cond_P/100); poles: matched, 1e-8·max(1, cond_P/100)",
+  "cases_detail": [
+    {
+      "family": "G_default_continuous",
+      "solution_err": 1.0306283512244865e-15,
+      "gain_err": 5.635304897323589e-16,
+      "pole_err": 1.2705242165218238e-14,
+      "cond": 14.32963211685402,
+      "warnings": []
+    },
+    {
+      "family": "G_default_continuous",
+      "solution_err": 2.862088293625586e-16,
+      "gain_err": 1.161833952224805e-16,
+      "pole_err": 0.0,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "G_default_continuous",
+      "solution_err": 1.2955825830136356e-15,
+      "gain_err": 1.4668749448949427e-15,
+      "pole_err": 4.075039296424541e-15,
+      "cond": 25.120738766144186,
+      "warnings": []
+    },
+    {
+      "family": "G_default_discrete",
+      "solution_err": 1.8792686140736013e-15,
+      "gain_err": 1.899762594049836e-15,
+      "pole_err": 1.3322676295501878e-15,
+      "cond": 20.23791581000371,
+      "warnings": []
+    },
+    {
+      "family": "G_default_discrete",
+      "solution_err": 0.0,
+      "gain_err": 4.446996490690425e-16,
+      "pole_err": 0.0,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "G_default_discrete",
+      "solution_err": 6.770351049190208e-16,
+      "gain_err": 6.206793869252094e-16,
+      "pole_err": 4.75098925995612e-16,
+      "cond": 5.133350041626573,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_continuous",
+      "solution_err": 1.4047536583303445e-15,
+      "gain_err": 2.186480382785773e-15,
+      "pole_err": 3.9602918419926926e-15,
+      "cond": 148.50109302052536,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_continuous",
+      "solution_err": 8.626874486265325e-15,
+      "gain_err": 5.00447079239714e-15,
+      "pole_err": 3.649084080662831e-14,
+      "cond": 14527.078765210406,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_continuous",
+      "solution_err": 1.1929512265620661e-16,
+      "gain_err": 3.7669945547563573e-16,
+      "pole_err": 5.551115123125783e-17,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_continuous",
+      "solution_err": 2.475891644905769e-15,
+      "gain_err": 4.699649770482284e-15,
+      "pole_err": 4.3076653355456074e-14,
+      "cond": 51530.44027624535,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_discrete",
+      "solution_err": 4.0557343168720685e-16,
+      "gain_err": 3.599779222230361e-16,
+      "pole_err": 0.0,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_discrete",
+      "solution_err": 1.5740331353362194e-14,
+      "gain_err": 2.021362023495752e-14,
+      "pole_err": 5.329070518200751e-15,
+      "cond": 29.920152119572176,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_discrete",
+      "solution_err": 4.211098007618274e-15,
+      "gain_err": 3.3238020855848904e-15,
+      "pole_err": 9.992007221626409e-16,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "cross_covariance_discrete",
+      "solution_err": 1.1038349165869619e-15,
+      "gain_err": 7.724212825164438e-16,
+      "pole_err": 4.440892098500626e-16,
+      "cond": 102.82231280423333,
+      "warnings": []
+    },
+    {
+      "family": "memory_order_nonsymmetric",
+      "solution_err": 1.3912017950927141e-15,
+      "gain_err": 6.556893224429723e-16,
+      "pole_err": 5.401329867605648e-15,
+      "cond": 27.393525685062226,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 1.9277425938135224e-13,
+      "gain_err": 1.4795848483799243e-13,
+      "pole_err": 2.9250268280403006e-12,
+      "cond": 47309.05423183582,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 1.4632415195093475e-15,
+      "gain_err": 1.3868596389682487e-15,
+      "pole_err": 3.403163469735341e-15,
+      "cond": 1637.8909319158113,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 1.9568959674054406e-16,
+      "gain_err": 4.181672505784727e-16,
+      "pole_err": 0.0,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 1.1948878268252533e-15,
+      "gain_err": 1.7901750131896675e-15,
+      "pole_err": 3.2444056292995682e-15,
+      "cond": 24.759493137371024,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 3.3426202574665824e-16,
+      "gain_err": 4.2390117380286416e-16,
+      "pole_err": 0.0,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 4.0663055806013846e-15,
+      "gain_err": 3.3156749643067234e-15,
+      "pole_err": 1.682623348376049e-14,
+      "cond": 150.74555761838752,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 0.0,
+      "gain_err": 1.886217931308066e-16,
+      "pole_err": 1.1102230246251565e-16,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "random_continuous",
+      "solution_err": 8.557481165201778e-16,
+      "gain_err": 6.718608881203248e-16,
+      "pole_err": 2.5106170328829698e-15,
+      "cond": 3791.0733969862763,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 4.300537770580407e-15,
+      "gain_err": 2.5048018585851678e-15,
+      "pole_err": 2.6945789820192467e-15,
+      "cond": 19.36488173313174,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 1.9728873910844242e-16,
+      "gain_err": 3.2589724964943084e-16,
+      "pole_err": 1.1102230246251565e-16,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 5.322283663938693e-16,
+      "gain_err": 2.7116909277150363e-15,
+      "pole_err": 1.887379141862766e-15,
+      "cond": 48.64136233880893,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 2.6105220601471608e-14,
+      "gain_err": 3.187529780492493e-14,
+      "pole_err": 2.7755575615628914e-15,
+      "cond": 42613.22536576912,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 8.373355133682767e-16,
+      "gain_err": 1.0051488798710684e-15,
+      "pole_err": 1.5543122344752192e-15,
+      "cond": 3085.2117812538486,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 9.71260432086913e-16,
+      "gain_err": 4.7196220657235665e-15,
+      "pole_err": 2.1094237467877974e-15,
+      "cond": 963.4195089689304,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 1.6261023125219342e-15,
+      "gain_err": 2.5263050824907213e-15,
+      "pole_err": 1.074140776324839e-14,
+      "cond": 355.73175929706434,
+      "warnings": []
+    },
+    {
+      "family": "random_discrete",
+      "solution_err": 2.4142748034205498e-15,
+      "gain_err": 4.102376565369736e-14,
+      "pole_err": 5.551115123125783e-15,
+      "cond": 31037.103248643023,
+      "warnings": []
+    },
+    {
+      "family": "scalar_closed_form_continuous",
+      "solution_err": 0.0,
+      "gain_err": 0.0,
+      "pole_err": 0.0,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "scalar_closed_form_discrete",
+      "solution_err": 0.0,
+      "gain_err": 1.7963785889362146e-16,
+      "pole_err": 5.551115123125783e-17,
+      "cond": 1.0,
+      "warnings": []
+    }
+  ]
+}

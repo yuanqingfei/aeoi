@@ -1,0 +1,234 @@
+{
+  "operator": "control.math.dare",
+  "reference": "python-control 0.10.2 / scipy (validated: stabilizing, residual ≤ 1e-10); scalar cases closed form at 50 digits. Not MATLAB.",
+  "cases": 30,
+  "error_cases": 5,
+  "families": {
+    "Q_not_symmetric": 1,
+    "R_indefinite": 1,
+    "S_wrong_shape": 1,
+    "cross_term": 5,
+    "indefinite_Q": 6,
+    "memory_order_nonsymmetric": 1,
+    "not_stabilizable": 1,
+    "random": 12,
+    "scalar_closed_form": 1,
+    "unit_circle_unobservable": 1
+  },
+  "worst_error_over_tolerance": 0.0017892633113112245,
+  "tolerance": "X: rel_fro ≤ 1e-10·max(1, cond_X/100); gains [\"K\"]: 1e-9·max(1, cond_X/100); L: matched, 1e-8·max(1, cond_X/100)",
+  "cases_detail": [
+    {
+      "family": "cross_term",
+      "solution_err": 2.1381433068706536e-16,
+      "gain_err": 6.290114712242579e-17,
+      "pole_err": 2.7755575615628914e-17,
+      "cond": 1.1435702719409528,
+      "warnings": []
+    },
+    {
+      "family": "cross_term",
+      "solution_err": 6.335078145902237e-15,
+      "gain_err": 1.858762490278479e-15,
+      "pole_err": 2.7967444079035684e-15,
+      "cond": 7.548050226698138,
+      "warnings": []
+    },
+    {
+      "family": "cross_term",
+      "solution_err": 1.2229896185444925e-15,
+      "gain_err": 3.652431071319081e-16,
+      "pole_err": 5.273559366969494e-16,
+      "cond": 1.5116010015159056,
+      "warnings": []
+    },
+    {
+      "family": "cross_term",
+      "solution_err": 8.536529071252138e-16,
+      "gain_err": 1.1321011439920736e-15,
+      "pole_err": 1.1102230246251565e-15,
+      "cond": 2.724687344522241,
+      "warnings": []
+    },
+    {
+      "family": "cross_term",
+      "solution_err": 2.9402753391882973e-13,
+      "gain_err": 1.691087872558734e-13,
+      "pole_err": 1.9641850382783467e-15,
+      "cond": 164.32882296309853,
+      "warnings": []
+    },
+    {
+      "family": "indefinite_Q",
+      "solution_err": 1.1703793779529726e-15,
+      "gain_err": 1.1115941711281981e-15,
+      "pole_err": 7.771561172376096e-16,
+      "cond": 10.81901164647444,
+      "warnings": [
+        "W.VALIDATION.SYMMETRIZED"
+      ]
+    },
+    {
+      "family": "indefinite_Q",
+      "solution_err": 9.65708439135022e-16,
+      "gain_err": 5.584251386234882e-16,
+      "pole_err": 2.220446049250313e-16,
+      "cond": 2.335493440178797,
+      "warnings": [
+        "W.VALIDATION.SYMMETRIZED"
+      ]
+    },
+    {
+      "family": "indefinite_Q",
+      "solution_err": 7.005618188031395e-16,
+      "gain_err": 5.979914113470833e-16,
+      "pole_err": 1.1934897514720433e-15,
+      "cond": 27.30061974304123,
+      "warnings": [
+        "W.VALIDATION.SYMMETRIZED"
+      ]
+    },
+    {
+      "family": "indefinite_Q",
+      "solution_err": 2.211253787946385e-15,
+      "gain_err": 7.0478929098612365e-16,
+      "pole_err": 7.656716496459005e-16,
+      "cond": 22.349995214317154,
+      "warnings": [
+        "W.VALIDATION.SYMMETRIZED"
+      ]
+    },
+    {
+      "family": "indefinite_Q",
+      "solution_err": 8.234147724900162e-16,
+      "gain_err": 7.361828484718844e-16,
+      "pole_err": 6.661338147750939e-16,
+      "cond": 11.961178255282082,
+      "warnings": [
+        "W.VALIDATION.SYMMETRIZED"
+      ]
+    },
+    {
+      "family": "indefinite_Q",
+      "solution_err": 1.3835283334908435e-15,
+      "gain_err": 1.2334383307056293e-15,
+      "pole_err": 1.072457627502391e-15,
+      "cond": 1415.785008588564,
+      "warnings": [
+        "W.VALIDATION.SYMMETRIZED"
+      ]
+    },
+    {
+      "family": "memory_order_nonsymmetric",
+      "solution_err": 1.4039160662501332e-14,
+      "gain_err": 1.032556490789618e-14,
+      "pole_err": 5.440092820663267e-15,
+      "cond": 17.63705941375614,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 9.0679193363027e-16,
+      "gain_err": 6.304359967774524e-16,
+      "pole_err": 1.3877787807814457e-16,
+      "cond": 2.6851627241682503,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 8.21485514809937e-15,
+      "gain_err": 3.659863468501179e-15,
+      "pole_err": 2.6645352591003757e-15,
+      "cond": 66.6188382031228,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 5.975306186227333e-15,
+      "gain_err": 1.0045884884809668e-15,
+      "pole_err": 3.433175098891678e-15,
+      "cond": 57.83577554452123,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 9.212790840110461e-16,
+      "gain_err": 8.448715620550644e-16,
+      "pole_err": 5.578801654593729e-16,
+      "cond": 5.422863726611239,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 1.1850918515306497e-16,
+      "gain_err": 2.5222282224975653e-16,
+      "pole_err": 6.938893903907228e-18,
+      "cond": 1.0,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 2.0493890467053514e-14,
+      "gain_err": 8.237951828133834e-15,
+      "pole_err": 3.823424989440341e-15,
+      "cond": 26.693885988272303,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 2.6772015691791377e-15,
+      "gain_err": 1.5675206080735437e-15,
+      "pole_err": 2.482534153247273e-16,
+      "cond": 3.16772640040987,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 2.5100040364796303e-15,
+      "gain_err": 2.327188067715403e-15,
+      "pole_err": 1.6237011735142914e-15,
+      "cond": 38.94479668461001,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 2.773021872730491e-15,
+      "gain_err": 8.06817475145933e-16,
+      "pole_err": 4.227329980966743e-15,
+      "cond": 25.5512252639845,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 3.482359971989956e-15,
+      "gain_err": 1.468325789611559e-15,
+      "pole_err": 1.9836985815319826e-15,
+      "cond": 10.463640499696124,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 1.2720791666668285e-15,
+      "gain_err": 9.581571779522815e-16,
+      "pole_err": 7.077671781985373e-16,
+      "cond": 43.82415616574407,
+      "warnings": []
+    },
+    {
+      "family": "random",
+      "solution_err": 1.9530540991326603e-12,
+      "gain_err": 1.3395618020521065e-12,
+      "pole_err": 3.836930773104541e-13,
+      "cond": 4244.822140827962,
+      "warnings": []
+    },
+    {
+      "family": "scalar_closed_form",
+      "solution_err": 0.0,
+      "gain_err": 1.7963785889362146e-16,
+      "pole_err": 1.1102230246251565e-16,
+      "cond": 1.0,
+      "warnings": []
+    }
+  ]
+}

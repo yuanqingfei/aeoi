@@ -1,0 +1,62 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "control.math.dare",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-dare-002",
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG",
+    "category": "domain",
+    "retryable": true,
+    "message": "Ā 在单位圆上有特征值 λ = 0.955336+0.295520j 且该模态不被 Q 观测：辛矩阵束在单位圆上有特征值，不存在稳定化解。",
+    "agent_hint": "在 Q 中给该模态加权（例如 Q 加小正定项 εI），或检查系统是否有未被 Q 观测的单位圆极点（如积分器）。",
+    "details": {
+      "path": "/Q",
+      "eigenvalue": [
+        0.955336489125606,
+        0.29552020666133955
+      ],
+      "pbh_rel": 0.0
+    },
+    "remediation": [
+      {
+        "id": "regularize_q",
+        "kind": "modify_input",
+        "description": "Q ← Q + 1e-6·I（小正则项，改变优化目标，需确认）",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/Q",
+            "value": {
+              "dtype": "f64",
+              "shape": [
+                2,
+                2
+              ],
+              "data": [
+                1e-06,
+                0.0,
+                0.0,
+                1e-06
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.193272
+  }
+}

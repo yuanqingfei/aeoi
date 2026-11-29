@@ -237,7 +237,7 @@ imp_out=outs("control.lti.impulse",{"t":{"oneOf":[{"type":"null"},Q]},"y":{"oneO
  "direct_feedthrough":{"oneOf":[{"type":"null"},dict(M,description="连续系统的 D（t=0 处 D·δ(t) 的权重），未计入 y；D=0 或离散时为 null")]}},["t","y","n_grid_points","direct_feedthrough"])
 
 # ---- control.math.lyap
-ly=man("control.math.lyap","Lyapunov equation","求解连续 Lyapunov 方程 A X + X Aᵀ + Q = 0 或离散 Lyapunov 方程 A X Aᵀ − X + Q = 0。","utility",["matrix-equation","lyapunov"],
+ly=man("control.math.lyap","Lyapunov equation","求解连续 Lyapunov 方程 A X + X Aᵀ + Q = 0（= MATLAB lyap）或离散 Lyapunov 方程 A X Aᵀ − X + Q = 0（= MATLAB dlyap，type = \"discrete\"）。","utility",["matrix-equation","lyapunov"],
  ["A 方阵，Q 同形（Q 可以不对称）","连续：λ_i + λ̄_j ≠ 0（对所有特征值对）；离散：λ_i·λ̄_j ≠ 1"],["Sylvester 方程（v0.3 未暴露）","大规模稀疏（低秩 ADI 类方法）"],
  "Bartels–Stewart：复 Schur 分解 A = U T Uᴴ（T 上三角），Q̃ = Uᴴ Q U；连续逐列（j 从 n−1 到 0）解 (T + t̄_jj I) y_j = −q̃_j − Σ_{k>j} t̄_jk y_k，离散解 (t̄_jj T − I) y_j = −q̃_j − T Σ_{k>j} t̄_jk y_k，均为上三角回代；X = Re(U Y Uᴴ)。当启发式前向误差估计 ‖R‖_F/(sep_min·‖X‖_F) > 1e-12（方程接近奇异，如离散 ρ(A) → 1）时做迭代精化：用补偿算术（Dot2，Dekker 无 FMA 乘法，跨平台逐位相同）计算残差 R(X)，复用同一 Schur 分解解修正量 δ，X ← X + δ，至多 4 步，‖δ‖_F ≤ 2u‖X‖_F 或修正量未减半即停。可解性分离度 sep_min = min|λ_i+λ̄_j|（离散 min|λ_i λ̄_j − 1|）≤ 10³·u·‖A‖_F（离散 10³·u·max(1,‖A‖_F)²）时报 E.DOMAIN.LYAP_SINGULAR。Q 对称时输出对称化",
  [R_BS,R_GVL,{"type":"paper","cite":"S. J. Hammarling, Numerical solution of the stable, non-negative definite Lyapunov equation, IMA J. Numer. Anal. 2(3), 1982","doi":"10.1093/imanum/2.3.303"},
@@ -1015,6 +1015,67 @@ fmb_out=outs("optim.scalar.fminbnd",{"x":{"type":"number"},"fval":{"type":"numbe
 B3.update({"optim.quadratic.quadprog":(qpm,qp_in,qp_out),"optim.scalar.fminbnd":(fmb,fmb_in,fmb_out)})
 DESC.update({"optim.quadratic.quadprog":{"H":"二次项矩阵 [n, n]（每行一个数组），对称正定；不对称时取 (H + Hᵀ)/2","f":"一次项系数 [n]","A":"不等式约束矩阵，每行一个约束 A·x ≤ b","b":"不等式右端","Aeq":"等式约束矩阵","beq":"等式右端","lb":"下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB）","ub":"上界 [n]，无界写 \"Inf\""},
  "optim.scalar.fminbnd":{"expression":"f(x)，3.15 表达式语言；求极小","variable":"自变量名（缺省 x）","params":"参数名 → 数值","interval":"搜索区间 [x1, x2]，x1 < x2（端点本身不被 Brent 求值，同 MATLAB）","tol_x":"x 的绝对容差（缺省 1e-4，同 MATLAB TolX）","max_evaluations":"Brent 的求值上限（缺省 500，同 MATLAB MaxFunEvals）"}})
+# =====================================================================================  batch 7 (v0.4.31): care, dare, kalman
+V431="0.4.0"
+R_AL={"type":"textbook","cite":"P. Lancaster, L. Rodman, Algebraic Riccati Equations, Oxford 1995"}
+R_SIGN=[{"type":"paper","cite":"J. D. Roberts, Linear model reduction and solution of the algebraic Riccati equation by use of the sign function, Int. J. Control 32(4), 1980","doi":"10.1080/00207178008922881"},
+ {"type":"paper","cite":"D. L. Kleinman, On an iterative technique for Riccati equation computations, IEEE TAC 13(1), 1968","doi":"10.1109/TAC.1968.1098829"}]
+R_SDA=[{"type":"paper","cite":"E. K.-W. Chu, H.-Y. Fan, W.-W. Lin, A structure-preserving doubling algorithm for continuous-time algebraic Riccati equations, Linear Algebra Appl. 396, 2005","doi":"10.1016/j.laa.2004.10.010"},
+ {"type":"paper","cite":"G. A. Hewer, An iterative technique for the computation of the steady state gains for the discrete optimal regulator, IEEE TAC 16(4), 1971","doi":"10.1109/TAC.1971.1099755"}]
+ARE_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.NOT_SYMMETRIC","E.VALIDATION.SPARSE_STRUCTURE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN",
+ "E.DOMAIN.R_NOT_POSITIVE_DEFINITE","E.DOMAIN.NOT_STABILIZABLE"]
+ARE_W=["W.NUMERICAL.LARGE_RESIDUAL","W.NUMERICAL.NEAR_UNCONTROLLABLE","W.NUMERICAL.ILL_CONDITIONED","W.VALIDATION.SYMMETRIZED","W.PERFORMANCE.SPARSE_DENSIFIED"]
+ARE_SP={p:{"policy":"densify","max_dense_elements":1000000} for p in ["/A","/B","/Q","/R","/S"]}
+BACK_ARE=lambda r:{"library":"aeoi-control (pure Rust) + nalgebra 0.33","routine":r,"binding":"native","license":"MIT OR Apache-2.0"}
+care=man("control.math.care","Continuous algebraic Riccati equation","求连续代数 Riccati 方程 AᵀX + XA − (XB + S)R⁻¹(BᵀX + Sᵀ) + Q = 0 的稳定化解 X（= MATLAB care/icare 的基本形式），并给出增益 K = R⁻¹(BᵀX + Sᵀ) 与闭环特征值 L = eig(A − BK)。Q 可以不定（与 lqr 不同）；R 必须对称正定。",
+ "utility",["matrix-equation","riccati","care","lti"],
+ ["A [n,n]、B [n,m]、Q [n,n] 对称、R [m,m] 对称正定、S [n,m]（缺省 0）","(A,B) 可镇定","Hamiltonian 矩阵在虚轴上无特征值","联合权重 [[Q,S],[Sᵀ,R]] 半正定时稳定化解一定存在（且 X ⪰ 0）；不定时可能不存在（AR-3）"],
+ ["描述子形式 E ≠ I、icare 的 G 项（以后的版本）","R 不定的方程（H∞ 的一般形式）","大规模稀疏（低秩 Newton–ADI）","最优控制设计本身（用 control.design.lqr，结果相同但输出名为 S、closed_loop_poles）"],
+ "与 control.design.lqr 同一求解流程与同一 Riccati 内核：消去交叉项（Ā = A − BR⁻¹Sᵀ，Q̄ = Q − SR⁻¹Sᵀ，G = BR⁻¹Bᵀ），PBH 可镇定性检验，辛平衡后的虚轴检验（怀疑时用 (Q̄, Ā) 的 PBH 确认），Hamiltonian 的矩阵符号函数（行列式缩放 Newton）求稳定不变子空间，K 型 Newton–Kleinman 缺陷校正（补偿残差 Dot2），最后要求 A − BK 稳定",
+ [R_AL]+R_SIGN,"riccati::care_sign + care_newton_kleinman (shared with lqr)","T2",{"max_states":200,"max_states_for_refinement":200,"max_sign_iterations":100,"max_newton_iterations":20},
+ ARE_ERR+["E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG","E.NUMERICAL.NO_CONVERGENCE","E.NUMERICAL.SINGULAR"]+TAIL_ERR,ARE_W,sparse=ARE_SP,ver=V431,backend=BACK_ARE("riccati::care_sign + care_newton_kleinman (shared with lqr)"))
+ARE_IN={"A":M,"B":M,"Q":M,"R":M,"S":M,
+ "symmetry_tolerance":{"type":"number","exclusiveMinimum":0,"default":1e-10,"x-aeoi-provenance":"convention"}}
+care_in=ins("control.math.care",ARE_IN,["A","B","Q","R"],{"x-aeoi-shape-constraints":["A: [n,n]","B: [n,m]","Q: [n,n]","R: [m,m]","S: [n,m]，缺省为 0"]},ver=V431)
+ARE_OUT={"X":dict(M,description="[n,n] 对称；稳定化解（A − BK 的特征值全部在左半平面 / 单位圆内）"),"K":dict(M,description="[m,n] 增益"),
+ "L":dict(M,description="c128 向量 [n]，eig(A − BK)，按实部升序、虚部降序"),"weight_psd":{"type":"boolean","description":"联合权重 [[Q,S],[Sᵀ,R]] 是否半正定（是则 X ⪰ 0 为定理，trust.checks.X_psd 为后置条件；否则 X_psd 为 null）"}}
+care_out=outs("control.math.care",ARE_OUT,["X","K","L","weight_psd"],ver=V431)
+dare=man("control.math.dare","Discrete algebraic Riccati equation","求离散代数 Riccati 方程 AᵀXA − X − (AᵀXB + S)(BᵀXB + R)⁻¹(BᵀXA + Sᵀ) + Q = 0 的稳定化解 X（= MATLAB dare/idare 的基本形式），并给出增益 K = (BᵀXB + R)⁻¹(BᵀXA + Sᵀ) 与闭环特征值 L = eig(A − BK)。Q 可以不定（与 dlqr 不同）；R 必须对称正定。",
+ "utility",["matrix-equation","riccati","dare","lti","discrete-time"],
+ ["A [n,n]、B [n,m]、Q [n,n] 对称、R [m,m] 对称正定、S [n,m]（缺省 0）","(A,B) 可镇定（|λ| ≥ 1 的模态可控）","辛矩阵束在单位圆上无特征值","联合权重半正定时稳定化解一定存在（且 X ⪰ 0）；不定时可能不存在（AR-3）"],
+ ["描述子形式 E ≠ I、idare 的其他推广（以后的版本）","R 不定的方程","最优控制设计本身（用 control.design.dlqr）"],
+ "与 control.design.dlqr 同一求解流程与同一 Riccati 内核：消去交叉项，|λ| ≥ 1 模态的 PBH 可镇定性检验，单位圆上不被 Q̄ 观测的模态检验，结构保持倍增算法 SDA，至多 3 步 Newton–Hewer 修正（闭环离散 Lyapunov 方程用 Bartels–Stewart），最后要求 A − BK 的谱半径 < 1",
+ [R_AL]+R_SDA,"riccati::sda + newton_hewer (shared with dlqr)","T2",{"max_states":200,"max_sda_iterations":100},
+ ARE_ERR+["E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG","E.NUMERICAL.NO_CONVERGENCE","E.NUMERICAL.SINGULAR"]+TAIL_ERR,ARE_W,sparse=ARE_SP,ver=V431,backend=BACK_ARE("riccati::sda + newton_hewer (shared with dlqr)"))
+dare_in=ins("control.math.dare",ARE_IN,["A","B","Q","R"],{"x-aeoi-shape-constraints":["A: [n,n]","B: [n,m]","Q: [n,n]","R: [m,m]","S: [n,m]，缺省为 0"]},ver=V431)
+dare_out=outs("control.math.dare",ARE_OUT,["X","K","L","weight_psd"],ver=V431)
+kal=man("control.design.kalman","Steady-state Kalman estimator","设计稳态 Kalman 滤波器（= MATLAB kalman / lqe / dlqe）：系统 ẋ = Ax + Bu + Gw、y = Cx + v（离散 x[k+1] = Ax[k] + Bu[k] + Gw[k]），E[wwᵀ] = Qn、E[vvᵀ] = Rn、E[wvᵀ] = Nn。返回估计器增益 L、稳态估计误差协方差 P 与估计器极点 eig(A − LC)；离散时另给新息增益 M 与量测更新后的协方差 Z。",
+ "design",["estimation","kalman","riccati","lti","observer"],
+ ["A [n,n]、C [p,n]、G [n,w]（缺省 I）、Qn [w,w]、Rn [p,p] 对称正定、Nn [w,p]（缺省 0）","[[Qn,Nn],[Nnᵀ,Rn]] 半正定（是协方差）","(C,A) 可检测","过程噪声激励虚轴（离散：单位圆）上的全部模态"],
+ ["时变或有限时域 Kalman 滤波","非线性系统（EKF/UKF）","量测含过程噪声直通项（H ≠ 0）","估计器的状态空间实现 kest（用返回的 L 自行组装）"],
+ "对偶 Riccati 问题：Ad = Aᵀ、Bd = Cᵀ、Qd = G·Qn·Gᵀ、Rd = Rn、Nd = G·Nn，连续用 control.math.care（= lqr）的求解流程，离散用 control.math.dare（= dlqr）的求解流程，同一 Riccati 内核。L = Kdᵀ：连续 L = (PCᵀ + GNn)Rn⁻¹；离散 L = (APCᵀ + GNn)(CPCᵀ + Rn)⁻¹（预测型增益，x̂[k+1|k] = Ax̂[k|k−1] + Bu[k] + L(y[k] − Cx̂[k|k−1])）。离散另给 M = PCᵀ(CPCᵀ + Rn)⁻¹、Z = P − M·C·P（Nn 只影响时间更新，不影响量测更新）。对偶问题的错误与警告映射回本算子的输入（KF-6）",
+ [{"type":"paper","cite":"R. E. Kalman, R. S. Bucy, New results in linear filtering and prediction theory, J. Basic Eng. 83(1), 1961","doi":"10.1115/1.3658902"},
+  {"type":"textbook","cite":"B. D. O. Anderson, J. B. Moore, Optimal Filtering, Prentice-Hall 1979"},R_AL],
+ "riccati (dual care / dare pipelines)","T2",{"max_states":200,"max_states_for_refinement":200,"max_sign_iterations":100,"max_newton_iterations":20,"max_sda_iterations":100},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.NOT_SYMMETRIC","E.VALIDATION.SPARSE_STRUCTURE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN",
+  "E.DOMAIN.R_NOT_POSITIVE_DEFINITE","E.DOMAIN.COVARIANCE_NOT_PSD","E.DOMAIN.NOT_DETECTABLE","E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG","E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG","E.NUMERICAL.NO_CONVERGENCE","E.NUMERICAL.SINGULAR"]+TAIL_ERR,
+ ["W.NUMERICAL.LARGE_RESIDUAL","W.NUMERICAL.NEAR_UNDETECTABLE","W.NUMERICAL.ILL_CONDITIONED","W.VALIDATION.SYMMETRIZED","W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={p:{"policy":"densify","max_dense_elements":1000000} for p in ["/A","/C","/G","/Qn","/Rn","/Nn"]},ver=V431,backend=BACK_ARE("riccati (dual care / dare pipelines)"))
+kal_in=ins("control.design.kalman",{"A":M,"C":M,"G":M,"Qn":M,"Rn":M,"Nn":M,
+ "type":{"enum":["continuous","discrete"],"default":"continuous"},
+ "symmetry_tolerance":{"type":"number","exclusiveMinimum":0,"default":1e-10,"x-aeoi-provenance":"convention"}},["A","C","Qn","Rn"],
+ {"x-aeoi-shape-constraints":["A: [n,n]","C: [p,n]","G: [n,w]，缺省 I（w = n）","Qn: [w,w]","Rn: [p,p]","Nn: [w,p]，缺省为 0"]},ver=V431)
+kal_out=outs("control.design.kalman",{"L":dict(M,description="[n,p] 估计器增益（离散为预测型增益）"),"P":dict(M,description="[n,n] 稳态估计误差协方差（离散：先验协方差 P[k|k−1]）"),
+ "poles":dict(M,description="c128 向量 [n]，eig(A − LC)，按实部升序、虚部降序"),
+ "M":{"oneOf":[{"type":"null"},dict(M,description="离散：[n,p] 新息增益 PCᵀ(CPCᵀ+Rn)⁻¹；连续为 null")]},
+ "Z":{"oneOf":[{"type":"null"},dict(M,description="离散：[n,n] 量测更新后的协方差 P[k|k]；连续为 null")]},
+ "type":{"enum":["continuous","discrete"]}},["L","P","poles","M","Z","type"],ver=V431)
+B3.update({"control.math.care":(care,care_in,care_out),"control.math.dare":(dare,dare_in,dare_out),"control.design.kalman":(kal,kal_in,kal_out)})
+ARE_D={"A":"状态矩阵 A，[n,n]","B":"输入矩阵 B，[n,m]","Q":"Q，[n,n] 对称；可以不定（与 lqr/dlqr 不同）","R":"R，[m,m] 对称正定（标量写成 [1,1]）","S":"交叉项 S，[n,m]，缺省为 0（MATLAB care/icare 的 S）","symmetry_tolerance":"Q、R 的相对对称容差（缺省 1e-10）：超出报 E.VALIDATION.NOT_SYMMETRIC，范围内对称化并给 W.VALIDATION.SYMMETRIZED"}
+DESC.update({"control.math.care":dict(ARE_D),"control.math.dare":dict(ARE_D,A="离散状态矩阵 A，[n,n]"),
+ "control.design.kalman":{"A":"状态矩阵 A，[n,n]","C":"量测矩阵 C，[p,n]（y = Cx + v）","G":"过程噪声输入矩阵 G，[n,w]；缺省 I（噪声直接加在每个状态上，w = n）",
+  "Qn":"过程噪声协方差 E[wwᵀ]，[w,w]，对称半正定；必须来自用户或题目","Rn":"量测噪声协方差 E[vvᵀ]，[p,p]，对称正定；必须来自用户或题目","Nn":"互协方差 E[wvᵀ]，[w,p]，缺省为 0",
+  "type":"continuous（缺省）或 discrete；离散时 A、C 是采样系统的矩阵，返回预测型增益 L 以及 M、Z","symmetry_tolerance":"Qn、Rn 的相对对称容差（缺省 1e-10）"}})
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1136,6 +1197,12 @@ RECEIPT["control.analysis.loopsens"]={"method_id":"aeoi:loopsens:connect+margin+
 # v0.3.6 E-12: how much of the result each post-condition actually covers. Absent = "full" (evaluated on
 # the whole result). "test_points": an identity checked at a few deterministic points (does not shrink
 # the result). "sampled": evaluated on a subset/compressed copy of the result → claim at most spot_checked.
+RECEIPT["control.math.care"]={"method_id":"aeoi:care:sign-function+kform-newton-kleinman-dot2","assumptions":[A("R_pd","R 对称正定","error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"),A("stabilizable","(A,B) 可镇定","error:E.DOMAIN.NOT_STABILIZABLE"),A("no_imag_axis_eig","Hamiltonian 在虚轴上无特征值","error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"),A("existence","联合权重不定时稳定化解存在（权重半正定时由定理保证）","caller"),A("convention","方程约定 AᵀX + XA − (XB+S)R⁻¹(BᵀX+Sᵀ) + Q = 0（与 MATLAB care/icare、scipy solve_continuous_are 相同）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["X_psd","closed_loop_stable","residual_small"]}
+RECEIPT["control.math.dare"]={"method_id":"aeoi:dare:sda+newton-hewer","assumptions":[A("R_pd","R 对称正定","error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"),A("stabilizable","(A,B) 可镇定","error:E.DOMAIN.NOT_STABILIZABLE"),A("no_unit_circle_unobservable","单位圆上没有不被 Q̄ 观测的模态","error:E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG"),A("existence","联合权重不定时稳定化解存在","caller"),A("convention","方程约定 AᵀXA − X − (AᵀXB+S)(BᵀXB+R)⁻¹(BᵀXA+Sᵀ) + Q = 0（与 MATLAB dare/idare、scipy solve_discrete_are 相同）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["X_psd","closed_loop_stable","residual_small"]}
+RECEIPT["control.design.kalman"]={"method_id":"aeoi:kalman:dual-riccati","assumptions":[A("noise_model","w、v 为零均值白噪声，协方差 Qn、Rn、Nn 准确（来自用户或题目）","caller"),A("cov_psd","[[Qn,Nn],[Nnᵀ,Rn]] 半正定","error:E.DOMAIN.COVARIANCE_NOT_PSD"),A("Rn_pd","Rn 正定","error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"),A("detectable","(C,A) 可检测","error:E.DOMAIN.NOT_DETECTABLE"),A("excited","过程噪声激励虚轴/单位圆上的全部模态","error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"),A("discrete_form","离散增益为预测型（MATLAB kalman 的 L、python-control dlqe 的 L）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["P_psd","estimator_stable","residual_small"]}
 COVERAGE={op:{"response_consistent":"test_points"} for op in ("control.lti.series","control.lti.parallel","control.lti.feedback","control.lti.convert")}
 COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control.analysis.margin":{"grid_audit_clean":"sampled"},
  "control.analysis.loopsens":{"closed_loop_identity":"test_points","sub_operator_checks":"sampled"},
@@ -1201,6 +1268,8 @@ NA_ALLOWED={
  "interp.grid.interp1":["spline_c2","local_bounds"],
  "linalg.decomp.eig":["orthonormal"],
  "signal.design.butter":["sos_consistent"],
+ "control.math.care":["X_psd"],      # v0.4.31 AR-5: X ⪰ 0 is a theorem only for a PSD joint weight
+ "control.math.dare":["X_psd"],
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names

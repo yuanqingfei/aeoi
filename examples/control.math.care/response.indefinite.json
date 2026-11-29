@@ -1,0 +1,202 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.math.care",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-care-002-indefinite",
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.41421356237309503,
+        0.0,
+        0.0,
+        -0.2679491924311227
+      ]
+    },
+    "K": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.41421356237309503,
+        0.0,
+        0.0,
+        -0.2679491924311227
+      ]
+    },
+    "L": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          -1.7320508075688772,
+          0.0
+        ],
+        [
+          -1.414213562373095,
+          0.0
+        ]
+      ]
+    },
+    "weight_psd": false
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 3,
+      "criterion": "‖Z_{k+1}−Z_k‖₁/‖Z_{k+1}‖₁ ≤ 1e-13 或停滞",
+      "final_value": 0.0,
+      "newton_kleinman_steps": 1,
+      "care_residual_compensated_fro": 5.4898050656406206e-17,
+      "newton_kleinman_final_change_rel": 9.543350789203134e-17,
+      "sign_function_residual_fro": 2.220446049250313e-16,
+      "symplectic_balancing_log2_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "residual": {
+      "care_abs_fro": 0.0,
+      "care_rel": 0.0,
+      "care_rel_scaled": 0.0,
+      "X_asymmetry_before_symmetrization_rel": 0.0,
+      "definition": "care_rel = ‖ĀᵀX+XĀ−XGX+Q̄‖_F/‖X‖_F；care_rel_scaled 分母为 ‖Q̄‖_F+2‖Ā‖_F‖X‖_F+‖G‖_F‖X‖_F²（Ā=A−BR⁻¹Sᵀ, G=BR⁻¹Bᵀ, Q̄=Q−SR⁻¹Sᵀ）"
+    },
+    "condition": {
+      "cond_R": 1.0,
+      "cond_X": 1.545866059960491,
+      "pbh_min_sv_rel_unstable_modes": null,
+      "pbh_min_sv_rel_all_modes": 0.3779644730092272,
+      "sep_closed_loop_lyapunov": 2.82842712474619,
+      "hamiltonian_min_abs_real_rel": 0.4714045207910316,
+      "hamiltonian_balanced": true,
+      "weight_psd": false
+    },
+    "error_estimate": {
+      "X_abs_fro": 7.417947936328922e-17,
+      "X_rel": 1.5036632188875363e-16,
+      "basis": "一阶后验估计：Newton 修正量 ‖δS‖_F ≈ ‖Res‖_F / σ_min(I⊗A_clᵀ + A_clᵀ⊗I) + u‖S‖_F（Res 在 Newton–Kleinman 修正后用补偿算术计算，否则为 f64 残差），忽略二次项；非严格上界"
+    },
+    "checks": {
+      "X_symmetric": true,
+      "X_psd": null,
+      "closed_loop_stable": true,
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:care:sign-function+kform-newton-kleinman-dot2",
+      "routine": "riccati::care_sign + care_newton_kleinman (shared with lqr)",
+      "provenance": "aeoi://operators/control.math.care/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "R_pd",
+        "statement": "R 对称正定",
+        "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "stabilizable",
+        "statement": "(A,B) 可镇定",
+        "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
+      },
+      {
+        "id": "no_imag_axis_eig",
+        "statement": "Hamiltonian 在虚轴上无特征值",
+        "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
+      },
+      {
+        "id": "existence",
+        "statement": "联合权重不定时稳定化解存在（权重半正定时由定理保证）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "convention",
+        "statement": "方程约定 AᵀX + XA − (XB+S)R⁻¹(BᵀX+Sᵀ) + Q = 0（与 MATLAB care/icare、scipy solve_continuous_are 相同）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "X_abs_fro": 7.417947936328922e-17,
+        "X_rel": 1.5036632188875363e-16
+      },
+      "basis": "一阶后验估计：Newton 修正量 ‖δS‖_F ≈ ‖Res‖_F / σ_min(I⊗A_clᵀ + A_clᵀ⊗I) + u‖S‖_F（Res 在 Newton–Kleinman 修正后用补偿算术计算，否则为 f64 残差），忽略二次项；非严格上界"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "X_psd": null,
+        "closed_loop_stable": true,
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 3
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:9328b12eee361d28b4166433bc5af2ed13e9918d620b65040b82192ec97e3b98",
+      "result": "sha256:68a7f32f8154b029f98cfb35844fdd287f40b4f1fbfefb17b85e2519c5c5901d",
+      "output_hash": "sha256:b642688a860160b24a63faa70817308c018adcc40e8ed0311bdf54572049bbd1",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.math.care@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:cbb9c10798c4afc15145ad4f5c781ac9d3d6d915989c54d94aab4f9d7679a0ea",
+    "output_hash": "sha256:b642688a860160b24a63faa70817308c018adcc40e8ed0311bdf54572049bbd1",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.289628
+  }
+}

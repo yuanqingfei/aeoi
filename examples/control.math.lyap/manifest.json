@@ -3,7 +3,7 @@
   "id": "control.math.lyap",
   "version": "0.5.0",
   "title": "Lyapunov equation",
-  "description": "求解连续 Lyapunov 方程 A X + X Aᵀ + Q = 0 或离散 Lyapunov 方程 A X Aᵀ − X + Q = 0。",
+  "description": "求解连续 Lyapunov 方程 A X + X Aᵀ + Q = 0（= MATLAB lyap）或离散 Lyapunov 方程 A X Aᵀ − X + Q = 0（= MATLAB dlyap，type = \"discrete\"）。",
   "category": "utility",
   "tags": [
     "matrix-equation",

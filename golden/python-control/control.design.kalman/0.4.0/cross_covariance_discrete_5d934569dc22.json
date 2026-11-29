@@ -1,0 +1,142 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.design.kalman",
+ "operator_version": "0.4.0",
+ "case_family": "cross_covariance_discrete",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.23144187857123247
+   ]
+  },
+  "C": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.22573442703673827
+   ]
+  },
+  "Qn": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    3
+   ],
+   "data": [
+    1.6078150611974742,
+    -2.372687857444233,
+    -0.9289492129742462,
+    -2.372687857444233,
+    6.140167242535851,
+    1.8221571240786354,
+    -0.9289492129742462,
+    1.8221571240786354,
+    3.4721804583310294
+   ]
+  },
+  "Rn": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    1.4220633876712603
+   ]
+  },
+  "G": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    3
+   ],
+   "data": [
+    0.05115527272794448,
+    0.9488531696965159,
+    0.2301045808407592
+   ]
+  },
+  "Nn": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    1
+   ],
+   "data": [
+    -0.0667494227259937,
+    -0.03703430105478824,
+    -0.14673378779194773
+   ]
+  },
+  "type": "discrete"
+ },
+ "reference_env": {
+  "engine": "python-control",
+  "python_control": "0.10.2",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "mpmath": "1.4.1",
+  "python": "3.13.5",
+  "slycot": false,
+  "seed": 20261129,
+  "note": "python-control/scipy reference values (validated: stabilizing, residual ≤ 1e-10); scalar cases closed form at 50 digits; NOT MATLAB output"
+ },
+ "expected": {
+  "L": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.15420709939223462
+   ]
+  },
+  "P": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    6.5697973558469265
+   ]
+  },
+  "poles": [
+   [
+    0.19663202734492904,
+    0.0
+   ]
+  ],
+  "cond_P": 1.0,
+  "type": "discrete",
+  "M": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    0.8441487825923026
+   ]
+  },
+  "Z": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    1
+   ],
+   "data": [
+    5.317899857944175
+   ]
+  }
+ }
+}
