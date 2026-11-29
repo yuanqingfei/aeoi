@@ -217,7 +217,7 @@ c2d=man("control.lti.c2d","Continuous-to-discrete conversion","把连续时间 L
  [{"type":"paper","cite":"C. Van Loan, Computing integrals involving the matrix exponential, IEEE TAC 23(3), 1978","doi":"10.1109/TAC.1978.1101743"},R_HIGHAM,R_FPE],
  "c2d::discretize","T2",{"max_states":200},COMMON_LTI_ERR+["E.DOMAIN.NOT_CONTINUOUS","E.VALIDATION.OPTION_CONFLICT","E.DOMAIN.ABOVE_NYQUIST","E.NUMERICAL.SINGULAR","E.DOMAIN.MIMO_NOT_SUPPORTED","E.DOMAIN.DEGENERATE_SYSTEM"],
  ["W.DOMAIN.NONMINIMAL_REALIZATION","W.ACCURACY.ALIASING"]+LW)
-c2d_in=ins("control.lti.c2d",{"system":LTI,"ts":{"type":"number","exclusiveMinimum":0,"description":"采样周期，unit s","x-aeoi-provenance":"user"},
+c2d_in=ins("control.lti.c2d",{"system":LTI,"ts":{"type":"number","exclusiveMinimum":0,"description":"采样周期，unit s","x-aeoi-provenance":"user","x-aeoi-unit":"s"},
  "method":{"enum":["zoh","foh","tustin"],"default":"zoh"},"prewarp_frequency":{"type":"number","exclusiveMinimum":0,"description":"rad/s，仅 tustin"},
  "output_kind":{"enum":["same","tf","ss","zpk"],"default":"same"}},["system","ts"])
 c2d_out=outs("control.lti.c2d",{"system":dict(LTI,description="离散系统，ts = 输入 ts"),"method":{"enum":["zoh","foh","tustin"]},
@@ -457,7 +457,7 @@ pt=man("control.design.pidtune","PI/PID tuning by crossover and phase margin","�
  COMMON_LTI_ERR+["E.DOMAIN.MIMO_NOT_SUPPORTED","E.DOMAIN.NOT_CONTINUOUS","E.DOMAIN.TARGET_NOT_ACHIEVABLE","E.VALIDATION.OPTION_CONFLICT","E.NUMERICAL.NO_CONVERGENCE"],
  ["W.DOMAIN.EXTRA_CROSSOVER","W.DOMAIN.ANALYSIS_SKIPPED"]+LW,siso_only=True,ver="0.4.0")
 pt_in=ins("control.design.pidtune",{"plant":LTI,"type":{"enum":["PI","PID"]},
- "wc_rad_s":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user"},
+ "wc_rad_s":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"rad/s"},
  "phase_margin_deg":{"type":"number","exclusiveMinimum":0,"maximum":90,"default":60,"x-aeoi-provenance":"convention"},
  "ti_td_ratio":{"type":"number","exclusiveMinimum":0,"default":4,"x-aeoi-provenance":"convention"},
  "derivative_filter_n":{"type":"number","exclusiveMinimum":0,"default":10,"x-aeoi-provenance":"convention"},
@@ -489,7 +489,7 @@ fft_in=ins("signal.spectral.fft",{"x":M,"n":{"type":"integer","minimum":1},
  "direction":{"enum":["forward","inverse"],"default":"forward","x-aeoi-provenance":"convention"},
  "normalization":{"enum":["backward","ortho","forward"],"default":"backward","x-aeoi-provenance":"convention"},
  "sides":{"enum":["two","one"],"default":"two","x-aeoi-provenance":"convention"},
- "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user"}},["x"],
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz"}},["x"],
  {"x-aeoi-shape-constraints":["x: [n] 或 [m, n]，沿最后一维变换"]},ver=V47)
 fft_out=outs("signal.spectral.fft",{"X":dict(M,description="c128，形状 [n_out] 或 [m, n_out]；n_out = n（双边）或 ⌊n/2⌋ + 1（单边）"),
  "frequency":dict(Q,description="每个输出频点的频率：unit Hz（给了 sample_rate_hz）或 cycles/sample；双边按 numpy fftfreq 顺序（0、正频率、负频率），单边为 0..fs/2"),
@@ -695,8 +695,8 @@ bw_=man("signal.design.butter","Butterworth filter design","设计巴特沃斯�
 bw_in=ins("signal.design.butter",{"order":{"type":"integer","minimum":1,"x-aeoi-provenance":"supplied"},
  "type":{"enum":["low","high","bandpass","bandstop"],"x-aeoi-provenance":"supplied"},
  "domain":{"enum":["digital","analog"],"default":"digital","x-aeoi-provenance":"convention"},
- "cutoff_hz":CUT,"cutoff_normalized":CUT,"cutoff_rad_s":CUT,
- "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user"}},["order"],ver=V412)
+ "cutoff_hz":{**CUT,"x-aeoi-unit":"Hz"},"cutoff_normalized":CUT,"cutoff_rad_s":{**CUT,"x-aeoi-unit":"rad/s"},
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz"}},["order"],ver=V412)
 bw_out=outs("signal.design.butter",{"z":{"type":"array","description":"零点 [[re, im], …]"},"p":{"type":"array","description":"极点 [[re, im], …]"},"k":{"type":"number"},
  "sos":{"description":"二阶节 [L, 6]，每行 [b0 b1 b2 a0 a1 a2]（数字滤波器；模拟为 null）"},
  "b":{"type":"array","description":"分子系数（数字：z⁻¹ 升幂；模拟：s 降幂）"},"a":{"type":"array","description":"分母系数，a[0] = 1"},

@@ -7,6 +7,7 @@
 use crate::schema_conv::{llm_surface, to_gemini, user_provenance_fields, Loss, USER_QUOTE};
 use aeoi_core::{DynOperator, HostCtx};
 use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
 use web_time::Instant;
 
 static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -23,6 +24,8 @@ pub struct ToolDef {
     pub losses: Vec<Loss>,
     /// Inputs that must be grounded in the user's words (`x-aeoi-provenance: "user"`, spec F-5).
     pub user_fields: Vec<String>,
+    /// Declared unit of each user-provenance field (`x-aeoi-unit` or `_hz` / `_rad_s` suffix).
+    pub user_units: BTreeMap<String, String>,
 }
 
 pub struct Bridge {
@@ -78,7 +81,20 @@ impl Bridge {
                 let js = llm_surface(&op.meta().input_schema);
                 let mut losses = vec![];
                 let g = to_gemini(&js, &mut losses);
-                let user_fields = user_provenance_fields(&op.meta().input_schema);
+                let schema = &op.meta().input_schema;
+                let user_fields = user_provenance_fields(schema);
+                let mut user_units = BTreeMap::new();
+                for f in &user_fields {
+                    let schema_u = schema["properties"][f].get("x-aeoi-unit").and_then(|x| x.as_str());
+                    if let Some(u) = crate::answer::declared_unit(f, schema_u) {
+                        let label = match u {
+                            crate::answer::QtyUnit::Hz => "Hz",
+                            crate::answer::QtyUnit::RadS => "rad/s",
+                            crate::answer::QtyUnit::Seconds => "s",
+                        };
+                        user_units.insert(f.clone(), label.to_string());
+                    }
+                }
                 let mut description = description_for(op.as_ref());
                 if !user_fields.is_empty() {
                     description.push_str(&format!(" 必须由用户给出、不得假设的参数：{}（用户没给时先询问，不要调用本工具）。", user_fields.join("、")));
@@ -91,6 +107,7 @@ impl Bridge {
                     gemini_schema: g,
                     losses,
                     user_fields,
+                    user_units,
                 }
             })
             .collect();
@@ -210,13 +227,14 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
         let raw_q = quotes.and_then(|q| q.get(f.as_str()));
         let pieces = raw_q.map(quote_pieces).unwrap_or_default();
         let q_display = raw_q.and_then(|x| x.as_str()).unwrap_or("").trim();
+        let unit = t.user_units.get(f).map(|s| s.as_str());
         let problem = if pieces.is_empty() || pieces.iter().all(|p| p.is_empty()) {
             Some(format!("缺少 {USER_QUOTE}.{f}：没有说明 {f} = {v} 来自用户的哪句话"))
         } else if let Some(p) = pieces.iter().find(|p| !squash(user_text).contains(&squash(p))) {
             Some(format!("{USER_QUOTE}.{f} 的引用“{p}”不在用户消息中"))
         } else if let Some(xs) = numeric_values(v) {
             let joined = pieces.join(" ");
-            let missing = xs.iter().copied().find(|x| !crate::answer::quote_states_number(&joined, *x));
+            let missing = xs.iter().copied().find(|x| !crate::answer::quote_states_number_in(&joined, *x, unit));
             if let Some(x) = missing {
                 Some(format!("{USER_QUOTE}.{f} 的引用“{}”里没有数值 {x}", if q_display.is_empty() { joined } else { q_display.to_string() }))
             } else {
@@ -226,17 +244,45 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
             None
         };
         if let Some(p) = problem {
-            let e = aeoi_core::OpError::new(
+            let xs = numeric_values(v).unwrap_or_default();
+            let suggested = if xs.len() == 1 {
+                crate::answer::unique_source_span(user_text, xs[0], unit).map(|s| json!(s))
+            } else if xs.len() > 1 {
+                let spans: Vec<String> = xs.iter().filter_map(|x| crate::answer::unique_source_span(user_text, *x, unit)).collect();
+                if spans.len() == xs.len() { Some(json!(spans)) } else { None }
+            } else {
+                None
+            };
+            let mut message = format!("{p}。{f} 是有物理含义、不能假设的输入（规范 F-5），必须由用户明确给出。");
+            if let Some(span) = &suggested {
+                let shown = span.as_str().map(|s| s.to_string()).unwrap_or_else(|| span.to_string());
+                message = format!("{message} 用户原话中的“{shown}”换算后与该值一致，可用补丁改写引用。");
+            }
+            let mut e = aeoi_core::OpError::new(
                 "E.VALIDATION.UNGROUNDED_INPUT",
-                format!("{p}。{f} 是有物理含义、不能假设的输入（规范 F-5），必须由用户明确给出。"),
+                message,
                 format!("不要猜测 {f}。请向用户询问 {f} 的取值（含单位），得到回答后再调用；不要换一个“常用值”重试。"),
             )
             .detail("source", json!("aeoi-web bridge"))
             .detail("field", json!(f))
             .detail("value", v.clone())
             .detail("quote", raw_q.cloned().unwrap_or(json!(q_display)))
-            .path(&format!("/{f}"))
-            .remedy(aeoi_core::error::ask_user("ask_user_for_value", &format!("向用户询问 {f}（含单位）")));
+            .path(&format!("/{f}"));
+            if let Some(span) = suggested {
+                e = e.remedy(aeoi_core::error::modify_input(
+                    "replace_quote_with_source_span",
+                    &format!("把 {USER_QUOTE}.{f} 改写为用户原话中与该数值（含单位换算）相符的片段（无损）"),
+                    "high",
+                    false,
+                    json!([{"op": "replace", "path": format!("/{USER_QUOTE}/{f}"), "value": span}]),
+                ));
+            } else {
+                let cands = crate::answer::candidate_source_spans(user_text, unit);
+                if !cands.is_empty() {
+                    e = e.detail("candidate_spans", json!(cands));
+                }
+            }
+            let e = e.remedy(aeoi_core::error::ask_user("ask_user_for_value", &format!("向用户询问 {f}（含单位）")));
             return Some(json!({"spec": aeoi_core::SPEC, "status": "error", "result": null, "trust": null, "error": e.to_json()}));
         }
     }
@@ -475,5 +521,38 @@ mod tests {
         assert_ne!(ok["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{ok}");
         let (ok, _) = b.call_grounded("signal_design_butter", &json!({"order": 2, "type": "bandstop", "domain": "digital", "cutoff_hz": [115, 125], "sample_rate_hz": 2000, "_user_quote": {"cutoff_hz": ["115Hz", "125Hz"], "sample_rate_hz": "2000Hz"}}), Some(av02));
         assert_ne!(ok["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{ok}");
+
+        // A: "85 Hz" satisfies wc_rad_s = 534.07 (2π, within decimal rounding)
+        let xg02 = "The gain crossover should be 85 Hz.";
+        let (ok, _) = b.call_grounded("control_design_pidtune", &json!({"plant": {"kind": "tf", "num": [1.0], "den": [1.0, 1.0], "ts": 0.0}, "type": "PI", "wc_rad_s": 534.07, "_user_quote": {"wc_rad_s": "85 Hz"}}), Some(xg02));
+        assert_ne!(ok["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{ok}");
+        // unitless "85" must not convert
+        let (e, _) = b.call_grounded("control_design_pidtune", &json!({"plant": {"kind": "tf", "num": [1.0], "den": [1.0, 1.0], "ts": 0.0}, "type": "PI", "wc_rad_s": 534.07, "_user_quote": {"wc_rad_s": "85"}}), Some(xg02));
+        assert_eq!(e["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{e}");
+
+        // B: AV_03 quote "3500" is not in the prompt; patch to "3.5kHz"
+        let av03 = "The input signal is sampled at 48kHz. The useful frequency bandwidth of the original signal is between 0 and 3.5kHz.";
+        let (e, _) = b.call_grounded("signal_design_butter", &json!({"order": 4, "type": "low", "domain": "digital", "cutoff_hz": 3500, "sample_rate_hz": 48000, "_user_quote": {"cutoff_hz": "3500", "sample_rate_hz": "48kHz"}}), Some(av03));
+        assert_eq!(e["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{e}");
+        let rem = e["error"]["remediation"].as_array().cloned().unwrap_or_default();
+        let patch = rem.iter().find(|r| r["id"] == "replace_quote_with_source_span").expect("missing quote patch");
+        assert_eq!(patch["requires_user_confirmation"], false, "{patch}");
+        assert_eq!(patch["patch"][0]["path"], "/_user_quote/cutoff_hz");
+        assert_eq!(patch["patch"][0]["value"], "3.5kHz", "{patch}");
+
+        // B: XG_02 quote "534.07" is not in the prompt; patch to "85 Hz"
+        let (e, _) = b.call_grounded("control_design_pidtune", &json!({"plant": {"kind": "tf", "num": [1.0], "den": [1.0, 1.0], "ts": 0.0}, "type": "PI", "wc_rad_s": 534.07, "_user_quote": {"wc_rad_s": "534.07"}}), Some(xg02));
+        assert_eq!(e["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{e}");
+        let rem = e["error"]["remediation"].as_array().cloned().unwrap_or_default();
+        let patch = rem.iter().find(|r| r["id"] == "replace_quote_with_source_span").expect("missing wc patch");
+        assert_eq!(patch["patch"][0]["path"], "/_user_quote/wc_rad_s");
+        assert_eq!(patch["patch"][0]["value"], "85 Hz", "{patch}");
+
+        // "between 0 and 3.5kHz" must not patch a computed Nyquist-normalized cutoff to "0".
+        let (e, _) = b.call_grounded("signal_design_butter", &json!({"order": 4, "type": "low", "domain": "digital", "cutoff_hz": 3500, "sample_rate_hz": 48000, "cutoff_normalized": 0.14583333333333334, "_user_quote": {"cutoff_hz": "3.5kHz", "sample_rate_hz": "48kHz", "cutoff_normalized": "0.14583333333333334"}}), Some(av03));
+        assert_eq!(e["error"]["code"], "E.VALIDATION.UNGROUNDED_INPUT", "{e}");
+        assert_eq!(e["error"]["details"]["field"], "cutoff_normalized", "{e}");
+        let rem = e["error"]["remediation"].as_array().cloned().unwrap_or_default();
+        assert!(rem.iter().all(|r| r["id"] != "replace_quote_with_source_span" || r["patch"][0]["value"] != "0"), "{rem:?}");
     }
 }

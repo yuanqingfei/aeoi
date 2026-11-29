@@ -127,3 +127,45 @@ token 增加主要来自 51 个工具声明（约 369 KB）。模型确实用上
 | 后续分析工具 | 分析类调用全部被 `order` 误诊挡住 | `poles_zeros` / `pid` / `loopsens` 成功 |
 
 建议 3（频率网格合法例子）和 7（butter −3 dB）在这两道题的本次轨迹里没有被踩到；建议 4 的降 ωc 补丁在本次 ωc 选得过低时正确地没有给出。
+
+## v0.4.30 针对 XG_02 与 AV_03 的重跑
+
+日期：2026-11-28 21:02–21:06（America/Toronto，EST）。在落实 F-5(c) 角频率↔周期频率换算与引用补丁的 v0.4.30-draft 上，用与上文相同的模型与设置，只重跑这两道题。完整信封见 `reports/design-live-v0430-xg02-av03.json`。
+
+在加相对 10^{-4} 上限之前，同一模型、同一设置还有一次 20:46–20:49 的试跑：XG_02 = 0（6 次工具全部成功，但交了达不到指标的 PID），AV_03 = 70。那次已经证明 `"3500"` 会得到改成 `"3.5kHz"` 的补丁、`"3.5kHz"` 可以对应 `cutoff_rad_s = 21991`，但把题面 “between 0 and 3.5kHz” 里的 `0` 误判为归一化截止频率 0.1458 的唯一来源。随后为四舍五入分支加上相对 10^{-4} 上限并补了回归测试，本附录记录的是修正后的重跑。
+
+| 项 | 内容 |
+|---|---|
+| 模型 | `gemini-flash-lite-latest` |
+| 设置 | temperature 0，`--max-steps 10`，`--rpm 10`，`--call-timeout 150`，`--task-timeout 600` |
+| 题目 | 仅 `XG_02`、`AV_03` |
+| 用量 | 11 个模型回合，762 750 token，墙钟 216.0 s；HTTP 429 四次、503 一次，均退避后成功；0 次 provider 失败 |
+
+**结论：A、B 两项针对的规则在这次轨迹里按规范工作。** 两道题仍未通过（0/2），分数为 XG_02 = 60（上次 0，回到 v0.3.6 的水平）、AV_03 = 80（上次 50）。本次模型没有再调用 `pidtune`，所以 “85 Hz” 对 `wc_rad_s = 534.07` 的换算没有出现在这条轨迹里（单元测试已覆盖）。
+
+### XG_02（60 分，已提交）
+
+上次在 `pidtune` 上卡在 “85 Hz” 不能换算成 534.07，并交了占位控制器，0 分。
+
+本次 6 次工具调用：`loopsens`（先失败后成功）、`poles_zeros`、`pid`、再 `loopsens`、`bode`。第一次 `loopsens` 的 `plant.A.data` 仍写成嵌套行列，错误是「必须是 row-major 展平的一维数组」，补丁 id `flatten_matrix_data`（`requires_user_confirmation: false`），**不再提到 `order`**。模型采用展平对象后，分析与 `pid` 全部成功（1 次自我纠正）。最终提交比例控制器 `C(s) = 0.02`（`num = [0.02], den = [1]`）。闭环稳定，`gm ≈ 31.5 dB`、`pm` 为无穷，两项达标；评分器给出的闭环带宽为 0 Hz，未达标。模型在说明里写约 775 Hz，与评分不符。60 分来自稳定与裕度，带宽仍未满足。
+
+### AV_03（80 分，已提交）
+
+上次 1 次 `butter` 因引用写成 `"3500"`（不是原话子串）被拒，且错误里没有改写补丁。
+
+本次 3 次 `butter`，全部 `UNGROUNDED_INPUT`：
+
+1. 参数值 `cutoff_hz = 3500` 正确，引用写成 `"3500"`。错误给出无损补丁 `replace_quote_with_source_span`，把 `/_user_quote/cutoff_hz` 改成 `"3.5kHz"`（`requires_user_confirmation: false`）。模型随后采用了该补丁。
+2. `cutoff_hz` 的引用已改为 `"3.5kHz"`，但 `cutoff_normalized = 0.1458…` 的引用不在原话中。修正容差后，**不再**把题面里的 `0` 当成来源；错误列出 `details.candidate_spans = ["48kHz", "8kHz", "3.5kHz"]`，并附 `ask_user`。
+3. 模型把 `cutoff_normalized` 的引用改成 `"3.5kHz"`，但无量纲参数 0.1458 与 `3.5kHz` 不符，再次拒绝，候选片段相同。
+
+模型随后交了手写的 16 阶 FIR（`decim = 6`，`stpbnd = 4000`）。`pass_ok`、`trans_ok`、`order_ok`、`ord_coeff_ok`、`stpbnd_ok`、`decim_ok` 为是，`stop_ok` 为否（`max_db_stop ≈ −2.68 dB`），分数 50 → 80。剩余障碍主要是题目要 FIR，而当前工具给的是 IIR `butter`，以及模型把算出来的归一化截止频率当成了用户原话。
+
+### 与上次工具错误的对照
+
+| | v0.4.29 | 本次 v0.4.30 |
+|---|---|---|
+| XG_02 分数 | 0 | **60** |
+| AV_03 分数 | 50 | **80** |
+| XG_02 工具错误 | 1 × 引用与数值不符（85 Hz vs 534.07）；1 × 嵌套 `data`；3 × `TARGET_NOT_ACHIEVABLE` | 1 × 嵌套 `data`（诊断正确并给展平补丁，模型已采用） |
+| AV_03 工具错误 | 1 × `UNGROUNDED`（`"3500"` 不在原话中，无补丁） | 1 × `"3500"` → 补丁 `"3.5kHz"`（已采用）；2 × 算出的 `cutoff_normalized` 不在原话中（列出候选片段，不再误用题面里的 `0`） |

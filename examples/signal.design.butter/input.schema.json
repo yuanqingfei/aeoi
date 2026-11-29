@@ -49,6 +49,7 @@
         }
       ],
       "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
       "description": "截止频率（Hz），即 −3 dB 点（|H|² = 1/2，与 BW-5 edge_gain 一致）：一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz。若设计要求某频率处衰减小于 3 dB，该频率不是截止频率，应把截止点放在通带内侧"
     },
     "cutoff_normalized": {
@@ -87,12 +88,14 @@
         }
       ],
       "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "rad/s",
       "description": "模拟滤波器的截止频率（rad/s），即 −3 dB 点（|H|² = 1/2）"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
       "description": "采样率（Hz），与 cutoff_hz 一起用"
     },
     "exec": {

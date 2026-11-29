@@ -24,6 +24,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "rad/s",
       "description": "目标增益穿越频率 ωc（rad/s）。必填，由用户或题目给出，算子不猜；不知道就问用户期望的响应速度（ωc 约为闭环带宽）"
     },
     "phase_margin_deg": {

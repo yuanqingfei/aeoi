@@ -169,6 +169,7 @@ pub fn submit_tool(task: &Value) -> ToolDef {
         gemini_schema: g,
         losses,
         user_fields: vec![],
+        user_units: Default::default(),
     }
 }
 

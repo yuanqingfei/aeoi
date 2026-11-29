@@ -48,6 +48,7 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
       "description": "采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位"
     },
     "exec": {
