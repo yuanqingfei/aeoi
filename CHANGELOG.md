@@ -2,6 +2,45 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.31-draft（2026-11-29）
+
+起因：路线图第 7 批（`dlyap`、`care` / `dare`，之后 `kalman`）。作者 2026-11-29 指定本批由 Claude 做；同一时间另一个 agent 做第 6 批（信号）。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| A | 4.1 E-11b（新） | 解方程的算子 MUST 把方程残差列为后置条件；残差超过“不可用”阈值 MUST 报错而不是返回结果 | Q 不定的 CARE，Hamiltonian 有虚轴特征值时，参考实现按 lqr 流程返回了残差 4.2、不对称 1.4 的 X：闭环恰好稳定，声明的后置条件全部为 true，`claim` 为 `verified` |
+| B | 7.1 V-11（新） | 参考值入库前 MUST 用与参考引擎无关的判据验证（残差、稳定化） | Q 不定时 `scipy.linalg.solve_continuous_are` 不报错地返回非稳定化解或残差 O(1) 的矩阵；照存会把正确报错的实现判为不一致 |
+| C | 12.3 TG-1、TG-2（新） | MATLAB 函数若只是已有算子的参数变体（同内核、同输入输出、同错误码）MUST 映射为选项；`description` MUST 点名覆盖的 MATLAB 函数 | `dlyap` 与 `lyap` 同一个 Bartels–Stewart / Stein 内核，另立算子只会多一份 manifest；care 与 dare 算法、判据、错误码不同，分立 |
+| D | 5.1 | 新码 `E.DOMAIN.NOT_DETECTABLE`、`E.DOMAIN.COVARIANCE_NOT_PSD`、`W.NUMERICAL.NEAR_UNDETECTABLE`；经由变换后的问题求解时，码与 path MUST 映射回本算子的输入（KF-6） | kalman 通过对偶 CARE/DARE 求解；对偶问题里的 `/B`、“加执行器”补丁对估计问题没有意义 |
+| E | 第 10 章 | 新 profile 10.47 `control.math.care`（AR-1 – AR-6）、10.48 `control.math.dare`（DR-1 – DR-6）、10.49 `control.design.kalman`（KF-1 – KF-8） | 本批算子 |
+| F | 12.1 第 33 条（新） | lqr/dlqr/lyap 尚无残差后置条件；不定权重 DARE 的不存在只能报 NUMERICAL；descriptor / icare G 项 / H ≠ 0 的 Kalman 不在范围；第二实现未覆盖 | 本批发现、未在本版本解决 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-control` `lqr.rs` / `dlqr.rs` | 求解流程抽成 `care_core` / `dare_core`（RI-1），`parse_lq_with` 支持交叉项改名与“权重可不定”；CARE 加残差守卫：疑似虚轴特征值且缩放残差 > 1e-6 时报 `HAMILTONIAN_IMAG_AXIS_EIG`。lqr、dlqr 的示例与 golden 输出逐位不变 |
+| `aeoi-control` `are.rs`、`kalman.rs`（新） | `control.math.care`、`control.math.dare`、`control.design.kalman`（版本 0.5.0，bitwise） |
+| `scripts/write_manifests.py` | 三个 manifest、收据（后置条件含 `residual_small`；`X_psd` 列入 `na_allowed`）；`lyap` 的 description 点名 MATLAB `lyap` / `dlyap`（TG-2） |
+| `golden/python-control/control.{math.care, math.dare, design.kalman}/0.4.0/` | 31 / 30 / 41 例（`scripts/golden/gen_golden_riccati.py`，种子 20261129；每个参考值验证稳定化与残差 ≤ 1e-10，标量闭式解用 mpmath 50 位核对） |
+| `rust/aeoi-control/tests/parity_riccati.rs`、`tests/examples.rs` | parity：0 失败，误差/容差最大 1.8e-3；报告 `reports/parity-{care,dare,kalman}.json` |
+| `conformance/rules_control.py` | 三个算子的数值规则（运行器由请求重算残差、增益一致性、稳定性）；代理变异 +4（`care_X_wrong`、`dare_weight_psd_flipped`、`kalman_filter_gain_as_L`，以及等价变异 `dare_poles_reordered`） |
+| `roadmap/targets.py` | `dlyap` → `control.math.lyap（type=discrete）`；care、dare、kalman 完成 |
+
+**开发中发现的问题**
+
+1. 按 lqr 流程求 Q 不定的 CARE 会静默返回错误的解（见 A）。lqr 本身要求权重半正定，不受影响，但它和 dlqr、lyap 同样没有残差后置条件（12.1 第 33 条）。
+2. scipy 的 Riccati 求解器对不定 Q 不检查结果（见 B）。生成器丢弃了这类参考值；实现在这些输入上报错的，作为预期报错用例。
+3. python-control 的 `lqe` / `dlqe` 不接受互协方差 Nn，部分形状也不支持；Nn ≠ 0 的 kalman 参考值改用 scipy 解对偶问题，Nn = 0 时与 python-control 互相核对。
+4. 离散 Kalman 有预测型与滤波型两个增益；profile 规定 L 为预测型（与 MATLAB `kalman`、python-control `dlqe` 一致），另给 M、Z，并以变异 `kalman_filter_gain_as_L` 覆盖。
+
+**结果**
+
+- 目标覆盖 58 / 102（控制 28 / 35），54 个算子。
+- `cargo test --workspace --release` 全部通过；`validate_examples.py` 0；一致性套件 1575 通过 / 0 失败 / 217 跳过（care 31、dare 30、kalman 41 个 golden 用例全过）；变异测试全部按预期。
+
 ## v0.4.30-draft（2026-11-28）
 
 起因：v0.4.29 针对 XG_02、AV_03 的重跑表明，F-5(c) 仍不接受“85 Hz”对 `wc_rad_s = 534.07` 的 2π 换算；模型把引用写成转换后的 `"3500"` 或 `"534.07"` 时，错误里也没有把引用改回用户原话的补丁。作者批准落实这两条。

@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.30-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.31-draft
 
-> 状态：Draft v0.4.30 · 2026-11-28 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.31 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -424,6 +424,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - E-11 **没有证据，不声称成功**：成功信封的 `receipt.evidence.claim` 只能是 `verified`（manifest `receipt.postconditions` 列出的 `trust.checks` 在适用项上全部为 true）、`spot_checked`（在上一款意义上全部成立，但至少一个只是抽样检查，E-12，v0.3.6 新增）、`unchecked`（算子没有声明后置条件）或 `unverified`。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。JSON `null` 仅当该名列入 `receipt.na_allowed`（且 profile 写明何时不适用）时表示“不适用”：不是失败，也不算“为 true”。未列入而出现的 `null` 与缺失同等，算作不成立。不得用恒为 true 表示不适用。`ok` 本身只表示"算子完成了计算"；只有 `verified` 才能被下游（含 LLM）表述为"已验证"。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
 - E-7a **框架级码**：由框架而不是算子产生的码（目前只有 `W.EVIDENCE.POSTCONDITION_FAILED`）在 5.1 统一登记，不要求在每个 manifest 的 `warnings[]` 中重复声明；E-7 的"MUST 声明"只约束算子自己产生的码。
 - E-11a **算子契约点名的后置条件是最小集合。** profile（第 10 章）里点名的后置条件（如 FT-6 的 `parseval`、`dft_spot_check`），每个实现 MUST 在 manifest 的 `receipt.postconditions` 里声明，并以同样的 `coverage` 报告；实现 MAY 另加。否则一个实现少列一项检查，就能更容易地声称 `verified`。
+- E-11b **解方程的算子 MUST 把方程本身的残差列为后置条件。** 算子的结果是某个方程的解（Riccati、Lyapunov、线性方程组、非线性方程）时，`receipt.postconditions` MUST 含一项按 profile 写明的缩放残差与阈值判定的检查（如 AR-5 的 `residual_small`），并且残差超出“结果不可用”的阈值时 MUST 报错而不是返回结果。只检稳定性、定号等性质不够：这些性质在错误的解上也可能成立。（v0.4.31 新增。起因：Q 不定的 CARE，Hamiltonian 在虚轴上有特征值，参考实现返回了残差 O(1) 的 X，闭环稳定，声明的后置条件全部为 true，`claim` 为 `verified`。）v0.4.31 以前发布、尚无残差后置条件的算子（`lqr`、`dlqr`、`lyap`）在下一次版本升级时补上（12.1 第 33 条）。
 - E-12 **抽样的检查只是抽查。** manifest 的 `receipt.coverage` 为每个后置条件声明它覆盖了多少结果：`full`（在整个结果上求值；缺省）、`test_points`（一个结果必须处处满足的恒等式，在算子事先固定、与结果无关的若干点上核对；结果本身由有限次精确形式的运算得到，例如组合算子的 I-9）、`sampled`（只在结果的子集、网格或压缩副本上求值，例如 `margin` 在频率网格上复查有没有漏掉穿越点）。所有后置条件为 true 但其中有 `sampled` 时，claim MUST 是 `spot_checked`，不是 `verified`。收据 `evidence.coverage` 抄录完整的映射（未声明者写 `full`）；没有声明 coverage 的算子 MUST NOT 出现这个字段（已发布收据字节不变）。绑定层抽样后的视图（F-6 的 `_downsampled`）、模型自己写的摘要都不是证据：MUST NOT 在它们上面计算任何后置条件。v0.3.6 声明 `sampled` 的有：`margin.grid_audit_clean`、`loopsens.sub_operator_checks`（因为裕度来自 `margin`）；声明 `test_points` 的有 `series`/`parallel`/`feedback`/`convert` 的 `response_consistent`、`pid.formula_matches`、`loopsens.closed_loop_identity`。
 - E-13 **失败的检查要指出哪些字段不能用。** EngDesign 的 XG_02 是 7 阶系统：Krylov 可控性矩阵的数值秩是 4，PBH 检验认为满秩，`pbh_agrees_ctrb` 为 false，claim 正确地为 `unverified`；但信封没有说哪些字段因此不能用，模型看到的又是被抽样的矩阵，`rank`、`full_rank`、`minimal` 看起来和正常结果一样。manifest 的 `receipt.guards` 把后置条件映射到它保护的结果字段（JSON Pointer）；某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。v0.3.6：`ctrb_obsv` 的 `pbh_agrees_ctrb` → `/ctrb/rank`、`/ctrb/full_rank`、`/minimal`（obsv 同理）；组合算子的 `response_consistent` → `/system`；`loopsens` 见其 manifest。
 
@@ -512,6 +513,8 @@ v0.4.8 新增码：`E.VALIDATION.EXPRESSION`（表达式的静态错误，3.15 E
 
 v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.method_policy` 的硬约束没有任何已登记的方法能满足。`retryable: true`，修复是改策略或问用户。类别固定为 5 个，所以它归 `VALIDATION`（改输入可以解决），不另设 `METHOD` 类别。
 
+v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估计器不存在，KF-5；对偶于 `NOT_STABILIZABLE`）、`E.DOMAIN.COVARIANCE_NOT_PSD`（给出的噪声协方差 [[Qn, Nn], [Nnᵀ, Rn]] 不是半正定的，KF-3），以及警告 `W.NUMERICAL.NEAR_UNDETECTABLE`（接近不可检测，对偶于 `NEAR_UNCONTROLLABLE`）。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。
+
 规则：
 - X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent"别再调参了，问题本身不成立"，后者告诉 Agent"换个数值处理可能成功"。这是本规范对 Agent 最重要的区分。
 - X-2 FFI 后端的每个返回码 MUST 映射到具体错误码；MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。
@@ -573,6 +576,7 @@ v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.met
 - V-7 预期报错用例 MUST 比对错误码；预期 warning 用例 MUST 断言 warning 出现。
 - V-9 **参考值的后处理** MUST 写入 parity spec 并说明原因。例：python-control（无 slycot）用 scipy QZ 计算零点时，会把无穷远广义特征值返回成 ~10¹⁶–10¹⁸ 的有限数；参考生成器丢弃 |z| > 10¹⁰·(1+‖[A B; C D]‖_F) 的"零点"。
 - V-10 **参考本身是局部优化结果时**（python-control 离散 `stability_margins` 用 scipy L-BFGS-B 求 min|1+G|），比较规则为：在类容差内一致，或被测值更小（更好的极小值）且参考值与在参考频率处重新求值的 |1+G| 一致（≤ 1e-9）、差距 ≤ 1e-6；频率按优化器精度比较（rel 1e-3）。这类规则 MUST 在报告中单独标注。
+- V-11 **参考值入库前 MUST 验证。** 参考引擎正常返回不等于给出了所求的解。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（V-7）。（v0.4.31 新增。起因：Q 不定时 `scipy.linalg.solve_continuous_are` 不报错地返回非稳定化解或残差 O(1) 的矩阵；照样存为 golden，就会把正确报错的实现判为不一致。）
 
 ### 7.2 容差类
 
@@ -817,6 +821,9 @@ v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.met
 | 10.44 | `linalg.decomp.chol`：Cholesky 分解（检查对称、指出失败的列） | [`profiles/10.44-chol.md`](profiles/10.44-chol.md) |
 | 10.45 | `optim.quadratic.quadprog`：凸二次规划（H 正定，全局最优，KKT 验证） | [`profiles/10.45-quadprog.md`](profiles/10.45-quadprog.md) |
 | 10.46 | `optim.scalar.fminbnd`：有界单变量极小（Brent，网格探测更深的谷） | [`profiles/10.46-fminbnd.md`](profiles/10.46-fminbnd.md) |
+| 10.47 | `control.math.care`：连续代数 Riccati 方程（Q 可不定、稳定化解、残差后置条件） | [`profiles/10.47-care.md`](profiles/10.47-care.md) |
+| 10.48 | `control.math.dare`：离散代数 Riccati 方程 | [`profiles/10.48-dare.md`](profiles/10.48-dare.md) |
+| 10.49 | `control.design.kalman`：稳态 Kalman 估计器（连续/离散，预测型与滤波型增益） | [`profiles/10.49-kalman.md`](profiles/10.49-kalman.md) |
 
 ## 11. 参考实现
 
@@ -849,6 +856,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 30. **（v0.4.19 新，PY-15）用估计常数写成的“先验界”**：FT-6 把 c = 10 的估计归为 `bound_kind = a_priori`，强于实际（对 Bluestein 与混合基没有证明）。可选：改为 `a_posteriori_heuristic`，或给出有证明的常数。
 31. **（v0.4.21 新，第二实现第二轮）尚未规定的细节**：bode、step、convert、roots 的 profile 与 3.1/3.10 已按第二轮发现改写（BD-1 – BD-8、ST-1 – ST-9、CV-1 – CV-8、T-5、R-6、R-8、R-9、CF-7，处理表见 `SPEC_FINDINGS.md`）。仍未处理的有：零 DC 增益与稳定性用算出的值、不设容差（ST-5，PY-39/40：确定但不与尺度无关，X-4a 要求的阈值留待以后）；R-7 的 `normalize = false` 对 ss→tf 无意义（PY-43 后半）；roots 的 golden 目录名不符合 V-3（PY-65，与 PY-30 同类，等统一迁移 golden 时处理）。
 32. **（v0.4.25 新，第二实现第三轮）尚未处理的细节**：校验顺序只定为 SHOULD（R-2a，PY-66）；秩不明确的判定依赖实现的舍入（RK-3 允许多报，PY-70），是否改用与实现无关的判据（例如按 SV-5 的残差放宽区间下沿）留待以后；第二实现内部有两份 QR（第一轮 linsolve 与本轮 qr），对第二实现而言不满足 RI-1，暂不处理。
+33. **（v0.4.31 新，care / dare / kalman）**：(a) `lqr`、`dlqr`、`lyap` 尚无残差后置条件（E-11b），需要在下次版本升级时补上，并决定阈值是否与 AR-5 相同；(b) 权重不定的 DARE 在辛矩阵束有单位圆特征值时，参考实现报 `E.NUMERICAL.NO_CONVERGENCE`（`retryable: false`）而不是 `E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG`（DR-3），直接检验需要广义特征值；CARE 的不定情形也只能部分区分“解不存在”与数值失败（AR-3）；(c) 广义（descriptor，E ≠ I）Riccati 方程、MATLAB `icare` 的 G 项（R 不定的 H∞ 形式）、量测含过程噪声直通的 Kalman（H ≠ 0）与时变 Kalman 不在本版本范围内；(d) 第二实现（`conformance/impls/python_scipy/`）尚未覆盖这三个算子。
 
 ### 12.2 下一步
 
@@ -864,6 +872,11 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。
 
 完整清单在 [`roadmap/layers.md`](roadmap/layers.md)（由唯一来源 `roadmap/targets.py` 生成）：每个 MATLAB 函数对应的 AEOI 算子、状态、依赖的共享内核（11.5）与依赖层，以及内核依赖图 `roadmap/deps.mmd`。实现按依赖层自底向上。
+
+**目标函数到算子的映射（v0.4.31 新增）**
+
+- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
+- TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
 {{file:roadmap/summary.md}}
 

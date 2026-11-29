@@ -107,7 +107,8 @@ rust/                         cargo workspace（resolver 3，Rust 1.85，纯 Rus
 │   ├── src/bode.rs step.rs(含 impulse) lqr.rs                       v0.2
 │   ├── src/convert.rs poles_zeros.rs ctrb_obsv.rs margin.rs c2d.rs
 │   │       lyap.rs place.rs dlqr.rs                                 v0.3
-│   ├── tests/parity.rs parity_b2.rs parity_hp.rs examples.rs analytic_b2.rs receipt.rs
+│   ├── src/are.rs(care、dare) kalman.rs                             v0.4.31（与 lqr/dlqr 共用 care_core/dare_core，RI-1）
+│   ├── tests/parity.rs parity_riccati.rs parity_b2.rs parity_hp.rs examples.rs analytic_b2.rs receipt.rs
 │   └── examples/golden_eval.rs   （v0.3.2）对任意 golden 文件跑算子并输出 JSON 行（tools/hp_compare.py 用于新旧版本对比）
 ├── aeoi-mcp/                 MCP stdio server + tests/e2e.rs
 ├── aeoi-bridge/              （v0.3.1）无运行时的同步部分，原生与 wasm 共用（8.5）

@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 54 个（53%），由 50 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 58 个（57%），由 54 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -107,10 +107,10 @@
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
+| 5 | 控制 | dlyap | `control.math.lyap（type=discrete）` | 已有 | `lyap` |
 | 5 | 信号 | freqz | `signal.design.freqz` | 待做 | `poly`, `fft` |
 | 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 待做 | `poly` |
 | 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
-| 5 | 控制 | dlyap | `control.math.dlyap` | 待做 | `lyap` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
 | 6 | 控制 | tf | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | ss | `control.lti.convert` | 已有 | `lti` |
@@ -122,17 +122,17 @@
 | 6 | 控制 | parallel | `control.lti.parallel` | 已有 | `lti` |
 | 6 | 控制 | c2d | `control.lti.c2d` | 已有 | `expm`, `lti` |
 | 6 | 控制 | pade | `control.lti.pade` | 已有 | `lti`, `dense` |
+| 6 | 控制 | care/icare | `control.math.care` | 已有 | `riccati` |
+| 6 | 控制 | dare/idare | `control.math.dare` | 已有 | `riccati` |
 | 6 | 控制 | lqr | `control.design.lqr` | 已有 | `riccati` |
 | 6 | 控制 | dlqr | `control.design.dlqr` | 已有 | `riccati` |
+| 6 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `riccati` |
 | 6 | 控制 | pid | `control.design.pid` | 已有 | `lti` |
 | 6 | 信号 | cheby1/cheby2 | `signal.design.cheby` | 待做 | `iir` |
 | 6 | 信号 | decimate | `signal.rate.decimate` | 待做 | `iir`, **filtfilt** |
 | 6 | 控制 | rlocus | `control.analysis.rlocus` | 待做 | `poly`, `lti` |
 | 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
 | 6 | 控制 | minreal | `control.lti.minreal` | 待做 | `lti`, `svd` |
-| 6 | 控制 | care/icare | `control.math.care` | 待做 | `riccati` |
-| 6 | 控制 | dare/idare | `control.math.dare` | 待做 | `riccati` |
-| 6 | 控制 | kalman/lqe | `control.design.kalman` | 待做 | `riccati` |
 | 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp` |
 | 7 | 控制 | impulse | `control.lti.impulse` | 已有 | `timeresp` |
 | 7 | 控制 | lsim | `control.lti.lsim` | 已有 | `timeresp` |
@@ -147,11 +147,11 @@
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 35 | 24 |
+| 控制 | 35 | 28 |
 | 线性代数 | 15 | 12 |
 | 信号 | 15 | 3 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 54（53%） |
+| 合计 | 102 | 58（57%） |
