@@ -41,7 +41,7 @@
 **结果**
 
 - 结果逐位不变：258 个 golden 用例（lqr、dlqr、lyap、care、dare、kalman）的状态、错误码、result、warning 与改动前逐位相同；唯一差别是 lqr、care、kalman 的 `condition.pbh_*` 末位（≤ 1 ulp），以及新增的 `residual_small`（全部为 true）。
-- `cargo test --workspace --release` 全部通过；`validate_examples.py` 0；一致性套件 1597 通过 / 0 失败 / 195 跳过（dlqr 的 22 个 golden 用例不再跳过）；有数值规则的算子 43 / 54；变异测试全部按预期。
+- `cargo test --workspace --release` 全部通过；`validate_examples.py` 0；一致性套件 1684 通过 / 0 失败 / 198 跳过（共 1882；dlqr 的 22 个 golden 用例不再跳过）；有数值规则的算子 47 / 58；代理改写 82 种；变异测试全部按预期。
 
 ## v0.4.33-draft（2026-11-29）
 

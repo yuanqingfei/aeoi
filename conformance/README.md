@@ -11,7 +11,7 @@
   - 插值、拟合与多项式：`interp1`、`polyfit`、`polyval`、`roots`
   - 微积分与 ODE：`ode.ivp.solve`、`integral`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`quadprog`、`fmincon`、`fminsearch`、`fminbnd`
-- 参考实现（Rust）：1662 通过 / 0 失败 / 220 跳过。
+- 参考实现（Rust）：1684 通过 / 0 失败 / 198 跳过。
 - 变异测试：第二实现 8 种缺陷、参考实现 82 种改写，全部被抓住。
 - Python 第二实现做 14 个算子：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`。620 通过 / 0 失败 / 0 跳过。三轮共找出 79 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
@@ -59,7 +59,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.34-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 1662 通过 / 0 失败 / 220 跳过，共 1882 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.34-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 1684 通过 / 0 失败 / 198 跳过，共 1882 个用例：
 
 - 1274 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
 - 323 个来自 `golden/mpmath`（高精度真值）；
@@ -96,7 +96,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | `signal.design.cheby1` | 23（mpmath） | `signal.design.cheby2` | 23（mpmath） |
 | `control.design.dlqr` | 25（v0.4.34） | | |
 
-跳过的 220 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
+跳过的 198 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
 
 第二实现（Python，`impls/python_scipy/`）：14 个算子 620 通过 / 0 失败 / 0 跳过（lyap 47、fft 59、linsolve 34、interp1 64、integral 29、bode 104、step 90、convert 80、roots 21、rank 18、pinv 15、qr 13、chol 12、det 23，各含默认值与方法选择用例）。
 
