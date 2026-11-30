@@ -996,9 +996,9 @@ qp_in=ins("optim.quadratic.quadprog",{"H":ROWS,"f":VEC,"A":ROWS,"b":VEC,"Aeq":RO
 qp_out=outs("optim.quadratic.quadprog",{"x":{"type":"array"},"fval":{"type":["number","string"]},"lambda":{"type":"object","description":"乘子（MATLAB 约定）：Hx + f + Aᵀ·ineqlin + Aeqᵀ·eqlin − lower + upper = 0；ineqlin、lower、upper ≥ 0"},
  "iterations":{"type":"integer"},"bounds_used":{"type":"object","description":"实际使用的 lb、ub（缺省为 ±Inf）"},"symmetrized":{"type":"boolean","description":"H 是否因不对称而被替换为 (H + Hᵀ)/2"}},
  ["x","fval","lambda","iterations","bounds_used","symmetrized"],ver=V426)
-fmb=man("optim.scalar.fminbnd","Bounded scalar minimization","在区间 [x1, x2] 上求单变量函数的极小（= MATLAB fminbnd）：f 用 3.15 的表达式语言写。Brent 方法（黄金分割 + 抛物插值，FMM fmin，MATLAB fminbnd 的算法），容差缺省同 MATLAB（tol_x = 1e-4，求值上限 500）。结果只是局部极小：之后在两端点与 101 个等距点上探测 f，发现更低的点时警告并给出该点。","analysis",["optimization","fminbnd","scalar","minimization","brent","golden-section"],
+fmb=man("optim.scalar.fminbnd","Bounded scalar minimization","在区间 [x1, x2] 上求单变量函数的极小（= MATLAB fminbnd）：f 用 3.15 的表达式语言写。Brent 方法（黄金分割 + 抛物插值，FMM fmin，MATLAB fminbnd 的算法），容差缺省同 MATLAB（tol_x = 1e-4，求值上限 500）。结果只是局部极小：之后在 101 个等距点（含两端点）上探测 f，发现更低的点时警告并给出该点。","analysis",["optimization","fminbnd","scalar","minimization","brent","golden-section"],
  ["f 在区间上连续","x1 < x2"],["全局极小的保证（只给局部极小，并做网格探测）","多变量（optim.local.fminsearch、fmincon）","不连续的 f"],
- "Brent 极小化（Brent 1973 Ch. 5；Forsythe–Malcolm–Moler fmin；MATLAB fminbnd）：c = (3 − √5)/2，x = v = w = x1 + c(x2 − x1)；tol1 = √ε·|x| + tol_x/3，tol2 = 2·tol1；|x − (a + b)/2| ≤ tol2 − (b − a)/2 时停止；抛物步满足 |p| < |q·r/2| 且落在 (a, b) 内时采用，否则黄金分割步；步长至少 tol1。之后的全局探测：f(x1)、f(x2) 与 x1 + k(x2 − x1)/100（k = 0 … 100）",
+ "Brent 极小化（Brent 1973 Ch. 5；Forsythe–Malcolm–Moler fmin；MATLAB fminbnd）：c = (3 − √5)/2，x = v = w = x1 + c(x2 − x1)；tol1 = √ε·|x| + tol_x/3，tol2 = 2·tol1；|x − (a + b)/2| ≤ tol2 − (b − a)/2 时停止；抛物步满足 |p| < |q·r/2| 且落在 (a, b) 内时采用，否则黄金分割步；步长至少 tol1。之后：x ± 3·tol1 两点的局部探测（FB-5），再在 p_k = x1 + k·h_g（h_g = (x2 − x1)/100，k = 0 … 99）与 p_100 = x2 上的全局探测（FB-4），共 103 次求值，不计入 evaluations；非有限的探测值跳过",
  [{"type":"textbook","cite":"R. P. Brent, Algorithms for Minimization without Derivatives, Prentice-Hall 1973, Ch. 5"},
   {"type":"textbook","cite":"G. E. Forsythe, M. A. Malcolm, C. B. Moler, Computer Methods for Mathematical Computations, Prentice-Hall 1977, §8.2（fmin）"}],
  "bracket::fmin (Brent golden section + parabolic)","T2",{"max_evaluations":500,"max_expression_length":4096,"probe_points":101},
@@ -1083,10 +1083,10 @@ FILT_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VAL
 DSPREF=[{"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §5.1（频率响应）、§5.7（零相位）"},
   {"type":"paper","cite":"F. Gustafsson, Determining the initial states in forward-backward filtering, IEEE Trans. Signal Processing 44(4), 1996","doi":"10.1109/78.492552"}]
 ff=man("signal.filter.filtfilt","Zero-phase forward-backward filtering","零相位滤波（= MATLAB filtfilt）：信号先正向、再反向通过同一个 IIR/FIR 滤波器，相位抵消，幅度响应为 |H|²，阶数加倍。两端按 MATLAB 的方式处理：奇对称延拓 3·(nfilt − 1) 个样本（sos 为 3·阶数），初始状态取稳态值乘首样本，减小边缘的暂态。滤波器给 b/a 或 sos（同 signal.filter.filter），x 每行一个通道。","analysis",["signal","filter","filtfilt","zero-phase","iir"],
- ["x 为 [n] 或 [k, n]，n > 延拓长度","b/a 或 sos 恰好给出一种","滤波器在 z = 1 处有稳态（Σa ≠ 0）"],
+ ["x 为 [n] 或 [k, n]，n > 延拓长度","b/a 或 sos 恰好给出一种","滤波器在 z = 1 处有稳态（|Σa| > 4·m·u·Σ|a|，FF-2）"],
  ["实时 / 因果滤波（filtfilt 用到未来的样本；用 signal.filter.filter）","Gustafsson 初值或 scipy 的缺省延拓（结果在两端与本算子不同）"],
  "延拓：nfact = max(1, 3·(nfilt − 1))，nfilt = max(len(b), len(a))；sos 为 3·(2L)。左端 2·x₀ − x[nfact … 1]，右端 2·x_{N−1} − x[N−2 … N−1−nfact]。初始状态 zi：常数输入 1 的稳态（转置直接 II 型：G = Σb/Σa，z 由末项向前递推），正向时乘延拓序列首样本，反向时乘反序序列首样本；sos 逐节，各节乘本节输入的首样本（同 MATLAB）。两次都是 signal.filter.filter 的转置直接 II 型内核；后置条件按 FL-4 检查两次递推的差分方程",
- DSPREF,"filter::filtfilt (odd extension, steady-state zi, transposed DF-II twice)","T1",{"max_samples":10000000},
+ DSPREF,"filter::filtfilt (odd extension, steady-state zi, transposed DF-II twice)","T2",{"max_samples":10000000},
  FILT_ERR+["E.DOMAIN.NO_STEADY_STATE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],["W.DOMAIN.UNSTABLE_SYSTEM"],sparse={},ver=V432,backend=BACK_NUM("filter::filtfilt"))
 ff_in=ins("signal.filter.filtfilt",{"x":M,"b":{"type":"array","items":{"type":"number"},"minItems":1},"a":{"type":"array","items":{"type":"number"},"minItems":1},"sos":M},["x"],
  {"x-aeoi-shape-constraints":["x: [n] 或 [k, n]，n > nfact","sos: [L, 6]"]},ver=V432)

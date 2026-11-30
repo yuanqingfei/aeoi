@@ -1,8 +1,8 @@
 {
   "operator": "signal.filter.filtfilt",
   "reference": "FF-1 – FF-3 at 40 digits (mpmath); scipy.signal.filtfilt (padtype odd, padlen = nfact) recorded. Not MATLAB.",
-  "cases": 14,
-  "error_cases": 6,
+  "cases": 15,
+  "error_cases": 7,
   "worst_error_over_tolerance": 0.016089533134265564,
   "tolerance": "max|Δy|/max(1, max|y|) ≤ 64·u·L1²·√N (L1 = ℓ1 norm of the impulse response)",
   "cases_detail": [

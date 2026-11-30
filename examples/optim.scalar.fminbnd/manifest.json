@@ -3,7 +3,7 @@
   "id": "optim.scalar.fminbnd",
   "version": "0.5.0",
   "title": "Bounded scalar minimization",
-  "description": "在区间 [x1, x2] 上求单变量函数的极小（= MATLAB fminbnd）：f 用 3.15 的表达式语言写。Brent 方法（黄金分割 + 抛物插值，FMM fmin，MATLAB fminbnd 的算法），容差缺省同 MATLAB（tol_x = 1e-4，求值上限 500）。结果只是局部极小：之后在两端点与 101 个等距点上探测 f，发现更低的点时警告并给出该点。",
+  "description": "在区间 [x1, x2] 上求单变量函数的极小（= MATLAB fminbnd）：f 用 3.15 的表达式语言写。Brent 方法（黄金分割 + 抛物插值，FMM fmin，MATLAB fminbnd 的算法），容差缺省同 MATLAB（tol_x = 1e-4，求值上限 500）。结果只是局部极小：之后在 101 个等距点（含两端点）上探测 f，发现更低的点时警告并给出该点。",
   "category": "analysis",
   "tags": [
     "optimization",
@@ -26,7 +26,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "Brent 极小化（Brent 1973 Ch. 5；Forsythe–Malcolm–Moler fmin；MATLAB fminbnd）：c = (3 − √5)/2，x = v = w = x1 + c(x2 − x1)；tol1 = √ε·|x| + tol_x/3，tol2 = 2·tol1；|x − (a + b)/2| ≤ tol2 − (b − a)/2 时停止；抛物步满足 |p| < |q·r/2| 且落在 (a, b) 内时采用，否则黄金分割步；步长至少 tol1。之后的全局探测：f(x1)、f(x2) 与 x1 + k(x2 − x1)/100（k = 0 … 100）",
+    "algorithm": "Brent 极小化（Brent 1973 Ch. 5；Forsythe–Malcolm–Moler fmin；MATLAB fminbnd）：c = (3 − √5)/2，x = v = w = x1 + c(x2 − x1)；tol1 = √ε·|x| + tol_x/3，tol2 = 2·tol1；|x − (a + b)/2| ≤ tol2 − (b − a)/2 时停止；抛物步满足 |p| < |q·r/2| 且落在 (a, b) 内时采用，否则黄金分割步；步长至少 tol1。之后：x ± 3·tol1 两点的局部探测（FB-5），再在 p_k = x1 + k·h_g（h_g = (x2 − x1)/100，k = 0 … 99）与 p_100 = x2 上的全局探测（FB-4），共 103 次求值，不计入 evaluations；非有限的探测值跳过",
     "references": [
       {
         "type": "textbook",

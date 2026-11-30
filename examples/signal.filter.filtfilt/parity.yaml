@@ -12,7 +12,7 @@ compare:
   pad_length: "exact (3·(max(len(a), len(b)) − 1) for b/a, 6·sections for sos)"
   warnings: "exact set (W.DOMAIN.UNSTABLE_SYSTEM iff a pole has modulus ≥ 1)"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_filtfilt)
-  y: "the runner recomputes FF-1 – FF-3 in Python floats from the request and compares with the same bound"
+  y: "vs the truth: max|Δy|/max(1, max|y*|) ≤ 256·u·L1²·√N (4× the parity bound, FF-5); the runner also recomputes FF-1 – FF-3 in Python floats from the request, bound doubled"
   echoed: "pad_length and padding = odd (FF-1)"
 case_families:
   - {name: "butter4 low-pass b/a / butter3 high-pass b/a / butter8 sos / FIR moving average / step at the edges / minimum length (N = nfact + 1) / two channels", n: 7}

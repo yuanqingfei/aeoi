@@ -8,13 +8,14 @@ references:
 runner: "cargo test --release -p aeoi-numeric --test parity_zerophase parity_freqz"
 tolerance_class: T1
 compare:
-  w: "bitwise (w_k = span·k/n in f64, FZ-1)"
-  f: "bitwise (w·fs/(2π)) when fs is given"
+  w: "bitwise (w_k = (span·k)/n in f64, FZ-1; explicit Hz: (2π·v)/fs)"
+  f: "bitwise ((ω·fs)/(2π)) when fs is given, FZ-2"
   h: "per point |Δh| ≤ (4·(c_num + c_den) + 8u)·|h*|, c = 2m·u·Σ|coefficients| / |P(e^{jω})| from the truth"
-  warnings: "exact set (NEAR_POLE iff c_den > 1e-4, ZERO_ON_GRID iff c_num > 5; the generator keeps clear of both thresholds)"
+  warnings: "exact set by the FZ-4 thresholds (NEAR_POLE: c_den > 1e-6; ZERO_ON_GRID: c_num ≥ 1/2 or h = 0). c here is the truth's condition number 2m·u·Σ|c_i|/|P|; every golden case keeps c_den outside [1e-8, 1e-4] and c_num outside [0.05, 5], so the warning set does not depend on the details of the bound"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_freqz)
   h: "the runner evaluates B/A at the returned w in Python complex arithmetic; |Δh| ≤ 1e-10·(1 + Σ|b|)·(1 + Σ|a|)/|A| relative to |h| where |B| is not tiny"
-  consistency: "magnitude_db = 20·log10|h|, wrapped phase = arg h, w on the declared grid"
+  w: "bitwise (FZ-1, FZ-2)"
+  consistency: "magnitude_db = 20·log10|h|, wrapped phase = arg h"
 case_families:
   - {name: "butter4 b/a default 512 points / butter10 sos / FIR whole circle / explicit w in rad / explicit w in Hz / fs (Hz output)", n: 6}
   - {name: "pole at r = 1 − 1e-13 (NEAR_POLE) / zero exactly on the grid (ZERO_ON_GRID)", n: 2}

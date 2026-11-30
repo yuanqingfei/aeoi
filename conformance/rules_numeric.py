@@ -854,11 +854,11 @@ def rule_freqz(case, env, manifest, req=None, expected=None):
         return [fail("h, w: one value per frequency point  [FZ-1]", f"got {h.shape}/{w.shape}, want {ht.shape}")]
     cn = np.array(e["cond_num"]); cd = np.array(e["cond_den"])
     tol = (16 * (cn + cd) + 16 * U) * np.abs(ht) + np.finfo(float).tiny
-    out = [check("w on the declared grid: |Δw| ≤ 2u·|w*|  [FZ-1]", float(np.max(np.abs(w - wt) / np.maximum(np.abs(wt), 1.0))), 2 * U),
+    out = [("w bitwise on the declared grid ((span·k)/n; explicit Hz (2π·v)/fs)  [FZ-1, FZ-2]", bool(np.array_equal(w, wt)), None, None, f"max |Δw| = {float(np.max(np.abs(w - wt))):.3e}"),
            check("h vs B/A at 40 digits: |Δh| ≤ (16·(c_num + c_den) + 16u)·|h*| per point  [FZ-3]", float(np.max(np.abs(h - ht) / tol)), 1.0)]
     if e.get("f_true") is not None:
         f = np.asarray(arr(r["f"]), float).ravel()
-        out.append(check("f = w·fs/(2π) in Hz  [FZ-2]", float(np.max(np.abs(f - np.array(e["f_true"])) / np.maximum(np.abs(e["f_true"]), 1.0))), 4 * U))
+        out.append(("f = (ω·fs)/(2π) in Hz, bitwise  [FZ-2]", bool(np.array_equal(f, np.array(e["f_true"], float))), None, None, f"max |Δf| = {float(np.max(np.abs(f - np.array(e['f_true'])))):.3e}"))
     # consistency of the derived fields with the returned h (recomputed by the runner)
     mag = np.array([num(v) for v in np.asarray(arr(r["magnitude_db"]), object).ravel()], float)
     ph = np.asarray(arr(r["phase"]), float).ravel()

@@ -66,15 +66,18 @@ pub fn sosfilt(sos: &[[f64; 6]], x: &[f64], zi: Option<&[[f64; 2]]>) -> (Vec<f64
 
 /// Steady-state initial state of `lfilter` for a constant input 1 (MATLAB filtfilt's zi, scipy lfilter_zi;
 /// spec 10.50 FF-2), in closed form for the transposed direct form II: with b, a padded to length m and divided
-/// by a0, G = Σb/Σa, z_{m−2} = b_{m−1} − a_{m−1}·G, z_i = b_{i+1} − a_{i+1}·G + z_{i+1}. None when Σa = 0
-/// (a pole at z = 1: no steady state). Returns m − 1 values.
+/// by a0, G = Σb/Σa, z_{m−2} = b_{m−1} − a_{m−1}·G, z_i = b_{i+1} − a_{i+1}·G + z_{i+1}. None when |Σa| ≤ 4·m·u·Σ|a|
+/// (a pole at z = 1, or numerically indistinguishable from one: no steady state). Returns m − 1 values.
 pub fn lfilter_zi(b: &[f64], a: &[f64]) -> Option<Vec<f64>> {
     let m = b.len().max(a.len());
     let a0 = a[0];
     let bn: Vec<f64> = (0..m).map(|i| b.get(i).copied().unwrap_or(0.0) / a0).collect();
     let an: Vec<f64> = (0..m).map(|i| a.get(i).copied().unwrap_or(0.0) / a0).collect();
+    // no steady state when z = 1 is a pole or indistinguishable from one (spec 10.50 FF-2, v0.4.35): the
+    // left-to-right sum is within 4·m·u·Σ|a| of zero (any summation order errs by less than (m − 1)·u·Σ|a|)
     let sa: f64 = an.iter().sum();
-    if sa == 0.0 {
+    let sabs: f64 = an.iter().map(|v| v.abs()).sum();
+    if sa.abs() <= 4.0 * m as f64 * (f64::EPSILON / 2.0) * sabs {
         return None;
     }
     let g = bn.iter().sum::<f64>() / sa;

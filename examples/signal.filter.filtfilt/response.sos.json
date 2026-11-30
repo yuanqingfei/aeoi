@@ -297,7 +297,7 @@
       "failed": [],
       "convergence": null,
       "accuracy_grade": "B",
-      "tolerance_class": "T1",
+      "tolerance_class": "T2",
       "credentials": null,
       "coverage": {
         "difference_equation": "full",
@@ -326,7 +326,7 @@
   "error": null,
   "reproducibility": {
     "determinism": "bitwise",
-    "tolerance_class": "T1",
+    "tolerance_class": "T2",
     "input_hash": "sha256:b80f523d22d04aa1648676a8a93fba82a7ab52a1ab74dee7dacd4ada5678849f",
     "output_hash": "sha256:6c2909cea1708f7ae37b458e3634e0e08434c9d906b070851bb3632784d27a80",
     "platform": "x86_64-linux",

@@ -16,7 +16,7 @@
     "preconditions": [
       "x 为 [n] 或 [k, n]，n > 延拓长度",
       "b/a 或 sos 恰好给出一种",
-      "滤波器在 z = 1 处有稳态（Σa ≠ 0）"
+      "滤波器在 z = 1 处有稳态（|Σa| > 4·m·u·Σ|a|，FF-2）"
     ],
     "not_for": [
       "实时 / 因果滤波（filtfilt 用到未来的样本；用 signal.filter.filter）",
@@ -50,7 +50,7 @@
     "version": "0.4.0"
   },
   "determinism": "bitwise",
-  "tolerance_class": "T1",
+  "tolerance_class": "T2",
   "sparse_support": {},
   "encodings": {
     "input": [

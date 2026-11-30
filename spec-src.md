@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.34-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.35-draft
 
-> 状态：Draft v0.4.34 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.35 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -78,6 +78,7 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
   "平台" = 目标三元组（`reproducibility.platform`）+ 运行时检测到的 CPU 特性集合（`reproducibility.cpu_features`）+ 超越函数所用的 C 数学库及版本（`reproducibility.libm`，v0.4 起，例如 `glibc 2.39`；见下段）。WebAssembly 构建（`wasm32-unknown-unknown`，目标三元组里没有 OS）的 `platform` 记为 `wasm32-unknown`；它与原生构建是不同的"平台"：超越函数走 Rust `libm` 而不是宿主 C 库，矩阵乘法没有 AVX/FMA 内核，所以 `platform_bitwise` 不延伸到 wasm ↔ 原生（实测见 8.5）。声明 `bitwise` 时，wasm 与原生也 MUST 逐位相同（M-7a）。v0.4.27 起参考实现的全部算子声明 `bitwise`：超越函数来自编入 build 的 `rust-libm`（`reproducibility.libm` 记为 `rust-libm 0.2.16`），稠密乘法使用 vendored `matrixmultiply` 的 generic 内核，不按运行时 CPU 特性分派；证据是发布流水线在每个支持的平台上用该平台构建的二进制跑全部 golden，以及 wasm 与原生的逐位比对。
 
 - M-7a **声明 `bitwise` 的前提**：超越函数 MUST 来自编入 build 的数学库（库名与版本记入 `reproducibility.libm` 和 `build`），MUST NOT 来自运行时的系统库，也 MUST NOT 在编译期用编译机的 C 库求值（常量折叠）；任何运算路径 MUST NOT 按运行时检测到的 CPU 特性分派。证据是在每个支持的平台上、用该平台上构建的二进制跑全部 golden 用例，`output_hash` 完全相同。理由：系统数学库各家舍入不同，而且会随系统升级改变（v0.4 实测 glibc 2.31 与 2.39 相差 1–2 ulp）。
+- M-7b **profile 里的确定性等级**（v0.4.35，第二实现第四轮 PY-80）：profile 写的 `bitwise` / `platform_bitwise` 是参考实现的声明及其理由，不是对其他实现的要求。每个实现按 M-7a 自定：超越函数来自系统数学库的实现 MUST 声明 `platform_bitwise`，哪怕 profile 写的是 `bitwise`；只用 + − × / 与 sqrt（正确舍入）的算子，任何实现都可以声明 `bitwise`。`tolerance_class` 不同：它是 profile 的规定，manifest MUST 与 profile 及 parity.yaml 一致（filtfilt 的示例 manifest 曾写 T1，profile 写 T2，PY-81）。
 - M-8 `tolerance_class` MUST 取 7.2 表中的一个值。
 - M-9 **稀疏支持声明**：manifest MUST 含 `sparse_support`，以输入字段的 JSON Pointer 为键，值为 `{"policy": "native" | "densify" | "reject", "max_dense_elements": <int>}`。未列出的矩阵字段视为 `reject`。`densify` 时算子 MUST 返回 `W.PERFORMANCE.SPARSE_DENSIFIED`；稠密化后元素数超过 `max_dense_elements` MUST 返回 `E.RESOURCE.INPUT_TOO_LARGE`。
 - M-10 **编码与上限**：manifest MUST 含 `encodings {input: [...], output: [...]}`（取值 `json`、`b64`、`ref`），以及 `limits`（算子特有的规模上限，如 `max_grid_points`、`max_states`）。上限检查 MUST 在主计算前完成。

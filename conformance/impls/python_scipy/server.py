@@ -16,9 +16,16 @@ Operators
   linalg.decomp.qr               (10.43)  own Householder QR (dlarfg convention) + R_ii >= 0 sign fix
   linalg.decomp.chol             (10.44)  own column Cholesky on the upper triangle, correctly rounded dots
   linalg.matrix.det              (10.36)  LU of op_linsolve + frexp mantissa/exponent product + Hager-Higham estimate
+  signal.filter.filtfilt         (10.50)  odd extension + FF-2 steady state + own transposed DF-II (aeoi_iir.df2t), twice
+  signal.design.freqz            (10.51)  Horner in z (aeoi_kernels.polyval_c via aeoi_iir.horner_tf) + FZ-3 bounds
+  signal.design.cheby1           (10.52)  own cheb1ap + zpk transforms + prewarped bilinear (aeoi_iir.design), BW-4 sos
+  signal.design.cheby2           (10.53)  own cheb2ap, same design path as cheby1
+  optim.scalar.fminbnd           (10.46)  own Brent / FMM fmin on the 3.15 expression language (aeoi_expr) + grid probe
 
   aeoi_lti.py      shared LtiSystem parsing / validation / conversion / frequency response (all control operators)
   aeoi_kernels.py  shared numerics: balance, Hessenberg, Francis QR (hqr), LU, batched complex LU, expm, polynomials
+  aeoi_iir.py      shared digital-filter layer (round 4): b/a / sos parsing, the filter recursion, FL-4 residual,
+                   Horner frequency response, Chebyshev prototypes, frequency transforms, bilinear, zpk -> sos
 
 What is independent and what is not
   * fft, linsolve, interp1, integral (round 1) and bode, step, convert, roots (round 2) were written only from
@@ -36,6 +43,9 @@ What is independent and what is not
       - interp1 (spline uses LAPACK dgtsv, same published formulas as scipy) and lyap (scipy LAPACK).
   * Round 3 (rank, pinv, qr, chol, det) under the same rules; no numpy.linalg / scipy.linalg / LAPACK on the
     result paths (SVD, QR, Cholesky, LU are own code).
+  * Round 4 (filtfilt, freqz, cheby1, cheby2, fminbnd) under the same rules: no scipy.signal, no scipy.optimize,
+    no numpy.linalg / LAPACK; Python math / cmath and numpy element-wise arithmetic only. cheby1 and cheby2 share
+    one design module; filtfilt's poles use the polynomial-root code of fit.poly.roots (aeoi_lti._roots).
   * Envelope, receipt, fingerprints, errors and method_policy live in aeoi_common.py; JCS and the
     json array digest are reused from conformance/aeoi_hash.py (itself an independent rewrite).
 """
@@ -65,10 +75,15 @@ import op_pinv  # noqa: E402
 import op_qr  # noqa: E402
 import op_chol  # noqa: E402
 import op_det  # noqa: E402
+import op_filtfilt  # noqa: E402
+import op_freqz  # noqa: E402
+import op_cheby  # noqa: E402
+import op_fminbnd  # noqa: E402
 
 OPERATORS = [op_lyap.Lyap(), op_fft.FFT(), op_linsolve.LinSolve(), op_interp1.Interp1(), op_integral.Integral(),
              op_bode.Bode(), op_step.Step(), op_convert.Convert(), op_roots.Roots(),
-             op_rank.Rank(), op_pinv.Pinv(), op_qr.QR(), op_chol.Chol(), op_det.Det()]
+             op_rank.Rank(), op_pinv.Pinv(), op_qr.QR(), op_chol.Chol(), op_det.Det(),
+             op_filtfilt.FiltFilt(), op_freqz.Freqz(), op_cheby.Cheby1(), op_cheby.Cheby2(), op_fminbnd.Fminbnd()]
 BY_TOOL = {op.tool_name: op for op in OPERATORS}
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 

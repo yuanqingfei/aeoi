@@ -129,6 +129,10 @@ ff_case("minimum_length", rng.normal(size=7), b2, a2)
 ff_case("unstable_warns", rng.normal(size=30), [1.0], [1.0, -1.05], warn="W.DOMAIN.UNSTABLE_SYSTEM")
 FF.save("too_short", {"x": enc(rng.normal(size=6)), "b": [float(v) for v in b2], "a": [float(v) for v in a2]}, expected_error="E.VALIDATION.SHAPE")
 FF.save("integrator_no_steady_state", {"x": enc(np.ones(10)), "b": [1.0], "a": [1.0, -1.0]}, expected_error="E.DOMAIN.NO_STEADY_STATE")
+# FF-2 (v0.4.35, PY-82): |Σa| = 2.8e-17 exactly (0 left to right) is far below 4·m·u·Σ|a| = 3.6e-15
+_a = [1.0, -0.1, -0.2, -0.7]
+assert abs(math.fsum(_a)) < 0.25 * 4 * 4 * 2.0 ** -53 * sum(abs(v) for v in _a)
+FF.save("pole_indistinguishable_from_one", {"x": enc(np.ones(10)), "b": [1.0], "a": _a}, expected_error="E.DOMAIN.NO_STEADY_STATE")
 FF.save("both_forms", {"x": enc(np.ones(30)), "b": [1.0], "a": [1.0], "sos": enc([[1.0, 0, 0, 1.0, 0, 0]])}, expected_error="E.VALIDATION.OPTION_CONFLICT")
 FF.save("a0_zero", {"x": enc(np.ones(30)), "b": [1.0], "a": [0.0, 1.0]}, expected_error="E.VALIDATION.ZERO_DENOMINATOR")
 FF.save("sos_bad_shape", {"x": enc(np.ones(30)), "sos": enc([[1.0, 0, 0, 1.0, 0]])}, expected_error="E.VALIDATION.SHAPE")

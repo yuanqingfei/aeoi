@@ -2,6 +2,38 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.35-draft（2026-11-29）
+
+起因：第二实现第四轮。一个只读规范的子代理在 Python 第二实现里写了 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`：数字滤波层（转置 II 型递推、稳态初值、Horner 与误差界、切比雪夫原型、零极点变换、双线性变换、sos 配对）与 Brent 全部自写，结果路径上不调用 scipy.signal、scipy.optimize、numpy.linalg 或 LAPACK。五个算子第一次运行就全部通过，但它报告的 21 条发现（PY-80 – PY-100）全部成立：通过有一部分靠的是读参考示例与 golden 反推（Horner 的补齐方式、w 与 f 的运算次序、cheby 的阶数上限），不是靠条款。详见 `conformance/impls/python_scipy/SPEC_FINDINGS.md` 第四轮与处理表。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.50 FF-2 | “Σa = 0”改为数值判据 \|Σa\| ≤ 4·m·u·Σ\|a\|（从左到右求和；离阈值远时与求和次序无关） | PY-82（真缺陷：a = [1, −0.1, −0.2, −0.7] 一个实现报错、另一个返回 1e33） |
+| 2 | 10.50 FF-2 – FF-6 | sos 每节的初值用该节的 b、a 与该节输入；`difference_equation` 是相对量并写明不检验初值与延拓；一致性容差是 parity 的 4 倍；`bitwise` | PY-83、PY-84、PY-85、PY-80 |
+| 3 | 10.25 FL-1、FL-5 | b、a 都必须给出（缺一个报 SCHEMA）；sos a0 = 0 的 path；单位圆上的极点按算出的根判定 | PY-86 |
+| 4 | 10.51 FZ-1 – FZ-6 | w、f 的 f64 运算次序（一致性改为逐位比较）；显式 w 的约束；Horner 的补齐与方向、误差界与 sos 合并；POLE_ON_GRID 判据 c_den ≥ 1/2；parity.yaml 的阈值说明改正；`bitwise` | PY-87 – PY-91、PY-80 |
+| 5 | 10.24 BW-1、BW-2、BW-4、BW-5 | 阶数上限 30 与 RANGE / SHAPE；`sample_rate_hz` 的冲突与 `cutoff` 回显；64 个频点的定义；sos 配对规则写全；`edge_gain` 用零极点形式求 | PY-93、PY-94、PY-95 |
+| 6 | 10.52 CH-1、CH-3、CH-4，10.53 C2-1、C2-3、C2-4 | 只引用 BW-1 除第一款（−3 dB）以外的各款；edge_gain 的求值与判据；确定性按 M-7b | PY-92、PY-94、PY-80 |
+| 7 | 10.46 FB-2、FB-4、FB-5 | Brent 细节 MUST 同 FMM fmin 并逐条列出；求值不超过上限；探测点的运算次序、非有限值跳过、警告给哪个点；`probe_local_minimum` 覆盖改为 `sampled` | PY-96 – PY-100 |
+| 8 | 2.1 M-7b（新） | profile 写的确定性等级是参考实现的声明，各实现按 M-7a 自定；`tolerance_class` 则 MUST 与 profile 一致 | PY-80、PY-81 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::filter::lfilter_zi` | 上表第 1 条的判据；其余 golden 与示例逐位不变 |
+| manifest | filtfilt 容差类 T1 → T2；fminbnd 的 `probe_local_minimum` 覆盖 `test_points` → `sampled`，描述与 provenance 的探测次数改正；filtfilt 的前提说明 |
+| golden | filtfilt 新增 `pole_indistinguishable_from_one`（15 例） |
+| `conformance/rules_numeric.py` | `rule_freqz` 的 w、f 改为逐位比较 |
+| 第二实现 | 新文件 `aeoi_iir.py`、`op_filtfilt.py`、`op_freqz.py`、`op_cheby.py`、`op_fminbnd.py`；`steady_state_zi` 按新的 FF-2 判据改了一行（其余是子代理原样） |
+
+**结果**
+
+- 第二实现 19 个算子 733 通过 / 0 失败 / 3 跳过（新增五个算子 113 例）；四轮共 100 处规范问题。
+- 参考实现：一致性 1685 通过 / 0 失败 / 198 跳过（新增 1 个 golden 用例）；代理改写 82 种不变；有第二实现检验的规则 19 / 47。
+
 ## v0.4.34-draft（2026-11-29）
 
 起因：作者 2026-11-29 要求补上 lqr、dlqr、lyap 的残差检查（12.1 第 33 条 (a)），并审计第 7 批新算子是否尽量复用已有的内核与算子（对照 `roadmap/`）。工作期间第六批（v0.4.32 filtfilt / freqz、v0.4.33 cheby1 / cheby2）先推送，本版本在其后重新编号为 v0.4.34。

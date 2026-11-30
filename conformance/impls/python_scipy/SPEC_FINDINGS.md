@@ -437,3 +437,135 @@ bode、step、convert、roots 第一次运行就全部通过（convert 的 74 �
 | PY-78 | **成立。** parity.yaml 改为与 DT-3 一致（ln|det_true| ≥ 709.78 或 < −708.40）；DT-3 写明按算出的尾数与指数判定；生成脚本断言用例离两条边界都远 |
 | PY-79 | DT-5：`sign` MUST 是 JSON 整数（schema 改为 `type: integer`，lu 的 `perm_sign` 同）；主元为 0 时不必继续消元，`trust.condition` 写 `"Inf"` 与 `"NaN"`；被标出的用例上不比较 `sign`（E-13） |
 | RI-1（你的附注） | 第二实现内部两份 QR：对第二实现而言是 RI-1 的偏差，记入开放问题 32，暂不处理 |
+
+## 第四轮（signal.filter.filtfilt、signal.design.freqz、signal.design.cheby1、signal.design.cheby2、optim.scalar.fminbnd）
+
+2026-11-29，规范 v0.4.33-draft。范围：`signal.filter.filtfilt`（10.50）、`signal.design.freqz`（10.51）、`signal.design.cheby1`（10.52）、`signal.design.cheby2`（10.53）、`optim.scalar.fminbnd`（10.46）。
+新文件 `aeoi_iir.py`（本实现唯一的数字滤波层：b/a 与 sos 的解析（FL-1）、转置直接 II 型递推 `df2t`、FF-2 的稳态初值、FL-4 的补偿算术残差、Horner 频率响应与 FZ-3 误差界、cheb1ap / cheb2ap、零极点形式的 lp2lp / lp2hp / lp2bp / lp2bs、预畸变双线性变换、BW-4 的 sos 配对）、`op_filtfilt.py`、`op_freqz.py`、`op_cheby.py`（cheby1 与 cheby2 两个类共用 `_ChebyBase` 与同一个设计流程）、`op_fminbnd.py`；`server.py` 注册五个工具并更新说明。复用：freqz 的 Horner 是 `aeoi_kernels.polyval_c`（bode 的 tf 路径同一函数）；b/a 由 `aeoi_lti.zpk2tf`（convert 的代码）展开；filtfilt 的极点用 `aeoi_lti._roots`（roots/convert 的求根代码）；fminbnd 用 `aeoi_expr`，表达式错误的报法直接调用 `op_integral._expr_fail`。butter 本身不在范围内，没有写 Butterworth 原型。结果路径上没有 scipy.signal、scipy.optimize、numpy.linalg、scipy.linalg 或 LAPACK；只有 Python `math`/`cmath` 与 numpy 逐元素运算。
+读了：`spec-v0.4.md`（开头、3.15 EX-3/EX-4、F-8、H-1、E-11/E-12、9.4 CF-2 一段）；profile 10.46、10.50 – 10.53，引用到的 10.24（BW-1 – BW-6）、10.25（FL-1 – FL-6）、10.1（BD-4 – BD-7）、10.26（只看 FZ-1 – FZ-5，为了 FB-1 的“与 fzero 相同”）；`examples/` 下这五个算子的全部文件，另有 `signal.design.butter` 的 manifest、parity.yaml 与文件列表、`signal.filter.filter` 的 input schema 与错误响应；`golden/**/<op>/**`（这五个）；`schemas/`；`conformance/README.md`；本目录前三轮的代码与本文件。没有读 `rust/`、`scripts/`、`conformance/rules_*.py`、`conformance/aeoi_conformance.py` 与 `conformance/tests/` 的源码（只运行、看退出码与报告；报告里的检查名，如“≤ 256·u·L1²·√N”，是从报告读到的）、`docs/reference-impl.md`、`roadmap/`、`CHANGELOG.md`、`reports/`，没有看 git 历史，也没有调用仓库里的 aeoi-operator-workflow skill。`AGENTS.md` 由会话环境自动显示（只有路径与流程，没有参考实现的内容）。
+
+### 结果
+
+| 算子 | golden 通过 / 失败 / 跳过 | method-policy | 默认值用例 | 退出码 |
+|---|---|---|---|---|
+| `signal.filter.filtfilt` | 14 / 0 / 0（mpmath，独立） | 1 | 0（input schema 没有带 default 的字段） | 0 |
+| `signal.design.freqz` | 14 / 0 / 0（mpmath，独立） | 1 | 3 通过、3 跳过（显式 w 的用例写出 n / whole，按 F-8 报 OPTION_CONFLICT） | 0 |
+| `signal.design.cheby1` | 23 / 0 / 0（mpmath，运行器标为“same backend”） | 1 | 3 | 0 |
+| `signal.design.cheby2` | 23 / 0 / 0（mpmath，运行器标为“same backend”） | 1 | 3 | 0 |
+| `optim.scalar.fminbnd` | 15 / 0 / 0（mpmath，独立） | 1 | 9 | 0 |
+| 五个一起 | 89 / 0 / 0 | 5 | 18 通过、3 跳过 | |
+| 十九个算子一起 | 650 / 0 / 0（前 14 个 561 + 本轮 89） | 19 | 63 通过、3 跳过 | 0 |
+
+十九个算子一起：732 通过 / 0 失败 / 3 跳过，共 735 个用例。`python3 -I conformance/tests/test_runner_catches_mutants.py` 退出码 0。
+
+第一次运行五个算子就全部通过（每个退出码 0），没有需要改的失败。这不全是规范的功劳：b/a 补齐到同长、在 z 的降幂上做 Horner、m 取补齐后的长度，我是从 freqz 示例 `response.zero.json` 的误差界 7.2525 = γ(4)·2/1.2246e-16 反推并确认的（PY-89）；w、f 的运算顺序是对照 golden 定的（PY-90）；cheby 的 `max_order` = 30 与 RANGE / SHAPE 只来自参考 manifest 与 golden（PY-93）。
+
+另在临时副本上做了反向实验（改一处，跑该算子的套件，副本随后删除）。确认规范写清楚且套件会查的：奇延拓长度改成 scipy 缺省 3·max(len(a), len(b))，filtfilt 失败 7；初值不乘首样本，失败 6；cheby 的 ε² 直接相减 10^(r/10) − 1，cheby1 `tiny_ripple` 失败 1（零极点误差 9.4e-12 > 1e-12，与 profile 说的 scipy 数字相同）；偶数阶不除以 √(1 + ε²)，cheby1 失败 10；相位不展开，freqz 失败 4；fminbnd 去掉“|p − x| 大于一个网格步长”，失败 2（`boundary_minimum`、`matlab_doc_sin`）。套件看不到的写在各条里。
+
+还有“通过但不一致”的情形套件看不到：(1) 本实现与参考示例的数值不逐位相同：filtfilt 示例 y 最大差 4.4e-16（b/a，100 个样本中 29 个逐位相同）与 4.7e-15（sos，200 个中 2 个），fminbnd `request.valleys.json` 的 x = 1.8986818956942872（参考 1.898681895694292，`^` 走的 pow 来自不同数学库），cheby1、cheby2 示例的 k 差 1–2 ulp；(2) cheby2 `request.bandstop.json` 的 b/a 偏差本实现是 9.85e-8，参考 6.77e-8（都发 ILL_CONDITIONED，但检查点不同，PY-94）；(3) 错误的 `details` 多出一些键（freqz POLE_ON_GRID 的 `denominator_relative_error_bound`、cheby ABOVE_NYQUIST 的 `normalized`、`nyquist_hz` 等），模拟 cheby 的 `trust.condition` 我写 `max_pole_real_part`，参考写 `max_pole_radius`（值却是实部）。
+
+### 通用（五个 profile）
+
+- **PY-80** 全部五个 · FF-6、FZ-6、CH-4、C2-4、FB-6，2.1 M-7a，3.15 EX-4 · 矛盾 · 读 + 运行
+  确定性等级由 profile 写死，却与实现所用的数学库挂钩，而且几处自相矛盾：FF-6 写 `platform_bitwise`，但 filtfilt 只有 + − × /（参考 manifest 写 `bitwise`）；FZ-6 写“`platform_bitwise`（cos、sin 经编入的数学库）”，可“编入的数学库”按 M-7a 恰恰是 `bitwise` 的理由（参考 manifest 也写 `bitwise`）；CH-4、C2-4、FB-6 写 `bitwise`（“超越函数经编入的数学库”），而 EX-4 明说初等函数取自实现所用的数学库、属于“平台”。用系统 libm 的第二实现做不到跨平台逐位相同。我五个都声明 `platform_bitwise`。实测：fminbnd 两谷示例 x 与参考差在末几位（Brent 路径相同，f 的 `x^4` 用的 pow 不同），cheby 示例的 k 差 1–2 ulp。P-7 只要求同一构建重复运行相同，所以套件不查。建议 profile 只写参考实现的等级，第二实现按 M-7a 自定，或在 profile 里写“若超越函数编入则 bitwise，否则 platform_bitwise”。
+- **PY-81** filtfilt · 算子版本行“容差类 T2”、示例 manifest 与收据 · 矛盾 · 读
+  profile 开头与 parity.yaml 都是 T2，示例 `manifest.json` 与两个响应的 `tolerance_class` 都是 T1。我用 T2。运行器只用 parity.yaml 的类（CF-6），所以不影响结果，但模型从工具描述里读到的等级取决于看的是哪一份。
+
+### 10.50 signal.filter.filtfilt
+
+- **PY-82** filtfilt · FF-2“Σa = 0 时报 `E.DOMAIN.NO_STEADY_STATE`” · 歧义 · 读 + 运行
+  没有说 Σa 怎么算、“= 0”按精确和还是算出的和、在 a₀ 归一之前还是之后。a = [1, −0.1, −0.2, −0.7]（b = [1]）：从左到右的 f64 求和恰为 0，按 FF-2 报 NO_STEADY_STATE；这四个 f64 数的精确和是 2.78e-17（fsum），稳态存在，G ≈ 3.6e16，本实现（用 fsum）返回 ok_with_warnings、y ≈ 1.3e33。同一请求，两个合规实现一个报错、一个返回 1e33 量级的“结果”。a = [3, −1, −2] 归一后也不为 0（5.6e-17）。golden 只有 a = [1, −1]（任何算法都是 0），把 fsum 换成 Python `sum` 套件也 0 失败。建议写成“|Σa| ≤ c·m·u·Σ|a|（归一后）”之类的数值判据，或明确用精确和。
+- **PY-83** filtfilt · FF-2“每一趟用 z·（该趟输入的第一个样本）”与 FF-3“sos……每节的初值乘以该节输入的第一个样本” · 歧义 · 读 + 运行
+  对 sos，FF-2 的字面（每节都乘该趟输入、即延拓序列的首样本）与 FF-3 不同；FF-2 也没有说 sos 时 z 按每节自己的 b、a 分别求（我是分别求的）。我按 FF-3。反向实验：按 FF-2 字面，filtfilt 失败 1（`butter8_lowpass_sos`，误差 6.4e3）——所以必须按 FF-3，但 FF-2 写成了通则。建议 FF-2 写明“b/a；sos 见 FF-3”。
+- **PY-84** filtfilt · FF-4 `difference_equation`“≤ 10·m·u”、FL-4 · 歧义 · 读 + 运行
+  (1) FF-4 写绝对量“残差 ≤ 10·m·u”，所引的 FL-4 是相对量（除以 Σ|a_i y| + Σ|b_i x|）；示例的 `threshold` = 3.33e-15 = 10·3·u 看不出是哪一种。我按 FL-4（相对）。反向实验：按绝对量，`unstable_warns`（y ≈ 7.7e3）的残差 1.34e-12 > 3.33e-15，后置条件不成立、claim 变成 `unverified`，套件仍 0 失败（claim 由运行器按本实现自己的 checks 重推）。(2) 这条后置条件只覆盖递推本身：前 m − 1 个样本不查，而初值恰好只影响这些样本的方程，延拓、反转、截取也不在检查之内。反向实验里“初值不乘首样本”的版本 y 错了 2.4e-2，`difference_equation` 仍为 true、claim 仍是 `verified`（只因为数值规则对照真值才失败）。建议在 FF-4 写明它不检验延拓约定与初值，或者加一条“初值等于 FF-2 的 z·x₀”的检查。(3) sos 时 m 取 3（每节），FF-4 没写。
+- **PY-85** filtfilt · FF-5、parity.yaml `compare` / `conformance_compare` · 矛盾 · 运行
+  profile 与 parity.yaml 的容差是 64·u·L1²·√N，`conformance_compare` 写“same bound”；运行器报告里的检查名却是“max|Δy|/max(1, max|y*|) ≤ 256·u·L1²·√N [T2]”，对自己重算的那一项还写“same bound, doubled”。套件比规范宽 4（或 8）倍。本实现两边都满足，但规范性文件与套件不一致。
+- **PY-86** filtfilt · FL-1、FL-5（经 FF-1、FF-4 引用） · 遗漏 · 读
+  (1) 只给 b 不给 a、或只给 a 不给 b 怎么办没有写（filter 与 filtfilt 的 schema 都只要求 x；freqz 的 FZ-3 写了“只给 b 时 a = [1]”）。我在 filtfilt 也取 a = [1]，只给 a 报 OPTION_CONFLICT；golden 的 FIR 用例写出了 a = [1]，测不到。(2) sos 的 a₀ = 0 报 ZERO_DENOMINATOR 时路径是什么没有写（我用 `/sos/data/6i+3`，与 FF-2 的 NO_STEADY_STATE 一致）。(3) FL-5“极点在单位圆上或圆外”按算出的根判定：a = [1, 0, 1] 本实现算出 |p| = 1.0 恰好，于是警告；别的求根代码算出 1 − ulp 就不警告。
+
+### 10.51 signal.design.freqz
+
+- **PY-87** freqz · FZ-4 与 parity.yaml `compare` · 矛盾 · 读 + 运行
+  FZ-4：NEAR_POLE 当 max c_den > 1e-6，ZERO_ON_GRID 当 c_num ≥ 1/2 或 h = 0；parity.yaml：“NEAR_POLE iff c_den > 1e-4, ZERO_ON_GRID iff c_num > 5”。两个规范性文件的阈值不同。我按 FZ-4。反向实验：改成 parity 的阈值，套件 0 失败——golden 里 c_den 不是 ≤ 1.1e-13 就是 6.7e-3（`near_pole`），c_num 不是 ≤ 1.25e-5 就是 7.25（`zero_on_grid`），都不在两组阈值之间。另：FZ-4 说 Butterworth 在缺省网格上离 π 一步处“c_num 有 1e-6 量级”，`butter4_ba_default` 实际是 1.25e-5。
+- **PY-88** freqz · FZ-3“A(e^{jω}) 在数值上为 0 时报 `E.NUMERICAL.POLE_ON_GRID`” · 歧义 · 读 + 运行
+  “数值上为 0”没有定义：恰为 0、c_den ≥ 1/2（示例 manifest 的 provenance 这样写）、c_den ≥ 1，都说得通。三者之间的频点，一个实现返回大而无意义的 h（带 NEAR_POLE），另一个报错。我取“A = 0 或 c_den ≥ 1/2”。反向实验：只在 A 恰为 0 时报错，套件 0 失败（golden 的 a = [1, −1] 在 ω = 0 处恰为 0）。
+- **PY-89** freqz · FZ-3 的求值与误差界 · 歧义 · 读
+  FZ-3 只写“在 z = e^{jω} 上用 Horner 求 B 与 A”与 c = γ(2m)·Σ|c_i|/|P(e^{jω})|。没写：b、a 是否补齐到同长、按 z 的降幂还是 z⁻¹ 的升幂求值（零点附近结果不同：b = [1, 1] 在 ω = π 处按 z 求得实部 1.5e-32，按 z⁻¹ 求得 0）；m 是补齐后的长度还是各自长度；sos 时 ZERO_ON_GRID 的 c_num 是各节相加后比阈值还是逐节比。我按示例 manifest 的 provenance（补齐、z 的降幂），m 取补齐后的长度（由 `response.zero.json` 的 7.2525 反推确认），各节相加后比阈值。此外 parity.yaml 用 2m·u 而 FZ-3 用 γ(2m)，示例 `trust.error_estimate.basis` 写 Σ|c_i||z|^i 而 FZ-3 写 Σ|c_i|（|z| 在 f64 里不恰为 1）。这些都在运行器的 h 容差 1e-10·(1 + Σ|b|)(1 + Σ|a|)/|A| 之内，套件看不到。
+- **PY-90** freqz · FZ-1、FZ-2、parity.yaml“w: bitwise”“f: bitwise” · 歧义 · 读 + 运行
+  parity.yaml 要求 w、f 逐位相同，正文只给数学式“ω_k = span·k/n”“ω = 2π·v/fs”“f = ω·fs/(2π)”，没有给运算顺序（示例 manifest 写了 (π·k)/n）。对照 golden：f = (ω·fs)/(2π) 在 `fs_hz` 上 100/100 逐位相同，ω·(fs/(2π)) 只有 59/100。反向实验：f 改成 ω·(fs/(2π))、显式 Hz 的 ω 改成 2π·(v/fs)、网格改成 span·(k/n)，套件都 0 失败——“bitwise”没有被执行，两个实现会给出末位不同的 w、f。另一个不是缺陷但出人意料的地方：显式给 1000 Hz，返回的 f 是 999.9999999999999（f 由 ω 反算，FZ-2 字面如此）。
+- **PY-91** freqz · FZ-1、FZ-5、BD-6 · 遗漏 · 读
+  显式 w 没有任何约束：顺序（bode 要求严格递增并报 `E.VALIDATION.GRID`，而 FZ-5 的相位展开沿给定的顺序进行，乱序时“展开”没有意义）、范围（负值、> 2π、给了 fs 时超过 fs/2）都没写。我原样接受。
+
+### 10.52 signal.design.cheby1 与 10.53 signal.design.cheby2
+
+- **PY-92** cheby1、cheby2 · CH-1、C2-1“截止频率的写法……与 butter 完全相同（BW-1、BW-2）” · 矛盾 · 读
+  BW-1 的第一款是“截止频率 MUST 是 −3 dB 点……不得把通带边缘直接当作截止频率”，CH-1、C2-1 整条引用 BW-1，又规定截止频率是通带边缘 / 阻带边缘。字面上两条 MUST 冲突；读者得自己判断只引用 BW-1 的写法与错误码部分。建议改为“同 BW-1 的第二款至第五款”。
+- **PY-93** cheby1、cheby2 · CH-1、C2-1、BW-1、BW-2 · 遗漏 · 读 + 运行
+  正文给出的错误码只有 OPTION_CONFLICT、ABOVE_NYQUIST、SCHEMA；golden 另要求：order = 31 报 `E.VALIDATION.RANGE`（上限 30 只在示例 manifest 的 `limits.max_order` 里）、带通/带阻两端倒置报 RANGE、bandstop 只给一个值报 `E.VALIDATION.SHAPE`。butter 的 parity.yaml 也只是列出“SHAPE, RANGE ×2”。我是读了参考 manifest 与 golden 才这样写的。反向实验：上限改为 1000，cheby1 失败 1（`order_too_high`）。另有两处没写：模拟滤波器同时给了 `sample_rate_hz` 算不算“不适用于该 domain 的写法”（我报 OPTION_CONFLICT）；模拟滤波器用 Hz 给截止频率时 `cutoff` 回显什么（BW-1 说“同时回显归一化值和 Hz 值”，output schema 说“模拟为 rad_s”；我给 `rad_s` 与 `hz`）。
+- **PY-94** cheby1、cheby2 · CH-3、C2-3、BW-4、BW-5 · 歧义 · 读 + 运行
+  (1) `edge_gain` 用哪种表示求值（zpk、sos 还是 b/a）没写；20 阶的 b/a 在边缘上是错的，选 b/a 就会让后置条件失败。我用 zpk；运行器用 sos（数字）/ zpk（模拟），阈值 1e-9（CH-3 是 1e-10，BW-5 对 butter 写的是绝对偏差 1e-10——对 cheby2 120 dB 的目标 1e-12 绝对偏差毫无意义，CH-3 改成相对是对的，但 butter 仍是绝对）。(2) BW-4 的“64 个频点”（ILL_CONDITIONED 与 `sos_consistent` 都用）没有定义是哪 64 个，模拟滤波器（没有单位圆）更没有。我用数字 ω_j = π(j + 1/2)/64、模拟在 [min 边缘/100, max 边缘·100] 上几何等距。反向实验：改成 π·j/64，套件 0 失败。接近阈值时警告可能在两个实现之间翻转：cheby2 带阻示例本实现的偏差 9.85e-8，参考 6.77e-8。
+- **PY-95** cheby1、cheby2 · BW-4 sos 配对 · 歧义 · 读
+  “极点组按离单位圆由远到近排列，各取最近的零点”没有定义：实极点怎样成组（奇数阶、带通奇数阶有多个实极点）、“离单位圆的距离”用 |1 − |p||、“最近的零点”是离组里哪个极点、一组取一对共轭零点还是两个实零点、零点个数为奇数时谁拿那个实零点（cheby2 奇数阶有一个 z = −1 和若干单位圆上的共轭零点）。我的规则写在 manifest 的 provenance 里（单极点组先取实零点）。运行器只比较 sos 的频率响应，看不到差别；节的顺序与系数和参考实现不保证相同。
+
+### 10.46 optim.scalar.fminbnd
+
+- **PY-96** fminbnd · FB-2 · 歧义 · 读 + 运行
+  FB-2 列了 c、起点、tol1/tol2、停止判据与抛物步的接受条件，但漏了：试抛物步的前提 |e| > tol1、抛物步前 e、d 的轮换（r = e，e = d）、黄金分割步的方向（x ≥ xm 时走向 a）、v、w 的更新规则、xm − x = 0 时“向中点走 tol1”的符号、`iterations` 与 `evaluations` 怎么数（初始求值算不算）。我按 FMM fmin 全部补齐；示例 `request.json`（sin 在 [0, 2π]）上 x、fval、final_bracket、iterations = 8、evaluations = 9 与参考逐位相同，说明参考就是 FMM——但这是文献，不是规范。反向实验：去掉 |e| > tol1，9 个成功 golden 的 x 与求值次数全都不变，套件 0 失败。运行器只看 x 离真局部极小多远，Brent 的细节（以及 `iterations`、`evaluations`、`final_bracket`）在套件上不可观察。
+- **PY-97** fminbnd · FB-2“求值次数超过 `max_evaluations` 报 `E.NUMERICAL.NO_CONVERGENCE`” · 歧义 · 读 + 运行
+  是“第 max + 1 次求值之前就停”（求值次数从不超过上限），还是允许做第 max + 1 次再判；恰好在第 max 次之后满足停止判据算不算收敛，都没写。我取前者（已用满且未满足判据即报错）。反向实验：允许 max + 1 次，套件 0 失败（`budget_too_small` 的 3 次离收敛很远）。
+- **PY-98** fminbnd · FB-4 网格探测 · 遗漏 · 读
+  (1) 探测点上 f 不是有限值怎么办没写：Brent 从不求端点，所以 f 在端点无定义的问题很常见，例如 x·log(x) 在 [0, 1] 上 f(0) = 0·(−Inf) = NaN。可以报 NON_FINITE_EVALUATION、跳过、或当作 +Inf；我跳过（这个请求本实现返回 ok，best_probe = {0.37, −0.367873}）。golden 里没有这种用例。(2) 探测点的运算顺序：x1 + (k·(x2 − x1))/100 与 x1 + k·((x2 − x1)/100) 末位不同，`best_probe.x` 随之不同（两谷例子两者都给 −2.115）。(3) 警告 details 的“f 最小的那个探测点”是全部探测点里最小的，还是满足“|p − x| 大于一个网格步长”的里面最小的（两者可以不同；我取后者，`best_probe` 取前者）。
+- **PY-99** fminbnd · FB-5 `probe_local_minimum`、E-12 · 歧义 · 读 + 运行
+  (1) FB-5 的覆盖等级没有写；参考 manifest 是 `test_points`，但 E-12 的 `test_points` 指“结果必须处处满足的恒等式在固定点上核对”，两点探测更像 `sampled`。由于 `grid_probe` 已是 `sampled`，claim 都是 `spot_checked`，结果不变。(2) 这条后置条件套件看不到：反向实验把区间外的一侧截到端点（FB-5 修改前的做法），`boundary_minimum` 的 `probe_local_minimum` 变为 false、claim 变为 `unverified`，套件 0 失败。
+- **PY-100** fminbnd · FB-4、FB-6 与示例 manifest · 矛盾 · 读
+  FB-4 的探测是 101 个点（k = 0 … 100，含两端），FB-5 再加 2 点，FB-6 说“不含探测的 103 次”，参考 `trust.derived.probe_extra_evaluations` = 103，都一致；示例 manifest 的 provenance 却写“f(x1)、f(x2) 与 x1 + k(x2 − x1)/100（k = 0 … 100）”（端点算两次、不提 FB-5 的两点），description 写“两端点与 101 个等距点”。数目对得上只是巧合。
+
+### 新增：无法只从规范推出的 manifest 字段（第四轮）
+
+| 字段 | filtfilt | freqz | cheby1 / cheby2 | fminbnd |
+|---|---|---|---|---|
+| `version`、`tolerance_class` | profile 开头（0.5.0，T2；示例 manifest 是 T1，PY-81） | 同（0.5.0，T1） | 同（0.5.0，T1） | 同（0.5.0，T2） |
+| `determinism` | 自定 `platform_bitwise`（FF-6 字面；PY-80） | 同（FZ-6） | 自定 `platform_bitwise`（CH-4 写 bitwise，PY-80） | 同（FB-6 写 bitwise） |
+| `receipt.postconditions` | FF-4 点名 | FZ-4 只点了 `all_finite`（“all_finite 不成立”） | CH-3 / BW-5 点名，`na_allowed` 取自 BW-5 | FB-4、FB-5 点名 + `all_finite` |
+| `receipt.coverage` | 自定全部 `full` | 自定 `full` | `sos_consistent` = `test_points`：**读参考 manifest 后采用**（BW-5 没写） | `grid_probe` = `sampled` 来自 FB-4；`probe_local_minimum` = `test_points`：**读参考 manifest 后采用**（PY-99） |
+| `receipt.guards` | `/y`：自定（与参考相同） | 自定（与参考相同） | 与参考相同（**读参考 manifest 后采用**）；`all_finite` 自加 | FB-4 写明 `/x`、`/fval`；FB-5 同样处理（自定） |
+| `receipt.exactness.bound_kind` | 自定 `none` | 自定 `a_priori`（FZ-3 说“先验”） | 自定 `a_posteriori_heuristic` | 自定 |
+| `receipt.assumptions` | 自写（“两端取决于延拓约定”取自 profile 开头） | 自写 | 自写（edge_meaning 一条取自 CH-1、C2-1） | 自写（local_only 取自 FB-4） |
+| `errors[]` | 按实际会发的码 | 同；`OUTPUT_TOO_LARGE` 来自 FZ-1 | `RANGE`、`SHAPE` 只能从参考 manifest 与 golden 得到（PY-93） | `NO_CONVERGENCE`、`NON_FINITE_EVALUATION`、`RANGE`、`EXPRESSION` 来自 FB-1、FB-2 |
+| `warnings[]` | FF-4 | FZ-4 | BW-4 | FB-4 |
+| `limits` | `max_samples` 10⁶ 自定（参考 10⁷） | `max_points` 10⁶（FZ-1） | `max_order` 30：**只在参考 manifest 里**（PY-93）；`check_points` 64（BW-4） | `probe_points` 101（FB-4）；`max_expression_length` 取 EX-5 的 10 000（参考 4096） |
+| `applicability.not_for` | 自写（scipy 延拓一条取自 profile 开头） | 自写 | 自写（“要 −3 dB 点用 butter”取自 CH-1 开头的说明） | 自写（“不保证全局”取自 FB-4） |
+| `method_id`、`backend`、`provenance`、`title`、`description`、`tags`、`category` | 自写 | 自写 | 自写 | 自写 |
+| `accuracy_grade`、`conformance` | C / L1（7.3） | B / L1（误差界是先验的，自评） | C / L1 | C / L1 |
+| `sparse_support`、`encodings` | `{}`、json + b64 | 同 | `{}`、只有 json（没有数组输入） | 同 cheby |
+| `input_schema`、`output_schema` | profile 链接的 schema，内联 | 同 | 同 | 同 |
+
+## 处理结果（第四轮，v0.4.35-draft，2026-11-29）
+
+同前三轮：每条先对照参考实现核实。21 条全部成立（没有“阻塞”）；PY-82 是真缺陷（同一请求两个合规实现一个报错、一个返回 1e33），改了参考实现的判据并加 golden 用例，本实现随之改用新判据。其余是文字与 parity.yaml、manifest 的修正。
+
+| 发现 | 处理 |
+|---|---|
+| PY-80 | 核心 2.1 新增 M-7b：profile 写的确定性等级是参考实现的声明；用系统数学库的实现 MUST 声明 `platform_bitwise`，只用 + − × / sqrt 的算子任何实现都可声明 `bitwise`。FF-6 改为 `bitwise`（只有四则运算），FZ-6 改为 `bitwise`（与 manifest 一致），CH-4、C2-4 写明两种情形。你声明 `platform_bitwise` 合规 |
+| PY-81 | **成立。** 参考 manifest 改为 T2（与 profile、parity.yaml 一致）；M-7b 写明 `tolerance_class` 是 profile 的规定，manifest MUST 一致 |
+| PY-82 | **成立。** FF-2 改为数值判据：归一后的 a 从左到右求和 S，\|S\| ≤ 4·m·u·Σ\|a_i\| 报 `NO_STEADY_STATE`（任何求和次序的误差都小于 (m − 1)·u·Σ\|a\|，离阈值远时判定与次序无关）；`kernels::filter::lfilter_zi` 同步；新 golden 用例 `pole_indistinguishable_from_one`（你的 a = [1, −0.1, −0.2, −0.7]）；本实现的 `steady_state_zi` 改用同一判据（保留 fsum） |
+| PY-83 | FF-2 标明只管 b/a；FF-3 写明 sos 每节的 z 用该节自己的 b、a（m = 3）求，乘该节输入的首样本，并写出按 FF-2 字面做的后果 |
+| PY-84 | FF-4 写明是相对量（同 FL-4，补偿算术，sos 逐节 m = 3），并写明它不检验延拓与初值（初值写错它仍成立）。没有另加初值检查：初值由 FF-2 的闭式完全确定，错了由对照真值发现 |
+| PY-85 | **成立。** 一致性规则的容差是有意放宽的 4 倍（给其他实现的求和次序留余地），parity.yaml 的 `conformance_compare` 却写“same bound”。改写 parity.yaml 与 FF-5，写明 256·u·L1²·√N 与运行器自算的两倍 |
+| PY-86 | FL-1 写明 filter/filtfilt 的 b、a 都 MUST 给出，缺一个报 SCHEMA（path 为缺的那个；参考实现如此；freqz 例外，只给 b 时 a = [1]）；sos 第 r 节 a0 = 0 的 path `/sos/data/{6r + 3}`；FL-5 写明按算出的根判定，极点恰在单位圆上时依赖实现，golden 不收 1 ± 1e-12 以内的用例 |
+| PY-87 | **成立。** parity.yaml 的 1e-4、5 是生成脚本的“避让区间”边沿，不是阈值。改写为：阈值按 FZ-4（1e-6、1/2），golden 的 c_den 都在 [1e-8, 1e-4] 外、c_num 都在 [0.05, 5] 外。FZ-4 的“1e-6 量级”改为“1e-5 量级（butter4 为 1.25e-5）” |
+| PY-88 | FZ-3 写明 POLE_ON_GRID 的判据：A = 0 或 c_den ≥ 1/2（参考实现与 bode 的 tf 路径同一判据；你的选择相同） |
+| PY-89 | FZ-3 写全：z = e^{jω} 由 cos、sin 构成；b、a 补零到 m = max(len)（sos 每节 3），按 z 的降幂 Horner；c = γ(2m)·Σ\|c_i\|·\|z\|^{m−1−i}/\|P\|；sos 时 c_num、c_den 按节相加后再比阈值。parity.yaml 的 2m·u 是 golden 真值的条件数，已在 parity.yaml 注明 |
+| PY-90 | **成立。** FZ-1、FZ-2 写出 f64 运算次序（(span·k)/n、(2π·v)/fs、(ω·fs)/(2π)），都只含正确舍入的运算，所以逐位确定；一致性规则的 w、f 由 2u 容差改为逐位比较（参考实现与你的实现都通过） |
+| PY-91 | FZ-1 写明显式 w 只要求有限：不排序、不限范围，按给定顺序计算并展开相位（乱序时的相位由调用方负责）。与 MATLAB freqz 相同；不像 bode 那样要求递增，因为 freqz 的显式频点常是不规则的检查点 |
+| PY-92 | **成立。** CH-1、C2-1 改为“BW-1 除第一款以外的各款、BW-2”，并写明第一款不适用 |
+| PY-93 | BW-2 写明 `max_order` MUST 为 30、超出报 RANGE，截止频率个数与类型不符报 SHAPE，非正 / 倒置报 RANGE，并写明适用于 cheby1、cheby2；BW-1 写明 `sample_rate_hz` 与模拟或 `cutoff_normalized` 同给报 OPTION_CONFLICT，模拟滤波器的 `cutoff` 只回显 `rad_s`（你多给的 `hz` 不在 output schema 里，但 schema 允许附加字段，不算错） |
+| PY-94 | BW-4 写明 64 个频点（数字 e^{iπ(j+1/2)/64}；模拟 i·w₀·10^{−2+4k/63}，w₀ 为截止频率或两者几何平均——你的模拟网格与此不同，b/a 偏差 9.85e-8 与 6.77e-8 的差别来自这里）；BW-5、CH-3 写明 `edge_gain` 用零极点形式求；butter 保留绝对偏差（目标 1/2，与相对偏差同量级），cheby 用相对偏差；套件阈值 1e-9 宽于 1e-10 是有意的（CF-6） |
+| PY-95 | BW-4 写全 sos 配对规则（按参考实现 `kernels::iir::zpk2sos`）。套件只比较 sos 的频率响应，不要求逐系数相同；规则写全是为了让结果可复现 |
+| PY-96 | FB-2 写明其余细节 MUST 与 FMM `fmin` 相同，并逐条列出（\|e\| > tol1、r/e/d 轮换、黄金分割方向、xm − x = 0 时的符号、v/w 更新、`iterations` 与 `evaluations` 的数法）。你的实现在 sin 示例上与参考逐位相同，说明你补的就是这些 |
+| PY-97 | FB-2 写明求值次数 MUST NOT 超过 `max_evaluations`（与你的选择、参考实现相同） |
+| PY-98 | FB-4 写明探测点的 f64 次序（h_g 先算，p_100 = x2）、非有限值跳过（参考实现如此）、警告给满足两个条件的点中 f 最小的那个，`best_probe` 可以不同 |
+| PY-99 | **成立。** `probe_local_minimum` 两点抽查不是 E-12 的 `test_points`：参考 manifest 改为 `sampled`（claim 不变，因为 `grid_probe` 已是 `sampled`）；FB-5 写明覆盖与“非有限的一侧跳过”。后置条件在套件上不可观察这一点不改：套件对照真值检查 x，已覆盖它要防的错误 |
+| PY-100 | 参考 manifest 的 description 与 provenance 改为“101 个等距点（含两端）+ 局部两点，共 103 次” |
+| “通过但不一致” | 示例数值的末几位差（fminbnd 的 `^`、cheby 的 k）都来自数学库（PY-80）；错误 `details` 的附加键与模拟 cheby 的 `trust.condition` 键名不受规范约束，不处理；参考实现把模拟滤波器的最右极点实部叫 `max_pole_radius` 是命名不当，留作以后改（改名会改变 butter 的示例） |
