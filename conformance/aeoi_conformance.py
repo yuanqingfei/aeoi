@@ -176,7 +176,19 @@ def rule_lyap(case, env, manifest, req=None, expected=None):
     if X.shape != Xr.shape:
         return [("X.shape", False, None, None, f"shape {X.shape} != {Xr.shape}")]
     e = rel_fro(X, Xr)
-    return [("X", e <= rtol, e, rtol, f"rel_fro={e:.3e} > tolerance={rtol:.3e}" if e > rtol else "")]
+    out = [("X", e <= rtol, e, rtol, f"rel_fro={e:.3e} > tolerance={rtol:.3e}" if e > rtol else "")]
+    # E-11b (v0.4.32): residual recomputed by the runner from the request and the implementation's X
+    A, Q = dense_of(req["A"]), dense_of(req["Q"])
+    if X.shape == A.shape:
+        n2 = lambda M: float(np.linalg.norm(M, 2)) if M.size else 0.0
+        if req.get("type", "continuous") == "continuous":
+            res, den = A @ X + X @ A.T + Q, 2 * n2(A) * n2(X) + n2(Q)
+        else:
+            res, den = A @ X @ A.T - X + Q, n2(A) ** 2 * n2(X) + n2(X) + n2(Q)
+        rr = n2(res) / max(den, 1e-300)
+        out.append(("Lyapunov residual, recomputed by the runner: ‖·‖₂ / (term sizes) ≤ 1e-12", rr <= 1e-12, rr, 1e-12, f"{rr:.3e}" if rr > 1e-12 else ""))
+        out += RC.e11b_checks(env, manifest, rr)
+    return out
 
 
 RULES = {"control.math.lyap": rule_lyap, **RC.RULES, **RN.RULES}

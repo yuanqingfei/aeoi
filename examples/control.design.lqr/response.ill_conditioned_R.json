@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.lqr",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-lqr-003-condR-1e12",
@@ -92,7 +92,8 @@
     "checks": {
       "S_symmetric": true,
       "S_psd": true,
-      "closed_loop_stable": true
+      "closed_loop_stable": true,
+      "residual_small": true
     },
     "accuracy_grade": "B",
     "credentials": null
@@ -102,7 +103,7 @@
     "method": {
       "id": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
       "routine": "lqr::solve_care (matrix sign function + K-form Newton–Kleinman defect correction; balanced imaginary-axis test)",
-      "provenance": "aeoi://operators/control.design.lqr/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.lqr/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -144,7 +145,8 @@
       "claim": "verified",
       "postconditions": {
         "S_psd": true,
-        "closed_loop_stable": true
+        "closed_loop_stable": true,
+        "residual_small": true
       },
       "failed": [],
       "convergence": {
@@ -156,11 +158,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:003351e12a94b454474b07d8bbb54e8cfa681a2640554fd122de6ddfe64e6905",
-      "result": "sha256:d550e9cc91f8581b2afc8deaa63f68818b262beec6a61eed9229fd0c81a46607",
+      "request": "sha256:3739d4bd5dd34bef5b3986ea52c892752ffa34dc381fe3c7d8c3759822011fe9",
+      "result": "sha256:6c58eec8b2ce85cb4d1fff7575ba9f7f3d5a9112b2fead4a1fe5415b4ae096fb",
       "output_hash": "sha256:915462abad5ffbc12e65de792235a517269145f53ce18126bfe90a7aefede69c",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.lqr@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.lqr@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

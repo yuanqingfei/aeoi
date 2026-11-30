@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.math.care",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Continuous algebraic Riccati equation",
   "description": "求连续代数 Riccati 方程 AᵀX + XA − (XB + S)R⁻¹(BᵀX + Sᵀ) + Q = 0 的稳定化解 X（= MATLAB care/icare 的基本形式），并给出增益 K = R⁻¹(BᵀX + Sᵀ) 与闭环特征值 L = eig(A − BK)。Q 可以不定（与 lqr 不同）；R 必须对称正定。",
   "category": "utility",
@@ -111,7 +111,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.math.care/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.math.care/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

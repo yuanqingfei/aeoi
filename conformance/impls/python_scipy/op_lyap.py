@@ -85,10 +85,14 @@ class Lyap(C.Operator):
         if not np.all(np.isfinite(X)):
             raise Fail("E.NUMERICAL.NO_CONVERGENCE", "解含非有限值", "/A")
         res = (A @ X + X @ A.T + Q) if typ == "continuous" else (A @ X @ A.T - X + Q)
+        # 10.10 (v0.4.32): discrete denominator ||A||_F^2 ||X||_F + ||X||_F + ||Q||_F (was 2||A||^2..., a misreading
+        # of the old "离散类似"); E-11b: rel > 1e-6 is an error, residual_small = rel <= 1e-8.
         denom = (2 * np.linalg.norm(A) * np.linalg.norm(X) + np.linalg.norm(Q)) if typ == "continuous" else \
-            (2 * np.linalg.norm(A) ** 2 * np.linalg.norm(X) + np.linalg.norm(X) + np.linalg.norm(Q))
+            (np.linalg.norm(A) ** 2 * np.linalg.norm(X) + np.linalg.norm(X) + np.linalg.norm(Q))
         res_abs = float(np.linalg.norm(res))
         res_rel = res_abs / denom if denom else 0.0
+        if not res_rel <= 1e-6:
+            raise Fail("E.NUMERICAL.NO_CONVERGENCE", f"X 不满足 Lyapunov 方程（相对残差 {res_rel:.2e} > 1e-6），不返回（E-11b）", "/A", {"rel": res_rel})
         if not stable:
             warnings.append({"code": "W.DOMAIN.UNSTABLE_SYSTEM", "message": "A 不稳定：X 存在，但不是 Gramian（不保证半正定）", "path": "/A"})
         xs = bool(np.linalg.norm(X - X.T) <= 1e-10 * max(1.0, np.linalg.norm(X)))
@@ -101,12 +105,12 @@ class Lyap(C.Operator):
             "convergence": {"applicable": False},
             "residual": {"abs_fro": res_abs, "rel": res_rel,
                          "X_asymmetry_before_symmetrization_rel": x_asym_before if q_sym else None,
-                         "definition": "rel = ||residual||_F / (2||A||_F ||X||_F + ||Q||_F) (continuous)"},
+                         "definition": "rel = ||residual||_F / (2||A||_F ||X||_F + ||Q||_F) (continuous); ||A X A^T - X + Q||_F / (||A||_F^2 ||X||_F + ||X||_F + ||Q||_F) (discrete)"},
             "condition": {"separation_min": sep,
                           "definition": "min_{i,j}|lambda_i + conj(lambda_j)| (continuous) / |lambda_i conj(lambda_j) - 1| (discrete)"},
             "error_estimate": {"X_abs_fro": err_abs, "X_rel": err_abs / max(np.linalg.norm(X), np.finfo(float).tiny),
                                "basis": "heuristic: residual / sep_min; not a rigorous bound"},
-            "checks": {"A_stable": stable, "X_symmetric": xs, "X_psd": psd},
+            "checks": {"A_stable": stable, "X_symmetric": xs, "X_psd": psd, "residual_small": bool(res_rel <= 1e-8)},
             "accuracy_grade": "C", "credentials": None,
         }
         return {"X": C.dense_f64(X)}, trust, warnings

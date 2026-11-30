@@ -4,10 +4,9 @@
 //! the estimator gain L; the dual closed loop Aᵀ − CᵀLᵀ has the spectrum of A − LC. Errors and warnings of the dual
 //! problem are mapped back to the estimator's own inputs (KF-6).
 use crate::are::rename_solution_keys;
-use crate::dlqr::dare_core;
-use crate::lqr::{care_core, LqrInput};
+use crate::riccati_pipeline::{care_core, dare_core, joint_min_eig, symmetric_within, LqrInput};
 use aeoi_core::error::{ask_user, modify_input, OpError, Warning};
-use aeoi_core::linalg::{rel_asym, symmetrize};
+use aeoi_core::linalg::symmetrize;
 use aeoi_core::matrix::{dense_real, parse_array, to_real_matrix};
 use aeoi_core::{ExecCtx, HostCtx, Operator, Output};
 use nalgebra::{DMatrix, DVector};
@@ -156,17 +155,7 @@ impl Operator for Kalman {
         }
         let tol = args.get("symmetry_tolerance").and_then(|x| x.as_f64()).unwrap_or(1e-10);
         for (name, mat) in [("Qn", &mut qn), ("Rn", &mut rn)] {
-            let asym = rel_asym(mat);
-            if asym > tol {
-                let s = symmetrize(mat);
-                return Err(OpError::new("E.VALIDATION.NOT_SYMMETRIC", format!("{name} 不对称：‖X−Xᵀ‖_F/‖X‖_F = {asym:.3e} > {tol:.1e}。协方差矩阵必须对称。"), "若这是录入错误（常见：行列顺序弄反），请修正；或使用对称化后的矩阵。")
-                    .path(&format!("/{name}"))
-                    .detail("relative_asymmetry", json!(asym))
-                    .remedy(modify_input("symmetrize", &format!("用 ({name}+{name}ᵀ)/2 替换"), "medium", true, json!([{"op": "replace", "path": format!("/{name}"), "value": dense_real(&s)}]))));
-            } else if asym > 0.0 {
-                *mat = symmetrize(mat);
-                warnings.push(Warning::new("W.VALIDATION.SYMMETRIZED", format!("{name} 有 {asym:.2e} 的相对不对称（在容差内），已对称化。")).path(&format!("/{name}")));
-            }
+            symmetric_within(name, mat, tol, "协方差矩阵必须对称。", "若这是录入错误（常见：行列顺序弄反），请修正；或使用对称化后的矩阵。", &mut warnings)?;
         }
         if aeoi_core::kernels::nalg::cholesky(&rn).is_none() {
             let ev = DVector::from_vec(aeoi_core::kernels::nalg::sym_eigenvalues(&rn));
@@ -176,13 +165,8 @@ impl Operator for Kalman {
                 .remedy(ask_user("ask", "向用户确认量测噪声协方差")));
         }
         // KF-3: the joint noise covariance [[Qn, Nn], [Nnᵀ, Rn]] is a covariance: positive semidefinite
-        let mut w = DMatrix::zeros(wdim + p, wdim + p);
-        w.view_mut((0, 0), (wdim, wdim)).copy_from(&qn);
-        w.view_mut((0, wdim), (wdim, p)).copy_from(&nn);
-        w.view_mut((wdim, 0), (p, wdim)).copy_from(&nn.transpose());
-        w.view_mut((wdim, wdim), (p, p)).copy_from(&rn);
-        let wmin = aeoi_core::kernels::nalg::sym_eigenvalues(&w).iter().cloned().fold(f64::INFINITY, f64::min);
-        if wmin < -1e-10 * w.norm().max(1e-300) {
+        let (wmin, wnorm) = joint_min_eig(&qn, &nn, &rn);
+        if wmin < -1e-10 * wnorm.max(1e-300) {
             return Err(OpError::new("E.DOMAIN.COVARIANCE_NOT_PSD", format!("噪声协方差 [[Qn, Nn], [Nnᵀ, Rn]] 不是半正定（最小特征值 {wmin:.3e}），不是一个合法的协方差矩阵。"), "检查 Qn（需半正定）与互协方差 Nn（|Nn| 过大会破坏半正定）。")
                 .retryable(false)
                 .path(if has_nn { "/Nn" } else { "/Qn" })
@@ -235,8 +219,8 @@ impl Operator for Kalman {
             .collect();
         let mut trust = rename_solution_keys(&trust, "P");
         let checks = trust["checks"].take();
-        let scaled = trust["residual"][if inp.disc { "dare_rel_scaled" } else { "care_rel_scaled" }].as_f64().unwrap_or(f64::INFINITY);
-        trust["checks"] = json!({"P_symmetric": checks["P_symmetric"], "P_psd": checks["P_psd"], "estimator_stable": checks["closed_loop_stable"], "residual_small": scaled <= 1e-8});
+        // residual test (E-11b) and `residual_small` come from the shared pipeline on the dual problem
+        trust["checks"] = json!({"P_symmetric": checks["P_symmetric"], "P_psd": checks["P_psd"], "estimator_stable": checks["closed_loop_stable"], "residual_small": checks["residual_small"]});
         trust["residual"]["definition"] = json!(if inp.disc {
             "dare_rel = ‖A P Aᵀ − P − (A P Cᵀ + G Nn)(C P Cᵀ + Rn)⁻¹(C P Aᵀ + Nnᵀ Gᵀ) + G Qn Gᵀ‖_F / ‖P‖_F（对偶 DARE；dare_rel_scaled 的分母按对偶问题 Ad = Aᵀ、Bd = Cᵀ、Qd = G Qn Gᵀ、Rd = Rn、Nd = G Nn 计算，同 control.math.dare）"
         } else {

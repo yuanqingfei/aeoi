@@ -47,6 +47,7 @@ pub mod pid;
 pub mod pidtune;
 pub mod place;
 pub mod poles_zeros;
+pub(crate) mod riccati_pipeline;
 pub mod step;
 pub mod stepinfo;
 

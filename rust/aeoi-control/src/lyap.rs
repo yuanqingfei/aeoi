@@ -1,6 +1,7 @@
 //! control.math.lyap — continuous / discrete Lyapunov equations via complex-Schur Bartels–Stewart, with
 //! compensated-residual iterative refinement when the equation is near-singular (spec 10.10).
 use crate::check_states;
+use crate::riccati_pipeline::{RES_FAIL, RES_OK};
 use aeoi_core::error::{ask_user, OpError, Warning};
 use aeoi_core::linalg::{rel_asym, symmetrize};
 use aeoi_core::lti::eigenvalues;
@@ -82,6 +83,14 @@ impl Operator for Lyap {
         }
         let (res, scale) = lyap_residual(&a, &q, &x, kind);
         let rel = res / scale.max(f64::MIN_POSITIVE);
+        // E-11b (v0.4.32): rel is a normwise backward error of the same form as the Riccati scaled residuals
+        // (residual over the sum of the term norms), so the same bounds apply (spec 10.10).
+        if !(rel <= RES_FAIL) {
+            return Err(OpError::new("E.NUMERICAL.NO_CONVERGENCE", format!("求得的 X 不满足 Lyapunov 方程（相对残差 {rel:.2e} > {RES_FAIL:.0e}），不返回（E-11b）。"), "检查 A、Q 的数值尺度；可先对 A 做平衡或缩放后重试。")
+                .path("/A")
+                .detail("rel", json!(rel))
+                .remedy(ask_user("ask", "向用户确认 A 的数值是否合理（尺度、单位）")));
+        }
         let eig = eigenvalues(&a);
         let stable = if disc { eig.iter().all(|l| l.norm() < 1.0) } else { eig.iter().all(|l| l.re < 0.0) };
         if !stable {
@@ -108,7 +117,7 @@ impl Operator for Lyap {
         } else {
             json!({"applicable": false})
         };
-        let mut checks = json!({"A_stable": stable, "X_symmetric": q_symmetric || asym_raw <= 1e-12});
+        let mut checks = json!({"A_stable": stable, "X_symmetric": q_symmetric || asym_raw <= 1e-12, "residual_small": rel <= RES_OK});
         if let Some(p) = x_psd {
             checks["X_psd"] = json!(p);
         }

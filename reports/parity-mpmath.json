@@ -7,7 +7,7 @@
   },
   "operators": {
     "control.design.lqr": {
-      "operator_version": "0.4.0",
+      "operator_version": "0.5.0",
       "golden_store": "golden/mpmath/control.design.lqr/0.3.0",
       "families": {
         "condR_1e12_decoupled_repro": {
@@ -53,7 +53,7 @@
       }
     },
     "control.math.lyap": {
-      "operator_version": "0.5.0",
+      "operator_version": "0.6.0",
       "golden_store": "golden/mpmath/control.math.lyap/0.4.0",
       "families": {
         "continuous_near_axis": {

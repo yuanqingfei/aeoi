@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.kalman",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-kalman-002-discrete",
@@ -118,7 +118,7 @@
     "method": {
       "id": "aeoi:kalman:dual-riccati",
       "routine": "riccati (dual care / dare pipelines)",
-      "provenance": "aeoi://operators/control.design.kalman/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.kalman/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -178,11 +178,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:1c4b23f5af42b92c78f76487582a1c90824f13283026bb85ad17da0ace0f4f25",
-      "result": "sha256:c05bac709cbc77b5fae3ae8b6a4c8e388c0431c1bac971df3703a9f5fad4d124",
+      "request": "sha256:185406a21f4dfa30c48c50454749f394a92d025d94e92da7659902acfeef0445",
+      "result": "sha256:4082259d2c77ab5b1de14b3cafa3d7bad7bd8013b27f6f92c5e8c3a9972ccfa4",
       "output_hash": "sha256:dd023492f3c4f6a58e49aa8d2ceb5a3b21dc053e909020945ca5ea7cf37e29e4",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.kalman@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.kalman@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

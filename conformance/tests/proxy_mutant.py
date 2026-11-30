@@ -448,6 +448,21 @@ def m_kalman_filter_gain_as_L(r):           # discrete: innovation (filter) gain
         r["L"] = json.loads(json.dumps(r["M"]))
 
 
+def m_lyap_residual_small_dropped(r, env):  # v0.4.32 E-11b: the residual post-condition not reported
+    env["trust"]["checks"].pop("residual_small", None)
+
+
+def m_kalman_residual_overclaim(r, env):    # P off by 1e-5 relative while still claiming residual_small = true
+    d = r["P"]["data"]
+    d[:] = [x * (1 + 1e-5) for x in d]
+    env["trust"]["checks"]["residual_small"] = True
+
+
+def m_dlqr_S_wrong(r):                      # v0.4.32: dlqr now has a numeric rule; symmetric relative error 1e-7 in S
+    d = r["S"]["data"]
+    d[:] = [x * (1 + 1e-7) for x in d]
+
+
 # name -> (operator, transform)
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
@@ -461,6 +476,9 @@ MUTANTS = {
     "dare_poles_reordered": ("control.math.dare", m_dare_poles_reordered),
     "dare_weight_psd_flipped": ("control.math.dare", m_dare_weight_psd_flipped),
     "kalman_filter_gain_as_L": ("control.design.kalman", m_kalman_filter_gain_as_L),
+    "lyap_residual_small_dropped": ("control.math.lyap", m_lyap_residual_small_dropped),
+    "kalman_residual_overclaim": ("control.design.kalman", m_kalman_residual_overclaim),
+    "dlqr_S_wrong": ("control.design.dlqr", m_dlqr_S_wrong),
     "c2d_A_wrong": ("control.lti.c2d", m_c2d_A_wrong),
     "c2d_equivalent": ("control.lti.c2d", m_c2d_equivalent),
     "lsim_y_wrong": ("control.lti.lsim", m_lsim_y_wrong),

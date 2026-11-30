@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.math.care",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-care-002-indefinite",
@@ -105,7 +105,7 @@
     "method": {
       "id": "aeoi:care:sign-function+kform-newton-kleinman-dot2",
       "routine": "riccati::care_sign + care_newton_kleinman (shared with lqr)",
-      "provenance": "aeoi://operators/control.math.care/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.math.care/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -160,11 +160,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:9328b12eee361d28b4166433bc5af2ed13e9918d620b65040b82192ec97e3b98",
-      "result": "sha256:68a7f32f8154b029f98cfb35844fdd287f40b4f1fbfefb17b85e2519c5c5901d",
+      "request": "sha256:02f78d3a88b2ef3c69b7264e63ec4d453e1082541ee6c5930b892ccea9caac36",
+      "result": "sha256:47220b550735f76beff95ee2c45270796f32520b974308b1e12da4dcac397d1c",
       "output_hash": "sha256:b642688a860160b24a63faa70817308c018adcc40e8ed0311bdf54572049bbd1",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.math.care@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.math.care@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

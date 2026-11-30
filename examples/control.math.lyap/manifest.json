@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.math.lyap",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Lyapunov equation",
   "description": "求解连续 Lyapunov 方程 A X + X Aᵀ + Q = 0（= MATLAB lyap）或离散 Lyapunov 方程 A X Aᵀ − X + Q = 0（= MATLAB dlyap，type = \"discrete\"）。",
   "category": "utility",
@@ -100,7 +100,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.math.lyap/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.math.lyap/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -149,6 +149,8 @@
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic"
     },
-    "postconditions": []
+    "postconditions": [
+      "residual_small"
+    ]
   }
 }

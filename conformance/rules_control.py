@@ -294,6 +294,7 @@ def rule_lqr(case, env, manifest, req=None, expected=None):
         den = 2 * n2(A) * n2(S) + n2(K) ** 2 * n2(R) + n2(Q)
         out.append(check("CARE residual AᵀS + SA − KᵀRK + Q, recomputed by the runner: ‖·‖₂ / (2‖A‖‖S‖ + ‖K‖²‖R‖ + ‖Q‖) ≤ 1e-12",
                          n2(res) / max(den, 1e-300), 1e-12))
+        out += e11b_checks(env, manifest, n2(res) / max(den, 1e-300))
         BSN = B.T @ S + N.T
         out.append(check("K consistent with S: ‖RK − (BᵀS + Nᵀ)‖ / (‖R‖‖K‖ + ‖BᵀS + Nᵀ‖) ≤ 1e-12",
                          n2(R @ K - BSN) / max(n2(R) * n2(K) + n2(BSN), 1e-300), 1e-12))
@@ -308,21 +309,40 @@ def _n2(M):
     return np.linalg.norm(M, 2) if M.size else 0.0
 
 
-def _are_rule(case, env, manifest, req, expected, disc):
+def e11b_checks(env, manifest, runner_res):
+    """Spec 4.1 E-11b (v0.4.32): an equation-solving operator declares `residual_small` as a post-condition and
+    reports it as a boolean; a reported true must agree with the runner's own residual. The runner's residual is a
+    backward-error form in the 2-norm (residual over the sizes of the terms), comparable to but not identical with
+    the profile's Frobenius form, so the agreement test uses the profile's 1e-8 bound only one way (claim true ⇒
+    runner ≤ 1e-8), never to fail a correctly reported false."""
+    claim = ((env.get("trust") or {}).get("checks") or {}).get("residual_small", "absent")
+    declared = "residual_small" in (((manifest or {}).get("receipt") or {}).get("postconditions") or [])
+    out = [("E-11b: residual_small declared in receipt.postconditions and reported as a boolean", declared and isinstance(claim, bool), None, None,
+            f"declared={declared} trust.checks.residual_small={claim}")]
+    if claim is True and runner_res is not None:
+        out.append(check("E-11b: residual_small = true agrees with the runner's residual (≤ 1e-8)", runner_res, 1e-8))
+    return out
+
+
+def _are_rule(case, env, manifest, req, expected, disc, names=("X", "L", "S")):
+    """care / dare; dlqr reuses it with names ("S", "closed_loop_poles", "N") and no weight_psd output."""
+    xs, ls, cs = names
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
-    X, K, P = arr(r["X"]), arr(r["K"]), arr(r["L"]).ravel()
-    eX, eK, eP = arr(e["X"]), arr(e["K"]), arr(e["L"]).ravel()
+    X, K, P = arr(r[xs]), arr(r["K"]), arr(r[ls]).ravel()
+    eX, eK, eP = arr(e[xs]), arr(e["K"]), arr(e[ls]).ravel()
     A, B, Q, R = (arr(req[k]) for k in ("A", "B", "Q", "R"))
-    S = arr(req["S"]) if req.get("S") is not None else np.zeros(B.shape)
-    c = max(1.0, num(e["cond_X"]) / 1e2)                                    # cond of the reference solution (CF-6)
+    S = arr(req[cs]) if req.get(cs) is not None else np.zeros(B.shape)
+    ck = "cond_" + xs
+    c = max(1.0, (num(e[ck]) if ck in e else float(np.linalg.cond(eX))) / 1e2)   # cond of the reference solution (CF-6)
     pairs = match(P, eP)
     pe = max((abs(g - w) / max(1.0, abs(w)) for w, g in pairs), default=0.0) if pairs is not None else np.inf
-    out = [check("X: rel_fro ≤ 1e-10·max(1, cond_X/100)", rel_fro(X, eX), 1e-10 * c),
-           check("K: rel_fro ≤ 1e-9·max(1, cond_X/100)", rel_fro(K, eK), 1e-9 * c),
-           check("L: matched set, |Δ|/max(1,|p|) ≤ 1e-8·max(1, cond_X/100)  [V-5]", pe, 1e-8 * c)]
+    out = [check(f"{xs}: rel_fro ≤ 1e-10·max(1, cond_{xs}/100)", rel_fro(X, eX), 1e-10 * c),
+           check(f"K: rel_fro ≤ 1e-9·max(1, cond_{xs}/100)", rel_fro(K, eK), 1e-9 * c),
+           check(f"{ls}: matched set, |Δ|/max(1,|p|) ≤ 1e-8·max(1, cond_{xs}/100)  [V-5]", pe, 1e-8 * c)]
     W = np.block([[Q, S], [S.T, R]])
     wpsd = bool(np.linalg.eigvalsh(W).min() >= -1e-10 * np.linalg.norm(W))
-    out.append(("weight_psd equals the runner's eigenvalue test of [[Q,S],[Sᵀ,R]]", r.get("weight_psd") is wpsd, None, None, f"impl={r.get('weight_psd')} runner={wpsd}"))
+    if xs == "X":
+        out.append(("weight_psd equals the runner's eigenvalue test of [[Q,S],[Sᵀ,R]]", r.get("weight_psd") is wpsd, None, None, f"impl={r.get('weight_psd')} runner={wpsd}"))
     if X.shape == A.shape and K.shape == (B.shape[1], A.shape[0]):
         # independent invariants (CF-8), backward-error form; R and R + BᵀXB are never inverted
         if disc:
@@ -336,6 +356,7 @@ def _are_rule(case, env, manifest, req, expected, disc):
             den = 2 * _n2(A) * _n2(X) + _n2(K) ** 2 * _n2(R) + _n2(Q)
             name = "CARE residual AᵀX + XA − KᵀRK + Q, recomputed by the runner: ‖·‖₂ / (2‖A‖‖X‖ + ‖K‖²‖R‖ + ‖Q‖) ≤ 1e-12"
         out.append(check(name, _n2(res) / max(den, 1e-300), 1e-12))
+        out += e11b_checks(env, manifest, _n2(res) / max(den, 1e-300))
         out.append(check("K consistent with X: ‖R̃K − rhs‖ / (‖R̃‖‖K‖ + ‖rhs‖) ≤ 1e-12 (R̃ = R or R + BᵀXB)", _n2(Rk @ K - rhs) / max(_n2(Rk) * _n2(K) + _n2(rhs), 1e-300), 1e-12))
         out.append(check("X symmetric: ‖X − Xᵀ‖/‖X‖ ≤ 1e-12", np.linalg.norm(X - X.T) / max(np.linalg.norm(X), 1e-300), 1e-12))
         ev = np.linalg.eigvals(A - B @ K)
@@ -350,6 +371,13 @@ def rule_care(case, env, manifest, req=None, expected=None):
 
 def rule_dare(case, env, manifest, req=None, expected=None):
     return _are_rule(case, env, manifest, req, expected, True)
+
+
+# ---------------------------------------------------------------- control.design.dlqr (v0.4.32, parity.yaml: T2)
+def rule_dlqr(case, env, manifest, req=None, expected=None):
+    """Same DARE invariants as control.math.dare (S = X, closed_loop_poles = L, N = S); tolerance scaled by the
+    reference solution's condition number, computed by the runner when the golden file has no cond_S (CF-6)."""
+    return _are_rule(case, env, manifest, req, expected, True, names=("S", "closed_loop_poles", "N"))
 
 
 # ---------------------------------------------------------------- control.design.kalman (v0.4.31, parity.yaml: T2)
@@ -387,6 +415,7 @@ def rule_kalman(case, env, manifest, req=None, expected=None):
             res = A @ P + P @ A.T - L @ Rn @ L.T + Qd
             den = 2 * _n2(A) * _n2(P) + _n2(L) ** 2 * _n2(Rn) + _n2(Qd)
         out.append(check("filter Riccati residual, recomputed by the runner from P, L and the request: ‖·‖₂ / (term sizes) ≤ 1e-12", _n2(res) / max(den, 1e-300), 1e-12))
+        out += e11b_checks(env, manifest, _n2(res) / max(den, 1e-300))
         out.append(check("L consistent with P: ‖L·Σ − rhs‖ / (‖L‖‖Σ‖ + ‖rhs‖) ≤ 1e-12 (Σ = Rn or CPCᵀ + Rn)", _n2(L @ Sg - rhs) / max(_n2(L) * _n2(Sg) + _n2(rhs), 1e-300), 1e-12))
         ev = np.linalg.eigvals(A - L @ C)
         st = bool(np.all(np.abs(ev) < 1)) if disc else bool(np.all(ev.real < 0))
@@ -652,6 +681,7 @@ RULES = {
     "control.lti.step": rule_step,
     "control.design.lqr": rule_lqr,
     "control.math.care": rule_care,
+    "control.design.dlqr": rule_dlqr,
     "control.math.dare": rule_dare,
     "control.design.kalman": rule_kalman,
     "control.lti.c2d": rule_c2d,

@@ -2,8 +2,7 @@
 //! Same solver pipelines as lqr / dlqr (`lqr::care_core`, `dlqr::dare_core`, which call the shared Riccati kernel,
 //! spec 11.5 RI-1); differences: the cross term is called S (MATLAB icare/idare naming), the joint weight
 //! [[Q,S],[Sᵀ,R]] may be indefinite (AR-2), and the result is named X, K, L.
-use crate::dlqr::dare_core;
-use crate::lqr::{care_core, parse_lq_with, LqrInput};
+use crate::riccati_pipeline::{care_core, dare_core, parse_lq_with, LqrInput};
 use aeoi_core::error::{ask_user, OpError, Warning};
 use aeoi_core::{ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Map, Value};
@@ -32,25 +31,15 @@ pub(crate) fn rename_solution_keys(v: &Value, to: &str) -> Value {
     }
 }
 
-/// Scaled residual above which a returned X is not a solution at all (AR-3); `residual_small` uses 1e-8.
-const RES_FAIL: f64 = 1e-6;
-const RES_OK: f64 = 1e-8;
-
 /// Post-process the lqr/dlqr pipeline output into the care/dare result (AR-4, AR-5).
 fn finish(out: Output, weight_psd: bool, disc: bool) -> Result<Output, OpError> {
     let Output { result, trust, warnings } = out;
     let mut trust = rename_solution_keys(&trust, "X");
-    let key = if disc { "dare_rel_scaled" } else { "care_rel_scaled" };
-    let scaled = trust["residual"][key].as_f64().unwrap_or(f64::INFINITY);
-    if !(scaled <= RES_FAIL) {
-        return Err(OpError::new("E.NUMERICAL.NO_CONVERGENCE", format!("求得的 X 不满足{}（缩放残差 {scaled:.2e} > {RES_FAIL:.0e}），不返回。", if disc { " DARE" } else { " CARE" }), "问题可能极度病态；尝试状态尺度归一化。")
-            .detail("rel_scaled", json!(scaled)));
-    }
+    // the residual test (AR-3 / E-11b) and `residual_small` (AR-5) are done by the shared pipeline
     // AR-5: X ⪰ 0 is a theorem only for a PSD joint weight; otherwise the check is not applicable (null, na_allowed)
     if !weight_psd {
         trust["checks"]["X_psd"] = Value::Null;
     }
-    trust["checks"]["residual_small"] = json!(scaled <= RES_OK);
     let def = if disc {
         "dare_rel = ‖AᵀXA − X − (AᵀXB+S)(R+BᵀXB)⁻¹(BᵀXA+Sᵀ) + Q‖_F / ‖X‖_F；dare_rel_scaled 分母为 ‖Q‖+‖X‖(1+‖A‖²)+(‖A‖‖X‖‖B‖+‖S‖)²/‖R‖"
     } else {

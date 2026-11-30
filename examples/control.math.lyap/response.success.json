@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.math.lyap",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-lyap-001",
@@ -48,6 +48,7 @@
     "checks": {
       "A_stable": true,
       "X_symmetric": true,
+      "residual_small": true,
       "X_psd": true
     },
     "accuracy_grade": "B",
@@ -58,7 +59,7 @@
     "method": {
       "id": "aeoi:lyap:complex-schur-bartels-stewart+dot2-refinement",
       "routine": "sysalg::lyap_refined (complex Schur Bartels–Stewart + compensated-residual iterative refinement)",
-      "provenance": "aeoi://operators/control.math.lyap/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.math.lyap/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -82,8 +83,10 @@
       "basis": "启发式：‖残差‖_F / sep_min；A 为正规矩阵时 sep_min 即真实分离度，非正规时真实 sep 可能更小（估计偏乐观）"
     },
     "evidence": {
-      "claim": "unchecked",
-      "postconditions": {},
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true
+      },
       "failed": [],
       "convergence": null,
       "accuracy_grade": "B",
@@ -91,11 +94,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:a12e0d87acde3a73748cc2ae390ae75c6e8b30a9e449e0be2d4559ff987af0ec",
-      "result": "sha256:fe912ea13ace2609210a97698c792abce6e6f6d3a3cea3981af9551fc28f4dfa",
+      "request": "sha256:778ef6e908baa0a13c42d688c96b908c355e02d3df7542edc62b14d946a9d3e7",
+      "result": "sha256:5cf032d74910addc6f830d97069b119a7199b46e8ad1c7c49b55a5f788b75045",
       "output_hash": "sha256:9d4ad79f58f7e2b4020863e3410d440ad79dfc587df3347b4da5439babe82214",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.math.lyap@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.math.lyap@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
