@@ -1,0 +1,24 @@
+# Parity test spec — signal.design.cheby1 0.4.0 (AEOI v0.4.33-draft)
+operator: signal.design.cheby1
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_cheby.py,
+     golden_store: "golden/mpmath/signal.design.cheby1/0.4.0/*.json",
+     note: "the same construction at 50 digits, checked before storing against the defining properties (V-11): stable, |H(edge)|² = 10^(−r/10), type I: 10^(−Rp/10) ≤ |H|² ≤ 1 in the passband on 1200 points. scipy.signal.cheby1 recorded. NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_cheby parity_cheby1"
+tolerance_class: T1
+compare:
+  zpk: "z, p (as sets) and k ≤ 1e-12 relative"
+  sos: "response ≤ 1e-11·max|H| on 64 points"
+  ba: "coefficients ≤ 1e-12·max|coefficient| unless W.NUMERICAL.ILL_CONDITIONED"
+  edge: "|H(edge)|² = 10^(−r/10) to 1e-10 relative, recomputed from the returned zpk"
+  echoed: "passband ripple Rp, edge_meaning"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_iir)
+  zpk: "same bound as compare"
+  edge: "recomputed by the runner from the returned sos (digital) / zpk (analog), 1e-9 relative"
+  ripple: "low / high types: the equiripple bound of the type recomputed by the runner on 512 points from the returned sos / zpk"
+  warning: "W.NUMERICAL.ILL_CONDITIONED exactly when the returned b/a deviates > 1e-8 from the returned zpk"
+case_families:
+  - {name: "low n = 1, 2, 3, 4, 6, 8 / Hz / tiny ripple 1e-6 dB / 10 dB ripple / near Nyquist / high / band-pass / band-stop / analog low, high (Hz), band-pass", n: 16}
+  - {name: "20th order at Wn = 0.02 (b/a flagged)", n: 1}
+  - {name: errors, n: 6, expect: "SCHEMA ×2 (missing, zero ripple), OPTION_CONFLICT, ABOVE_NYQUIST, SHAPE, RANGE"}

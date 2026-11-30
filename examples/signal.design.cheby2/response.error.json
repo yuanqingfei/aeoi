@@ -1,0 +1,38 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.cheby2",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.ABOVE_NYQUIST",
+    "category": "domain",
+    "retryable": true,
+    "message": "截止频率达到或超过 Nyquist 频率：600 Hz ≥ Nyquist 500 Hz。",
+    "agent_hint": "数字滤波器的截止频率必须低于采样率的一半；检查采样率，或 Wn 是否误用了 Hz / rad/sample。",
+    "details": {
+      "path": "/cutoff_hz"
+    },
+    "remediation": [
+      {
+        "id": "cutoff_units",
+        "kind": "ask_user",
+        "description": "截止频率与采样率是否写对了单位？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.07720099999999999
+  }
+}

@@ -1,4 +1,5 @@
-//! signal.design.butter — Butterworth filter design (spec 10.24, v0.4.12).
+//! signal.design.butter — Butterworth filter design (spec 10.24, v0.4.12); signal.design.cheby1 / cheby2 —
+//! Chebyshev type I / II (spec 10.52, 10.53, v0.4.33) on the same validation, pipeline and checks.
 //!
 //! Analog prototype → lp2lp / lp2hp / lp2bp / lp2bs → (digital) bilinear transform with prewarping, exactly
 //! the scipy.signal.butter construction (also MATLAB butter's), on the shared kernels in
@@ -15,6 +16,16 @@ use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Value};
 
 operator_struct!(Butter, "signal.design.butter");
+operator_struct!(Cheby1, "signal.design.cheby1");
+operator_struct!(Cheby2, "signal.design.cheby2");
+
+/// Analog prototype of a design: Butterworth, or Chebyshev I / II with the ripple / attenuation in dB.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Proto {
+    Butter,
+    Cheby1(f64),
+    Cheby2(f64),
+}
 
 /// Relative deviation of the b/a response from the zpk response above which b/a is reported as unreliable.
 pub const BA_WARN: f64 = 1e-8;
@@ -35,6 +46,7 @@ pub struct In {
     edges: Vec<f64>,
     fs: Option<f64>,
     given: &'static str,
+    proto: Proto,
 }
 
 fn nums(v: &Value) -> Option<Vec<f64>> {
@@ -49,14 +61,10 @@ fn cjson(v: &[C64]) -> Value {
     json!(v.iter().map(|z| json!([num(z.re), num(z.im)])).collect::<Vec<_>>())
 }
 
-impl Operator for Butter {
-    type Input = In;
-    fn meta(&self) -> &aeoi_core::OperatorMeta {
-        &self.meta
-    }
-    fn validate(&self, args: &Value, _host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
+/// Order, band type, domain and cutoff rules shared by butter, cheby1 and cheby2 (BW-1, BW-2).
+fn validate_iir(meta: &aeoi_core::OperatorMeta, args: &Value, proto: Proto) -> Result<(In, Vec<Warning>), OpError> {
         let n = args["order"].as_u64().unwrap() as usize;
-        let lim = self.meta.manifest["limits"]["max_order"].as_u64().unwrap() as usize;
+        let lim = meta.manifest["limits"]["max_order"].as_u64().unwrap() as usize;
         if n > lim {
             return Err(OpError::new("E.VALIDATION.RANGE", format!("order = {n} 超过上限 {lim}。"), "降低阶数；很陡的过渡带考虑椭圆或切比雪夫设计。").path("/order"));
         }
@@ -111,11 +119,37 @@ impl Operator for Butter {
             }
             (w, if key == "cutoff_hz" { "cutoff_hz" } else { "cutoff_normalized" })
         };
-        Ok((In { n, kind, analog, edges, fs, given }, Vec::new()))
-    }
+        Ok((In { n, kind, analog, edges, fs, given, proto }, Vec::new()))
+}
 
-    fn execute(&self, i: In, _ctx: &ExecCtx) -> Result<Output, OpError> {
-        let proto = buttap(i.n);
+macro_rules! iir_operator {
+    ($t:ident, $proto:expr) => {
+        impl Operator for $t {
+            type Input = In;
+            fn meta(&self) -> &aeoi_core::OperatorMeta {
+                &self.meta
+            }
+            fn validate(&self, args: &Value, _host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
+                let f: fn(&Value) -> Proto = $proto;
+                validate_iir(&self.meta, args, f(args))
+            }
+            fn execute(&self, i: In, _ctx: &ExecCtx) -> Result<Output, OpError> {
+                execute_iir(i)
+            }
+        }
+    };
+}
+iir_operator!(Butter, |_| Proto::Butter);
+iir_operator!(Cheby1, |a| Proto::Cheby1(a["passband_ripple_db"].as_f64().unwrap()));
+iir_operator!(Cheby2, |a| Proto::Cheby2(a["stopband_attenuation_db"].as_f64().unwrap()));
+
+/// Prototype → transforms → (bilinear) and the checks of BW-4, BW-5 (and CH-*, C2-* for Chebyshev).
+fn execute_iir(i: In) -> Result<Output, OpError> {
+        let proto = match i.proto {
+            Proto::Butter => buttap(i.n),
+            Proto::Cheby1(rp) => cheb1ap(i.n, rp),
+            Proto::Cheby2(rs) => cheb2ap(i.n, rs),
+        };
         // digital: prewarp with fs = 2 (normalised frequency, 1 = Nyquist), like scipy
         let band = match i.kind {
             Kind::Low => Band::Low,
@@ -140,7 +174,15 @@ impl Operator for Butter {
         // |H|² = 1/2 at every edge (Butterworth: −3.0103 dB)
         let edge_pts: Vec<C64> = i.edges.iter().map(|e| if i.analog { C64::new(0.0, *e) } else { let t = std::f64::consts::PI * e; C64::new(libm::cos(t), libm::sin(t)) }).collect();
         let edge_gain: Vec<f64> = edge_pts.iter().map(|x| zpk_eval(&f, *x).norm_sqr()).collect();
-        let edge_err = edge_gain.iter().map(|g| (g - 0.5).abs()).fold(0.0, f64::max);
+        // Butterworth: |H|² = 1/2 (absolute deviation); Chebyshev: |H|² = 1/(1 + ε²) = 10^(−r/10) at the passband
+        // (type I) or stopband (type II) edge, as a relative deviation (the target is tiny for a large r)
+        let edge_err = match i.proto {
+            Proto::Butter => edge_gain.iter().map(|g| (g - 0.5).abs()).fold(0.0, f64::max),
+            Proto::Cheby1(r) | Proto::Cheby2(r) => {
+                let t = 1.0 / (1.0 + ripple_eps2(r));
+                edge_gain.iter().map(|g| (g / t - 1.0).abs()).fold(0.0, f64::max)
+            }
+        };
         let stable = f.p.iter().all(|p| if i.analog { p.re < 0.0 } else { p.norm() < 1.0 });
         let max_radius = f.p.iter().map(|p| if i.analog { p.re } else { p.norm() }).fold(f64::NEG_INFINITY, f64::max);
         let mut warnings = Vec::new();
@@ -172,10 +214,25 @@ impl Operator for Butter {
                 json!({"normalized": i.edges.iter().map(|v| num(*v)).collect::<Vec<_>>(), "hz": match i.fs { Some(fs) => json!(i.edges.iter().map(|v| num(v * fs / 2.0)).collect::<Vec<_>>()), None => Value::Null }})
             },
         });
+        let mut result = result;
+        let mut edge_def = "edge_gain_error = max |‖H(截止点)‖² − 1/2|；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|";
+        match i.proto {
+            Proto::Butter => {}
+            Proto::Cheby1(r) => {
+                result["passband_ripple_db"] = num(r);
+                result["edge_meaning"] = json!("passband_edge");
+                edge_def = "edge_gain_error = max |‖H(通带边缘)‖²·(1 + ε²) − 1|，ε² = 10^(Rp/10) − 1；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|";
+            }
+            Proto::Cheby2(r) => {
+                result["stopband_attenuation_db"] = num(r);
+                result["edge_meaning"] = json!("stopband_edge");
+                edge_def = "edge_gain_error = max |‖H(阻带边缘)‖²·(1 + ε²) − 1|，ε² = 10^(Rs/10) − 1；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|";
+            }
+        }
         let trust = json!({
             "convergence": {"applicable": false},
             "residual": {"edge_gain_error": num(edge_err), "sos_relative_deviation": match sos_dev { Some(d) => num(d), None => Value::Null }, "ba_relative_deviation": num(ba_dev),
-                "definition": "edge_gain_error = max |‖H(截止点)‖² − 1/2|；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|"},
+                "definition": edge_def},
             "condition": {"max_pole_radius": num(max_radius), "note": if i.analog { "最右极点的实部" } else { "极点最大模（越接近 1，滤波越敏感）" }},
             "error_estimate": {"applicable": false},
             "checks": {"stable": stable, "edge_gain": edge_err <= 1e-10, "sos_consistent": if i.analog { Value::Null } else { json!(sos_dev.map(|d| d <= 1e-10).unwrap_or(false)) }, "all_finite": finite},
@@ -184,7 +241,6 @@ impl Operator for Butter {
             "derived": {"sos_consistent_applies": !i.analog, "cutoff_given_as": i.given, "prewarp": if i.analog { "none" } else { "4·tan(π·Wn/2)（fs = 2，同 scipy）" }}
         });
         Ok(Output { result, trust, warnings })
-    }
 }
 
 #[cfg(test)]

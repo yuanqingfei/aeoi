@@ -1,6 +1,6 @@
-//! IIR design kernel: analog prototypes (Butterworth), zpk frequency transforms (scipy lp2*_zpk
+//! IIR design kernel: analog prototypes (Butterworth, Chebyshev I and II), zpk frequency transforms (scipy lp2*_zpk
 //! conventions), bilinear transform, zpk → polynomial and second-order sections, zpk frequency response,
-//! and the design pipeline (prewarp → transform → bilinear) shared by butter and later cheby1 / cheby2 /
+//! and the design pipeline (prewarp → transform → bilinear) shared by butter, cheby1, cheby2 and later
 //! decimate (spec 11.5 RI-1). Polynomial expansion uses crate::poly.
 use crate::lti::C64;
 use crate::poly::poly_real;
@@ -55,6 +55,58 @@ pub fn buttap(n: usize) -> Zpk {
         })
         .collect();
     Zpk { z: vec![], p, k: 1.0 }
+}
+
+/// ε² = 10^(r/10) − 1 for a ripple / attenuation of r dB, via expm1 so that a small r keeps its digits
+/// (10^(r/10) − 1 written out loses them: r = 1e-6 dB already costs four digits).
+pub fn ripple_eps2(r_db: f64) -> f64 {
+    libm::expm1(r_db * std::f64::consts::LN_10 / 10.0)
+}
+
+/// Analog Chebyshev type I prototype (passband edge 1 rad/s, ripple rp dB): p = −sinh(μ + iθ_m),
+/// θ_m = πm/(2n), m = −n+1, −n+3, …, n−1, μ = asinh(1/ε)/n (scipy cheb1ap, MATLAB cheb1ap); k = Re Π(−p),
+/// divided by √(1 + ε²) for even n so that the passband peak is 0 dB.
+pub fn cheb1ap(n: usize, rp: f64) -> Zpk {
+    let e2 = ripple_eps2(rp);
+    let mu = libm::asinh(1.0 / e2.sqrt()) / n as f64;
+    let (sh, ch) = (libm::sinh(mu), libm::cosh(mu));
+    let p: Vec<C64> = (0..n)
+        .map(|j| {
+            let th = std::f64::consts::PI * (-(n as f64) + 1.0 + 2.0 * j as f64) / (2.0 * n as f64);
+            // sinh(μ + iθ) = sinh μ cos θ + i cosh μ sin θ
+            -C64::new(sh * libm::cos(th), ch * libm::sin(th))
+        })
+        .collect();
+    let np: Vec<C64> = p.iter().map(|x| -x).collect();
+    let mut k = prod(&np).re;
+    if n % 2 == 0 {
+        k /= (1.0 + e2).sqrt();
+    }
+    Zpk { z: vec![], p, k }
+}
+
+/// Analog Chebyshev type II prototype (stopband edge 1 rad/s, attenuation rs dB; scipy cheb2ap):
+/// zeros i/sin(πm/(2n)) for m = −n+1, −n+3, …, n−1 without m = 0; poles 1/(sinh μ·Re q + i cosh μ·Im q),
+/// q = −exp(iπm/(2n)), μ = asinh(1/δ)/n with δ = 1/ε; k = Re(Π(−p)/Π(−z)).
+pub fn cheb2ap(n: usize, rs: f64) -> Zpk {
+    let e2 = ripple_eps2(rs);
+    // 1/δ = ε
+    let mu = libm::asinh(e2.sqrt()) / n as f64;
+    let (sh, ch) = (libm::sinh(mu), libm::cosh(mu));
+    let ms: Vec<f64> = (0..n).map(|j| -(n as f64) + 1.0 + 2.0 * j as f64).collect();
+    let z: Vec<C64> = ms.iter().filter(|m| **m != 0.0).map(|m| C64::new(0.0, 1.0 / libm::sin(std::f64::consts::PI * m / (2.0 * n as f64)))).collect();
+    let p: Vec<C64> = ms
+        .iter()
+        .map(|m| {
+            let th = std::f64::consts::PI * m / (2.0 * n as f64);
+            let q = -C64::new(libm::cos(th), libm::sin(th));
+            c(1.0) / C64::new(sh * q.re, ch * q.im)
+        })
+        .collect();
+    let np: Vec<C64> = p.iter().map(|x| -x).collect();
+    let nz: Vec<C64> = z.iter().map(|x| -x).collect();
+    let k = (prod(&np) / prod(&nz)).re;
+    Zpk { z, p, k }
 }
 
 pub fn lp2lp(f: &Zpk, wo: f64) -> Zpk {

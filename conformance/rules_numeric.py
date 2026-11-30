@@ -871,8 +871,51 @@ def rule_freqz(case, env, manifest, req=None, expected=None):
     out.append(check("phase unwrapped: no step > π between neighbouring points  [FZ-5]", float(np.max(jumps)) if ok.all() else 0.0, math.pi))
     return out
 
+# ---------------------------------------------------------------- v0.4.33: cheby1, cheby2 (profiles 10.52, 10.53)
+def rule_cheby(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    z, p = _cl(r["z"]), _cl(r["p"]); k = float(num(r["k"]))
+    if len(z) != len(e["z_true"]) or len(p) != len(e["p_true"]):
+        return [fail("z, p counts", f"got {len(z)}, {len(p)}")]
+    zt = np.array([complex(a, b) for a, b in e["z_true"]]); pt = np.array([complex(a, b) for a, b in e["p_true"]])
+    err = max(_set_err(z, zt) if len(zt) else 0.0, _set_err(p, pt), abs(k - e["k_true"]) / abs(e["k_true"]))
+    analog = e["analog"]; edges = e["edges"]; t = e["edge_gain_target"]; kind = e["kind"]; btype = e["type"]
+    if analog:
+        H = lambda x: k * np.prod(x - z) / np.prod(x - p)
+        at = lambda w: 1j * w
+    else:
+        S = arr(r["sos"]).reshape(-1, 6)
+        H = lambda x: np.prod([np.polyval(s[2::-1], 1 / x) / np.polyval(s[:2:-1], 1 / x) for s in S])
+        at = lambda w: np.exp(1j * np.pi * w)
+    gain = max(abs(abs(H(at(w))) ** 2 / t - 1) for w in edges)
+    out = [check("z, p, k vs the exact construction (sets, relative)  [T1]", err, 1e-12),
+           ("type, order, domain echo  [O-1]", r.get("type") == btype and r.get("order") == req["order"] and r.get("domain") == ("analog" if analog else "digital"), None, None, f"got {r.get('type')}, {r.get('order')}, {r.get('domain')}"),
+           check("|H(edge)|² = 10^(−r/10) at every edge, recomputed from the returned sos (digital) / zpk (analog)  [CH-3, C2-3]", gain, 1e-9)]
+    key, meaning = ("passband_ripple_db", "passband_edge") if kind == 1 else ("stopband_attenuation_db", "stopband_edge")
+    out.append((f"{key} and edge_meaning = {meaning} echoed  [CH-1, C2-1]", num(r.get(key)) == e["ripple_db"] and r.get("edge_meaning") == meaning, None, None, f"got {r.get(key)}, {r.get('edge_meaning')}"))
+    if btype in ("low", "high"):
+        w0 = edges[0]
+        grid = (w0 * 10 ** np.linspace(-2, 2, 512)) if analog else (np.arange(1, 513) / 513)
+        if kind == 1:
+            sel = [w for w in grid if (w <= w0) == (btype == "low")]
+            g = np.array([abs(H(at(w))) ** 2 for w in sel])
+            worst = max(float(np.max(g - 1)), float(np.max(t - g) / t), 0.0)
+            out.append(check("type I passband: 10^(−Rp/10) ≤ |H|² ≤ 1 on 512 points, recomputed by the runner  [CH-3]", worst, 1e-9))
+        else:
+            sel = [w for w in grid if (w >= w0) == (btype == "low")]
+            g = np.array([abs(H(at(w))) ** 2 for w in sel])
+            out.append(check("type II stopband: |H|² ≤ 10^(−Rs/10) on 512 points, recomputed by the runner  [C2-3]", max(float(np.max(g / t - 1)), 0.0), 1e-9))
+    b = np.array([num(v) for v in r["b"]]); a = np.array([num(v) for v in r["a"]])
+    grid = (1j * np.prod(edges) ** (1 / len(edges)) * 10 ** np.linspace(-2, 2, 64)) if analog else np.exp(1j * np.pi * (np.arange(64) + 0.5) / 64)
+    Hz = np.array([k * np.prod(x - z) / np.prod(x - p) for x in grid])
+    Hb = np.array([np.polyval(b, x) / np.polyval(a, x) if analog else np.polyval(b[::-1], 1 / x) / np.polyval(a[::-1], 1 / x) for x in grid])
+    dev = float(np.max(np.abs(Hb - Hz)) / np.max(np.abs(Hz)))
+    warned = any(w.get("code") == "W.NUMERICAL.ILL_CONDITIONED" for w in env.get("warnings") or [])
+    out.append(("W.NUMERICAL.ILL_CONDITIONED exactly when the b/a response deviates > 1e-8 (recomputed by the runner)  [BW-4]", warned == (dev > 1e-8), None, None, f"deviation {dev:.2e}, warned {warned}"))
+    return out
 
-RULES = {"signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
+
+RULES = {"signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
          "nonlinear.root.fzero": rule_fzero, "nonlinear.system.fsolve": rule_fsolve,

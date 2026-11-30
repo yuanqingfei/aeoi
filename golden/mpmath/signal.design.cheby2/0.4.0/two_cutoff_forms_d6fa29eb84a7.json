@@ -1,0 +1,22 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.cheby2",
+ "operator_version": "0.4.0",
+ "case_family": "two_cutoff_forms",
+ "request": {
+  "order": 4,
+  "stopband_attenuation_db": 40.0,
+  "cutoff_normalized": 0.3,
+  "cutoff_hz": 30.0,
+  "sample_rate_hz": 200.0
+ },
+ "reference_env": {
+  "engine": "mpmath (50 digits) / scipy.signal recorded",
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "mpmath": "1.4.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.OPTION_CONFLICT"
+}

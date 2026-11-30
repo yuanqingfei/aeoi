@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.32-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.33-draft
 
-> 状态：Draft v0.4.32 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.33 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -826,6 +826,8 @@ v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估�
 | 10.49 | `control.design.kalman`：稳态 Kalman 估计器（连续/离散，预测型与滤波型增益） | [`profiles/10.49-kalman.md`](profiles/10.49-kalman.md) |
 | 10.50 | `signal.filter.filtfilt`：零相位滤波（MATLAB 的奇延拓与稳态初值） | [`profiles/10.50-filtfilt.md`](profiles/10.50-filtfilt.md) |
 | 10.51 | `signal.design.freqz`：数字滤波器的频率响应（分子、分母分开的误差界） | [`profiles/10.51-freqz.md`](profiles/10.51-freqz.md) |
+| 10.52 | `signal.design.cheby1`：切比雪夫 I 型滤波器设计（通带波纹 Rp，截止频率为通带边缘） | [`profiles/10.52-cheby1.md`](profiles/10.52-cheby1.md) |
+| 10.53 | `signal.design.cheby2`：切比雪夫 II 型滤波器设计（阻带衰减 Rs，截止频率为阻带边缘） | [`profiles/10.53-cheby2.md`](profiles/10.53-cheby2.md) |
 
 ## 11. 参考实现
 
@@ -881,18 +883,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 102 个 MATLAB 函数，已覆盖 60 个（59%），由 56 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 61 个（60%），由 57 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 35 | 28 |
 | 线性代数 | 15 | 12 |
-| 信号 | 15 | 5 |
+| 信号 | 15 | 6 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 60（59%） |
+| 合计 | 102 | 61（60%） |
 
 ## 13. Changelog
 

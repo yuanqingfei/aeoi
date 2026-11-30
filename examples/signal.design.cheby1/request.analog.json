@@ -1,0 +1,6 @@
+{
+  "order": 3,
+  "domain": "analog",
+  "passband_ripple_db": 1.0,
+  "cutoff_rad_s": 10.0
+}

@@ -1,0 +1,6 @@
+{
+  "order": 4,
+  "passband_ripple_db": 0.5,
+  "cutoff_hz": 50.0,
+  "sample_rate_hz": 1000.0
+}

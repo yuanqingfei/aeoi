@@ -1,0 +1,361 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.cheby2",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "z": [
+      [
+        0.9474162330293806,
+        0.32000387715216594
+      ],
+      [
+        0.9496244593091723,
+        0.3133901502628349
+      ],
+      [
+        0.9496244593091723,
+        -0.3133901502628349
+      ],
+      [
+        0.9474162330293806,
+        -0.32000387715216594
+      ],
+      [
+        0.9545906000576698,
+        -0.29792077181951904
+      ],
+      [
+        0.9525947727843918,
+        -0.30424200706650145
+      ],
+      [
+        0.9525947727843918,
+        0.30424200706650145
+      ],
+      [
+        0.9545906000576698,
+        0.29792077181951904
+      ]
+    ],
+    "p": [
+      [
+        0.9504398519033948,
+        -0.28494515837698897
+      ],
+      [
+        0.9356268870401366,
+        -0.29326301892186313
+      ],
+      [
+        0.9356268870401366,
+        0.29326301892186313
+      ],
+      [
+        0.9504398519033948,
+        0.28494515837698897
+      ],
+      [
+        0.9349583377651433,
+        0.32864845499931616
+      ],
+      [
+        0.9286441025105199,
+        0.31095417624958926
+      ],
+      [
+        0.9286441025105199,
+        -0.31095417624958926
+      ],
+      [
+        0.9349583377651433,
+        -0.32864845499931616
+      ]
+    ],
+    "k": 0.944240843610533,
+    "sos": {
+      "dtype": "f64",
+      "shape": [
+        4,
+        6
+      ],
+      "data": [
+        0.944240843610533,
+        -1.7891782062519512,
+        0.9442408436105332,
+        1.0,
+        -1.8572882050210398,
+        0.9590723688546295,
+        1.0,
+        -1.9091812001153396,
+        1.0,
+        1.0,
+        -1.8712537740802733,
+        0.9614008700195816,
+        1.0,
+        -1.8992489186183446,
+        1.0,
+        1.0,
+        -1.8699166755302865,
+        0.9821569003299973,
+        1.0,
+        -1.9051895455687835,
+        1.0,
+        1.0,
+        -1.9008797038067895,
+        0.9845296553686342
+      ]
+    },
+    "b": [
+      0.944240843610533,
+      -7.184211258142643,
+      24.274679215291048,
+      -47.545137615658035,
+      59.020943777991825,
+      -47.545137615658035,
+      24.27467921529105,
+      -7.1842112581426445,
+      0.9442408436105334
+    ],
+    "a": [
+      1.0,
+      -7.499338358438387,
+      24.97667660910015,
+      -48.221099250476165,
+      59.00658858822575,
+      -46.857349607615234,
+      23.583927927726624,
+      -6.8809105310715335,
+      0.8915907707424173
+    ],
+    "system": {
+      "kind": "zpk",
+      "z": [
+        [
+          0.9474162330293806,
+          0.32000387715216594
+        ],
+        [
+          0.9496244593091723,
+          0.3133901502628349
+        ],
+        [
+          0.9496244593091723,
+          -0.3133901502628349
+        ],
+        [
+          0.9474162330293806,
+          -0.32000387715216594
+        ],
+        [
+          0.9545906000576698,
+          -0.29792077181951904
+        ],
+        [
+          0.9525947727843918,
+          -0.30424200706650145
+        ],
+        [
+          0.9525947727843918,
+          0.30424200706650145
+        ],
+        [
+          0.9545906000576698,
+          0.29792077181951904
+        ]
+      ],
+      "p": [
+        [
+          0.9504398519033948,
+          -0.28494515837698897
+        ],
+        [
+          0.9356268870401366,
+          -0.29326301892186313
+        ],
+        [
+          0.9356268870401366,
+          0.29326301892186313
+        ],
+        [
+          0.9504398519033948,
+          0.28494515837698897
+        ],
+        [
+          0.9349583377651433,
+          0.32864845499931616
+        ],
+        [
+          0.9286441025105199,
+          0.31095417624958926
+        ],
+        [
+          0.9286441025105199,
+          -0.31095417624958926
+        ],
+        [
+          0.9349583377651433,
+          -0.32864845499931616
+        ]
+      ],
+      "k": 0.944240843610533,
+      "ts": 0.001,
+      "time_unit": "s"
+    },
+    "type": "bandstop",
+    "order": 4,
+    "domain": "digital",
+    "cutoff": {
+      "normalized": [
+        0.096,
+        0.104
+      ],
+      "hz": [
+        48.0,
+        52.0
+      ]
+    },
+    "stopband_attenuation_db": 40.0,
+    "edge_meaning": "stopband_edge"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "edge_gain_error": 8.248957072964913e-14,
+      "sos_relative_deviation": 1.6107514943159757e-14,
+      "ba_relative_deviation": 6.77335252757855e-08,
+      "definition": "edge_gain_error = max |‖H(阻带边缘)‖²·(1 + ε²) − 1|，ε² = 10^(Rs/10) − 1；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|"
+    },
+    "condition": {
+      "max_pole_radius": 0.9922346775680813,
+      "note": "极点最大模（越接近 1，滤波越敏感）"
+    },
+    "error_estimate": {
+      "applicable": false
+    },
+    "checks": {
+      "stable": true,
+      "edge_gain": true,
+      "sos_consistent": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "sos_consistent_applies": true,
+      "cutoff_given_as": "cutoff_hz",
+      "prewarp": "4·tan(π·Wn/2)（fs = 2，同 scipy）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:cheby2:prototype-zpk-bilinear",
+      "routine": "iir::cheb2ap + design",
+      "provenance": "aeoi://operators/signal.design.cheby2/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "spec_from_user",
+        "statement": "阶数、类型、阻带衰减 Rs与截止频率来自用户（含单位）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "below_nyquist",
+        "statement": "数字：截止频率低于 Nyquist",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "ba_accuracy",
+        "statement": "b/a 多项式形式未失去精度（否则用 sos 或 zpk）",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "stable": true,
+        "edge_gain": true,
+        "sos_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "stable": "full",
+        "edge_gain": "full",
+        "sos_consistent": "test_points",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:8e9b7b64ed349a54ad020b11dd5785be72676ba97371466fa60ca55118f08b22",
+      "result": "sha256:3102cc75a2e40448e27c954b3ceabcb4b5da41ee3d4c98ac9c67ac2d25cf9600",
+      "output_hash": "sha256:79a3aef1a24fbb2dd811052766ba228bb974d28f1a37c34bf6251225e9eaa21c",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.design.cheby2@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.ILL_CONDITIONED",
+      "message": "多项式形式 b/a 已失去精度：其频率响应与零极点形式相差 6.8e-8（相对最大增益）。阶数较高或截止频率很低/很高时常见。请用 sos（filter 的缺省）或 zpk，不要用 b/a。",
+      "path": "/order",
+      "details": {
+        "ba_relative_deviation": 6.77335252757855e-08,
+        "threshold": 1e-08,
+        "unreliable_fields": [
+          "/b",
+          "/a"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:0033e5b05cd27bf61b3c7acf76ac8b988ce582e7c94f8257f6dbb268029c5f3e",
+    "output_hash": "sha256:79a3aef1a24fbb2dd811052766ba228bb974d28f1a37c34bf6251225e9eaa21c",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.298972
+  }
+}

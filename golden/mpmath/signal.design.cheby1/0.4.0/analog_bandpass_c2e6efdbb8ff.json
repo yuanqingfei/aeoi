@@ -1,0 +1,77 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.cheby1",
+ "operator_version": "0.4.0",
+ "case_family": "analog_bandpass",
+ "request": {
+  "order": 2,
+  "domain": "analog",
+  "passband_ripple_db": 1.0,
+  "cutoff_rad_s": [
+   1.0,
+   4.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath (50 digits) / scipy.signal recorded",
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "mpmath": "1.4.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "z_true": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "p_true": [
+   [
+    -0.3455233868729889,
+    -0.9710208648442983
+   ],
+   [
+    -0.3455233868729889,
+    0.9710208648442983
+   ],
+   [
+    -1.3010781059729024,
+    3.6564065869040396
+   ],
+   [
+    -1.3010781059729024,
+    -3.6564065869040396
+   ]
+  ],
+  "k_true": 8.843520277621224,
+  "b_true": [
+   8.843520277621224,
+   0.0,
+   0.0
+  ],
+  "a_true": [
+   1.0,
+   3.293202985691783,
+   17.922592952484635,
+   13.172811942767131,
+   16.0
+  ],
+  "type": "bandpass",
+  "edges": [
+   1.0,
+   4.0
+  ],
+  "analog": true,
+  "edge_gain_target": 0.7943282347242815,
+  "kind": 1,
+  "ripple_db": 1.0,
+  "f64_ba_response_deviation": 3.330766849582485e-16,
+  "scipy_zpk_error": 2.0086535493058928e-16
+ }
+}

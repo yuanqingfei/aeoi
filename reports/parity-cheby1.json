@@ -1,0 +1,114 @@
+{
+  "operator": "signal.design.cheby1",
+  "reference": "independent 50-digit mpmath construction (truth), checked against the equiripple properties (V-11); scipy.signal recorded. Not MATLAB.",
+  "cases": 23,
+  "error_cases": 6,
+  "worst_zpk_error": 1.2529215973180912e-15,
+  "worst_sos_response_deviation": 3.0516093543534777e-13,
+  "worst_ba_coefficient_error": 1.0981782009634663e-15,
+  "tolerance": "z, p, k ≤ 1e-12 relative (sets); sos response ≤ 1e-11·max|H| on 64 points; b/a coefficients ≤ 1e-12·max|coefficient| unless flagged ill-conditioned; |H(edge)|² = 10^(−r/10) to 1e-10 relative",
+  "cases_detail": [
+    {
+      "family": "analog_bandpass",
+      "zpk_error": 2.0086535493058928e-16,
+      "ba_deviation": 6.206517577391043e-16,
+      "scipy_zpk_error": 2.0086535493058928e-16
+    },
+    {
+      "family": "analog_high_hz",
+      "zpk_error": 3.337503105868647e-16,
+      "ba_deviation": 5.614694605528814e-16,
+      "scipy_zpk_error": 1.6687515529343234e-16
+    },
+    {
+      "family": "analog_low",
+      "zpk_error": 2.2597352429691294e-16,
+      "ba_deviation": 4.965256802860904e-16,
+      "scipy_zpk_error": 2.2597352429691294e-16
+    },
+    {
+      "family": "bandpass",
+      "zpk_error": 1.1285588119114149e-15,
+      "ba_deviation": 2.091183886296472e-12,
+      "scipy_zpk_error": 1.2539542354571276e-15
+    },
+    {
+      "family": "bandstop",
+      "zpk_error": 2.482534153247273e-16,
+      "ba_deviation": 4.8819163971525447e-14,
+      "scipy_zpk_error": 3.660334381345553e-16
+    },
+    {
+      "family": "high",
+      "zpk_error": 5.524152849814774e-16,
+      "ba_deviation": 1.1240589342940444e-14,
+      "scipy_zpk_error": 4.143114637361081e-16
+    },
+    {
+      "family": "high_order_low_cutoff_warns",
+      "zpk_error": 1.2529215973180912e-15,
+      "ba_deviation": 1.0,
+      "scipy_zpk_error": 1.670562129757455e-15
+    },
+    {
+      "family": "large_ripple",
+      "zpk_error": 6.153366535646532e-16,
+      "ba_deviation": 1.1798729552887028e-14,
+      "scipy_zpk_error": 2.0511221785488438e-16
+    },
+    {
+      "family": "low_hz",
+      "zpk_error": 1.042271380423428e-15,
+      "ba_deviation": 1.8430513921728677e-13,
+      "scipy_zpk_error": 5.955836459562446e-16
+    },
+    {
+      "family": "low_normalized",
+      "zpk_error": 2.220446049250313e-16,
+      "ba_deviation": 9.443262629301256e-16,
+      "scipy_zpk_error": 2.220446049250313e-16
+    },
+    {
+      "family": "low_normalized",
+      "zpk_error": 2.0742243056097497e-16,
+      "ba_deviation": 4.361723049424982e-15,
+      "scipy_zpk_error": 5.551115123125783e-17
+    },
+    {
+      "family": "low_normalized",
+      "zpk_error": 1.1362438767648086e-16,
+      "ba_deviation": 3.724080900281596e-16,
+      "scipy_zpk_error": 2.2189680565030183e-16
+    },
+    {
+      "family": "low_normalized",
+      "zpk_error": 4.0159874916173543e-16,
+      "ba_deviation": 4.745421292702518e-16,
+      "scipy_zpk_error": 4.0159874916173543e-16
+    },
+    {
+      "family": "low_normalized",
+      "zpk_error": 4.815789247061519e-16,
+      "ba_deviation": 1.6806073886661869e-12,
+      "scipy_zpk_error": 7.2236838705922785e-16
+    },
+    {
+      "family": "low_normalized",
+      "zpk_error": 1.5700924586837752e-16,
+      "ba_deviation": 3.089260604407342e-14,
+      "scipy_zpk_error": 1.1140004296831099e-16
+    },
+    {
+      "family": "near_nyquist",
+      "zpk_error": 2.220446049250313e-16,
+      "ba_deviation": 6.8870239106623986e-12,
+      "scipy_zpk_error": 1.5855503241352025e-16
+    },
+    {
+      "family": "tiny_ripple",
+      "zpk_error": 1.9040023562318032e-16,
+      "ba_deviation": 1.1052516700267405e-15,
+      "scipy_zpk_error": 9.438330080076672e-12
+    }
+  ]
+}

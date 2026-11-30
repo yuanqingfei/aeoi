@@ -1,0 +1,170 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.design.cheby1",
+  "version": "0.5.0",
+  "title": "Chebyshev type I filter design",
+  "description": "设计切比雪夫 I 型滤波器（= MATLAB cheby1）：通带等波纹（波纹 passband_ripple_db = MATLAB 的 Rp，dB），阻带单调。低通、高通、带通、带阻；数字（缺省）或模拟。截止频率是通带边缘：在那里 |H| 降到 −Rp dB（不是 −3 dB）。截止频率与 butter 同样必须显式给出：数字用 cutoff_hz + sample_rate_hz 或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist），模拟用 cutoff_rad_s 或 cutoff_hz。结果同时给出 z/p/k、sos 与 b/a（高阶时 b/a 可能失去精度，会警告）。偶数阶时直流增益为 −Rp dB，奇数阶为 0 dB。",
+  "category": "design",
+  "tags": [
+    "signal",
+    "filter",
+    "chebyshev",
+    "iir",
+    "cheby1"
+  ],
+  "applicability": {
+    "preconditions": [
+      "order、passband_ripple_db 与截止频率由调用方给出",
+      "数字：0 < 截止频率 < Nyquist",
+      "带通/带阻：[下限, 上限]，下限 < 上限"
+    ],
+    "not_for": [
+      "切比雪夫 II 型（用 signal.design.cheby2）",
+      "椭圆、贝塞尔设计",
+      "按指标自动选阶（cheb1ord）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "模拟原型 p_m = −sinh(μ + iπm/(2n))，m = −n+1, −n+3, …, n−1，μ = asinh(1/ε)/n，k = Re Π(−p)，偶数阶再除以 √(1 + ε²)（同 scipy cheb1ap、MATLAB cheb1ap）；频率变换 lp2lp / lp2hp / lp2bp / lp2bs（零极点形式，scipy 约定）；数字：预畸变 w = 4·tan(π·Wn/2) 后做双线性变换（fs = 2），与 signal.design.butter 同一内核与同一流程。ε² = 10^(r/10) − 1 用 expm1 计算（小 r 时 10^(r/10) − 1 直接相减会丢有效数字）。b/a 由零极点展开；sos 配对同 butter",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §7.2"
+      },
+      {
+        "type": "textbook",
+        "cite": "T. W. Parks, C. S. Burrus, Digital Filter Design, Wiley 1987, Ch. 7"
+      },
+      {
+        "type": "textbook",
+        "cite": "L. B. Jackson, Digital Filters and Signal Processing, 3rd ed., Kluwer 1996, §8.3（切比雪夫原型）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "iir::cheb1ap + design",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_order": 30
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.design.cheby1/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.DOMAIN.ABOVE_NYQUIST",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
+  "mcp": {
+    "tool_name": "signal_design_cheby1",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:cheby1:prototype-zpk-bilinear",
+    "assumptions": [
+      {
+        "id": "spec_from_user",
+        "statement": "阶数、类型、通带波纹 Rp与截止频率来自用户（含单位）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "below_nyquist",
+        "statement": "数字：截止频率低于 Nyquist",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "ba_accuracy",
+        "statement": "b/a 多项式形式未失去精度（否则用 sos 或 zpk）",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "stable",
+      "edge_gain",
+      "sos_consistent",
+      "all_finite"
+    ],
+    "coverage": {
+      "stable": "full",
+      "edge_gain": "full",
+      "sos_consistent": "test_points"
+    },
+    "guards": {
+      "stable": [
+        "/z",
+        "/p",
+        "/k",
+        "/sos",
+        "/b",
+        "/a",
+        "/system"
+      ],
+      "edge_gain": [
+        "/z",
+        "/p",
+        "/k",
+        "/sos",
+        "/b",
+        "/a",
+        "/system"
+      ],
+      "sos_consistent": [
+        "/sos"
+      ]
+    },
+    "na_allowed": [
+      "sos_consistent"
+    ]
+  }
+}

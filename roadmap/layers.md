@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 60 个（59%），由 56 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 61 个（60%），由 57 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -32,7 +32,7 @@
 | 3 | `stiff` | 待新写 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径 |
-| 5 | `iir` | 已有 | `poly` | kernels::iir：Butterworth 原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
+| 5 | `iir` | 已有 | `poly` | kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
 | 5 | `lti` | 已有 | `poly`, `eig`, `dense` | aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点 |
 | 5 | `riccati` | 已有 | `schur`, `svd`, `lyap` | kernels::riccati：CARE 符号函数 + Newton–Kleinman，DARE 的 SDA + Newton–Hewer |
 | 6 | `freqresp` | 已有 | `lti`, `cdense` | kernels::freqresp：jω / e^{jωT} 求值、Horner 误差界、zpk、预解式、相位约定 |
@@ -111,6 +111,7 @@
 | 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 待做 | `poly` |
 | 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
+| 6 | 信号 | cheby1/cheby2 | `signal.design.cheby1 / cheby2` | 已有 | `iir` |
 | 6 | 控制 | tf | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | ss | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | zpk | `control.lti.convert` | 已有 | `lti` |
@@ -127,7 +128,6 @@
 | 6 | 控制 | dlqr | `control.design.dlqr` | 已有 | `riccati` |
 | 6 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `riccati` |
 | 6 | 控制 | pid | `control.design.pid` | 已有 | `lti` |
-| 6 | 信号 | cheby1/cheby2 | `signal.design.cheby` | 待做 | `iir` |
 | 6 | 信号 | decimate | `signal.rate.decimate` | 待做 | `iir`, **filtfilt** |
 | 6 | 控制 | rlocus | `control.analysis.rlocus` | 待做 | `poly`, `lti` |
 | 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
@@ -149,9 +149,9 @@
 |---|---|---|
 | 控制 | 35 | 28 |
 | 线性代数 | 15 | 12 |
-| 信号 | 15 | 5 |
+| 信号 | 15 | 6 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 60（59%） |
+| 合计 | 102 | 61（60%） |

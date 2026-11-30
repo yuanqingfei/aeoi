@@ -1,0 +1,74 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.cheby1",
+ "operator_version": "0.4.0",
+ "case_family": "analog_high_hz",
+ "request": {
+  "order": 3,
+  "domain": "analog",
+  "type": "high",
+  "passband_ripple_db": 2.0,
+  "cutoff_hz": 10.0
+ },
+ "reference_env": {
+  "engine": "mpmath (50 digits) / scipy.signal recorded",
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "mpmath": "1.4.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "z_true": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "p_true": [
+   [
+    -13.07949148759179,
+    -65.45419523498082
+   ],
+   [
+    -170.317201385835,
+    0.0
+   ],
+   [
+    -13.07949148759179,
+    65.45419523498082
+   ]
+  ],
+  "k_true": 1.0,
+  "b_true": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "a_true": [
+   1.0,
+   196.47618436101857,
+   8910.649542865942,
+   758818.4463354487
+  ],
+  "type": "high",
+  "edges": [
+   62.83185307179586
+  ],
+  "analog": true,
+  "edge_gain_target": 0.6309573444801932,
+  "kind": 1,
+  "ripple_db": 2.0,
+  "f64_ba_response_deviation": 3.5553831440786134e-16,
+  "scipy_zpk_error": 1.6687515529343234e-16
+ }
+}

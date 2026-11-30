@@ -247,6 +247,20 @@ def m_freqz_phase_wrapped(r):              # phase wrapped to (−π, π] instea
     r["phase"]["data"] = [math.atan2(math.sin(v), math.cos(v)) if isinstance(v, float) else v for v in r["phase"]["data"]]
 
 
+def m_cheby1_even_gain_uncorrected(r):     # even order without the 1/√(1 + ε²) gain correction: passband peak above 0 dB
+    if r["order"] % 2 == 0:
+        import math
+        f = math.sqrt(10 ** (r["passband_ripple_db"] / 10))
+        r["k"] = r["k"] * f
+        if r.get("sos"):
+            r["sos"]["data"][:3] = [v * f for v in r["sos"]["data"][:3]]
+        r["b"] = [v * f for v in r["b"]]
+
+
+def m_cheby2_edge_mislabelled(r):          # claims the cutoff is the passband edge
+    r["edge_meaning"] = "passband_edge"
+
+
 def m_interp1_one_ulp(r):                   # every value one ulp up: inside the tolerance, but node hits are no longer exact
     import math
     r["yq"]["data"] = [math.nextafter(v, math.inf) if isinstance(v, float) else v for v in r["yq"]["data"]]
@@ -468,6 +482,8 @@ MUTANTS = {
     "filtfilt_padding_mislabelled": ("signal.filter.filtfilt", m_filtfilt_padding_mislabelled),
     "freqz_conjugate": ("signal.design.freqz", m_freqz_conjugate),
     "freqz_phase_wrapped": ("signal.design.freqz", m_freqz_phase_wrapped),
+    "cheby1_even_gain_uncorrected": ("signal.design.cheby1", m_cheby1_even_gain_uncorrected),
+    "cheby2_edge_mislabelled": ("signal.design.cheby2", m_cheby2_edge_mislabelled),
     "lu_perm_swapped": ("linalg.decomp.lu", m_lu_perm_swapped),
     "qr_sign_not_normalised": ("linalg.decomp.qr", m_qr_sign_not_normalised),
     "chol_wrong_triangle": ("linalg.decomp.chol", m_chol_wrong_triangle),

@@ -59,6 +59,8 @@ PROXY_EXPECT = {
     "filtfilt_padding_mislabelled": ("signal.filter.filtfilt", "padding = odd echoed"),
     "freqz_conjugate": ("signal.design.freqz", "h vs B/A at 40 digits"),
     "freqz_phase_wrapped": ("signal.design.freqz", "phase unwrapped"),
+    "cheby1_even_gain_uncorrected": ("signal.design.cheby1", "z, p, k vs the exact construction"),
+    "cheby2_edge_mislabelled": ("signal.design.cheby2", "edge_meaning = stopband_edge"),
     "lu_perm_swapped": ("linalg.decomp.lu", "perm equals"),
     "qr_sign_not_normalised": ("linalg.decomp.qr", "R_ii ≥ 0"),
     "chol_wrong_triangle": ("linalg.decomp.chol", "triangle as requested"),

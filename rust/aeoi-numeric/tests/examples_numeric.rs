@@ -546,3 +546,30 @@ fn zerophase_examples() {
     assert!((h[0].as_f64().unwrap() - 1.0).abs() < 1e-14 && h[1].as_f64().unwrap().abs() < 1e-14, "DC gain {h}");
     assert_eq!(call(op, &read(&format!("examples/{op}/request.error.json")))["error"]["code"], "E.NUMERICAL.POLE_ON_GRID");
 }
+
+/// v0.4.33: cheby1 (4th order, 0.5 dB ripple, passband edge 50 Hz at 1 kHz; 3rd-order analog; missing ripple →
+/// SCHEMA) and cheby2 (6th order, 60 dB, stopband edge 100 Hz; 4th-order 48–52 Hz band-stop, whose b/a is flagged;
+/// edge above Nyquist).
+#[test]
+fn cheby_examples() {
+    for (op, files, err) in [
+        ("signal.design.cheby1", [("request.json", "response.success.json"), ("request.analog.json", "response.analog.json")], "E.VALIDATION.SCHEMA"),
+        ("signal.design.cheby2", [("request.json", "response.success.json"), ("request.bandstop.json", "response.bandstop.json")], "E.DOMAIN.ABOVE_NYQUIST"),
+    ] {
+        for (rq, rs) in files {
+            let env = call(op, &read(&format!("examples/{op}/{rq}")));
+            // the narrow 48–52 Hz band-stop is 8th order: b/a loses accuracy and is flagged (BW-4); zpk and sos stay good
+            let want = if rq == "request.bandstop.json" { "ok_with_warnings" } else { "ok" };
+            assert_eq!(env["status"], want, "{op} {rq}: {} {}", env["error"], env["warnings"]);
+            assert_eq!(env["trust"]["checks"]["edge_gain"], true, "{op} {rq}");
+            assert_eq!(env["trust"]["checks"]["sos_consistent"], if rq == "request.analog.json" { Value::Null } else { Value::Bool(true) }, "{op} {rq}");
+            assert_hash_on_same_platform(&env, &read(&format!("examples/{op}/{rs}")), &format!("{op} {rq}"));
+        }
+        assert_eq!(call(op, &read(&format!("examples/{op}/request.error.json")))["error"]["code"], err, "{op}");
+    }
+    // cheby1 even order: DC gain −Rp dB (b/a sums)
+    let r = call("signal.design.cheby1", &read("examples/signal.design.cheby1/request.json"))["result"].clone();
+    let s = |v: &Value| v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).sum::<f64>();
+    let dc = s(&r["b"]) / s(&r["a"]);
+    assert!((20.0 * dc.log10() + 0.5).abs() < 1e-9, "DC gain {dc}");
+}

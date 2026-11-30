@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.32-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.33-draft
 
-> 状态：Draft v0.4.32 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.33 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -826,6 +826,8 @@ v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估�
 | 10.49 | `control.design.kalman`：稳态 Kalman 估计器（连续/离散，预测型与滤波型增益） | [`profiles/10.49-kalman.md`](profiles/10.49-kalman.md) |
 | 10.50 | `signal.filter.filtfilt`：零相位滤波（MATLAB 的奇延拓与稳态初值） | [`profiles/10.50-filtfilt.md`](profiles/10.50-filtfilt.md) |
 | 10.51 | `signal.design.freqz`：数字滤波器的频率响应（分子、分母分开的误差界） | [`profiles/10.51-freqz.md`](profiles/10.51-freqz.md) |
+| 10.52 | `signal.design.cheby1`：切比雪夫 I 型滤波器设计（通带波纹 Rp，截止频率为通带边缘） | [`profiles/10.52-cheby1.md`](profiles/10.52-cheby1.md) |
+| 10.53 | `signal.design.cheby2`：切比雪夫 II 型滤波器设计（阻带衰减 Rs，截止频率为阻带边缘） | [`profiles/10.53-cheby2.md`](profiles/10.53-cheby2.md) |
 
 ## 11. 参考实现
 

@@ -1,0 +1,191 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.cheby1",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "z": [],
+    "p": [
+      [
+        -2.4708530247119027,
+        9.659986749948668
+      ],
+      [
+        -4.941706049423804,
+        -0.0
+      ],
+      [
+        -2.4708530247119027,
+        -9.659986749948668
+      ]
+    ],
+    "k": 491.30668209006785,
+    "sos": null,
+    "b": [
+      491.30668209006785
+    ],
+    "a": [
+      1.0,
+      9.883412098847609,
+      123.84091735782361,
+      491.3066820900677
+    ],
+    "system": {
+      "kind": "zpk",
+      "z": [],
+      "p": [
+        [
+          -2.4708530247119027,
+          9.659986749948668
+        ],
+        [
+          -4.941706049423804,
+          -0.0
+        ],
+        [
+          -2.4708530247119027,
+          -9.659986749948668
+        ]
+      ],
+      "k": 491.30668209006785,
+      "ts": 0.0,
+      "time_unit": "s"
+    },
+    "type": "low",
+    "order": 3,
+    "domain": "analog",
+    "cutoff": {
+      "rad_s": [
+        10.0
+      ]
+    },
+    "passband_ripple_db": 1.0,
+    "edge_meaning": "passband_edge"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "edge_gain_error": 8.881784197001252e-16,
+      "sos_relative_deviation": null,
+      "ba_relative_deviation": 4.452374656992614e-16,
+      "definition": "edge_gain_error = max |‖H(通带边缘)‖²·(1 + ε²) − 1|，ε² = 10^(Rp/10) − 1；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|"
+    },
+    "condition": {
+      "max_pole_radius": -2.4708530247119027,
+      "note": "最右极点的实部"
+    },
+    "error_estimate": {
+      "applicable": false
+    },
+    "checks": {
+      "stable": true,
+      "edge_gain": true,
+      "sos_consistent": null,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "sos_consistent_applies": false,
+      "cutoff_given_as": "cutoff_rad_s",
+      "prewarp": "none"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:cheby1:prototype-zpk-bilinear",
+      "routine": "iir::cheb1ap + design",
+      "provenance": "aeoi://operators/signal.design.cheby1/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "spec_from_user",
+        "statement": "阶数、类型、通带波纹 Rp与截止频率来自用户（含单位）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "below_nyquist",
+        "statement": "数字：截止频率低于 Nyquist",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "ba_accuracy",
+        "statement": "b/a 多项式形式未失去精度（否则用 sos 或 zpk）",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "stable": true,
+        "edge_gain": true,
+        "sos_consistent": null,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "stable": "full",
+        "edge_gain": "full",
+        "sos_consistent": "test_points",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:5f8483efbd72ae0bafbbcc1f633fe80e94959211ca627ceb8bb08f0e7aec04c8",
+      "result": "sha256:ba661a0c6cbea10b3161e20ea6fb91b2262f622d3650cd1bacaae59bf80f0815",
+      "output_hash": "sha256:177984e8cbf4aab1c257e1c0306675cb8204324fa3c6434df54733b2a08f6e57",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.design.cheby1@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:ebaf63e1dfa93d2bb004ac4245400ac1129b15f63a97fd48f91e16323d8ae88a",
+    "output_hash": "sha256:177984e8cbf4aab1c257e1c0306675cb8204324fa3c6434df54733b2a08f6e57",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.327708
+  }
+}

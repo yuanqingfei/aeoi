@@ -1,0 +1,62 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.cheby2",
+ "operator_version": "0.4.0",
+ "case_family": "low_normalized",
+ "request": {
+  "order": 2,
+  "stopband_attenuation_db": 40.0,
+  "cutoff_normalized": 0.3
+ },
+ "reference_env": {
+  "engine": "mpmath (50 digits) / scipy.signal recorded",
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "mpmath": "1.4.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "z_true": [
+   [
+    0.31645431137624974,
+    -0.9486077528733273
+   ],
+   [
+    0.31645431137624974,
+    0.9486077528733273
+   ]
+  ],
+  "p_true": [
+   [
+    0.8989876338861433,
+    -0.09254887699989688
+   ],
+   [
+    0.8989876338861433,
+    0.09254887699989688
+   ]
+  ],
+  "k_true": 0.013728996506181554,
+  "b_true": [
+   0.013728996506181554,
+   -0.008689200270501244,
+   0.013728996506181554
+  ],
+  "a_true": [
+   1.0,
+   -1.7979752677722867,
+   0.8167440605141485
+  ],
+  "type": "low",
+  "edges": [
+   0.3
+  ],
+  "analog": false,
+  "edge_gain_target": 0.0001,
+  "kind": 2,
+  "ripple_db": 40.0,
+  "f64_ba_response_deviation": 5.100792697371135e-15,
+  "scipy_zpk_error": 6.317735878203985e-16
+ }
+}

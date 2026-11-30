@@ -1,0 +1,6 @@
+{
+  "order": 6,
+  "stopband_attenuation_db": 60.0,
+  "cutoff_hz": 100.0,
+  "sample_rate_hz": 1000.0
+}

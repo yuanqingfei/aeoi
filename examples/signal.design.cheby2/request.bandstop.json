@@ -1,0 +1,10 @@
+{
+  "order": 4,
+  "type": "bandstop",
+  "stopband_attenuation_db": 40.0,
+  "cutoff_hz": [
+    48.0,
+    52.0
+  ],
+  "sample_rate_hz": 1000.0
+}

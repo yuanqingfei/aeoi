@@ -1105,6 +1105,47 @@ fz_out=outs("signal.design.freqz",{"h":dict(M,description="复数频率响应 [K
 B3.update({"signal.filter.filtfilt":(ff,ff_in,ff_out),"signal.design.freqz":(fz_,fz_in,fz_out)})
 DESC.update({"signal.filter.filtfilt":{"x":"输入信号 [n]，或 [k, n]（每行一个通道）；n 必须大于延拓长度 nfact","b":"分子系数，z⁻¹ 升幂（同 MATLAB）","a":"分母系数，z⁻¹ 升幂，a[0] ≠ 0","sos":"二阶节 [L, 6]，每行 [b0 b1 b2 a0 a1 a2]（高阶滤波器优先用它）"},
  "signal.design.freqz":{"b":"分子系数，z⁻¹ 升幂","a":"分母系数，z⁻¹ 升幂（缺省 [1]，FIR）","sos":"二阶节 [L, 6]","n":"频点数（缺省 512，同 MATLAB）","whole":"true：[0, 2π)；false（缺省）：[0, π)","fs":"采样率（Hz，可选）：给了就另返回 f（Hz），显式 w 也按 Hz 理解","w":"显式频点（rad/sample；给了 fs 时为 Hz）；与 n、whole 互斥"}})
+
+# ---- v0.4.33: signal.design.cheby1 / cheby2 (kernel iir, same pipeline and checks as butter)
+V433="0.4.0"
+CHEB_REF=[{"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §7.2"},
+  {"type":"textbook","cite":"T. W. Parks, C. S. Burrus, Digital Filter Design, Wiley 1987, Ch. 7"},
+  {"type":"textbook","cite":"L. B. Jackson, Digital Filters and Signal Processing, 3rd ed., Kluwer 1996, §8.3（切比雪夫原型）"}]
+CHEB_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.RANGE","E.VALIDATION.OPTION_CONFLICT","E.DOMAIN.ABOVE_NYQUIST","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"]
+CHEB_COMMON="频率变换 lp2lp / lp2hp / lp2bp / lp2bs（零极点形式，scipy 约定）；数字：预畸变 w = 4·tan(π·Wn/2) 后做双线性变换（fs = 2），与 signal.design.butter 同一内核与同一流程。ε² = 10^(r/10) − 1 用 expm1 计算（小 r 时 10^(r/10) − 1 直接相减会丢有效数字）。b/a 由零极点展开；sos 配对同 butter"
+c1=man("signal.design.cheby1","Chebyshev type I filter design","设计切比雪夫 I 型滤波器（= MATLAB cheby1）：通带等波纹（波纹 passband_ripple_db = MATLAB 的 Rp，dB），阻带单调。低通、高通、带通、带阻；数字（缺省）或模拟。截止频率是通带边缘：在那里 |H| 降到 −Rp dB（不是 −3 dB）。截止频率与 butter 同样必须显式给出：数字用 cutoff_hz + sample_rate_hz 或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist），模拟用 cutoff_rad_s 或 cutoff_hz。结果同时给出 z/p/k、sos 与 b/a（高阶时 b/a 可能失去精度，会警告）。偶数阶时直流增益为 −Rp dB，奇数阶为 0 dB。","design",["signal","filter","chebyshev","iir","cheby1"],
+ ["order、passband_ripple_db 与截止频率由调用方给出","数字：0 < 截止频率 < Nyquist","带通/带阻：[下限, 上限]，下限 < 上限"],
+ ["切比雪夫 II 型（用 signal.design.cheby2）","椭圆、贝塞尔设计","按指标自动选阶（cheb1ord）"],
+ "模拟原型 p_m = −sinh(μ + iπm/(2n))，m = −n+1, −n+3, …, n−1，μ = asinh(1/ε)/n，k = Re Π(−p)，偶数阶再除以 √(1 + ε²)（同 scipy cheb1ap、MATLAB cheb1ap）；"+CHEB_COMMON,
+ CHEB_REF,"filter::cheby1 (prototype + zpk transforms + bilinear)","T1",{"max_order":30},CHEB_ERR,["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V433,backend=BACK_NUM("iir::cheb1ap + design"))
+c2=man("signal.design.cheby2","Chebyshev type II filter design","设计切比雪夫 II 型滤波器（= MATLAB cheby2）：通带单调，阻带等波纹（最小衰减 stopband_attenuation_db = MATLAB 的 Rs，dB）。低通、高通、带通、带阻；数字（缺省）或模拟。注意：截止频率是阻带边缘（同 MATLAB、scipy）：在那里衰减首次达到 Rs dB；它与 butter、cheby1 的截止频率含义不同，结果里 edge_meaning = stopband_edge。截止频率必须显式给出，写法同 butter。结果同时给出 z/p/k、sos 与 b/a。","design",["signal","filter","chebyshev","iir","cheby2"],
+ ["order、stopband_attenuation_db 与截止频率（阻带边缘）由调用方给出","数字：0 < 截止频率 < Nyquist","带通/带阻：[下限, 上限]，下限 < 上限"],
+ ["切比雪夫 I 型（用 signal.design.cheby1）","按通带边缘指定的设计（先用 cheb2ord 换算，以后）","按指标自动选阶（cheb2ord）"],
+ "模拟原型：零点 i/sin(πm/(2n))（m = −n+1, …, n−1，奇数阶去掉 m = 0），极点 1/(sinh μ·Re q + i cosh μ·Im q)，q = −exp(iπm/(2n))，μ = asinh(ε)/n，k = Re(Π(−p)/Π(−z))（同 scipy cheb2ap）；"+CHEB_COMMON,
+ CHEB_REF,"filter::cheby2 (prototype + zpk transforms + bilinear)","T1",{"max_order":30},CHEB_ERR,["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V433,backend=BACK_NUM("iir::cheb2ap + design"))
+def _cheb_in(op,key):
+    props=dict(bw_in["properties"])
+    props[key]={"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"supplied","x-aeoi-unit":"dB"}
+    return ins(op,props,["order",key],ver=V433)
+c1_in=_cheb_in("signal.design.cheby1","passband_ripple_db")
+c2_in=_cheb_in("signal.design.cheby2","stopband_attenuation_db")
+def _cheb_out(op,key,meaning):
+    props=dict(bw_out["properties"])
+    props[key]={"type":"number","description":"回显（dB）"}
+    props["edge_meaning"]={"enum":[meaning],"description":"截止频率的含义：passband_edge（|H| = −Rp dB）或 stopband_edge（|H| = −Rs dB）"}
+    return outs(op,props,bw_out["required"]+[key,"edge_meaning"],ver=V433)
+c1_out=_cheb_out("signal.design.cheby1","passband_ripple_db","passband_edge")
+c2_out=_cheb_out("signal.design.cheby2","stopband_attenuation_db","stopband_edge")
+B3.update({"signal.design.cheby1":(c1,c1_in,c1_out),"signal.design.cheby2":(c2,c2_in,c2_out)})
+_bd=DESC["signal.design.butter"]
+DESC.update({"signal.design.cheby1":{"order":_bd["order"],"type":_bd["type"],"domain":_bd["domain"],
+  "cutoff_hz":"通带边缘（Hz）：|H| 在这里降到 −Rp dB（不是 −3 dB）；一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz",
+  "cutoff_normalized":"数字滤波器的归一化通带边缘（= MATLAB 的 Wn）：0 < Wn < 1，1 = Nyquist","cutoff_rad_s":"模拟滤波器的通带边缘（rad/s）",
+  "sample_rate_hz":_bd["sample_rate_hz"],"passband_ripple_db":"通带波纹 Rp（dB，= MATLAB cheby1 的 Rp）：通带内 |H| 在 0 与 −Rp dB 之间起伏；必须来自用户或题目"},
+ "signal.design.cheby2":{"order":_bd["order"],"type":_bd["type"],"domain":_bd["domain"],
+  "cutoff_hz":"阻带边缘（Hz，同 MATLAB cheby2 的 Wn）：衰减在这里首次达到 Rs dB；不是通带边缘，也不是 −3 dB 点；一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz",
+  "cutoff_normalized":"数字滤波器的归一化阻带边缘（= MATLAB cheby2 的 Wn）：0 < Wn < 1，1 = Nyquist","cutoff_rad_s":"模拟滤波器的阻带边缘（rad/s）",
+  "sample_rate_hz":_bd["sample_rate_hz"],"stopband_attenuation_db":"阻带最小衰减 Rs（dB，= MATLAB cheby2 的 Rs）：阻带内 |H| ≤ −Rs dB；必须来自用户或题目"}})
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1211,6 +1252,9 @@ RECEIPT["nonlinear.system.fsolve"]={"method_id":"aeoi:fsolve:dogleg-ad-jacobian"
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["newton_step_small","all_finite"]}
 RECEIPT["signal.design.butter"]={"method_id":"aeoi:butter:prototype-zpk-bilinear","assumptions":[A("spec_from_user","阶数、类型与截止频率来自用户（含单位）","validation"),A("below_nyquist","数字：截止频率低于 Nyquist","error:E.DOMAIN.ABOVE_NYQUIST"),A("ba_accuracy","b/a 多项式形式未失去精度（否则用 sos 或 zpk）","warning:W.NUMERICAL.ILL_CONDITIONED")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["stable","edge_gain","sos_consistent","all_finite"]}
+for _op,_mid,_par in (("signal.design.cheby1","aeoi:cheby1:prototype-zpk-bilinear","通带波纹 Rp"),("signal.design.cheby2","aeoi:cheby2:prototype-zpk-bilinear","阻带衰减 Rs")):
+    RECEIPT[_op]={"method_id":_mid,"assumptions":[A("spec_from_user",f"阶数、类型、{_par}与截止频率来自用户（含单位）","validation"),A("below_nyquist","数字：截止频率低于 Nyquist","error:E.DOMAIN.ABOVE_NYQUIST"),A("ba_accuracy","b/a 多项式形式未失去精度（否则用 sos 或 zpk）","warning:W.NUMERICAL.ILL_CONDITIONED")],
+       "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["stable","edge_gain","sos_consistent","all_finite"]}
 RECEIPT["signal.filter.filter"]={"method_id":"aeoi:filter:transposed-direct-form-ii","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("one_form","b/a 与 sos 恰好给出一种","error:E.VALIDATION.OPTION_CONFLICT"),A("nonzero_a0","a0 ≠ 0","error:E.VALIDATION.ZERO_DENOMINATOR"),A("stable","滤波器稳定（否则输出可能无界）","warning:W.DOMAIN.UNSTABLE_SYSTEM"),A("channels","x 每行一个通道","caller"),A("coefficient_order","b、a 是 z⁻¹ 的升幂（MATLAB 约定）","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["difference_equation","all_finite"]}
 RECEIPT["fit.poly.polyfit"]={"method_id":"aeoi:polyfit:vandermonde-householder-qr","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("enough_points","x 至少有 degree + 1 个不同的值","error:E.DOMAIN.UNDERDETERMINED"),A("numerical_rank","单项式基在 f64 下列满秩","error:E.NUMERICAL.SINGULAR"),A("conditioning","κ₁(R·D⁻¹) ≤ 1e10，否则数据的微小扰动会被大幅放大到系数上","warning:W.NUMERICAL.ILL_CONDITIONED"),A("model","数据确实可以用该次数的多项式描述；次数由用户选择","caller"),A("noise_model","std_errors 假设误差独立、等方差","caller")],
@@ -1253,6 +1297,8 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "interp.grid.interp1":{"pieces_interpolate":"full","spline_c2":"full","local_bounds":"full"},
  "fit.poly.polyfit":{"backward_stable":"full"},
  "signal.design.butter":{"stable":"full","edge_gain":"full","sos_consistent":"test_points"},
+ "signal.design.cheby1":{"stable":"full","edge_gain":"full","sos_consistent":"test_points"},
+ "signal.design.cheby2":{"stable":"full","edge_gain":"full","sos_consistent":"test_points"},
  "signal.filter.filter":{"difference_equation":"full"},
  "nonlinear.root.fzero":{"sign_change":"full","not_a_pole":"full"},
  "optim.linear.linprog":{"kkt":"full"},"calculus.quadrature.integral":{"tolerance_met":"full","refinement_consistent":"full"},"optim.local.fmincon":{"kkt":"full"},"optim.local.fminsearch":{"probe_local_minimum":"test_points"},
@@ -1269,6 +1315,7 @@ GUARDS["ode.ivp.solve"]={"tolerance_consistent":["/y"]}
 GUARDS["linalg.system.solve"]={"backward_stable":["/x"]}
 GUARDS["interp.grid.interp1"]={"pieces_interpolate":["/yq"],"spline_c2":["/yq"],"local_bounds":["/yq"]}
 GUARDS["signal.design.butter"]={"stable":["/z","/p","/k","/sos","/b","/a","/system"],"edge_gain":["/z","/p","/k","/sos","/b","/a","/system"],"sos_consistent":["/sos"]}
+GUARDS["signal.design.cheby1"]=GUARDS["signal.design.cheby2"]=GUARDS["signal.design.butter"]
 GUARDS["fit.poly.polyval"]={"horner_consistent":["/y","/error_bound"]}
 GUARDS["linalg.matrix.inv"]={"backward_stable":["/X"],"forward_error_below_one":["/X"]}
 GUARDS["linalg.matrix.det"]={"significant":["/det","/sign","/log_abs_det"]}
@@ -1304,6 +1351,8 @@ NA_ALLOWED={
  "interp.grid.interp1":["spline_c2","local_bounds"],
  "linalg.decomp.eig":["orthonormal"],
  "signal.design.butter":["sos_consistent"],
+ "signal.design.cheby1":["sos_consistent"],
+ "signal.design.cheby2":["sos_consistent"],
  "control.math.care":["X_psd"],      # v0.4.31 AR-5: X ⪰ 0 is a theorem only for a PSD joint weight
  "control.math.dare":["X_psd"],
 }

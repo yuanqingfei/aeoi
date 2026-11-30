@@ -1,0 +1,52 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.cheby1",
+ "operator_version": "0.4.0",
+ "case_family": "low_normalized",
+ "request": {
+  "order": 1,
+  "passband_ripple_db": 1.0,
+  "cutoff_normalized": 0.3
+ },
+ "reference_env": {
+  "engine": "mpmath (50 digits) / scipy.signal recorded",
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "mpmath": "1.4.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "z_true": [
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "p_true": [
+   [
+    -0.0006660721153525552,
+    0.0
+   ]
+  ],
+  "k_true": 0.5003330360576763,
+  "b_true": [
+   0.5003330360576763,
+   0.5003330360576763
+  ],
+  "a_true": [
+   1.0,
+   0.0006660721153525552
+  ],
+  "type": "low",
+  "edges": [
+   0.3
+  ],
+  "analog": false,
+  "edge_gain_target": 0.7943282347242815,
+  "kind": 1,
+  "ripple_db": 1.0,
+  "f64_ba_response_deviation": 3.3768651024883366e-16,
+  "scipy_zpk_error": 2.2189680565030183e-16
+ }
+}

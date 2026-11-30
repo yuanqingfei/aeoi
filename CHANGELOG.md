@@ -2,6 +2,44 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.33-draft（2026-11-29）
+
+起因：第六批的后半，`cheby1` 与 `cheby2`。两个原型加进 `kernels::iir`，校验、频率变换、双线性变换、b/a 与 sos、后置条件全部复用 butter 的代码。
+
+作者的决定（2026-11-29）：
+
+- 做成两个算子 `signal.design.cheby1`、`signal.design.cheby2`（参数不同：Rp 与 Rs；截止频率含义也不同），与 MATLAB 一一对应。roadmap 原写的单个 `signal.design.cheby` 作废。
+- cheby2 的截止频率同 MATLAB、scipy：阻带边缘；结果回显 `edge_meaning`。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| 1 | `profiles/10.52-cheby1.md`（新） | CH-1 – CH-4；ε² 用 expm1；`edge_gain` 目标 10^(−Rp/10)，相对偏差 | 小波纹时 10^(Rp/10) − 1 直接相减丢有效数字 |
+| 2 | `profiles/10.53-cheby2.md`（新） | C2-1 – C2-4；截止频率是阻带边缘，回显 `edge_meaning` | 同名参数在 butter、cheby1、cheby2 里含义各不相同 |
+| 3 | 第 10 章索引 | 加 10.52、10.53 | — |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::iir` | 新增 `cheb1ap`、`cheb2ap`、`ripple_eps2`（expm1） |
+| `aeoi-numeric/src/butter.rs` | 校验与执行抽成 `validate_iir` / `execute_iir`，三个算子按原型区分（butter 的输出不变） |
+| `scripts/golden/gen_golden_cheby.py`（新） | 50 位真值；入库前按定义性质核对（V-11：稳定、边缘增益、1200 点上的等波纹界）；b/a 警告按 f64 展开的偏差预测 |
+| `conformance/rules_numeric.py` | `rule_cheby`：对真值；运行器由返回的 sos / zpk 重算边缘增益与等波纹界、b/a 偏差 |
+| 代理变异 | `cheby1_even_gain_uncorrected`、`cheby2_edge_mislabelled`（共 79 种） |
+
+**开发中发现的问题**
+
+- scipy 的 `cheb1ap` 用 `10**(0.1*rp) - 1`：Rp = 1e-6 dB 时零极点相对误差 9.4e-12；本实现用 expm1，1.3e-15。
+- 4 阶 48–52 Hz 带阻（8 阶）的 b/a 已失去精度：原计划作为普通成功示例，改为“b/a 被标出、zpk 与 sos 可用”的示例。
+
+**结果**
+
+- 46 个新 golden 用例（34 个成功、12 个错误）全部通过；零极点最大相对误差 cheby1 1.3e-15、cheby2 3.6e-15。butter 的 golden 与示例逐位不变。
+- 一致性：参考实现 1662 通过 / 0 失败 / 220 跳过（共 1882）；46 / 58 个算子有数值规则；代理改写 79 种。
+- 目标进度 61 / 102（60%；信号 6 / 15），58 个算子。
+
 ## v0.4.32-draft（2026-11-29）
 
 起因：第六批，`filtfilt` 与 `freqz`（与 v0.4.28 – v0.4.31 的第七批同时进行，推送时重新编号：本批原定的 v0.4.27、10.47、10.48、开放问题 33 已被占用）。前者在 filter 内核上加稳态初值与奇延拓，后者复用 bode 的 Horner 频率响应内核。

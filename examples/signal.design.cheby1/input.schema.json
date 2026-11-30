@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.design.cheby1/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "order",
+    "passband_ripple_db"
+  ],
+  "properties": {
+    "order": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "supplied",
+      "description": "阶数 n（由用户决定，不要代填）"
+    },
+    "type": {
+      "enum": [
+        "low",
+        "high",
+        "bandpass",
+        "bandstop"
+      ],
+      "x-aeoi-provenance": "supplied",
+      "description": "low、high、bandpass、bandstop；省略时一个截止频率为 low、两个为 bandpass"
+    },
+    "domain": {
+      "enum": [
+        "digital",
+        "analog"
+      ],
+      "default": "digital",
+      "x-aeoi-provenance": "convention",
+      "description": "digital（缺省）或 analog"
+    },
+    "cutoff_hz": {
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
+      "description": "通带边缘（Hz）：|H| 在这里降到 −Rp dB（不是 −3 dB）；一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz"
+    },
+    "cutoff_normalized": {
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "x-aeoi-provenance": "user",
+      "description": "数字滤波器的归一化通带边缘（= MATLAB 的 Wn）：0 < Wn < 1，1 = Nyquist"
+    },
+    "cutoff_rad_s": {
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "rad/s",
+      "description": "模拟滤波器的通带边缘（rad/s）"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
+      "description": "采样率（Hz），与 cutoff_hz 一起用"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "passband_ripple_db": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "supplied",
+      "x-aeoi-unit": "dB",
+      "description": "通带波纹 Rp（dB，= MATLAB cheby1 的 Rp）：通带内 |H| 在 0 与 −Rp dB 之间起伏；必须来自用户或题目"
+    }
+  }
+}

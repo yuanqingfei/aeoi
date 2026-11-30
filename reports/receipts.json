@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1255,
-  "golden_errors": 296,
+  "golden_successes": 1289,
+  "golden_errors": 308,
   "claims_by_operator": {
     "calculus.quadrature.integral": {
       "verified": 13
@@ -167,6 +167,12 @@
     },
     "signal.design.butter": {
       "verified": 20
+    },
+    "signal.design.cheby1": {
+      "verified": 17
+    },
+    "signal.design.cheby2": {
+      "verified": 17
     },
     "signal.design.freqz": {
       "verified": 8
