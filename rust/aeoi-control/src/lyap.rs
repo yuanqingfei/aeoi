@@ -83,7 +83,7 @@ impl Operator for Lyap {
         }
         let (res, scale) = lyap_residual(&a, &q, &x, kind);
         let rel = res / scale.max(f64::MIN_POSITIVE);
-        // E-11b (v0.4.32): rel is a normwise backward error of the same form as the Riccati scaled residuals
+        // E-11b (v0.4.34): rel is a normwise backward error of the same form as the Riccati scaled residuals
         // (residual over the sum of the term norms), so the same bounds apply (spec 10.10).
         if !(rel <= RES_FAIL) {
             return Err(OpError::new("E.NUMERICAL.NO_CONVERGENCE", format!("求得的 X 不满足 Lyapunov 方程（相对残差 {rel:.2e} > {RES_FAIL:.0e}），不返回（E-11b）。"), "检查 A、Q 的数值尺度；可先对 A 做平衡或缩放后重试。")

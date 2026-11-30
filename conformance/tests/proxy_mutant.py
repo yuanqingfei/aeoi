@@ -448,7 +448,7 @@ def m_kalman_filter_gain_as_L(r):           # discrete: innovation (filter) gain
         r["L"] = json.loads(json.dumps(r["M"]))
 
 
-def m_lyap_residual_small_dropped(r, env):  # v0.4.32 E-11b: the residual post-condition not reported
+def m_lyap_residual_small_dropped(r, env):  # v0.4.34 E-11b: the residual post-condition not reported
     env["trust"]["checks"].pop("residual_small", None)
 
 
@@ -458,7 +458,7 @@ def m_kalman_residual_overclaim(r, env):    # P off by 1e-5 relative while still
     env["trust"]["checks"]["residual_small"] = True
 
 
-def m_dlqr_S_wrong(r):                      # v0.4.32: dlqr now has a numeric rule; symmetric relative error 1e-7 in S
+def m_dlqr_S_wrong(r):                      # v0.4.34: dlqr now has a numeric rule; symmetric relative error 1e-7 in S
     d = r["S"]["data"]
     d[:] = [x * (1 + 1e-7) for x in d]
 

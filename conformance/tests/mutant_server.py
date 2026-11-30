@@ -46,8 +46,8 @@ elif m == "wrong_error_code":                 # reports a different error code t
         return orig_env(op, f, rid, t0)
     C._error_envelope = error_envelope
 elif m == "overclaims":                       # receipt claims `verified` although a declared postcondition is false
-    # (v0.4.32: lyap now declares residual_small (E-11b), so `verified` is the honest claim; the defect is a
-    # false check left under a `verified` claim. Before v0.4.32 the defect was `verified` with no postcondition.)
+    # (v0.4.34: lyap now declares residual_small (E-11b), so `verified` is the honest claim; the defect is a
+    # false check left under a `verified` claim. Before v0.4.34 the defect was `verified` with no postcondition.)
     def call(op, args):
         e = orig_call(op, args)
         if e.get("receipt"):

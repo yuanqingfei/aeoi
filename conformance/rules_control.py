@@ -310,7 +310,7 @@ def _n2(M):
 
 
 def e11b_checks(env, manifest, runner_res):
-    """Spec 4.1 E-11b (v0.4.32): an equation-solving operator declares `residual_small` as a post-condition and
+    """Spec 4.1 E-11b (v0.4.34): an equation-solving operator declares `residual_small` as a post-condition and
     reports it as a boolean; a reported true must agree with the runner's own residual. The runner's residual is a
     backward-error form in the 2-norm (residual over the sizes of the terms), comparable to but not identical with
     the profile's Frobenius form, so the agreement test uses the profile's 1e-8 bound only one way (claim true ⇒
@@ -373,7 +373,7 @@ def rule_dare(case, env, manifest, req=None, expected=None):
     return _are_rule(case, env, manifest, req, expected, True)
 
 
-# ---------------------------------------------------------------- control.design.dlqr (v0.4.32, parity.yaml: T2)
+# ---------------------------------------------------------------- control.design.dlqr (v0.4.34, parity.yaml: T2)
 def rule_dlqr(case, env, manifest, req=None, expected=None):
     """Same DARE invariants as control.math.dare (S = X, closed_loop_poles = L, N = S); tolerance scaled by the
     reference solution's condition number, computed by the runner when the golden file has no cond_S (CF-6)."""

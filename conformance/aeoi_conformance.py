@@ -177,7 +177,7 @@ def rule_lyap(case, env, manifest, req=None, expected=None):
         return [("X.shape", False, None, None, f"shape {X.shape} != {Xr.shape}")]
     e = rel_fro(X, Xr)
     out = [("X", e <= rtol, e, rtol, f"rel_fro={e:.3e} > tolerance={rtol:.3e}" if e > rtol else "")]
-    # E-11b (v0.4.32): residual recomputed by the runner from the request and the implementation's X
+    # E-11b (v0.4.34): residual recomputed by the runner from the request and the implementation's X
     A, Q = dense_of(req["A"]), dense_of(req["Q"])
     if X.shape == A.shape:
         n2 = lambda M: float(np.linalg.norm(M, 2)) if M.size else 0.0

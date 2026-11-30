@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-面向 AI Agent 的工程计算算子接口规范（v0.4.33-draft）及其 Rust 参考实现，以一个 MCP stdio 服务器提供。每个结果都带容差类、后置条件检查、不可依赖字段的标注、带修复补丁的结构化错误，以及可重放的收据。改动历史见 `CHANGELOG.md`；给 AI agent 的入口见 `AGENTS.md`。
+面向 AI Agent 的工程计算算子接口规范（v0.4.34-draft）及其 Rust 参考实现，以一个 MCP stdio 服务器提供。每个结果都带容差类、后置条件检查、不可依赖字段的标注、带修复补丁的结构化错误，以及可重放的收据。改动历史见 `CHANGELOG.md`；给 AI agent 的入口见 `AGENTS.md`。
 
 ## 目标与进度
 
@@ -26,7 +26,7 @@
 - 微积分与 ODE：`ode.ivp.solve`、`calculus.quadrature.integral`、`calculus.quadrature.trapz`
 - 非线性方程与优化：`nonlinear.root.fzero`、`nonlinear.system.fsolve`、`optim.linear.linprog`、`optim.quadratic.quadprog`、`optim.local.fmincon`、`optim.local.fminsearch`、`optim.scalar.fminbnd`
 
-所有算子的数值计算都调用 `aeoi-core::kernels` 里的 25 个共享内核（LU/QR/Cholesky、SVD、实 Schur 与特征分解、FFT、补偿求和、Riccati、频率响应、自适应积分、Runge–Kutta 等）。一个算子用到另一个算子的计算时，调用的是同一段代码，不另写一份，也不改调外部库（规范 11.5）。外部数值代码只剩 nalgebra（只作矩阵容器和做矩阵乘法）和编入二进制的 Rust `libm`。
+所有算子的数值计算都调用 `aeoi-core::kernels` 里的 26 个共享内核（LU/QR/Cholesky、SVD、实 Schur 与特征分解、FFT、补偿求和、Riccati、频率响应、自适应积分、Runge–Kutta 等）。一个算子用到另一个算子的计算时，调用的是同一段代码，不另写一份，也不改调外部库（规范 11.5）。外部数值代码只剩 nalgebra（只作矩阵容器和做矩阵乘法）和编入二进制的 Rust `libm`。
 
 ## 仓库内容
 

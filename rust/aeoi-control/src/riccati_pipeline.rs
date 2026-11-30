@@ -2,7 +2,7 @@
 //! cross-term elimination, existence tests (PBH stabilizability, imaginary-axis / unit-circle tests), the calls
 //! into the Riccati kernel (`aeoi_core::kernels::riccati`), post-checks incl. the E-11b residual test, and trust.
 //! Used by control.design.lqr, control.design.dlqr, control.math.care, control.math.dare and
-//! control.design.kalman (dual problem). Not owned by any one operator (moved out of lqr.rs / dlqr.rs, v0.4.32).
+//! control.design.kalman (dual problem). Not owned by any one operator (moved out of lqr.rs / dlqr.rs, v0.4.34).
 use aeoi_core::error::{ask_user, modify_input, OpError, Warning};
 use aeoi_core::linalg::{cond2, lyap_operator, norm1, rel_asym, sort_poles, symmetrize};
 use aeoi_core::kernels::riccati::{care_newton_kleinman, care_sign, dare_residual, gain_refined, hamiltonian, newton_hewer, sda, symplectic_balance, SdaErr, SignErr};
@@ -13,7 +13,7 @@ use aeoi_core::{num, opt_num, ExecCtx, HostCtx, OperatorMeta, Output};
 use nalgebra::{DMatrix, DVector};
 use serde_json::{json, Value};
 
-/// E-11b (v0.4.32): scaled residual above which a computed solution is not returned, and the bound for the
+/// E-11b (v0.4.34): scaled residual above which a computed solution is not returned, and the bound for the
 /// `residual_small` post-condition. Same values for every Riccati / Lyapunov operator (10.3, 10.10, 10.12, 10.47 – 10.49).
 pub(crate) const RES_FAIL: f64 = 1e-6;
 pub(crate) const RES_OK: f64 = 1e-8;
@@ -275,7 +275,7 @@ pub(crate) fn care_core(meta: &aeoi_core::OperatorMeta, inp: LqrInput, ctx: &Exe
     if imag_suspect && scaled > 1e-6 {
         return Err(imag_err(&format!("求解后 CARE 缩放残差 {scaled:.2e}：稳定不变子空间不能写成 [I; S] 的形式"), min_re / hn).detail("care_rel_scaled", json!(scaled)));
     }
-    // E-11b (v0.4.32): a computed S whose scaled residual exceeds RES_FAIL is not a solution; do not return it
+    // E-11b (v0.4.34): a computed S whose scaled residual exceeds RES_FAIL is not a solution; do not return it
     if !(scaled <= RES_FAIL) {
         return Err(res_fail_err("CARE", "care_rel_scaled", scaled));
     }

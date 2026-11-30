@@ -85,7 +85,7 @@ class Lyap(C.Operator):
         if not np.all(np.isfinite(X)):
             raise Fail("E.NUMERICAL.NO_CONVERGENCE", "解含非有限值", "/A")
         res = (A @ X + X @ A.T + Q) if typ == "continuous" else (A @ X @ A.T - X + Q)
-        # 10.10 (v0.4.32): discrete denominator ||A||_F^2 ||X||_F + ||X||_F + ||Q||_F (was 2||A||^2..., a misreading
+        # 10.10 (v0.4.34): discrete denominator ||A||_F^2 ||X||_F + ||X||_F + ||Q||_F (was 2||A||^2..., a misreading
         # of the old "离散类似"); E-11b: rel > 1e-6 is an error, residual_small = rel <= 1e-8.
         denom = (2 * np.linalg.norm(A) * np.linalg.norm(X) + np.linalg.norm(Q)) if typ == "continuous" else \
             (np.linalg.norm(A) ** 2 * np.linalg.norm(X) + np.linalg.norm(X) + np.linalg.norm(Q))

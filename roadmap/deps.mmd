@@ -42,6 +42,13 @@ graph BT
   riccati --> schur
   riccati --> svd
   riccati --> lyap
+  riccati --> eig
+  riccati --> sum
+  arepipe["arepipe"]:::done
+  arepipe --> riccati
+  arepipe --> eig
+  arepipe --> cdense
+  arepipe --> dense
   freqresp["freqresp"]:::done
   freqresp --> lti
   freqresp --> cdense

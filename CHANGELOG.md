@@ -2,6 +2,47 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.34-draft（2026-11-29）
+
+起因：作者 2026-11-29 要求补上 lqr、dlqr、lyap 的残差检查（12.1 第 33 条 (a)），并审计第 7 批新算子是否尽量复用已有的内核与算子（对照 `roadmap/`）。工作期间第六批（v0.4.32 filtfilt / freqz、v0.4.33 cheby1 / cheby2）先推送，本版本在其后重新编号为 v0.4.34。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| A | 4.1 E-11b | 缩放残差 MUST 是后向误差形式，profile MUST 写出精确定义；没有特别理由时阈值取 1e-8（`residual_small`）/ 1e-6（报错）；lqr、dlqr、lyap 已满足 | 解决 12.1 第 33 条 (a)。lyap 的离散残差原来只写“离散类似”，第二实现据此用了不同的分母 |
+| B | 10.3 LQ-1、10.12 DL-1、10.10 LY-1 / LY-2（新） | 三个算子的残差定义、`residual_small` 后置条件与 > 1e-6 报 `E.NUMERICAL.NO_CONVERGENCE`；lyap 含 `type = "discrete"`（= dlyap） | 同上。阈值与 care/dare 相同：都是后向误差形式；golden 成功用例的最大值 9.4e-13（lqr，cond(R) ≈ 1e12），其余 ≤ 6e-16，余量四个数量级以上 |
+| C | 5.1 X-4c（新） | 解同一个数学问题的算子（lqr 与权重半正定时的 care、dlqr 与 dare、kalman 与对偶的 care/dare），存在性判定 MUST 一致 | 审计发现：roadmap 只登记数值内核，两个算子可以调同一个 Riccati 内核、却各写一份存在性检验 |
+| D | 12.3 | roadmap 的依赖可以是共用的求解流程（`arepipe`） | 同上 |
+| E | 10.47 AR-6、10.49 KF-7 / KF-8 | care、kalman 0.5.1：PBH 诊断值改由共享内核计算（末位 ≤ 1 ulp）；kalman 补上残差 > 1e-6 时报错（0.5.0 漏了） | 审计发现 |
+| F | 12.1 第 33 条 | 删去已解决的 (a)，新增 (d)：X-4c 尚无机械检查 | |
+
+**审计结果（对照 `roadmap/targets.py`）**
+
+- kalman 确实复用了 lqr/dlqr 的求解流程（`care_core` / `dare_core`），care、dare 也是；数值部分（符号函数、Newton–Kleinman、SDA、Newton–Hewer、Stein 方程）全部来自 `kernels::riccati` 与 `sysalg::lyap_bs`，特征值来自 `eig`，Cholesky / SVD 来自 `kernels::nalg`。没有重写数值内核。
+- 但有三处不符合 RI-1 的精神：(1) 共用的流程放在 `lqr.rs` / `dlqr.rs` 两个算子文件里，roadmap 只记了 `riccati`，看不出 care、dare、kalman 其实依赖 lqr/dlqr 的代码；(2) 连续流程里的 PBH 检验是 `sysalg::pbh` 的内联拷贝（v0.2 起就在 lqr 里，care、kalman 继承了它）；(3) kalman 的对称性检验与联合协方差半正定检验是 `parse_lq` 的拷贝。
+- 另外：kalman 0.5.0 没有残差 > 1e-6 时的报错（care、dare 有），E-11b 只做了一半。
+- lyap / dlyap：同一个算子、同一个 `sysalg::lyap_refined`，没有问题。
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-control/src/riccati_pipeline.rs`（新） | 从 `lqr.rs` / `dlqr.rs` 抽出 `parse_lq_with`、`care_core`、`dare_core`，加上共用的 `symmetric_within`、`joint_min_eig`、E-11b 判定（`RES_FAIL` / `RES_OK`、`res_fail_err`）；PBH 改调 `sysalg::pbh`。`lqr.rs`、`dlqr.rs` 只剩算子本身 |
+| `are.rs`、`kalman.rs` | 残差判定交给共享流程；kalman 改用共享的对称性与协方差检验 |
+| `lyap.rs` | 残差后置条件与报错 |
+| `scripts/write_manifests.py` | lqr 0.4.0 → 0.5.0、dlqr 0.4.0 → 0.5.0、lyap 0.5.0 → 0.6.0（G-2）；care、kalman 0.5.0 → 0.5.1（G-3）；三个算子的 `receipt.postconditions` 加 `residual_small` |
+| `roadmap/targets.py` | 新内核条目 `arepipe`（依赖 riccati、eig、cdense、dense）；lqr、dlqr、care、dare 依赖 `arepipe`，kalman 依赖 `arepipe`、`dense`；`riccati` 补记直接依赖 `eig`、`sum` |
+| `conformance/rules_control.py`、`aeoi_conformance.py` | E-11b 检查（已声明、已报告、报 true 时与运行器重算的残差一致）用于 lqr、dlqr、lyap、care、dare、kalman；lyap 新增运行器重算残差；**dlqr 新增数值规则**（与 dare 同一组不变量） |
+| `conformance/tests/` | 代理变异 +3：`lyap_residual_small_dropped`、`kalman_residual_overclaim`、`dlqr_S_wrong`；第二实现变异 `overclaims` 改为“声明的后置条件为 false 仍声称 verified”（lyap 有了后置条件，原来的缺陷不再是缺陷） |
+| `conformance/impls/python_scipy/op_lyap.py` | 按 LY-1 改正离散残差的分母，补上 `residual_small` 与报错 |
+| `docs/reference-impl.md` | RI-1a：解同一方程的算子共用整条求解流程，流程放在独立模块并登记到 roadmap |
+
+**结果**
+
+- 结果逐位不变：258 个 golden 用例（lqr、dlqr、lyap、care、dare、kalman）的状态、错误码、result、warning 与改动前逐位相同；唯一差别是 lqr、care、kalman 的 `condition.pbh_*` 末位（≤ 1 ulp），以及新增的 `residual_small`（全部为 true）。
+- `cargo test --workspace --release` 全部通过；`validate_examples.py` 0；一致性套件 1597 通过 / 0 失败 / 195 跳过（dlqr 的 22 个 golden 用例不再跳过）；有数值规则的算子 43 / 54；变异测试全部按预期。
+
 ## v0.4.33-draft（2026-11-29）
 
 起因：第六批的后半，`cheby1` 与 `cheby2`。两个原型加进 `kernels::iir`，校验、频率变换、双线性变换、b/a 与 sos、后置条件全部复用 butter 的代码。

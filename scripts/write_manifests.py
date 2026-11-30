@@ -1172,7 +1172,7 @@ RECEIPT={
  "control.design.dlqr":{"method_id":"aeoi:dlqr:sda+newton-hewer","assumptions":[A("weights","Q 对称半正定、R 对称正定","error:E.DOMAIN.WEIGHT_NOT_PSD"),A("stabilizable","(A,B) 可镇定","error:E.DOMAIN.NOT_STABILIZABLE"),A("no_unit_circle_unobservable","单位圆上没有不被 Q 观测的模态","error:E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG"),A("model","离散模型 x[k+1] = A x[k] + B u[k] 与采样周期由调用方保证","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["S_psd","closed_loop_stable","residual_small"]},
  "control.math.lyap":{"method_id":"aeoi:lyap:complex-schur-bartels-stewart+dot2-refinement","assumptions":[A("nonsingular","方程非奇异（连续 λᵢ + λ̄ⱼ ≠ 0，离散 λᵢλ̄ⱼ ≠ 1）","error:E.DOMAIN.LYAP_SINGULAR"),A("convention","方程约定 A X + X Aᵀ + Q = 0 / A X Aᵀ − X + Q = 0（不是 Aᵀ X + X A）","caller")],
-   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small"]},  # v0.4.32 E-11b
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small"]},  # v0.4.34 E-11b
  "control.lti.convert":{"method_id":"aeoi:convert:canonical-realization+companion-roots","assumptions":LTI_A+[A("nonminimal","不做零极点对消（MIMO 结果为非最小实现）","warning:W.DOMAIN.NONMINIMAL_REALIZATION")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["response_consistent"]},
  "control.lti.poles_zeros":{"method_id":"aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren","assumptions":LTI_A+[A("nondegenerate","系统满法秩（零点有定义）","error:E.DOMAIN.DEGENERATE_SYSTEM")],
@@ -1364,7 +1364,7 @@ def _bump_minor(v):
 # v0.4.27 (open question 25A): all operators that passed the 5-platform + wasm bit-identity
 # pipeline on v0.4.26-draft main (run 46195046155: 1421/1421, 0 differ; wasm pages run
 # 45887937391: 1570/1570) bump MINOR and declare bitwise (G-2, V-3a keeps golden dirs).
-# v0.4.32 (E-11b, open question 33a): equation-residual post-condition and residual error for lqr, dlqr,
+# v0.4.34 (E-11b, open question 33a): equation-residual post-condition and residual error for lqr, dlqr,
 # lyap (MINOR, G-2: new check, new error path); care, kalman PATCH (G-3: PBH diagnostics now from the shared
 # sysalg::pbh, ≤ 1 ulp in trust.condition; kalman's missing residual error fixed). dare unchanged.
 def _bump_patch(v):

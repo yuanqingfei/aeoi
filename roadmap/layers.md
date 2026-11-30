@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 61 个（60%），由 57 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 61 个（60%），由 57 个 AEOI 算子提供。共享内核 34 个：已有 26，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -34,7 +34,8 @@
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径 |
 | 5 | `iir` | 已有 | `poly` | kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
 | 5 | `lti` | 已有 | `poly`, `eig`, `dense` | aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点 |
-| 5 | `riccati` | 已有 | `schur`, `svd`, `lyap` | kernels::riccati：CARE 符号函数 + Newton–Kleinman，DARE 的 SDA + Newton–Hewer |
+| 5 | `riccati` | 已有 | `schur`, `svd`, `lyap`, `eig`, `sum` | kernels::riccati：CARE 符号函数 + Newton–Kleinman（Dot2 补偿残差），DARE 的 SDA + Newton–Hewer（每步一个 Stein 方程，用 lyap） |
+| 6 | `arepipe` | 已有 | `riccati`, `eig`, `cdense`, `dense` | aeoi-control::riccati_pipeline：LQ/Riccati 输入校验、消去交叉项、存在性检验（PBH、虚轴/单位圆）、调用 riccati、残差判定（E-11b）与 trust；lqr、dlqr、care、dare、kalman 共用（v0.4.34 从 lqr.rs / dlqr.rs 抽出） |
 | 6 | `freqresp` | 已有 | `lti`, `cdense` | kernels::freqresp：jω / e^{jωT} 求值、Horner 误差界、zpk、预解式、相位约定 |
 | 6 | `timeresp` | 已有 | `lti`, `expm` | kernels::timeresp：零阶/一阶保持离散化（增广 expm）与递推 |
 
@@ -122,11 +123,6 @@
 | 6 | 控制 | parallel | `control.lti.parallel` | 已有 | `lti` |
 | 6 | 控制 | c2d | `control.lti.c2d` | 已有 | `expm`, `lti` |
 | 6 | 控制 | pade | `control.lti.pade` | 已有 | `lti`, `dense` |
-| 6 | 控制 | care/icare | `control.math.care` | 已有 | `riccati` |
-| 6 | 控制 | dare/idare | `control.math.dare` | 已有 | `riccati` |
-| 6 | 控制 | lqr | `control.design.lqr` | 已有 | `riccati` |
-| 6 | 控制 | dlqr | `control.design.dlqr` | 已有 | `riccati` |
-| 6 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `riccati` |
 | 6 | 控制 | pid | `control.design.pid` | 已有 | `lti` |
 | 6 | 信号 | decimate | `signal.rate.decimate` | 待做 | `iir`, **filtfilt** |
 | 6 | 控制 | rlocus | `control.analysis.rlocus` | 待做 | `poly`, `lti` |
@@ -138,6 +134,11 @@
 | 7 | 控制 | lsim | `control.lti.lsim` | 已有 | `timeresp` |
 | 7 | 控制 | bode | `control.lti.bode` | 已有 | `freqresp` |
 | 7 | 控制 | margin | `control.analysis.margin` | 已有 | `freqresp`, `poly` |
+| 7 | 控制 | care/icare | `control.math.care` | 已有 | `arepipe` |
+| 7 | 控制 | dare/idare | `control.math.dare` | 已有 | `arepipe` |
+| 7 | 控制 | lqr | `control.design.lqr` | 已有 | `arepipe` |
+| 7 | 控制 | dlqr | `control.design.dlqr` | 已有 | `arepipe` |
+| 7 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `arepipe`, `dense` |
 | 7 | 控制 | nyquist | `control.lti.nyquist` | 待做 | `freqresp` |
 | 7 | 控制 | nichols | `control.lti.nichols` | 待做 | `freqresp` |
 | 7 | 控制 | dcgain | `control.lti.dcgain` | 待做 | `lti`, `freqresp` |

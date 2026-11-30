@@ -107,7 +107,8 @@ rust/                         cargo workspace（resolver 3，Rust 1.85，纯 Rus
 │   ├── src/bode.rs step.rs(含 impulse) lqr.rs                       v0.2
 │   ├── src/convert.rs poles_zeros.rs ctrb_obsv.rs margin.rs c2d.rs
 │   │       lyap.rs place.rs dlqr.rs                                 v0.3
-│   ├── src/are.rs(care、dare) kalman.rs                             v0.4.31（与 lqr/dlqr 共用 care_core/dare_core，RI-1）
+│   ├── src/are.rs(care、dare) kalman.rs                             v0.4.31
+│   ├── src/riccati_pipeline.rs   lqr、dlqr、care、dare、kalman 共用的求解流程（v0.4.34 从 lqr.rs / dlqr.rs 抽出，RI-1a）
 │   ├── tests/parity.rs parity_riccati.rs parity_b2.rs parity_hp.rs examples.rs analytic_b2.rs receipt.rs
 │   └── examples/golden_eval.rs   （v0.3.2）对任意 golden 文件跑算子并输出 JSON 行（tools/hp_compare.py 用于新旧版本对比）
 ├── aeoi-mcp/                 MCP stdio server + tests/e2e.rs
@@ -204,5 +205,6 @@ MCP 客户端配置示例：`{"command": "/path/to/aeoi-mcp", "args": ["--data-r
   - 规则同样适用于同一算子内部能被别的算子复用的部分：在第二个使用者出现之前就把它放进内核（v0.4.17 从现有算子里抽出 10 个）。
   - 对应的算子（`linalg.system.solve`、`linalg.decomp.svd`、`linalg.decomp.eig`）只是内核外面的一层：校验、输出格式、后置条件。
   - 理由：同一个计算出现两份实现，精度与行为就可能不一致，而 parity 和一致性套件只验证了其中一份。v0.4.11 正好有实例：nalgebra 的 SVD 和对称特征分解在分级矩阵上不准，被 `svd`、`eig` 的后置条件抓到；而控制算子当时还在用它们。
+- RI-1a **解同一个方程（或它的对偶、变换形式）的算子，共用整条求解流程，而不只是数值内核。** 流程包括输入校验、存在性检验（PBH、虚轴 / 单位圆）、错误分类与修复补丁、残差判定（E-11b）和 trust 的计算；这样才满足规范 X-4c（存在性判定一致）。共用的流程 MUST NOT 放在某一个算子的源文件里（那样其他算子“调用另一个算子的代码”，依赖关系在 roadmap 里看不出来），而是放进独立模块，并在 `roadmap/targets.py` 登记为内核条目。现有的例子：`aeoi-control/src/riccati_pipeline.rs`（roadmap 的 `arepipe`），供 lqr、dlqr、care、dare、kalman 使用。（v0.4.34 新增。v0.4.31 的 care / dare / kalman 已经调用 `care_core` / `dare_core`，但这两个函数还放在 `lqr.rs` / `dlqr.rs` 里，roadmap 只记了 `riccati` 内核；kalman 另有一份对称性与联合协方差检验的拷贝，care 内联了一份 `sysalg::pbh`。v0.4.34 都已改掉。）
 - RI-2 **一个算子自身的核心算法可以来自外部库**，例如 v0.4.15 之前 `fft` 用 rustfft、`eig` 的实 Schur 用 nalgebra，但 MUST 写在 manifest 的 `backend` 里，并受 2.1 M-7a（跨平台逐位相同）约束。外部库给出的功能一旦有了 AEOI 自己的算子，其他算子 MUST 改用该算子的内核（RI-1）。
 - RI-3 **迁移**（已知违反项）：v0.4.11 审计时，控制算子与 `aeoi-core` 的 `linalg`、`sysalg` 里还有约 45 处直接调用 nalgebra 的 LU、SVD、Cholesky、对称特征分解或 QR（`bode`、`c2d`、`connect`、`ctrb_obsv`、`dlqr`、`lqr`、`lyap`、`place`、`poles_zeros`、`step`）。它们要逐一改用内核。结果的末几位会变：在容差类内按 G-3 处理，超出容差的按 G-2 升版本。**v0.4.16 已完成**：上述调用、`fft` 的 rustfft、`eig` 与 `lti` 的 nalgebra Schur 全部改为 `aeoi-core::kernels`（新增 `cdense`、`schur`、`fft`、`nalg` 适配层，`dense` 加了 Cholesky）。仍在用的外部数值代码只有：nalgebra 作矩阵容器与矩阵乘法（经打补丁的 `matrixmultiply`，固定通用内核）、`libm`（经 `aeoi-libm`）。检查办法：在 `rust/` 下搜 `.svd(`、`.lu()`、`try_inverse`、`.qr()`、`.cholesky()`、`symmetric_eigen`、`Schur::`，结果应为空。
