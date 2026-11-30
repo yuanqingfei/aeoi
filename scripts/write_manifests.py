@@ -1076,6 +1076,35 @@ DESC.update({"control.math.care":dict(ARE_D),"control.math.dare":dict(ARE_D,A="�
  "control.design.kalman":{"A":"状态矩阵 A，[n,n]","C":"量测矩阵 C，[p,n]（y = Cx + v）","G":"过程噪声输入矩阵 G，[n,w]；缺省 I（噪声直接加在每个状态上，w = n）",
   "Qn":"过程噪声协方差 E[wwᵀ]，[w,w]，对称半正定；必须来自用户或题目","Rn":"量测噪声协方差 E[vvᵀ]，[p,p]，对称正定；必须来自用户或题目","Nn":"互协方差 E[wvᵀ]，[w,p]，缺省为 0",
   "type":"continuous（缺省）或 discrete；离散时 A、C 是采样系统的矩阵，返回预测型增益 L 以及 M、Z","symmetry_tolerance":"Qn、Rn 的相对对称容差（缺省 1e-10）"}})
+
+# ---- v0.4.32: signal.filter.filtfilt (kernel filter), signal.design.freqz (kernels freqresp, filter)
+V432="0.4.0"
+FILT_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.ZERO_DENOMINATOR"]
+DSPREF=[{"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §5.1（频率响应）、§5.7（零相位）"},
+  {"type":"paper","cite":"F. Gustafsson, Determining the initial states in forward-backward filtering, IEEE Trans. Signal Processing 44(4), 1996","doi":"10.1109/78.492552"}]
+ff=man("signal.filter.filtfilt","Zero-phase forward-backward filtering","零相位滤波（= MATLAB filtfilt）：信号先正向、再反向通过同一个 IIR/FIR 滤波器，相位抵消，幅度响应为 |H|²，阶数加倍。两端按 MATLAB 的方式处理：奇对称延拓 3·(nfilt − 1) 个样本（sos 为 3·阶数），初始状态取稳态值乘首样本，减小边缘的暂态。滤波器给 b/a 或 sos（同 signal.filter.filter），x 每行一个通道。","analysis",["signal","filter","filtfilt","zero-phase","iir"],
+ ["x 为 [n] 或 [k, n]，n > 延拓长度","b/a 或 sos 恰好给出一种","滤波器在 z = 1 处有稳态（Σa ≠ 0）"],
+ ["实时 / 因果滤波（filtfilt 用到未来的样本；用 signal.filter.filter）","Gustafsson 初值或 scipy 的缺省延拓（结果在两端与本算子不同）"],
+ "延拓：nfact = max(1, 3·(nfilt − 1))，nfilt = max(len(b), len(a))；sos 为 3·(2L)。左端 2·x₀ − x[nfact … 1]，右端 2·x_{N−1} − x[N−2 … N−1−nfact]。初始状态 zi：常数输入 1 的稳态（转置直接 II 型：G = Σb/Σa，z 由末项向前递推），正向时乘延拓序列首样本，反向时乘反序序列首样本；sos 逐节，各节乘本节输入的首样本（同 MATLAB）。两次都是 signal.filter.filter 的转置直接 II 型内核；后置条件按 FL-4 检查两次递推的差分方程",
+ DSPREF,"filter::filtfilt (odd extension, steady-state zi, transposed DF-II twice)","T1",{"max_samples":10000000},
+ FILT_ERR+["E.DOMAIN.NO_STEADY_STATE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],["W.DOMAIN.UNSTABLE_SYSTEM"],sparse={},ver=V432,backend=BACK_NUM("filter::filtfilt"))
+ff_in=ins("signal.filter.filtfilt",{"x":M,"b":{"type":"array","items":{"type":"number"},"minItems":1},"a":{"type":"array","items":{"type":"number"},"minItems":1},"sos":M},["x"],
+ {"x-aeoi-shape-constraints":["x: [n] 或 [k, n]，n > nfact","sos: [L, 6]"]},ver=V432)
+ff_out=outs("signal.filter.filtfilt",{"y":dict(M,description="零相位输出，形状同 x"),"form":{"enum":["ba","sos"]},"pad_length":{"type":"integer","description":"每端延拓的样本数 nfact"},"padding":{"enum":["odd"]}},["y","form","pad_length","padding"],ver=V432)
+fz_=man("signal.design.freqz","Frequency response of a digital filter","数字滤波器的频率响应（= MATLAB freqz）：H(e^{jω}) = B(e^{jω})/A(e^{jω})。滤波器给 b/a 或 sos。缺省同 MATLAB：[0, π) 上 512 个等距点（不含 π）；可给点数 n、whole = true（[0, 2π)）、采样率 fs（另返回 Hz），或显式的频点 w。返回复数 h、幅度（dB）与展开的相位（rad），每点带相对误差界；直接用 Horner 求值（不用 FFT），结果确定。","analysis",["signal","filter","freqz","frequency-response","dsp"],
+ ["b/a 或 sos 恰好给出一种","频点不落在单位圆上的极点上"],["模拟滤波器的频率响应（用 control.lti.bode 或 freqs，以后）","群延迟（grpdelay，以后）"],
+ "频点：ω_k = π·k/n（whole 时 2π·k/n），k = 0 … n − 1，计算顺序为 (π·k)/n；给 fs 时 f_k = ω_k·fs/(2π)；显式 w 的单位为 rad/sample（给了 fs 时为 Hz，ω = 2π·f/fs）。z = e^{jω}（cos、sin 经编入的数学库）。b、a 补齐到同长，作为 z 的降幂多项式用 Horner 求值，带一阶相对误差界 γ(2m)·Σ|c_i|/|P(z)|（与 control.lti.bode 的 tf 路径同一内核）；sos 为各节之积，界相加。分子、分母的界分开计算：分母的界 ≥ 1/2 时为极点，E.NUMERICAL.POLE_ON_GRID；分母的界 > 1e-6 时 W.NUMERICAL.NEAR_POLE；分子的界 ≥ 1/2（频点在数值上落在单位圆上的零点上：e^{jω} 不精确，h 只是舍入量级的小数）或响应恰为 0 时 W.NUMERICAL.ZERO_ON_GRID，恰为 0 时幅度 −Inf dB、相位 NaN。相位按 bode BD-6 展开（NaN 点不更新参考），单位 rad",
+ DSPREF[:1],"freqresp::tf_point (Horner with error bound)","T1",{"max_points":1000000},
+ FILT_ERR+["E.NUMERICAL.POLE_ON_GRID","E.RESOURCE.OUTPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],["W.NUMERICAL.NEAR_POLE","W.NUMERICAL.ZERO_ON_GRID"],sparse={},ver=V432,backend=BACK_NUM("freqresp::tf_point"))
+fz_in=ins("signal.design.freqz",{"b":{"type":"array","items":{"type":"number"},"minItems":1},"a":{"type":"array","items":{"type":"number"},"minItems":1},"sos":M,
+ "n":{"type":"integer","minimum":1,"default":512,"x-aeoi-provenance":"convention"},"whole":{"type":"boolean","default":False,"x-aeoi-provenance":"convention"},
+ "fs":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"supplied"},"w":{"type":"array","items":{"type":"number"},"minItems":1,"x-aeoi-provenance":"supplied"}},[],ver=V432)
+fz_out=outs("signal.design.freqz",{"h":dict(M,description="复数频率响应 [K]（c128）"),"w":dict(M,description="频点（rad/sample）"),"f":{"description":"频点（Hz）；没给 fs 时为 null"},
+ "magnitude_db":dict(M,description="20·log10|h|；零点处为 \"-Inf\""),"phase":dict(M,description="展开的相位（rad，按 bode BD-6）；零点处为 \"NaN\""),
+ "grid":{"type":"object","description":"回显：n、whole，或 explicit"},"error_bound":dict(M,description="逐点相对误差界")},["h","w","f","magnitude_db","phase","grid","error_bound"],ver=V432)
+B3.update({"signal.filter.filtfilt":(ff,ff_in,ff_out),"signal.design.freqz":(fz_,fz_in,fz_out)})
+DESC.update({"signal.filter.filtfilt":{"x":"输入信号 [n]，或 [k, n]（每行一个通道）；n 必须大于延拓长度 nfact","b":"分子系数，z⁻¹ 升幂（同 MATLAB）","a":"分母系数，z⁻¹ 升幂，a[0] ≠ 0","sos":"二阶节 [L, 6]，每行 [b0 b1 b2 a0 a1 a2]（高阶滤波器优先用它）"},
+ "signal.design.freqz":{"b":"分子系数，z⁻¹ 升幂","a":"分母系数，z⁻¹ 升幂（缺省 [1]，FIR）","sos":"二阶节 [L, 6]","n":"频点数（缺省 512，同 MATLAB）","whole":"true：[0, 2π)；false（缺省）：[0, π)","fs":"采样率（Hz，可选）：给了就另返回 f（Hz），显式 w 也按 Hz 理解","w":"显式频点（rad/sample；给了 fs 时为 Hz）；与 n、whole 互斥"}})
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1160,6 +1189,10 @@ RECEIPT["optim.quadratic.quadprog"]={"method_id":"aeoi:quadprog:active-set","ass
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["optim.scalar.fminbnd"]={"method_id":"aeoi:fminbnd:brent","assumptions":[A("expression","f 是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("continuous","f 在区间上连续","caller"),A("local_only","结果只是局部极小；全局性只在 101 个探测点上抽查","check:grid_probe"),A("tolerance","x 只精确到 tol_x（缺省 1e-4）","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["probe_local_minimum","grid_probe","all_finite"]}
+RECEIPT["signal.filter.filtfilt"]={"method_id":"aeoi:filtfilt:matlab-odd","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("length","信号长于延拓长度","error:E.VALIDATION.SHAPE"),A("steady_state","滤波器在 z = 1 有稳态（Σa ≠ 0）","error:E.DOMAIN.NO_STEADY_STATE"),A("stable","滤波器稳定（极点在单位圆内）","warning:W.DOMAIN.UNSTABLE_SYSTEM"),A("edges","两端的输出取决于延拓方式（MATLAB 的奇对称延拓）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["difference_equation","all_finite"]}
+RECEIPT["signal.design.freqz"]={"method_id":"aeoi:freqz:horner","assumptions":[A("finite","系数有限","error:E.VALIDATION.NON_FINITE"),A("no_pole","频点不落在极点上","error:E.NUMERICAL.POLE_ON_GRID"),A("accuracy","每点的相对误差界 ≤ 1e-6","warning:W.NUMERICAL.NEAR_POLE")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite"]}
 RECEIPT["fit.poly.polyval"]={"method_id":"aeoi:polyval:compensated-horner","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("no_overflow","求值过程不溢出","error:E.NUMERICAL.NON_FINITE_EVALUATION"),A("no_underflow","误差界不考虑下溢（结果的量级在 1e-290 以上时成立）","caller"),A("coefficients_exact","误差界针对给定的 f64 系数；系数本身的误差经 condition 放大","caller")],
    "exactness":{"class":"approximate","bound_kind":"rigorous"},"postconditions":["horner_consistent"]}
 RECEIPT["fit.poly.roots"]={"method_id":"aeoi:roots:companion-eig-newton-inclusion","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("nonzero","p 不是零多项式","error:E.DOMAIN.ZERO_POLYNOMIAL"),A("coefficients_exact","根与半径针对给定的 f64 系数；系数本身的误差另经根的条件数放大","caller"),A("clusters","簇内各根的位置不能单独确定","warning:W.ACCURACY.CLUSTERED_ROOTS")],
@@ -1212,6 +1245,7 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "ode.ivp.solve":{"tolerance_consistent":"full"},
  "linalg.system.solve":{"backward_stable":"full"},
  "linalg.matrix.inv":{"backward_stable":"full","forward_error_below_one":"full"},
+ "signal.filter.filtfilt":{"difference_equation":"full","all_finite":"full"},"signal.design.freqz":{"all_finite":"full"},
  "optim.quadratic.quadprog":{"kkt":"full"},"optim.scalar.fminbnd":{"probe_local_minimum":"test_points","grid_probe":"sampled"},
  "linalg.decomp.lu":{"reconstructs":"full","all_finite":"full"},"linalg.decomp.qr":{"reconstructs":"full","orthonormal":"full","all_finite":"full"},"linalg.decomp.chol":{"reconstructs":"full","all_finite":"full"},
  "linalg.subspace.rank":{"svd_reconstructs":"full","rank_well_separated":"full"},"linalg.subspace.basis":{"svd_reconstructs":"full","rank_well_separated":"full","orthonormal":"full","null_residual":"full"},
@@ -1248,6 +1282,8 @@ GUARDS["linalg.decomp.qr"]={"reconstructs":["/Q","/R"],"orthonormal":["/Q"]}
 GUARDS["linalg.decomp.chol"]={"reconstructs":["/R"]}
 GUARDS["optim.quadratic.quadprog"]={"kkt":["/x","/fval","/lambda"]}
 GUARDS["optim.scalar.fminbnd"]={"probe_local_minimum":["/x","/fval"],"grid_probe":["/x","/fval"]}
+GUARDS["signal.filter.filtfilt"]={"difference_equation":["/y"]}
+GUARDS["signal.design.freqz"]={"all_finite":["/h","/magnitude_db","/phase"]}
 GUARDS["fit.poly.roots"]={"backward_stable":["/roots","/error_radius"],"radii_finite":["/error_radius","/multiplicity"]}
 GUARDS["calculus.quadrature.integral"]={"tolerance_met":["/value","/error_estimate"],"refinement_consistent":["/value","/error_estimate"]}
 GUARDS["optim.linear.linprog"]={"kkt":["/x","/fval","/lambda"]}

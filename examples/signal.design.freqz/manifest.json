@@ -1,0 +1,143 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.design.freqz",
+  "version": "0.5.0",
+  "title": "Frequency response of a digital filter",
+  "description": "数字滤波器的频率响应（= MATLAB freqz）：H(e^{jω}) = B(e^{jω})/A(e^{jω})。滤波器给 b/a 或 sos。缺省同 MATLAB：[0, π) 上 512 个等距点（不含 π）；可给点数 n、whole = true（[0, 2π)）、采样率 fs（另返回 Hz），或显式的频点 w。返回复数 h、幅度（dB）与展开的相位（rad），每点带相对误差界；直接用 Horner 求值（不用 FFT），结果确定。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "filter",
+    "freqz",
+    "frequency-response",
+    "dsp"
+  ],
+  "applicability": {
+    "preconditions": [
+      "b/a 或 sos 恰好给出一种",
+      "频点不落在单位圆上的极点上"
+    ],
+    "not_for": [
+      "模拟滤波器的频率响应（用 control.lti.bode 或 freqs，以后）",
+      "群延迟（grpdelay，以后）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "频点：ω_k = π·k/n（whole 时 2π·k/n），k = 0 … n − 1，计算顺序为 (π·k)/n；给 fs 时 f_k = ω_k·fs/(2π)；显式 w 的单位为 rad/sample（给了 fs 时为 Hz，ω = 2π·f/fs）。z = e^{jω}（cos、sin 经编入的数学库）。b、a 补齐到同长，作为 z 的降幂多项式用 Horner 求值，带一阶相对误差界 γ(2m)·Σ|c_i|/|P(z)|（与 control.lti.bode 的 tf 路径同一内核）；sos 为各节之积，界相加。分子、分母的界分开计算：分母的界 ≥ 1/2 时为极点，E.NUMERICAL.POLE_ON_GRID；分母的界 > 1e-6 时 W.NUMERICAL.NEAR_POLE；分子的界 ≥ 1/2（频点在数值上落在单位圆上的零点上：e^{jω} 不精确，h 只是舍入量级的小数）或响应恰为 0 时 W.NUMERICAL.ZERO_ON_GRID，恰为 0 时幅度 −Inf dB、相位 NaN。相位按 bode BD-6 展开（NaN 点不更新参考），单位 rad",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §5.1（频率响应）、§5.7（零相位）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "freqresp::tf_point",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_points": 1000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.design.freqz/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.NUMERICAL.POLE_ON_GRID",
+    "E.RESOURCE.OUTPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.NEAR_POLE",
+    "W.NUMERICAL.ZERO_ON_GRID"
+  ],
+  "mcp": {
+    "tool_name": "signal_design_freqz",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:freqz:horner",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "no_pole",
+        "statement": "频点不落在极点上",
+        "enforced_by": "error:E.NUMERICAL.POLE_ON_GRID"
+      },
+      {
+        "id": "accuracy",
+        "statement": "每点的相对误差界 ≤ 1e-6",
+        "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite"
+    ],
+    "coverage": {
+      "all_finite": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/h",
+        "/magnitude_db",
+        "/phase"
+      ]
+    }
+  }
+}

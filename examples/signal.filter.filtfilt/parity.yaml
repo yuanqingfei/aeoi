@@ -1,0 +1,20 @@
+# Parity test spec — signal.filter.filtfilt 0.4.0 (AEOI v0.4.32-draft)
+operator: signal.filter.filtfilt
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_zerophase.py,
+     golden_store: "golden/mpmath/signal.filter.filtfilt/0.4.0/*.json",
+     note: "FF-1 – FF-3 (odd extension, steady-state initial conditions, forward, reverse, forward, reverse, cut) at 40 digits; scipy.signal.filtfilt(padtype='odd', padlen=nfact) difference recorded. NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_zerophase parity_filtfilt"
+tolerance_class: T2
+compare:
+  y: "max|Δy| / max(1, max|y*|) ≤ 64·u·L1²·√N (L1 = ℓ1 norm of the impulse response: rounding is amplified at most L1 per pass)"
+  pad_length: "exact (3·(max(len(a), len(b)) − 1) for b/a, 6·sections for sos)"
+  warnings: "exact set (W.DOMAIN.UNSTABLE_SYSTEM iff a pole has modulus ≥ 1)"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_filtfilt)
+  y: "the runner recomputes FF-1 – FF-3 in Python floats from the request and compares with the same bound"
+  echoed: "pad_length and padding = odd (FF-1)"
+case_families:
+  - {name: "butter4 low-pass b/a / butter3 high-pass b/a / butter8 sos / FIR moving average / step at the edges / minimum length (N = nfact + 1) / two channels", n: 7}
+  - {name: "unstable denominator (warns)", n: 1}
+  - {name: errors, n: 6, expect: "NO_STEADY_STATE (integrator), ZERO_DENOMINATOR, OPTION_CONFLICT, SHAPE ×2 (too short, bad sos), SCHEMA"}

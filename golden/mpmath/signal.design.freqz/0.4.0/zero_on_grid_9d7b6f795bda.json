@@ -1,0 +1,65 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.freqz",
+ "operator_version": "0.4.0",
+ "case_family": "zero_on_grid",
+ "request": {
+  "b": [
+   1.0,
+   1.0
+  ],
+  "n": 4,
+  "whole": true
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 40,
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261201,
+  "method": "filtfilt: FF-1 – FF-3 at 40 digits; freqz: B/A at the f64 frequency points at 40 digits",
+  "note": "high-precision truth; NOT MATLAB output"
+ },
+ "expected": {
+  "h_true": [
+   [
+    2.0,
+    0.0
+   ],
+   [
+    1.0,
+    -1.0
+   ],
+   [
+    7.498798912379778e-33,
+    -1.2246467991473532e-16
+   ],
+   [
+    0.9999999999999998,
+    1.0
+   ]
+  ],
+  "w_true": [
+   0.0,
+   1.5707963267948966,
+   3.141592653589793,
+   4.71238898038469
+  ],
+  "f_true": null,
+  "cond_num": [
+   4.440892098500626e-16,
+   6.2803698347351e-16,
+   7.2525271802327795,
+   6.280369834735101e-16
+  ],
+  "cond_den": [
+   4.440892098500626e-16,
+   4.440892098500626e-16,
+   4.440892098500626e-16,
+   4.440892098500626e-16
+  ]
+ },
+ "expect_warning": "W.NUMERICAL.ZERO_ON_GRID"
+}

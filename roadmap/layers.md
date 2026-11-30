@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 58 个（57%），由 54 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 60 个（59%），由 56 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | 0 | `bracket` | 已有 | — | kernels::bracket：Brent zeroin（fminbnd 时加 Brent 极小） |
 | 0 | `delaunay` | 待新写 | — | 二维 Delaunay 三角剖分（稳健谓词） |
-| 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联 |
+| 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
 | 0 | `rk` | 已有 | — | kernels::rk：Dormand–Prince 5(4)（同 scipy RK45）、稠密输出、刚性检测 |
 | 0 | `sum` | 已有 | — | kernels::sum：TwoSum、TwoProduct、Dot2、Neumaier 补偿求和 |
@@ -45,9 +45,9 @@
 | 0 | 信号 | findpeaks | `signal.measure.findpeaks` | 待做 | — |
 | 0 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 待做 | — |
 | 1 | 信号 | filter | `signal.filter.filter` | 已有 | `filter` |
+| 1 | 信号 | filtfilt | `signal.filter.filtfilt` | 已有 | `filter` |
 | 1 | 微积分与 ODE | trapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 微积分与 ODE | cumtrapz | `calculus.quadrature.trapz` | 已有 | `sum` |
-| 1 | 信号 | filtfilt | `signal.filter.filtfilt` | 待做 | `filter` |
 | 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | 待做 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
 | 2 | 微积分与 ODE | ode45 | `ode.ivp.solve` | 已有 | `rk`, `expr` |
@@ -108,7 +108,6 @@
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
 | 5 | 控制 | dlyap | `control.math.lyap（type=discrete）` | 已有 | `lyap` |
-| 5 | 信号 | freqz | `signal.design.freqz` | 待做 | `poly`, `fft` |
 | 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 待做 | `poly` |
 | 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
@@ -133,6 +132,7 @@
 | 6 | 控制 | rlocus | `control.analysis.rlocus` | 待做 | `poly`, `lti` |
 | 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
 | 6 | 控制 | minreal | `control.lti.minreal` | 待做 | `lti`, `svd` |
+| 7 | 信号 | freqz | `signal.design.freqz` | 已有 | `poly`, `freqresp` |
 | 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp` |
 | 7 | 控制 | impulse | `control.lti.impulse` | 已有 | `timeresp` |
 | 7 | 控制 | lsim | `control.lti.lsim` | 已有 | `timeresp` |
@@ -149,9 +149,9 @@
 |---|---|---|
 | 控制 | 35 | 28 |
 | 线性代数 | 15 | 12 |
-| 信号 | 15 | 3 |
+| 信号 | 15 | 5 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 58（57%） |
+| 合计 | 102 | 60（59%） |

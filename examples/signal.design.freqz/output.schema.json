@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.design.freqz/0.4.0/output",
+  "type": "object",
+  "required": [
+    "h",
+    "w",
+    "f",
+    "magnitude_db",
+    "phase",
+    "grid",
+    "error_bound"
+  ],
+  "properties": {
+    "h": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "复数频率响应 [K]（c128）"
+    },
+    "w": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "频点（rad/sample）"
+    },
+    "f": {
+      "description": "频点（Hz）；没给 fs 时为 null"
+    },
+    "magnitude_db": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "20·log10|h|；零点处为 \"-Inf\""
+    },
+    "phase": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "展开的相位（rad，按 bode BD-6）；零点处为 \"NaN\""
+    },
+    "grid": {
+      "type": "object",
+      "description": "回显：n、whole，或 explicit"
+    },
+    "error_bound": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "逐点相对误差界"
+    }
+  }
+}

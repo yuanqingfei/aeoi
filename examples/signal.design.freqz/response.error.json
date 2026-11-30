@@ -1,0 +1,40 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.freqz",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.NUMERICAL.POLE_ON_GRID",
+    "category": "numerical",
+    "retryable": true,
+    "message": "频点 ω = 0（rad/sample）落在单位圆上的极点上（或与它在数值上不可区分）：响应没有有限值。",
+    "agent_hint": "去掉或微移这个频点（用显式 w，或换一个 n）；单位圆上的极点说明滤波器临界稳定。",
+    "details": {
+      "path": "/n",
+      "w": 0.0,
+      "index": 0
+    },
+    "remediation": [
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认输入与建模假设",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.12387300000000001
+  }
+}

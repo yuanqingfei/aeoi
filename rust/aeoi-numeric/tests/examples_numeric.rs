@@ -519,3 +519,30 @@ fn minimize_examples() {
     assert!((x - 1.5 * std::f64::consts::PI).abs() < 1e-4);
     assert_eq!(call(op, &read(&format!("examples/{op}/request.error.json")))["error"]["code"], "E.VALIDATION.RANGE");
 }
+
+/// v0.4.32: filtfilt (2nd-order Butterworth b/a on a noisy step; 8th-order Butterworth sos; integrator a = [1, −1]
+/// has no steady state → NO_STEADY_STATE) and freqz (4th-order Butterworth on 8 points of [0, π); b = [1, 1] on the
+/// whole circle hits its zero at ω = π → ZERO_ON_GRID; a = [1, −1] puts a pole on ω = 0 → POLE_ON_GRID).
+#[test]
+fn zerophase_examples() {
+    let op = "signal.filter.filtfilt";
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.sos.json", "response.sos.json")] {
+        let env = call(op, &read(&format!("examples/{op}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_eq!(env["trust"]["checks"]["difference_equation"], true, "{rq}");
+        assert_hash_on_same_platform(&env, &read(&format!("examples/{op}/{rs}")), &format!("{op} {rq}"));
+    }
+    let e = call(op, &read(&format!("examples/{op}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.DOMAIN.NO_STEADY_STATE", "{}", e["error"]);
+    let op = "signal.design.freqz";
+    for (rq, rs, warn) in [("request.json", "response.success.json", false), ("request.zero.json", "response.zero.json", true)] {
+        let env = call(op, &read(&format!("examples/{op}/{rq}")));
+        assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("examples/{op}/{rs}")), &format!("{op} {rq}"));
+        let z = env["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.NUMERICAL.ZERO_ON_GRID");
+        assert_eq!(z, warn, "{rq}: {}", env["warnings"]);
+    }
+    let h = call(op, &read(&format!("examples/{op}/request.json")))["result"]["h"]["data"][0].clone();
+    assert!((h[0].as_f64().unwrap() - 1.0).abs() < 1e-14 && h[1].as_f64().unwrap().abs() < 1e-14, "DC gain {h}");
+    assert_eq!(call(op, &read(&format!("examples/{op}/request.error.json")))["error"]["code"], "E.NUMERICAL.POLE_ON_GRID");
+}

@@ -1,0 +1,158 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.filter.filtfilt",
+  "version": "0.5.0",
+  "title": "Zero-phase forward-backward filtering",
+  "description": "零相位滤波（= MATLAB filtfilt）：信号先正向、再反向通过同一个 IIR/FIR 滤波器，相位抵消，幅度响应为 |H|²，阶数加倍。两端按 MATLAB 的方式处理：奇对称延拓 3·(nfilt − 1) 个样本（sos 为 3·阶数），初始状态取稳态值乘首样本，减小边缘的暂态。滤波器给 b/a 或 sos（同 signal.filter.filter），x 每行一个通道。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "filter",
+    "filtfilt",
+    "zero-phase",
+    "iir"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为 [n] 或 [k, n]，n > 延拓长度",
+      "b/a 或 sos 恰好给出一种",
+      "滤波器在 z = 1 处有稳态（Σa ≠ 0）"
+    ],
+    "not_for": [
+      "实时 / 因果滤波（filtfilt 用到未来的样本；用 signal.filter.filter）",
+      "Gustafsson 初值或 scipy 的缺省延拓（结果在两端与本算子不同）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "延拓：nfact = max(1, 3·(nfilt − 1))，nfilt = max(len(b), len(a))；sos 为 3·(2L)。左端 2·x₀ − x[nfact … 1]，右端 2·x_{N−1} − x[N−2 … N−1−nfact]。初始状态 zi：常数输入 1 的稳态（转置直接 II 型：G = Σb/Σa，z 由末项向前递推），正向时乘延拓序列首样本，反向时乘反序序列首样本；sos 逐节，各节乘本节输入的首样本（同 MATLAB）。两次都是 signal.filter.filter 的转置直接 II 型内核；后置条件按 FL-4 检查两次递推的差分方程",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §5.1（频率响应）、§5.7（零相位）"
+      },
+      {
+        "type": "paper",
+        "cite": "F. Gustafsson, Determining the initial states in forward-backward filtering, IEEE Trans. Signal Processing 44(4), 1996",
+        "doi": "10.1109/78.492552"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "filter::filtfilt",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_samples": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.filter.filtfilt/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.DOMAIN.NO_STEADY_STATE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.UNSTABLE_SYSTEM"
+  ],
+  "mcp": {
+    "tool_name": "signal_filter_filtfilt",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:filtfilt:matlab-odd",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "length",
+        "statement": "信号长于延拓长度",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "steady_state",
+        "statement": "滤波器在 z = 1 有稳态（Σa ≠ 0）",
+        "enforced_by": "error:E.DOMAIN.NO_STEADY_STATE"
+      },
+      {
+        "id": "stable",
+        "statement": "滤波器稳定（极点在单位圆内）",
+        "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
+      },
+      {
+        "id": "edges",
+        "statement": "两端的输出取决于延拓方式（MATLAB 的奇对称延拓）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none"
+    },
+    "postconditions": [
+      "difference_equation",
+      "all_finite"
+    ],
+    "coverage": {
+      "difference_equation": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "difference_equation": [
+        "/y"
+      ]
+    }
+  }
+}

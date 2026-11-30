@@ -787,8 +787,92 @@ def rule_fminbnd(case, env, manifest, req=None, expected=None):
             ("claim: W.ACCURACY.BETTER_POINT_FOUND (grid_probe = false) iff the returned point is not the global minimiser  [FB-4]", warned == (not is_global) and (gp is False) == (not is_global), None, None, f"warned = {warned}, grid_probe = {gp}, global = {is_global}"),
             ("tol_x and max_evaluations echoed (defaults 1e-4, 500)  [FB-3]", num(r.get("tol_x")) == req.get("tol_x", 1e-4) and r.get("max_evaluations") == req.get("max_evaluations", 500), None, None, f"got {r.get('tol_x')}, {r.get('max_evaluations')}")]
 
+# ---------------------------------------------------------------- v0.4.32: filtfilt, freqz (profiles 10.50, 10.51)
+def _odd_ext(x, n):
+    return np.concatenate([2 * x[0] - x[n:0:-1], x, 2 * x[-1] - x[-2:-n - 2:-1]])
 
-RULES = {"optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
+
+def _lfilter(b, a, x, zi):
+    """Transposed direct form II (the FF-2 recursion) in Python floats; b, a normalised and padded to one length."""
+    m = len(a); z = list(zi); y = np.empty(len(x))
+    for k, xk in enumerate(x):
+        yk = b[0] * xk + (z[0] if m > 1 else 0.0)
+        for i in range(m - 2):
+            z[i] = b[i + 1] * xk + z[i + 1] - a[i + 1] * yk
+        if m > 1:
+            z[m - 2] = b[m - 1] * xk - a[m - 1] * yk
+        y[k] = yk
+    return y
+
+
+def _zi(b, a):
+    """Steady-state initial conditions for a unit step (FF-2): z_i = Σ_{k>i} (b_k − a_k·G), G = Σb/Σa."""
+    g = sum(b) / sum(a); m = len(a)
+    return [sum(b[k] - a[k] * g for k in range(i + 1, m)) for i in range(m - 1)]
+
+
+def _filtfilt_py(sections, x, nfact):
+    e = _odd_ext(np.asarray(x, float), nfact)
+    for _ in range(2):
+        for b, a in sections:
+            e = _lfilter(b, a, e, [v * e[0] for v in _zi(b, a)])
+        e = e[::-1]
+    return e[nfact:nfact + len(x)]
+
+
+def rule_filtfilt(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    y = arr(r["y"]); shape = e["shape"]
+    if list(y.shape) != shape:
+        return [fail("y: shape of x  [FF-1]", f"got {list(y.shape)}, want {shape}")]
+    yt = np.array(e["y_true"], float).reshape(shape)
+    n = shape[-1]; l1 = max(1.0, e["l1_impulse"])
+    tol = 256 * U * l1 * l1 * math.sqrt(n)
+    scale = max(1.0, float(np.max(np.abs(yt))))
+    out = [check("y vs FF-1 – FF-3 at 40 digits: max|Δy|/max(1, max|y*|) ≤ 256·u·L1²·√N  [T2]", float(np.max(np.abs(y - yt))) / scale, tol),
+           ("pad_length and padding = odd echoed  [FF-1]", r.get("pad_length") == e["pad_length"] and r.get("padding") == "odd", None, None, f"got {r.get('pad_length')}, {r.get('padding')}")]
+    # independent recomputation by the runner (Python floats) from the request alone
+    if "sos" in req:
+        s = np.array(arr(req["sos"]), float).reshape(-1, 6)
+        secs = [(list(row[:3] / row[3]), list(row[3:] / row[3])) for row in s]
+    else:
+        b = list(np.array(req["b"], float)); a = list(np.array(req.get("a", [1.0]), float)); m = max(len(a), len(b))
+        b += [0.0] * (m - len(b)); a += [0.0] * (m - len(a)); a0 = a[0]
+        secs = [([v / a0 for v in b], [v / a0 for v in a])]
+    if e["pad_length"] < n and all(abs(sum(sa)) > 0 for _, sa in secs):
+        X = np.atleast_2d(arr(req["x"])); Y = np.atleast_2d(y)
+        d = max(float(np.max(np.abs(_filtfilt_py(secs, xc, e["pad_length"]) - yc))) for xc, yc in zip(X, Y)) / scale
+        out.append(check("y vs the runner's own FF-1 – FF-3 in floats (same bound, doubled)  [FF-1 – FF-3]", d, 2 * tol))
+    return out
+
+
+def rule_freqz(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    h = np.asarray(arr(r["h"]), complex).ravel(); ht = np.array([complex(*p) for p in e["h_true"]])
+    w = np.asarray(arr(r["w"]), float).ravel(); wt = np.array(e["w_true"], float)
+    if h.shape != ht.shape or w.shape != wt.shape:
+        return [fail("h, w: one value per frequency point  [FZ-1]", f"got {h.shape}/{w.shape}, want {ht.shape}")]
+    cn = np.array(e["cond_num"]); cd = np.array(e["cond_den"])
+    tol = (16 * (cn + cd) + 16 * U) * np.abs(ht) + np.finfo(float).tiny
+    out = [check("w on the declared grid: |Δw| ≤ 2u·|w*|  [FZ-1]", float(np.max(np.abs(w - wt) / np.maximum(np.abs(wt), 1.0))), 2 * U),
+           check("h vs B/A at 40 digits: |Δh| ≤ (16·(c_num + c_den) + 16u)·|h*| per point  [FZ-3]", float(np.max(np.abs(h - ht) / tol)), 1.0)]
+    if e.get("f_true") is not None:
+        f = np.asarray(arr(r["f"]), float).ravel()
+        out.append(check("f = w·fs/(2π) in Hz  [FZ-2]", float(np.max(np.abs(f - np.array(e["f_true"])) / np.maximum(np.abs(e["f_true"]), 1.0))), 4 * U))
+    # consistency of the derived fields with the returned h (recomputed by the runner)
+    mag = np.array([num(v) for v in np.asarray(arr(r["magnitude_db"]), object).ravel()], float)
+    ph = np.asarray(arr(r["phase"]), float).ravel()
+    ok = np.abs(h) > 0
+    dm = float(np.max(np.abs(mag[ok] - 20 * np.log10(np.abs(h[ok]))))) if ok.any() else 0.0
+    dp = np.angle(np.exp(1j * (ph[ok] - np.angle(h[ok])))) if ok.any() else np.zeros(1)
+    out.append(check("magnitude_db = 20·log10|h| at the returned h  [FZ-5]", dm, 1e-12))
+    out.append(check("phase ≡ arg h (mod 2π) at the returned h  [FZ-5]", float(np.max(np.abs(dp))), 1e-12))
+    jumps = np.abs(np.diff(ph)) if len(ph) > 1 else np.zeros(1)
+    out.append(check("phase unwrapped: no step > π between neighbouring points  [FZ-5]", float(np.max(jumps)) if ok.all() else 0.0, math.pi))
+    return out
+
+
+RULES = {"signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
          "nonlinear.root.fzero": rule_fzero, "nonlinear.system.fsolve": rule_fsolve,

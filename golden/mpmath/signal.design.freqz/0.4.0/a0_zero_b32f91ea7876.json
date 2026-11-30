@@ -1,0 +1,27 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.freqz",
+ "operator_version": "0.4.0",
+ "case_family": "a0_zero",
+ "request": {
+  "b": [
+   1.0
+  ],
+  "a": [
+   0.0,
+   1.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 40,
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261201,
+  "method": "filtfilt: FF-1 – FF-3 at 40 digits; freqz: B/A at the f64 frequency points at 40 digits",
+  "note": "high-precision truth; NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.ZERO_DENOMINATOR"
+}

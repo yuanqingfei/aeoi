@@ -63,3 +63,56 @@ pub fn sosfilt(sos: &[[f64; 6]], x: &[f64], zi: Option<&[[f64; 2]]>) -> (Vec<f64
     }
     (cur, zf, stages)
 }
+
+/// Steady-state initial state of `lfilter` for a constant input 1 (MATLAB filtfilt's zi, scipy lfilter_zi;
+/// spec 10.50 FF-2), in closed form for the transposed direct form II: with b, a padded to length m and divided
+/// by a0, G = Σb/Σa, z_{m−2} = b_{m−1} − a_{m−1}·G, z_i = b_{i+1} − a_{i+1}·G + z_{i+1}. None when Σa = 0
+/// (a pole at z = 1: no steady state). Returns m − 1 values.
+pub fn lfilter_zi(b: &[f64], a: &[f64]) -> Option<Vec<f64>> {
+    let m = b.len().max(a.len());
+    let a0 = a[0];
+    let bn: Vec<f64> = (0..m).map(|i| b.get(i).copied().unwrap_or(0.0) / a0).collect();
+    let an: Vec<f64> = (0..m).map(|i| a.get(i).copied().unwrap_or(0.0) / a0).collect();
+    let sa: f64 = an.iter().sum();
+    if sa == 0.0 {
+        return None;
+    }
+    let g = bn.iter().sum::<f64>() / sa;
+    let mut z = vec![0.0; m.saturating_sub(1)];
+    for i in (0..m.saturating_sub(1)).rev() {
+        z[i] = bn[i + 1] - an[i + 1] * g + if i + 1 < m - 1 { z[i + 1] } else { 0.0 };
+    }
+    Some(z)
+}
+
+/// Zero-phase forward–backward filtering of one channel (MATLAB filtfilt; spec 10.50 FF-1 – FF-3): the signal is
+/// extended at both ends by odd reflection of `nfact` samples (2·x₀ − x[nfact..1], 2·x_{N−1} − x[N−2..N−1−nfact]),
+/// filtered forward with initial state zi·(first sample), reversed, filtered again with zi·(first sample of the
+/// reversed sequence), reversed, and the extension cut off. For sos, each section in turn with its own zi scaled by
+/// the first sample of that section's input (done by the operator). Returns (y, extended input, forward pass,
+/// backward pass) — the two passes over the extended signal, for the difference-equation check.
+pub fn filtfilt_ba(b: &[f64], a: &[f64], zi: &[f64], x: &[f64], nfact: usize) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
+    let ext = odd_extend(x, nfact);
+    let z0: Vec<f64> = zi.iter().map(|v| v * ext[0]).collect();
+    let (y1, _) = lfilter(b, a, &ext, Some(&z0));
+    let r: Vec<f64> = y1.iter().rev().copied().collect();
+    let z1: Vec<f64> = zi.iter().map(|v| v * r[0]).collect();
+    let (y2, _) = lfilter(b, a, &r, Some(&z1));
+    let n = x.len();
+    let y: Vec<f64> = y2.iter().rev().skip(nfact).take(n).copied().collect();
+    (y, ext, y1, y2)
+}
+
+/// The odd-reflection extension of FF-2.
+pub fn odd_extend(x: &[f64], nfact: usize) -> Vec<f64> {
+    let n = x.len();
+    let mut ext = Vec::with_capacity(n + 2 * nfact);
+    for k in (1..=nfact).rev() {
+        ext.push(2.0 * x[0] - x[k]);
+    }
+    ext.extend_from_slice(x);
+    for k in 1..=nfact {
+        ext.push(2.0 * x[n - 1] - x[n - 1 - k]);
+    }
+    ext
+}

@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.31-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.32-draft
 
-> 状态：Draft v0.4.31 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.32 · 2026-11-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -496,7 +496,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | 类别 | 何时使用 | `retryable` 默认 | 已登记的码（v0.3 新增的加粗） |
 |---|---|---|---|
 | `VALIDATION` | 输入不符合 schema 或语义约束 | true（改输入） | `SCHEMA`、`SHAPE`、`DTYPE`、`RANGE`、`NON_FINITE`、`NOT_SYMMETRIC`、`NOT_CONJUGATE`、`ZERO_DENOMINATOR`、`GRID`、`SPARSE_STRUCTURE`、`DIGEST_MISMATCH`、`REF_UNSUPPORTED`、`REF_FORBIDDEN`、**`OPTION_CONFLICT`**、**`RANK_DEFICIENT`**、**`UNGROUNDED_INPUT`**（v0.3.1，绑定层）、**`METHOD_UNAVAILABLE`**、`EXPRESSION`（v0.4.8，3.15） |
-| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE` |
+| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE` |
 | `NUMERICAL` | 问题理论上可解，但数值上失败或不可信 | true（正则化/放宽/换算法） | `SINGULAR`、`NO_CONVERGENCE`、`POLE_ON_GRID`、`NON_FINITE_EVALUATION`、`STEP_SIZE_TOO_SMALL`、`LOCAL_MINIMUM` |
 | `RESOURCE` | 超时、超规模、被取消 | true | `TIMEOUT`、`INPUT_TOO_LARGE`、`COMPUTE_LIMIT`、`OUTPUT_TOO_LARGE` |
 | `INTERNAL` | 实现缺陷或后端异常 | false（可原样重试一次） | `PANIC`（`BACKEND`、`INVARIANT_VIOLATED` 为保留码，v0.2 算子未使用） |
@@ -824,6 +824,8 @@ v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估�
 | 10.47 | `control.math.care`：连续代数 Riccati 方程（Q 可不定、稳定化解、残差后置条件） | [`profiles/10.47-care.md`](profiles/10.47-care.md) |
 | 10.48 | `control.math.dare`：离散代数 Riccati 方程 | [`profiles/10.48-dare.md`](profiles/10.48-dare.md) |
 | 10.49 | `control.design.kalman`：稳态 Kalman 估计器（连续/离散，预测型与滤波型增益） | [`profiles/10.49-kalman.md`](profiles/10.49-kalman.md) |
+| 10.50 | `signal.filter.filtfilt`：零相位滤波（MATLAB 的奇延拓与稳态初值） | [`profiles/10.50-filtfilt.md`](profiles/10.50-filtfilt.md) |
+| 10.51 | `signal.design.freqz`：数字滤波器的频率响应（分子、分母分开的误差界） | [`profiles/10.51-freqz.md`](profiles/10.51-freqz.md) |
 
 ## 11. 参考实现
 
@@ -857,6 +859,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 31. **（v0.4.21 新，第二实现第二轮）尚未规定的细节**：bode、step、convert、roots 的 profile 与 3.1/3.10 已按第二轮发现改写（BD-1 – BD-8、ST-1 – ST-9、CV-1 – CV-8、T-5、R-6、R-8、R-9、CF-7，处理表见 `SPEC_FINDINGS.md`）。仍未处理的有：零 DC 增益与稳定性用算出的值、不设容差（ST-5，PY-39/40：确定但不与尺度无关，X-4a 要求的阈值留待以后）；R-7 的 `normalize = false` 对 ss→tf 无意义（PY-43 后半）；roots 的 golden 目录名不符合 V-3（PY-65，与 PY-30 同类，等统一迁移 golden 时处理）。
 32. **（v0.4.25 新，第二实现第三轮）尚未处理的细节**：校验顺序只定为 SHOULD（R-2a，PY-66）；秩不明确的判定依赖实现的舍入（RK-3 允许多报，PY-70），是否改用与实现无关的判据（例如按 SV-5 的残差放宽区间下沿）留待以后；第二实现内部有两份 QR（第一轮 linsolve 与本轮 qr），对第二实现而言不满足 RI-1，暂不处理。
 33. **（v0.4.31 新，care / dare / kalman）**：(a) `lqr`、`dlqr`、`lyap` 尚无残差后置条件（E-11b），需要在下次版本升级时补上，并决定阈值是否与 AR-5 相同；(b) 权重不定的 DARE 在辛矩阵束有单位圆特征值时，参考实现报 `E.NUMERICAL.NO_CONVERGENCE`（`retryable: false`）而不是 `E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG`（DR-3），直接检验需要广义特征值；CARE 的不定情形也只能部分区分“解不存在”与数值失败（AR-3）；(c) 广义（descriptor，E ≠ I）Riccati 方程、MATLAB `icare` 的 G 项（R 不定的 H∞ 形式）、量测含过程噪声直通的 Kalman（H ≠ 0）与时变 Kalman 不在本版本范围内；(d) 第二实现（`conformance/impls/python_scipy/`）尚未覆盖这三个算子。
+34. **（v0.4.32 新）频率响应在零点附近的警告不统一**：`signal.design.freqz`（FZ-3、FZ-4）把分子、分母的误差界分开，分子的界 ≥ 1/2 就发 `W.NUMERICAL.ZERO_ON_GRID`；`control.lti.bode`（BD-4、BD-5）只有合并的界，ZERO_ON_GRID 只在响应恰为 0 时发，数值上为零（例如 e^{jπ} 不精确）的点得到的是 NEAR_POLE 或什么都没有。是否把 bode 改成 freqz 的做法（会改变已有的 golden 警告集合）留待以后。
 
 ### 12.2 下一步
 
@@ -878,18 +881,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 102 个 MATLAB 函数，已覆盖 58 个（57%），由 54 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 60 个（59%），由 56 个 AEOI 算子提供。共享内核 33 个：已有 25，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 35 | 28 |
 | 线性代数 | 15 | 12 |
-| 信号 | 15 | 3 |
+| 信号 | 15 | 5 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 58（57%） |
+| 合计 | 102 | 60（59%） |
 
 ## 13. Changelog
 

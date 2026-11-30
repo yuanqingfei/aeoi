@@ -1,0 +1,38 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.filter.filtfilt",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.NO_STEADY_STATE",
+    "category": "domain",
+    "retryable": true,
+    "message": "a 的分母系数之和为 0：滤波器在 z = 1 处有极点（例如积分器），常数输入没有稳态，filtfilt 的初始状态无定义。",
+    "agent_hint": "积分型滤波器不适合零相位滤波；检查 a 的系数，或改用 signal.filter.filter。",
+    "details": {
+      "path": "/a"
+    },
+    "remediation": [
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认输入与建模假设",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.06294000000000001
+  }
+}

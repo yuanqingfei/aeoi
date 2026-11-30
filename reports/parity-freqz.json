@@ -1,0 +1,50 @@
+{
+  "operator": "signal.design.freqz",
+  "reference": "B/A at the f64 frequency points at 40 digits (mpmath). Not MATLAB.",
+  "cases": 14,
+  "error_cases": 6,
+  "worst_error_over_tolerance": 0.03187032631436668,
+  "tolerance": "frequencies bitwise; per point |Δh| ≤ (4·(c_num + c_den) + 8u)·|h|, c = 2m·u·Σ|coefficients|/|P(e^{jω})| from the truth",
+  "cases_detail": [
+    {
+      "family": "butter10_sos",
+      "worst_over_tolerance": 0.02766783344890858,
+      "max_reported_bound": 8.846947753803217e-11
+    },
+    {
+      "family": "butter4_ba_default",
+      "worst_over_tolerance": 0.01603376472304688,
+      "max_reported_bound": 0.000012531797181098007
+    },
+    {
+      "family": "explicit_w_hz",
+      "worst_over_tolerance": 0.01652770724918289,
+      "max_reported_bound": 1.0658086873543269e-14
+    },
+    {
+      "family": "explicit_w_rad",
+      "worst_over_tolerance": 0.012264360294009036,
+      "max_reported_bound": 7.121054998264059e-12
+    },
+    {
+      "family": "fir_whole",
+      "worst_over_tolerance": 0.02032627117752365,
+      "max_reported_bound": 1.0658141036401512e-14
+    },
+    {
+      "family": "fs_hz",
+      "worst_over_tolerance": 0.02845682044532938,
+      "max_reported_bound": 2.700627016853894e-12
+    },
+    {
+      "family": "near_pole",
+      "worst_over_tolerance": 0.03187032631436668,
+      "max_reported_bound": 0.006659266232940812
+    },
+    {
+      "family": "zero_on_grid",
+      "worst_over_tolerance": 0.01516504294495532,
+      "max_reported_bound": 7.252527180232783
+    }
+  ]
+}

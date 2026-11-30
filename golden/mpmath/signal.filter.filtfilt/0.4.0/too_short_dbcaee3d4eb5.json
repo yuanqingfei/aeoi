@@ -1,0 +1,44 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.filter.filtfilt",
+ "operator_version": "0.4.0",
+ "case_family": "too_short",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    6
+   ],
+   "data": [
+    -1.2172230539034872,
+    -0.06341919997135136,
+    0.429095765033876,
+    1.21803139807066,
+    0.7022695492476926,
+    0.08451683648967231
+   ]
+  },
+  "b": [
+   0.09763107293781749,
+   0.19526214587563498,
+   0.09763107293781749
+  ],
+  "a": [
+   1.0,
+   -0.9428090415820632,
+   0.3333333333333332
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 40,
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261201,
+  "method": "filtfilt: FF-1 – FF-3 at 40 digits; freqz: B/A at the f64 frequency points at 40 digits",
+  "note": "high-precision truth; NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.SHAPE"
+}

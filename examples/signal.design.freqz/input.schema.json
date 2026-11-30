@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.design.freqz/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "b": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "description": "分子系数，z⁻¹ 升幂"
+    },
+    "a": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "description": "分母系数，z⁻¹ 升幂（缺省 [1]，FIR）"
+    },
+    "sos": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "二阶节 [L, 6]"
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 512,
+      "x-aeoi-provenance": "convention",
+      "description": "频点数（缺省 512，同 MATLAB）"
+    },
+    "whole": {
+      "type": "boolean",
+      "default": false,
+      "x-aeoi-provenance": "convention",
+      "description": "true：[0, 2π)；false（缺省）：[0, π)"
+    },
+    "fs": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "supplied",
+      "description": "采样率（Hz，可选）：给了就另返回 f（Hz），显式 w 也按 Hz 理解"
+    },
+    "w": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "x-aeoi-provenance": "supplied",
+      "description": "显式频点（rad/sample；给了 fs 时为 Hz）；与 n、whole 互斥"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

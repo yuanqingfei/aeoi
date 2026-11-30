@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-面向 AI Agent 的工程计算算子接口规范（v0.4.31-draft）及其 Rust 参考实现，以一个 MCP stdio 服务器提供。每个结果都带容差类、后置条件检查、不可依赖字段的标注、带修复补丁的结构化错误，以及可重放的收据。改动历史见 `CHANGELOG.md`；给 AI agent 的入口见 `AGENTS.md`。
+面向 AI Agent 的工程计算算子接口规范（v0.4.32-draft）及其 Rust 参考实现，以一个 MCP stdio 服务器提供。每个结果都带容差类、后置条件检查、不可依赖字段的标注、带修复补丁的结构化错误，以及可重放的收据。改动历史见 `CHANGELOG.md`；给 AI agent 的入口见 `AGENTS.md`。
 
 ## 目标与进度
 
@@ -10,17 +10,17 @@
 |---|---|---|
 | 控制 | 35 | 28 |
 | 线性代数 | 15 | 12 |
-| 信号 | 15 | 3 |
+| 信号 | 15 | 5 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 58（57%） |
+| 合计 | 102 | 60（59%） |
 
-这 58 个函数由 54 个 AEOI 算子提供：
+这 60 个函数由 56 个 AEOI 算子提供：
 
 - 控制（24 个）：`control.lti.{convert, step, impulse, lsim, bode, poles_zeros, c2d, pade, series, parallel, feedback, stepinfo}`、`control.analysis.{margin, ctrb_obsv, loopsens}`、`control.design.{lqr, dlqr, place, pid, pidtune, kalman}`、`control.math.{lyap, care, dare}`（`dlyap` 是 `lyap` 的 `type = "discrete"`）
-- 信号：`signal.spectral.fft`、`signal.design.butter`、`signal.filter.filter`
+- 信号：`signal.spectral.fft`、`signal.design.{butter, freqz}`、`signal.filter.{filter, filtfilt}`
 - 线性代数：`linalg.system.solve`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd}`
 - 插值、拟合与多项式：`interp.grid.interp1`、`fit.poly.polyfit`、`fit.poly.polyval`、`fit.poly.roots`
 - 微积分与 ODE：`ode.ivp.solve`、`calculus.quadrature.integral`、`calculus.quadrature.trapz`
@@ -36,7 +36,7 @@
 - `CHANGELOG.md`：每个版本的起因、改动与结果。
 - `schemas/`：JSON Schema（common / manifest / envelope / error）。
 - `examples/`：每个算子一个目录，含 manifest、输入输出 schema（由 `scripts/write_manifests.py` 生成）、示例请求与响应、`parity.yaml`。
-- `golden/`：对照参考用例，共 1374 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
+- `golden/`：对照参考用例，共 1551 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
 - `scripts/`：`write_manifests.py`（manifest 与 schema 的唯一来源）、`regen_examples.py`、`validate_examples.py`、`build_spec.py`；`scripts/golden/` 是 golden 与示例请求的生成脚本。都从仓库根目录运行。
 - `roadmap/`：102 个目标函数与内核的清单和依赖层。
 - `rust/`：cargo workspace。

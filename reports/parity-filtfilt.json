@@ -1,0 +1,58 @@
+{
+  "operator": "signal.filter.filtfilt",
+  "reference": "FF-1 – FF-3 at 40 digits (mpmath); scipy.signal.filtfilt (padtype odd, padlen = nfact) recorded. Not MATLAB.",
+  "cases": 14,
+  "error_cases": 6,
+  "worst_error_over_tolerance": 0.016089533134265564,
+  "tolerance": "max|Δy|/max(1, max|y|) ≤ 64·u·L1²·√N (L1 = ℓ1 norm of the impulse response)",
+  "cases_detail": [
+    {
+      "family": "butter3_highpass_ba",
+      "rel_error": 3.3306690738754696e-16,
+      "l1_impulse": 1.6501728911225582,
+      "scipy_max_abs_diff": 3.3306690738754696e-16
+    },
+    {
+      "family": "butter4_lowpass_ba",
+      "rel_error": 2.890154694535452e-15,
+      "l1_impulse": 1.337014823667666,
+      "scipy_max_abs_diff": 3.4416913763379853e-15
+    },
+    {
+      "family": "butter8_lowpass_sos",
+      "rel_error": 3.4631508983192586e-15,
+      "l1_impulse": 1.649996850366917,
+      "scipy_max_abs_diff": null
+    },
+    {
+      "family": "fir_moving_average",
+      "rel_error": 1.6164129856859376e-16,
+      "l1_impulse": 1.0,
+      "scipy_max_abs_diff": 2.220446049250313e-16
+    },
+    {
+      "family": "minimum_length",
+      "rel_error": 1.3877787807814457e-16,
+      "l1_impulse": 1.1180545905063284,
+      "scipy_max_abs_diff": 1.3877787807814457e-16
+    },
+    {
+      "family": "multichannel",
+      "rel_error": 2.8245726527491473e-16,
+      "l1_impulse": 1.1180545905063284,
+      "scipy_max_abs_diff": 8.881784197001252e-16
+    },
+    {
+      "family": "step_edges",
+      "rel_error": 2.1399632867444559e-16,
+      "l1_impulse": 1.1180545905063284,
+      "scipy_max_abs_diff": 2.220446049250313e-16
+    },
+    {
+      "family": "unstable_warns",
+      "rel_error": 1.0618026424228123e-15,
+      "l1_impulse": 4.782204409227502e+43,
+      "scipy_max_abs_diff": 8.185452315956354e-12
+    }
+  ]
+}

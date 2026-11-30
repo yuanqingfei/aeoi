@@ -1,0 +1,234 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.freqz",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "h": {
+      "dtype": "c128",
+      "shape": [
+        8
+      ],
+      "data": [
+        [
+          0.9999999999999981,
+          0.0
+        ],
+        [
+          -0.1364163762246481,
+          -0.980838472504802
+        ],
+        [
+          -0.2391645425433911,
+          0.26111600170963634
+        ],
+        [
+          0.0138558486080141,
+          0.05408175850312441
+        ],
+        [
+          0.007251524968304737,
+          0.00846314104546391
+        ],
+        [
+          0.0018690489254506839,
+          0.0012009723468443699
+        ],
+        [
+          0.0003079134720338391,
+          0.00011329829606750857
+        ],
+        [
+          1.71996927557535e-05,
+          2.9344828046420547e-06
+        ]
+      ]
+    },
+    "w": {
+      "dtype": "f64",
+      "shape": [
+        8
+      ],
+      "data": [
+        0.0,
+        0.39269908169872414,
+        0.7853981633974483,
+        1.1780972450961724,
+        1.5707963267948966,
+        1.9634954084936207,
+        2.356194490192345,
+        2.748893571891069
+      ]
+    },
+    "f": null,
+    "magnitude_db": {
+      "dtype": "f64",
+      "shape": [
+        8
+      ],
+      "data": [
+        -1.6393566931405895e-14,
+        -0.08484400991013646,
+        -9.017674228907289,
+        -25.062881186876716,
+        -39.05845638466506,
+        -53.06653140309276,
+        -69.67997221125282,
+        -95.16497401961304
+      ]
+    },
+    "phase": {
+      "dtype": "f64",
+      "shape": [
+        8
+      ],
+      "data": [
+        0.0,
+        -1.708991201616002,
+        -3.970840988491511,
+        -4.963196142664949,
+        -5.4208384029419445,
+        -5.712059521214872,
+        -5.930605350867449,
+        -6.114199901718317
+      ]
+    },
+    "grid": {
+      "n": 8,
+      "whole": false
+    },
+    "error_bound": {
+      "dtype": "f64",
+      "shape": [
+        8
+      ],
+      "data": [
+        1.0072094219770266e-13,
+        1.0780249422212013e-13,
+        4.9936760126190024e-14,
+        1.3958139557899541e-14,
+        8.881508388229989e-15,
+        1.3976308851474982e-14,
+        5.329070509998731e-14,
+        7.676206947519861e-13
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "h_rel_max": 7.676206947519861e-13,
+      "numerator_rel_max": 7.664208792403055e-13,
+      "denominator_rel_max": 1.0660267871025685e-13,
+      "basis": "Horner 的一阶误差界 γ(2m)·Σ|c_i||z|^i/|P(z)|，分子与分母分别计算后相加；sos 各节相加（先验界，同 control.lti.bode 的 tf 路径）"
+    },
+    "checks": {
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "phase_unit": "rad",
+      "phase_unwrap": "同 bode BD-6：相邻点之差折到 (−π, π]，NaN 点不更新参考",
+      "evaluation": "Horner（不用 FFT）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:freqz:horner",
+      "routine": "freqresp::tf_point",
+      "provenance": "aeoi://operators/signal.design.freqz/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "no_pole",
+        "statement": "频点不落在极点上",
+        "enforced_by": "error:E.NUMERICAL.POLE_ON_GRID"
+      },
+      {
+        "id": "accuracy",
+        "statement": "每点的相对误差界 ≤ 1e-6",
+        "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "h_rel_max": 7.676206947519861e-13,
+        "numerator_rel_max": 7.664208792403055e-13,
+        "denominator_rel_max": 1.0660267871025685e-13
+      },
+      "basis": "Horner 的一阶误差界 γ(2m)·Σ|c_i||z|^i/|P(z)|，分子与分母分别计算后相加；sos 各节相加（先验界，同 control.lti.bode 的 tf 路径）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:3086a235c820d52b4919433745c1d0907d9bc11a6ac285a7670ae95ceb3b5a5b",
+      "result": "sha256:d6b8e293e5f444453e82908f94ec253979dd646ff70e90c2522038b492fb77b0",
+      "output_hash": "sha256:d11b4c2e2df8c601f267903d973c762d6af4b0fae0df94909614a5b664431a21",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.design.freqz@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:6218913a9e0ff5d11cf36a19e3f14ff0c168326452986f30be238195c7f99a77",
+    "output_hash": "sha256:d11b4c2e2df8c601f267903d973c762d6af4b0fae0df94909614a5b664431a21",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.20156500000000002
+  }
+}

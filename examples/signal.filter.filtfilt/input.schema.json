@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.filter.filtfilt/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "输入信号 [n]，或 [k, n]（每行一个通道）；n 必须大于延拓长度 nfact"
+    },
+    "b": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "description": "分子系数，z⁻¹ 升幂（同 MATLAB）"
+    },
+    "a": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "description": "分母系数，z⁻¹ 升幂，a[0] ≠ 0"
+    },
+    "sos": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "二阶节 [L, 6]，每行 [b0 b1 b2 a0 a1 a2]（高阶滤波器优先用它）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [k, n]，n > nfact",
+    "sos: [L, 6]"
+  ]
+}

@@ -229,6 +229,24 @@ def m_fminbnd_no_warning(r, env):           # drops the better-point warning and
     env["trust"]["checks"]["grid_probe"] = True
 
 
+def m_filtfilt_y_delayed(r):               # one-sample delay (a phase error filtfilt exists to remove)
+    d = r["y"]["data"]; r["y"]["data"] = [d[0]] + d[:-1]
+
+
+def m_filtfilt_padding_mislabelled(r):     # claims even padding and scipy's default length
+    r["padding"] = "even"; r["pad_length"] = r["pad_length"] + 3
+
+
+def m_freqz_conjugate(r):                  # e^{+jω} convention: h conjugated, phase negated (self-consistent, wrong sign)
+    r["h"]["data"] = [[re, -im] for re, im in r["h"]["data"]]
+    r["phase"]["data"] = [-v if isinstance(v, float) else v for v in r["phase"]["data"]]
+
+
+def m_freqz_phase_wrapped(r):              # phase wrapped to (−π, π] instead of unwrapped
+    import math
+    r["phase"]["data"] = [math.atan2(math.sin(v), math.cos(v)) if isinstance(v, float) else v for v in r["phase"]["data"]]
+
+
 def m_interp1_one_ulp(r):                   # every value one ulp up: inside the tolerance, but node hits are no longer exact
     import math
     r["yq"]["data"] = [math.nextafter(v, math.inf) if isinstance(v, float) else v for v in r["yq"]["data"]]
@@ -446,6 +464,10 @@ MUTANTS = {
     "quadprog_lambda_sign": ("optim.quadratic.quadprog", m_quadprog_lambda_sign),
     "quadprog_x_wrong": ("optim.quadratic.quadprog", m_quadprog_x_wrong),
     "fminbnd_no_warning": ("optim.scalar.fminbnd", m_fminbnd_no_warning),
+    "filtfilt_y_delayed": ("signal.filter.filtfilt", m_filtfilt_y_delayed),
+    "filtfilt_padding_mislabelled": ("signal.filter.filtfilt", m_filtfilt_padding_mislabelled),
+    "freqz_conjugate": ("signal.design.freqz", m_freqz_conjugate),
+    "freqz_phase_wrapped": ("signal.design.freqz", m_freqz_phase_wrapped),
     "lu_perm_swapped": ("linalg.decomp.lu", m_lu_perm_swapped),
     "qr_sign_not_normalised": ("linalg.decomp.qr", m_qr_sign_not_normalised),
     "chol_wrong_triangle": ("linalg.decomp.chol", m_chol_wrong_triangle),

@@ -1,0 +1,213 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.freqz",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "h": {
+      "dtype": "c128",
+      "shape": [
+        4
+      ],
+      "data": [
+        [
+          2.0,
+          0.0
+        ],
+        [
+          1.0,
+          -0.9999999999999999
+        ],
+        [
+          1.4997597826618576e-32,
+          -1.2246467991473532e-16
+        ],
+        [
+          0.9999999999999998,
+          1.0
+        ]
+      ]
+    },
+    "w": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        0.0,
+        1.5707963267948966,
+        3.141592653589793,
+        4.71238898038469
+      ]
+    },
+    "f": null,
+    "magnitude_db": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        6.020599913279624,
+        3.0102999566398108,
+        -318.23978296556896,
+        3.0102999566398108
+      ]
+    },
+    "phase": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        0.0,
+        -0.7853981633974483,
+        -1.5707963267948966,
+        0.7853981633974483
+      ]
+    },
+    "grid": {
+      "n": 4,
+      "whole": true
+    },
+    "error_bound": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        8.881784197001256e-16,
+        1.072126193323573e-15,
+        7.252527180232783,
+        1.0721261933235732e-15
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "h_rel_max": 7.252527180232783,
+      "numerator_rel_max": 7.252527180232782,
+      "denominator_rel_max": 4.440892098500628e-16,
+      "basis": "Horner 的一阶误差界 γ(2m)·Σ|c_i||z|^i/|P(z)|，分子与分母分别计算后相加；sos 各节相加（先验界，同 control.lti.bode 的 tf 路径）"
+    },
+    "checks": {
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "phase_unit": "rad",
+      "phase_unwrap": "同 bode BD-6：相邻点之差折到 (−π, π]，NaN 点不更新参考",
+      "evaluation": "Horner（不用 FFT）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:freqz:horner",
+      "routine": "freqresp::tf_point",
+      "provenance": "aeoi://operators/signal.design.freqz/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "no_pole",
+        "statement": "频点不落在极点上",
+        "enforced_by": "error:E.NUMERICAL.POLE_ON_GRID"
+      },
+      {
+        "id": "accuracy",
+        "statement": "每点的相对误差界 ≤ 1e-6",
+        "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "h_rel_max": 7.252527180232783,
+        "numerator_rel_max": 7.252527180232782,
+        "denominator_rel_max": 4.440892098500628e-16
+      },
+      "basis": "Horner 的一阶误差界 γ(2m)·Σ|c_i||z|^i/|P(z)|，分子与分母分别计算后相加；sos 各节相加（先验界，同 control.lti.bode 的 tf 路径）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:6e23b8dcf07f5aed7abc7bd81e432a62bee41a9fa0fed45015dba5c202e27b3e",
+      "result": "sha256:cae7c74a4fb851ad3563c34871d7be1c796a41bd340f560420db51ec747a061e",
+      "output_hash": "sha256:a394169b366db79fc465a8d8ad9fa50b6176e1f89d651c825709d8246de1f941",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.design.freqz@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.ZERO_ON_GRID",
+      "message": "1 个频点落在单位圆上的零点上或其附近（第一个 ω = 3.141593）：那里 |h| 只有绝对精度（≈ 舍入量级），幅度（dB）与相位不可靠；恰为 0 时幅度记 -Inf dB、相位记 NaN。",
+      "path": "/",
+      "details": {
+        "count": 1,
+        "first_w": 3.141592653589793,
+        "numerator_relative_error_bound": 7.252527180232782
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:fa04baca84b8f920a0276d343f2141c2b8148d7655e2bca689333dab406ad59c",
+    "output_hash": "sha256:a394169b366db79fc465a8d8ad9fa50b6176e1f89d651c825709d8246de1f941",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.3408
+  }
+}

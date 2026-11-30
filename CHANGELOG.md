@@ -2,6 +2,50 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.32-draft（2026-11-29）
+
+起因：第六批，`filtfilt` 与 `freqz`（与 v0.4.28 – v0.4.31 的第七批同时进行，推送时重新编号：本批原定的 v0.4.27、10.47、10.48、开放问题 33 已被占用）。前者在 filter 内核上加稳态初值与奇延拓，后者复用 bode 的 Horner 频率响应内核。
+
+作者的决定（2026-11-27）：
+
+- `filtfilt` 的两端处理同 MATLAB：奇延拓 3·(nfilt − 1) 个样本，稳态初值乘以每一趟输入的第一个样本。
+- `freqz` 的缺省频点同 MATLAB：[0, π) 上 512 个点，不含 π。
+- `freqz` 输出 h、幅度（dB）与展开的相位（rad）。
+
+**规范改动**
+
+| # | 位置 | 改动 | 理由 |
+|---|---|---|---|
+| 1 | `profiles/10.50-filtfilt.md`（新） | FF-1 – FF-6；`pad_length`、`padding` 回显 | 两端的值由延拓约定决定，MATLAB 与 scipy 的缺省不同（scipy 多延拓 3 个样本） |
+| 2 | `profiles/10.51-freqz.md`（新） | FZ-1 – FZ-6；分子、分母的误差界分开；数值上为零的点也发 `W.NUMERICAL.ZERO_ON_GRID` | e^{jπ} 在 f64 里不是 −1，单位圆上的零点算出来是 1e-16 量级而不是 0 |
+| 3 | 5.1 | 新码 `E.DOMAIN.NO_STEADY_STATE`（Σa = 0，没有稳态初值） | 问题本身不成立，不是数值失败 |
+| 4 | 12.1 | 开放问题 34：bode（BD-4、BD-5）与 freqz（FZ-3、FZ-4）在零点附近的警告不统一 | 改 bode 会改变已有 golden 的警告集合，暂不动 |
+| 5 | 第 10 章索引 | 加 10.50、10.51 | — |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::filter` | 新增 `lfilter_zi`（闭式稳态初值，不解方程组）、`odd_extend`、`filtfilt_ba` |
+| `aeoi-numeric/src/filter.rs` | 滤波器形式的解析、`de_residual`、`unstable_poles` 改为 crate 内可见，供 filtfilt、freqz 复用 |
+| `aeoi-numeric/src/zerophase.rs`（新） | 两个算子；freqz 用 `kernels::freqresp` 的 `horner`、`gamma`、`mag_phase` |
+| `scripts/golden/gen_golden_zerophase.py`（新） | filtfilt 真值：同一算法 40 位；freqz 真值：同一组 f64 频点上的 B/A 40 位与分子、分母的条件数；警告由真值预测，用例避开阈值附近 |
+| `conformance/rules_numeric.py` | `rule_filtfilt`（对真值；运行器用 Python 浮点独立重算 FF-1 – FF-3）、`rule_freqz`（对真值；幅度、相位与返回的 h 一致；相位展开） |
+| 代理变异 | `filtfilt_y_delayed`、`filtfilt_padding_mislabelled`、`freqz_conjugate`、`freqz_phase_wrapped`（共 73 种） |
+
+**开发中发现的问题**
+
+- freqz 最初只有一个合并的误差界，零点阈值 1e-6：butter4 在 ω = π 处有四重零点，缺省网格离 π 只差一步，分子的界就有 1e-6 量级，结果却仍有 6 位以上有效数字，于是每个 Butterworth 低通都会警告。改为分子、分母分开估计，零点阈值取 1/2（连数量级都不能保证时才警告）。
+- 接近极点的用例最初取 r = 1 − 1e-9，分母的界离 NEAR_POLE 的阈值太近，生成脚本的预测不稳；改为 r = 1 − 1e-13。
+- 一致性运行器派生“写出默认值”的用例（n = 512 与显式 w 同时出现）时，freqz 报 OPTION_CONFLICT 但没有 `conflicting_fields`，运行器无法判定为跳过；补上该字段（F-8）。
+
+**结果**
+
+- 28 个新 golden 用例（16 个成功、12 个错误）全部通过；filtfilt 最坏用掉容差 0.016，freqz 0.032。
+- 两个算子随 v0.4.27 的规则直接取版本 0.5.0、`bitwise`（与 v0.4.31 的 care / dare / kalman 相同）；尚未在 5 平台流水线上单独跑过，推送后由 CI 检查。示例响应用本容器的 rustc 1.97.0 生成，其余算子的示例仍是 1.85.1 的 build 字符串（结果哈希不受影响）。
+- 一致性：参考实现 1608 通过 / 0 失败 / 220 跳过（共 1828）；44 / 56 个算子有数值规则；代理改写 77 种。
+- 目标进度 60 / 102（59%；信号 5 / 15），56 个算子。
+
 ## v0.4.31-draft（2026-11-29）
 
 起因：路线图第 7 批（`dlyap`、`care` / `dare`，之后 `kalman`）。作者 2026-11-29 指定本批由 Claude 做；同一时间另一个 agent 做第 6 批（信号）。

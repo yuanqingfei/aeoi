@@ -13,7 +13,7 @@ operator_struct!(Filter, "signal.filter.filter");
 
 const U: f64 = f64::EPSILON / 2.0;
 
-enum Form {
+pub(crate) enum Form {
     Ba(Vec<f64>, Vec<f64>),
     Sos(Vec<[f64; 6]>),
 }
@@ -25,7 +25,7 @@ pub struct In {
     zi: Option<Vec<Vec<f64>>>, // per channel, flattened state
 }
 
-fn poly(v: &Value, path: &str) -> Result<Vec<f64>, OpError> {
+pub(crate) fn poly(v: &Value, path: &str) -> Result<Vec<f64>, OpError> {
     v.as_array()
         .and_then(|a| a.iter().map(|x| x.as_f64()).collect::<Option<Vec<f64>>>())
         .filter(|p| !p.is_empty())
@@ -34,7 +34,7 @@ fn poly(v: &Value, path: &str) -> Result<Vec<f64>, OpError> {
 
 /// Residual of the difference equation a·y = b·x (both normalised by a0), compensated, relative to the local
 /// scale Σ|a_i y| + Σ|b_i x|; samples n < skip are not checked.
-fn de_residual(b: &[f64], a: &[f64], x: &[f64], y: &[f64], skip: usize) -> f64 {
+pub(crate) fn de_residual(b: &[f64], a: &[f64], x: &[f64], y: &[f64], skip: usize) -> f64 {
     let a0 = a[0];
     let mut worst = 0.0f64;
     for n in skip..x.len() {
@@ -63,12 +63,9 @@ fn de_residual(b: &[f64], a: &[f64], x: &[f64], y: &[f64], skip: usize) -> f64 {
     worst
 }
 
-impl Operator for Filter {
-    type Input = In;
-    fn meta(&self) -> &aeoi_core::OperatorMeta {
-        &self.meta
-    }
-    fn validate(&self, args: &Value, host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
+/// The filter of `args`: exactly one of b/a and sos (FL-1), validated as in FL-1/FL-3. Shared with filtfilt and
+/// freqz (spec 10.50, 10.51).
+pub(crate) fn parse_form(args: &Value, host: &HostCtx) -> Result<Form, OpError> {
         let has_ba = args.get("b").is_some() || args.get("a").is_some();
         let has_sos = args.get("sos").is_some();
         if has_ba == has_sos {
@@ -78,12 +75,6 @@ impl Operator for Filter {
             }
             return Err(e);
         }
-        let (xv, xs) = vec1(&args["x"], "/x", host)?;
-        let (x, x_1d): (Vec<Vec<f64>>, bool) = match xs.as_slice() {
-            [n] => (vec![xv], *n > 0),
-            [k, n] if *k >= 1 => ((0..*k).map(|r| xv[r * n..(r + 1) * n].to_vec()).collect(), false),
-            _ => return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 的 shape 是 {xs:?}；要求 [n] 或 [k, n]（每行一个通道）。"), "MATLAB 按列存通道，这里按行：若 x 是 [n, k]，先转置。").path("/x/shape")),
-        };
         let form = if has_sos {
             let (sv, ss) = vec1(&args["sos"], "/sos", host)?;
             if ss.len() != 2 || ss[1] != 6 || ss[0] == 0 {
@@ -101,6 +92,30 @@ impl Operator for Filter {
                 return Err(OpError::new("E.VALIDATION.ZERO_DENOMINATOR", "a 的第一个系数 a0 为 0（同 MATLAB filter 的要求）。", "a0 必须非零；检查系数顺序：这里是 z⁻¹ 的升幂，a0 在最前。").path("/a/0"));
             }
             Form::Ba(b, a)
+        };
+        Ok(form)
+}
+
+/// Pole radii ≥ 1 of the filter (FL-5; the root finder of control.lti.poles_zeros).
+pub(crate) fn unstable_poles(form: &Form) -> Vec<f64> {
+    match form {
+        Form::Ba(_, a) => aeoi_core::poly::roots(&aeoi_core::poly::strip(a)).iter().map(|z| z.norm()).filter(|v| *v >= 1.0).collect(),
+        Form::Sos(s) => s.iter().flat_map(|sec| aeoi_core::poly::roots(&aeoi_core::poly::strip(&sec[3..]))).map(|z| z.norm()).filter(|v| *v >= 1.0).collect(),
+    }
+}
+
+impl Operator for Filter {
+    type Input = In;
+    fn meta(&self) -> &aeoi_core::OperatorMeta {
+        &self.meta
+    }
+    fn validate(&self, args: &Value, host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
+        let form = parse_form(args, host)?;
+        let (xv, xs) = vec1(&args["x"], "/x", host)?;
+        let (x, x_1d): (Vec<Vec<f64>>, bool) = match xs.as_slice() {
+            [n] => (vec![xv], *n > 0),
+            [k, n] if *k >= 1 => ((0..*k).map(|r| xv[r * n..(r + 1) * n].to_vec()).collect(), false),
+            _ => return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 的 shape 是 {xs:?}；要求 [n] 或 [k, n]（每行一个通道）。"), "MATLAB 按列存通道，这里按行：若 x 是 [n, k]，先转置。").path("/x/shape")),
         };
         let k = x.len();
         let zi = match args.get("zi") {

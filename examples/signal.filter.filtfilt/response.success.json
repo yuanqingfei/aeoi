@@ -1,0 +1,247 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.filter.filtfilt",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "y": {
+      "dtype": "f64",
+      "shape": [
+        100
+      ],
+      "data": [
+        -0.1025862132905767,
+        0.004688689969834091,
+        0.08638475878246249,
+        0.1709523971223352,
+        0.30531472507594826,
+        0.4722137895425413,
+        0.6082297107890627,
+        0.7022924690737383,
+        0.802468961805231,
+        0.9377635288688961,
+        1.0828227900730871,
+        1.174357307479104,
+        1.1582787478564065,
+        1.0375181513658813,
+        0.8603752566282832,
+        0.6781529904481822,
+        0.5217293969308247,
+        0.39496443916954155,
+        0.28528898560764904,
+        0.18123539966108457,
+        0.0726805424068655,
+        -0.057520055143886244,
+        -0.21976527266996443,
+        -0.40050266626888154,
+        -0.5814824122756174,
+        -0.7584507731974705,
+        -0.9169981424055924,
+        -1.0220092519678883,
+        -1.055156711347309,
+        -1.036449607111238,
+        -0.9961081350843427,
+        -0.9499544580327973,
+        -0.9051016987019064,
+        -0.8541436354798475,
+        -0.7808309937424481,
+        -0.6997097382588643,
+        -0.6438405565943155,
+        -0.6086174653274887,
+        -0.5458679803663302,
+        -0.4111597825733045,
+        -0.21444817932306587,
+        -0.010269720707147816,
+        0.16797235787508097,
+        0.3342525358980333,
+        0.513357693761272,
+        0.699292654709201,
+        0.8524975724425006,
+        0.9430163397322162,
+        0.9872084457943064,
+        1.0187764486835706,
+        1.0392591200201504,
+        1.028630102819267,
+        0.9815522034913137,
+        0.910219055421024,
+        0.8335519465805159,
+        0.7699382162806286,
+        0.7250637815814016,
+        0.6703869052287056,
+        0.5439523775417666,
+        0.31114139398875085,
+        0.01187314321060863,
+        -0.28122916460067027,
+        -0.5215969349217595,
+        -0.6989064430592098,
+        -0.8277805392833444,
+        -0.9276471179927432,
+        -0.9961626508466974,
+        -1.0103185335376383,
+        -0.9612839909056138,
+        -0.8838147091693435,
+        -0.8454452419161846,
+        -0.8905992599762235,
+        -0.9900470812841343,
+        -1.0579166915292895,
+        -1.0192434834035287,
+        -0.8623168853318499,
+        -0.6369371567922348,
+        -0.40871981673457586,
+        -0.22195257149666006,
+        -0.08697434206008321,
+        0.030836779236430654,
+        0.18683242103857545,
+        0.39558444889565153,
+        0.6066411870831968,
+        0.7472027312355377,
+        0.7959269892036652,
+        0.7994699462363821,
+        0.8108634741336722,
+        0.8539521590908807,
+        0.9325149325627203,
+        1.0158862234432613,
+        1.0317515373306732,
+        0.9277429373146997,
+        0.7428347752676459,
+        0.588366385453845,
+        0.5466616359319628,
+        0.5955438904618142,
+        0.6435904858079865,
+        0.626213917187461,
+        0.5503843299425211
+      ]
+    },
+    "form": "ba",
+    "pad_length": 6,
+    "padding": "odd"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "difference_equation": 8.758642190935123e-17,
+      "threshold": 3.3306690738754696e-15,
+      "definition": "正向与反向两次递推（在延拓后的序列上）的差分方程残差，同 FL-4；前 m − 1 个样本（有初始状态）不查"
+    },
+    "condition": {
+      "unstable_pole_count": 0
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "每次递推满足差分方程到舍入量级；两端的值取决于延拓方式（FF-2）"
+    },
+    "checks": {
+      "difference_equation": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "effective_response": "|H(e^{jω})|²，零相位",
+      "nfact_rule": "max(1, 3·(nfilt − 1))"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:filtfilt:matlab-odd",
+      "routine": "filter::filtfilt",
+      "provenance": "aeoi://operators/signal.filter.filtfilt/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "length",
+        "statement": "信号长于延拓长度",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "steady_state",
+        "statement": "滤波器在 z = 1 有稳态（Σa ≠ 0）",
+        "enforced_by": "error:E.DOMAIN.NO_STEADY_STATE"
+      },
+      {
+        "id": "stable",
+        "statement": "滤波器稳定（极点在单位圆内）",
+        "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
+      },
+      {
+        "id": "edges",
+        "statement": "两端的输出取决于延拓方式（MATLAB 的奇对称延拓）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "difference_equation": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "difference_equation": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:bc274fc72e019180dda41f89fd7c79d215341a0770039db2963a5734cc4f911d",
+      "result": "sha256:59c9b8ca2e064ed686509cc8525e5d7f4782077eabf53d909e408b82dd1a35fc",
+      "output_hash": "sha256:bfba112d92ab6b1f65bcadd7e9c6425c3f04aa06533551972942c6f83cd97ecc",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.filter.filtfilt@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:ac46fc935ee502e3d0e3b7350fda36d89fcb6e29002b9612d711eb3211aef56a",
+    "output_hash": "sha256:bfba112d92ab6b1f65bcadd7e9c6425c3f04aa06533551972942c6f83cd97ecc",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.26634800000000003
+  }
+}

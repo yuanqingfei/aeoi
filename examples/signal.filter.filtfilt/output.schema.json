@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.filter.filtfilt/0.4.0/output",
+  "type": "object",
+  "required": [
+    "y",
+    "form",
+    "pad_length",
+    "padding"
+  ],
+  "properties": {
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "零相位输出，形状同 x"
+    },
+    "form": {
+      "enum": [
+        "ba",
+        "sos"
+      ]
+    },
+    "pad_length": {
+      "type": "integer",
+      "description": "每端延拓的样本数 nfact"
+    },
+    "padding": {
+      "enum": [
+        "odd"
+      ]
+    }
+  }
+}
