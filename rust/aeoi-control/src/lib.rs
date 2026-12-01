@@ -35,13 +35,16 @@ pub mod c2d;
 pub mod connect;
 pub mod convert;
 pub mod ctrb_obsv;
+pub mod dcgain;
 pub mod dlqr;
+pub(crate) mod freq_pipeline;
 pub mod loopsens;
 pub mod lqr;
 pub mod kalman;
 pub mod lsim;
 pub mod lyap;
 pub mod margin;
+pub mod nyquist;
 pub mod pade;
 pub mod pid;
 pub mod pidtune;
@@ -80,6 +83,8 @@ pub fn registry() -> Vec<Box<dyn DynOperator>> {
         Box::new(are::Care::new()),
         Box::new(are::Dare::new()),
         Box::new(kalman::Kalman::new()),
+        Box::new(nyquist::Nyquist::new()),
+        Box::new(dcgain::DcGain::new()),
     ]
 }
 

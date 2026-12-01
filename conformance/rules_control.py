@@ -1,6 +1,6 @@
 """Numeric comparison rules (spec 9.4 CF-6) for control.lti.poles_zeros, control.lti.bode, control.lti.step,
 control.design.lqr, control.lti.c2d, control.lti.lsim (v0.4.5), control.design.pidtune (v0.4.6) and
-control.math.care, control.math.dare, control.design.kalman (v0.4.31).
+control.math.care, control.math.dare, control.design.kalman (v0.4.31), control.lti.nyquist and control.lti.dcgain (v0.4.36).
 
 Each rule is rule(case, env, manifest, req=None, expected=None) -> [(check, ok, max_error, tolerance, detail)].
 The first entry is the operator's primary field; the runner reuses its deviation for the section-0 column-major check.
@@ -675,6 +675,99 @@ def rule_convert(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- control.lti.nyquist (profile 10.54, parity.yaml: T3)
+_NQ_COUNTS = ("encirclements", "open_loop_unstable_poles", "closed_loop_unstable_poles", "boundary_poles", "closed_loop_stable")
+
+
+def _siso_tf_of(sysd):
+    """(num, den) highest degree first for a SISO tf / zpk request, None otherwise (ss is left to the reference)."""
+    if sysd["kind"] == "tf":
+        n, d = sysd["num"], sysd["den"]
+        if isinstance(n[0], list):
+            if len(n) != 1 or len(n[0]) != 1:
+                return None
+            n, d = n[0][0], d[0][0]
+        return np.array(n, dtype=float), np.array(d, dtype=float)
+    if sysd["kind"] == "zpk":
+        z, p = arr(sysd["z"]).ravel().astype(complex) if len(sysd["z"]) else np.array([], complex), arr(sysd["p"]).ravel().astype(complex)
+        return num(sysd["k"]) * np.atleast_1d(np.real(np.poly(z))), np.atleast_1d(np.real(np.poly(p)))
+    return None
+
+
+def _outside(roots, disc):
+    """(count strictly outside, ambiguous): ambiguous when a root lies in (1e-10, 1e-6] of the boundary, where a
+    runner-side count from numpy roots is not decisive."""
+    n, amb = 0, False
+    for r in np.ravel(roots):
+        d = (abs(r) - 1.0) if disc else r.real
+        a = abs(d) / (1.0 if disc else max(1.0, abs(r)))
+        if a <= 1e-10:
+            continue
+        amb |= a <= 1e-6
+        n += d > 0
+    return n, amb
+
+
+def rule_nyquist(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    gre, gim, gw = arr(r["real"]), arr(r["imag"]), arr(r["w"]).ravel()
+    ww = np.array(e["w"], dtype=float); shape = tuple(e["shape"])
+    if gre.shape != shape or gim.shape != shape or gw.shape != ww.shape:
+        return [fail("real/imag: shape [ny, nu, nw]", f"got real {gre.shape}, imag {gim.shape}, w {gw.shape}; reference {shape}, w {ww.shape}")]
+    k = _bode_kappa(req, ww)                                               # runner-side κ(ω) from the request (CF-6)
+    g = (gre + 1j * gim).reshape(-1, shape[-1]); h = (np.array(e["real"]) + 1j * np.array(e["imag"])).reshape(-1, shape[-1])
+    ep = np.abs(g - h) / np.maximum(np.abs(h), np.finfo(float).tiny) / k
+    out = [check("points: |ΔH|/|H| ≤ 1e-10·κ(ω), κ = 1 + |s|/min_p|s − p| recomputed by the runner", float(np.max(ep)) if ep.size else 0.0, 1e-10),
+           check("w: relative ≤ 1e-14 (rad/s)", float(np.max(np.abs(gw - ww) / np.abs(ww))) if ww.size else 0.0, 1e-14)]
+    for f_ in _NQ_COUNTS:
+        out.append((f"{f_} equals the reference (null exactly where the reference is null: NQ-4 critical, NQ-6 MIMO)  [CF-6]",
+                    r.get(f_) == e[f_] and type(r.get(f_)) is type(e[f_]), None, None, f"got {r.get(f_)!r}, reference {e[f_]!r}"))
+    if e["encirclements"] is not None:
+        n_, z_, p_ = r.get("encirclements"), r.get("closed_loop_unstable_poles"), r.get("open_loop_unstable_poles")
+        ok = all(isinstance(x, int) for x in (n_, z_, p_)) and n_ == z_ - p_
+        out.append(("N = Z − P (clockwise encirclements of −1; NQ-3)", ok, None, None, f"N={n_}, Z={z_}, P={p_}"))
+        # independent of the reference (CF-8): P and Z from numpy roots of the request's den and num + den
+        nd = _siso_tf_of(req["system"])
+        if nd is not None:
+            disc = num(req["system"].get("ts", 0)) > 0
+            n0, d0 = nd
+            L = max(len(n0), len(d0)); cl = np.pad(n0, (L - len(n0), 0)) + np.pad(d0, (L - len(d0), 0))
+            P, a1 = _outside(np.roots(d0), disc); Z, a2 = _outside(np.roots(cl), disc)
+            if not (a1 or a2):
+                out.append(("P and Z recomputed by the runner from the request (numpy roots)  [CF-8]", (p_, z_) == (P, Z), None, None, f"got P={p_}, Z={z_}; runner P={P}, Z={Z}"))
+    return out
+
+
+# ---------------------------------------------------------------- control.lti.dcgain (profile 10.55, parity.yaml: T2)
+def rule_dcgain(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    g, w = arr(r["dcgain"]), np.array([num(x) for x in e["dcgain"]], dtype=float).reshape(e["shape"])
+    name = "dcgain: |Δ| ≤ max(1e-12·|ref|, 1e-14); \"Inf\" / \"-Inf\" / \"NaN\" exactly equal (R-2, D-2)"
+    if g.shape != w.shape:
+        return [fail(name, f"shape {g.shape} != {w.shape}")]
+    worst, bad = 0.0, []
+    for a, b in zip(g.ravel(), w.ravel()):
+        if np.isfinite(b):
+            worst = max(worst, abs(a - b) / max(1e-12 * abs(b), 1e-14) * 1e-12) if np.isfinite(a) else float("inf")
+        elif not ((np.isnan(a) and np.isnan(b)) or a == b):
+            bad.append((a, b))
+    out = [fail(name, f"non-finite entries disagree: {bad}") if bad else check(name, worst, 1e-12)]
+    ts = num(req["system"].get("ts", 0))
+    out.append(("evaluated_at = 0 (continuous) or 1 (discrete)  [D-2]", scalar(r["evaluated_at"]) == (1.0 if ts > 0 else 0.0), None, None, f"got {r['evaluated_at']}"))
+    # independent of the reference (CF-8): SISO tf / zpk with den(s0) ≠ 0 is G(s0) = num(s0)/den(s0)
+    nd = _siso_tf_of(req["system"])
+    if nd is not None and g.size == 1:
+        s0 = 1.0 if ts > 0 else 0.0
+        n0, d0 = nd
+        dv, nv = np.polyval(d0, s0), np.polyval(n0, s0)
+        kap = (np.sum(np.abs(d0)) / abs(dv) + np.sum(np.abs(n0)) / max(abs(nv), np.finfo(float).tiny)) if dv != 0 else 0.0
+        if dv != 0 and abs(dv) > 1e-8 * np.sum(np.abs(d0)) and np.isfinite(g.ravel()[0]):
+            want = nv / dv
+            out.append(check("dcgain = num(s0)/den(s0) recomputed by the runner (den(s0) ≠ 0): |Δ|/max(|G|, 1e-300) ≤ 1e-13·κ  [CF-8]",
+                             abs(g.ravel()[0] - want) / max(abs(want), 1e-300) / max(1.0, kap) if want != 0 else abs(g.ravel()[0]), 1e-13))
+    return out
+
+
 RULES = {
     "control.lti.poles_zeros": rule_poles_zeros,
     "control.lti.bode": rule_bode,
@@ -688,4 +781,6 @@ RULES = {
     "control.lti.lsim": rule_lsim,
     "control.design.pidtune": rule_pidtune,
     "control.lti.convert": rule_convert,
+    "control.lti.nyquist": rule_nyquist,
+    "control.lti.dcgain": rule_dcgain,
 }

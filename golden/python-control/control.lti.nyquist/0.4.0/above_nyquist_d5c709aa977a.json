@@ -1,0 +1,39 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.nyquist",
+ "operator_version": "0.4.0",
+ "case_family": "above_nyquist",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    0.5
+   ],
+   "den": [
+    1.0,
+    -0.5
+   ],
+   "ts": 0.1,
+   "time_unit": "s"
+  },
+  "frequency": {
+   "mode": "explicit",
+   "values": [
+    1.0,
+    40.0
+   ],
+   "unit": "rad/s"
+  }
+ },
+ "reference_env": {
+  "engine": "python-control",
+  "python_control": "0.10.2",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "mpmath": "1.4.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "note": "points: python-control __call__, validated and replaced by 50-digit mpmath values; count: python-control nyquist_response, validated by 50-digit root counting (Z − P); NOT MATLAB output"
+ },
+ "expected_error": "E.DOMAIN.ABOVE_NYQUIST"
+}

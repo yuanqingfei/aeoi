@@ -1,0 +1,159 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.dcgain",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-dcgain-002-integrator",
+  "result": {
+    "dcgain": {
+      "unit": "1",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          "-Inf"
+        ]
+      }
+    },
+    "evaluated_at": {
+      "variable": "s",
+      "value": 0.0
+    },
+    "method": "polynomial_evaluation_with_exact_cancellation"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": {
+      "representation": "tf",
+      "rcond_M": null
+    },
+    "error_estimate": {
+      "basis": "tf/zpk：与频率响应内核在 s0 处的值比较，容差 2·(Horner / 乘积先验界) + 8u；ss 直接解：与复 LU 预解式比较，容差 2·4·n·u·κ₂(M) + 8u（DG-4）"
+    },
+    "checks": {
+      "residual_small": null,
+      "freqresp_agrees": null
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "channels_compared": 0,
+      "worst_agreement_ratio": null,
+      "finite": false,
+      "s0": 0.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:dcgain:exact-cancellation-or-lu+zpk-limit",
+      "routine": "freqresp::dcgain (shared with poles_zeros, step)",
+      "provenance": "aeoi://operators/control.lti.dcgain/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "no_cancel",
+        "statement": "不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "pole_at_s0",
+        "statement": "s0 处未对消的极点给 ±Inf",
+        "enforced_by": "warning:W.DOMAIN.INFINITE_DC_GAIN"
+      },
+      {
+        "id": "indeterminate",
+        "statement": "0/0 给 NaN",
+        "enforced_by": "warning:W.DOMAIN.UNDEFINED_DC_GAIN"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "tf/zpk：与频率响应内核在 s0 处的值比较，容差 2·(Horner / 乘积先验界) + 8u；ss 直接解：与复 LU 预解式比较，容差 2·4·n·u·κ₂(M) + 8u（DG-4）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": null,
+        "freqresp_agrees": null
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:cc3fd4151a0789b970a810436bfffacf3dcfd95900a2b9dd30128a1dffcfc53b",
+      "result": "sha256:7cf01d23fcd287340d4a3e73ecf09aef1dd28a6b818754ecb6507cecda9419c3",
+      "output_hash": "sha256:e32a9847a75def02c30225ad18b976896a0114e5f8b552df45b683060d879ac3",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.dcgain@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.DOMAIN.INFINITE_DC_GAIN",
+      "message": "1 个通道在 s = 0 处有未对消的极点，DC 增益为 ±Inf（符号取实轴上 s → 0⁺ 一侧的极限）。",
+      "path": "/system"
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:6eac667cfe2afcda913db648b620e977028605a71a1401cea11ea4fb458d58f6",
+    "output_hash": "sha256:e32a9847a75def02c30225ad18b976896a0114e5f8b552df45b683060d879ac3",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.210625
+  }
+}

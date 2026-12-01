@@ -1,0 +1,249 @@
+{
+  "operator": "control.lti.dcgain",
+  "reference": "exact rational arithmetic (Python fractions) / mpmath following D-2; cross-checked with python-control 0.10.2 where it is defined. Not MATLAB.",
+  "cases": 37,
+  "error_cases": 2,
+  "families": {
+    "exact_cancellation": 2,
+    "improper_reject": 1,
+    "integrator": 5,
+    "ss_nonsingular": 7,
+    "ss_singular_per_channel": 2,
+    "static": 2,
+    "tf_continuous": 8,
+    "tf_discrete": 5,
+    "undefined_discrete": 1,
+    "zero_denominator": 1,
+    "zpk": 3
+  },
+  "nonfinite_entries": 7,
+  "cases_where_python_control_differs": 4,
+  "worst_error_over_tolerance": 0.0028176206283562605,
+  "tolerance": "finite: |Δ| ≤ max(1e-12·|ref|, 1e-14); Inf / -Inf / NaN exactly equal",
+  "cases_detail": [
+    {
+      "family": "exact_cancellation",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "exact_cancellation",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "integrator",
+      "err_over_tol": 0.0,
+      "method": "per_element_zpk_limit (A numerically singular)",
+      "warnings": [
+        "W.DOMAIN.INFINITE_DC_GAIN"
+      ]
+    },
+    {
+      "family": "integrator",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": [
+        "W.DOMAIN.INFINITE_DC_GAIN"
+      ]
+    },
+    {
+      "family": "integrator",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": [
+        "W.DOMAIN.INFINITE_DC_GAIN"
+      ]
+    },
+    {
+      "family": "integrator",
+      "err_over_tol": 0.0,
+      "method": "zpk_product_with_cancellation",
+      "warnings": [
+        "W.DOMAIN.INFINITE_DC_GAIN"
+      ]
+    },
+    {
+      "family": "integrator",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": [
+        "W.DOMAIN.INFINITE_DC_GAIN"
+      ]
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.0001710293967806084,
+      "method": "D − C A⁻¹ B",
+      "warnings": []
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.0,
+      "method": "D − C A⁻¹ B",
+      "warnings": []
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.0,
+      "method": "D − C A⁻¹ B",
+      "warnings": []
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.0001520256542630146,
+      "method": "D − C A⁻¹ B",
+      "warnings": []
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.0,
+      "method": "D − C A⁻¹ B",
+      "warnings": []
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.000119587341808241,
+      "method": "D + C(I−A)⁻¹B",
+      "warnings": []
+    },
+    {
+      "family": "ss_nonsingular",
+      "err_over_tol": 0.00015128950802209751,
+      "method": "D − C A⁻¹ B",
+      "warnings": []
+    },
+    {
+      "family": "ss_singular_per_channel",
+      "err_over_tol": 0.0,
+      "method": "per_element_zpk_limit (A numerically singular)",
+      "warnings": [
+        "W.DOMAIN.INFINITE_DC_GAIN"
+      ]
+    },
+    {
+      "family": "ss_singular_per_channel",
+      "err_over_tol": 0.0,
+      "method": "per_element_zpk_limit (A numerically singular)",
+      "warnings": []
+    },
+    {
+      "family": "static",
+      "err_over_tol": 0.0,
+      "method": "D",
+      "warnings": []
+    },
+    {
+      "family": "static",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_continuous",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_discrete",
+      "err_over_tol": 0.00012090261755948184,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_discrete",
+      "err_over_tol": 0.00015029066121981035,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_discrete",
+      "err_over_tol": 0.0028176206283562605,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_discrete",
+      "err_over_tol": 0.00012408683658785645,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "tf_discrete",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "undefined_discrete",
+      "err_over_tol": 0.0,
+      "method": "polynomial_evaluation_with_exact_cancellation",
+      "warnings": [
+        "W.DOMAIN.UNDEFINED_DC_GAIN"
+      ]
+    },
+    {
+      "family": "zpk",
+      "err_over_tol": 0.0002161234154603638,
+      "method": "zpk_product_with_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "zpk",
+      "err_over_tol": 0.00014802973661668753,
+      "method": "zpk_product_with_cancellation",
+      "warnings": []
+    },
+    {
+      "family": "zpk",
+      "err_over_tol": 0.00014802973661668753,
+      "method": "zpk_product_with_cancellation",
+      "warnings": []
+    }
+  ]
+}

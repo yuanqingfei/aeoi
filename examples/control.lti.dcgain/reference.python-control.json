@@ -1,0 +1,32 @@
+{
+  "request.json": {
+    "dcgain": [
+      0.75
+    ],
+    "truth": [
+      0.75
+    ]
+  },
+  "request.integrator.json": {
+    "dcgain": [
+      "-Inf"
+    ],
+    "truth": [
+      "-Inf"
+    ]
+  },
+  "request.ss_mimo.json": {
+    "dcgain": [
+      1.0,
+      0.25,
+      1.0,
+      0.75
+    ],
+    "truth": [
+      1.0,
+      0.25,
+      1.0,
+      0.75
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.dcgain/0.4.0/output",
+  "type": "object",
+  "required": [
+    "dcgain",
+    "evaluated_at",
+    "method"
+  ],
+  "properties": {
+    "dcgain": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "unit=1，shape [ny,nu]；可含 \"Inf\"/\"-Inf\"/\"NaN\"（R-2、D-2）"
+    },
+    "evaluated_at": {
+      "type": "object",
+      "description": "{variable: \"s\" | \"z\", value: 0 | 1}"
+    },
+    "method": {
+      "enum": [
+        "polynomial_evaluation_with_exact_cancellation",
+        "zpk_product_with_cancellation",
+        "D",
+        "D − C A⁻¹ B",
+        "D + C(I−A)⁻¹B",
+        "per_element_zpk_limit (A numerically singular)"
+      ]
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "control.lti.dcgain",
+  "version": "0.5.0",
+  "title": "DC gain",
+  "description": "计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO）的稳态（DC）增益 G(0)（离散 G(z = 1)），= MATLAB dcgain。含积分器（离散：z = 1 的极点）的通道为 \"Inf\" 或 \"-Inf\"（符号取实轴上 s → 0⁺ / z → 1⁺ 的极限），0/0 为 \"NaN\"（D-2）。与 control.lti.poles_zeros 的 dcgain 字段、control.lti.step 的稳态值同一内核。",
+  "category": "analysis",
+  "tags": [
+    "lti",
+    "dc-gain",
+    "steady-state"
+  ],
+  "applicability": {
+    "preconditions": [
+      "system 为 proper"
+    ],
+    "not_for": [
+      "带时滞的系统",
+      "最小实现（不先做零极点对消；ss 的 A 奇异时逐通道按 zpk 求极限）",
+      "阶跃响应的终值是否达到（还要求稳定；用 control.lti.step / stepinfo）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::freqresp::dcgain（D-2）：tf 先去掉分子分母共同的 s^k 因子（连续：两者末尾的精确 0），再求 num(s0)/den(s0)，den(s0) = 0 时为 ±Inf（符号同 num(s0)），0/0 为 NaN；zpk 在乘积形式中对消距 s0 ≤ 1e-12·(1 + |s0|) 的零极点，多余的零点给 0，多余的极点给 ±Inf（实轴 s0⁺ 一侧的极限）；ss：n = 0 为 D，1/κ₂(M) > 1e-13（M = s0·I − A）时 LU 解 MX = B，G = CX + D，否则逐通道 ss2zpk 后按 zpk 规则求极限（对消容差 1e-8）。核对：LU 路径的后向误差 ‖MX − B‖_F/(‖M‖_F‖X‖_F + ‖B‖_F)（E-11b），以及与频率响应内核在 s0 处的值比较",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980（实现、可控/可观、PBH 判据）"
+      },
+      {
+        "type": "textbook",
+        "cite": "G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §3.1.6（终值定理与 DC 增益）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-control (pure Rust) + nalgebra 0.33",
+    "routine": "freqresp::dcgain (shared with poles_zeros, step)",
+    "version": "0.4.0",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/system/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/B": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/C": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/D": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_states": 200
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/control.lti.dcgain/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.VALIDATION.NOT_CONJUGATE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.DOMAIN.IMPROPER_SYSTEM",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.NUMERICAL.SINGULAR",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.INFINITE_DC_GAIN",
+    "W.DOMAIN.UNDEFINED_DC_GAIN",
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "control_lti_dcgain",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:dcgain:exact-cancellation-or-lu+zpk-limit",
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "no_cancel",
+        "statement": "不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "pole_at_s0",
+        "statement": "s0 处未对消的极点给 ±Inf",
+        "enforced_by": "warning:W.DOMAIN.INFINITE_DC_GAIN"
+      },
+      {
+        "id": "indeterminate",
+        "statement": "0/0 给 NaN",
+        "enforced_by": "warning:W.DOMAIN.UNDEFINED_DC_GAIN"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "residual_small",
+      "freqresp_agrees"
+    ],
+    "guards": {
+      "residual_small": [
+        "/dcgain"
+      ],
+      "freqresp_agrees": [
+        "/dcgain"
+      ]
+    },
+    "na_allowed": [
+      "residual_small",
+      "freqresp_agrees"
+    ]
+  }
+}

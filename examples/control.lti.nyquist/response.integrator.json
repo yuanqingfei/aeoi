@@ -1,0 +1,247 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.nyquist",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-nyquist-002-integrator",
+  "result": {
+    "w": {
+      "unit": "rad/s",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          5
+        ],
+        "data": [
+          0.1,
+          0.31622776601683794,
+          1.0,
+          3.1622776601683795,
+          10.0
+        ]
+      }
+    },
+    "real": {
+      "unit": "1",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1,
+          5
+        ],
+        "data": [
+          -0.9900990099009902,
+          -0.9090909090909091,
+          -0.5,
+          -0.09090909090909088,
+          -0.009900990099009901
+        ]
+      }
+    },
+    "imag": {
+      "unit": "1",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1,
+          5
+        ],
+        "data": [
+          -9.900990099009901,
+          -2.8747978728803445,
+          -0.5,
+          -0.028747978728803438,
+          -0.0009900990099009901
+        ]
+      }
+    },
+    "contour": {
+      "kind": "imaginary_axis",
+      "boundary_poles": "indented to the right (not counted in P)",
+      "encirclement_direction": "clockwise",
+      "relation": "Z = N + P"
+    },
+    "encirclements": 0,
+    "open_loop_unstable_poles": 0,
+    "closed_loop_unstable_poles": 0,
+    "closed_loop_stable": true,
+    "boundary_poles": 1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": {
+      "representation": "tf",
+      "max_cond_sI_minus_A": null,
+      "max_rel_error_estimate": 1.2751223825978127e-15
+    },
+    "error_estimate": {
+      "kind": "a_priori_bound",
+      "rel_max": 1.2751223825978127e-15,
+      "worst_frequency_rad_s": 1.0,
+      "basis": "Horner 先验误差界（一阶）：|Δp/p| ≤ γ_{2n}·Σ|a_k||s|^k/|p(s)|（Higham 2002 §5.1），分子分母相加；dB 误差 ≈ 8.686×相对误差，相位误差 ≈ 57.30°×相对误差"
+    },
+    "checks": {
+      "all_finite": true,
+      "frequencies_strictly_increasing": true,
+      "winding_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "poles_source": "siso tf (zpk expanded, ss by ss2tf)",
+      "winding_numeric": 7.067899292141149e-17,
+      "winding_evaluations": 134,
+      "open_loop_poles": {
+        "dtype": "c128",
+        "shape": [
+          2
+        ],
+        "data": [
+          [
+            -1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "closed_loop_poles": {
+        "dtype": "c128",
+        "shape": [
+          2
+        ],
+        "data": [
+          [
+            -0.5,
+            0.8660254037844387
+          ],
+          [
+            -0.5,
+            -0.8660254037844387
+          ]
+        ]
+      }
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle",
+      "routine": "freq_pipeline::evaluate + nyquist::winding",
+      "provenance": "aeoi://operators/control.lti.nyquist/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "grid",
+        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "loop",
+        "statement": "system 是开环 L，负单位反馈（稳定判据的前提）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "siso_count",
+        "statement": "包围次数只对 SISO 给出",
+        "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      },
+      {
+        "id": "not_critical",
+        "statement": "闭环特征根不在虚轴/单位圆上",
+        "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "rel_max": 1.2751223825978127e-15
+      },
+      "basis": "Horner 先验误差界（一阶）：|Δp/p| ≤ γ_{2n}·Σ|a_k||s|^k/|p(s)|（Higham 2002 §5.1），分子分母相加；dB 误差 ≈ 8.686×相对误差，相位误差 ≈ 57.30°×相对误差"
+    },
+    "evidence": {
+      "claim": "spot_checked",
+      "postconditions": {
+        "all_finite": true,
+        "frequencies_strictly_increasing": true,
+        "winding_consistent": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T3",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "frequencies_strictly_increasing": "full",
+        "winding_consistent": "sampled"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:6a123e02e4f994894f92c449413f2966f2a5710ff0d5dcfa279bf84fca5bf416",
+      "result": "sha256:4ba0a135d9abc49466ac4e9ca435209c13100e8819cfc7bd313307d5827725f3",
+      "output_hash": "sha256:ea30a74fd42463fad7b7115a9df53cdb196554f103ee201a4dc3f52a6e283d64",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.nyquist@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T3",
+    "input_hash": "sha256:904e2d99d383cc7f2e29c3265e64ca9bb5b57be1728bc13fff366fd50a72ded1",
+    "output_hash": "sha256:ea30a74fd42463fad7b7115a9df53cdb196554f103ee201a4dc3f52a6e283d64",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.291171
+  }
+}

@@ -1,0 +1,33 @@
+# Parity test spec — control.lti.nyquist 0.5.0 (AEOI v0.4.36-draft)
+operator: control.lti.nyquist
+references:
+  - {engine: python-control, version: "0.10.2 (scipy 1.18.1, numpy 2.5.5)", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_nyquist_dcgain.py, golden_store: "golden/python-control/control.lti.nyquist/0.4.0/*.json",
+     note: "points: python-control __call__, validated against and replaced by 50-digit mpmath values (V-11); counts: python-control nyquist_response, validated by 50-digit root counting N = Z − P; roots within 1e-6 of the boundary are rejected unless exactly on it. NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "no generator script; MATLAB only lends the function name (nyquist)"}
+runner: "cargo test --release -p aeoi-control --test parity_freq8"
+tolerance_class: T3
+compare:
+  w: "relative ≤ 1e-14"
+  real_imag: "per point |ΔH| / |H| ≤ 1e-10·κ(ω), κ(ω) = 1 + |s| / min_p |s − p| (stored in the golden as expected.kappa; bode's CF-6 factor)"
+  counts: "encirclements, open_loop_unstable_poles, closed_loop_unstable_poles, boundary_poles, closed_loop_stable exactly equal; null exactly where the golden is null (critical cases NQ-4, MIMO NQ-6)"
+  identity: "encirclements = closed_loop_unstable_poles − open_loop_unstable_poles (NQ-3)"
+  layout: "[ny, nu, nw] row-major"
+conformance_compare: "conformance/rules_control.py rule_nyquist: same point tolerance with κ recomputed by the runner from the request's poles (CF-6), counts equal to the reference, N = Z − P, winding_consistent true when the count is defined"
+case_families:   # n = golden cases
+  - {name: siso_stable_open_loop, n: 10}
+  - {name: siso_unstable_open_loop, n: 6}
+  - {name: gain_sweep_third_order, n: 4, note: "1·k/(s+1)³, critical gain 8: k = 4, 7.5 stable, 9, 30 unstable (N = 2)"}
+  - {name: imag_axis_poles, n: 6, note: "integrators / jω poles indented, not counted in P (NQ-2); 20/(s(s+1)(s+4)) has closed-loop roots ±2j exactly, so its count is null (NQ-4) and closed_loop_stable false"}
+  - {name: zpk, n: 3}
+  - {name: ss_siso, n: 4}
+  - {name: discrete, n: 6, note: "unit circle contour, P = poles with |p| > 1"}
+  - {name: hz_unit, n: 1, note: "input Hz, output w in rad/s"}
+  - {name: mimo_points_only, n: 1, expect_warning: W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE, note: "count fields null (NQ-6)"}
+  - {name: critical_point, n: 2, expect_warning: W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE, note: "closed-loop root on the imaginary axis: the curve passes through −1"}
+  - {name: memory_order_nonsymmetric, n: 1, note: "non-symmetric A; the column-major (A(:)) request must deviate > 1e3 × tolerance"}
+  - {name: improper_reject, n: 1, expect: E.DOMAIN.IMPROPER_SYSTEM}
+  - {name: above_nyquist, n: 1, expect: E.DOMAIN.ABOVE_NYQUIST}
+  - {name: grid_not_increasing, n: 1, expect: E.VALIDATION.GRID}
+  - {name: pole_on_grid, n: 1, expect: E.NUMERICAL.POLE_ON_GRID}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; all_finite and frequencies_strictly_increasing true; winding_consistent true when the count is defined, null otherwise (na_allowed); outputs validate against envelope+output schema"

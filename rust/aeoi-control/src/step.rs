@@ -246,8 +246,9 @@ impl Operator for Step {
         let dcgain: Option<DMatrix<f64>> = if nx == 0 {
             Some(ss.d.clone())
         } else {
-            let m = if continuous { -ss.a.clone() } else { DMatrix::identity(nx, nx) - &ss.a };
-            aeoi_core::kernels::nalg::solve(&m, &ss.b).map(|x| &ss.c * x + &ss.d).filter(|g| g.iter().all(|v| v.is_finite()))
+            // shared DC-gain kernel (kernels::freqresp, spec D-2), direct path only: a singular M gives None here
+            let m = aeoi_core::kernels::freqresp::dc_system_matrix(&ss.a, if continuous { 0.0 } else { 1.0 });
+            aeoi_core::kernels::freqresp::dc_solve(&m, &ss.b, &ss.c, &ss.d).map(|(_, g)| g).filter(|g| g.iter().all(|v| v.is_finite()))
         };
         if !stable {
             let what = if inp.impulse { "脉冲响应不衰减或发散" } else { "阶跃响应发散或不收敛，step_info 置为 null" };

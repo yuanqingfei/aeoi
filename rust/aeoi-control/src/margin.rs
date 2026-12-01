@@ -4,7 +4,6 @@ use crate::mimo_err;
 use aeoi_core::error::{OpError, Warning};
 use aeoi_core::lti::{parse_lti, Lti, C64};
 use aeoi_core::poly::{polyadd_scaled, polyder, polymul, polyval_r, roots, strip};
-use aeoi_core::sysalg::{ss2tf, zpk2tf};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Value};
 use std::f64::consts::PI;
@@ -188,15 +187,10 @@ impl Operator for Margin {
         if ny * nu != 1 {
             return Err(mimo_err("/system", "control.analysis.margin（v0.3）", ny, nu));
         }
-        let (n, d) = match &sys {
-            Lti::Tf { num, den, .. } => (num[0][0].clone(), den[0][0].clone()),
-            Lti::Zpk { z, p, k, .. } => zpk2tf(z, p, *k),
-            Lti::Ss { a, .. } => {
-                crate::check_states(&self.meta, a.nrows(), "/system/A")?;
-                let (n, d) = ss2tf(&sys.to_ss());
-                (n[0][0].clone(), d)
-            }
-        };
+        if let Lti::Ss { a, .. } = &sys {
+            crate::check_states(&self.meta, a.nrows(), "/system/A")?;
+        }
+        let (n, d) = crate::freq_pipeline::siso_tf(&sys);
         Ok((MarginInput { num: strip(&n), den: strip(&d), ts: sys.ts(), kind: sys.kind() }, w))
     }
     fn execute(&self, inp: MarginInput, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -317,8 +311,7 @@ impl Operator for Margin {
         let pm = pi.map(|i| pms[i]).unwrap_or(f64::INFINITY);
         let sm = si.map(|i| sms[i]).unwrap_or(f64::INFINITY);
         // closed loop (negative unity feedback)
-        let clp = roots(&add(&inp.num, &inp.den));
-        let cl_stable = if disc { clp.iter().all(|p| p.norm() < 1.0) } else { clp.iter().all(|p| p.re < 0.0) };
+        let (clp, cl_stable) = crate::freq_pipeline::closed_loop(&inp.num, &inp.den, disc);
         if !cl_stable {
             warnings.push(Warning::new("W.DOMAIN.CLOSED_LOOP_UNSTABLE", "负单位反馈闭环不稳定：此时裕度数值不能解释为鲁棒性保证。").path("/system"));
         }

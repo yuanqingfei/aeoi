@@ -1146,6 +1146,46 @@ DESC.update({"signal.design.cheby1":{"order":_bd["order"],"type":_bd["type"],"do
   "cutoff_hz":"阻带边缘（Hz，同 MATLAB cheby2 的 Wn）：衰减在这里首次达到 Rs dB；不是通带边缘，也不是 −3 dB 点；一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz",
   "cutoff_normalized":"数字滤波器的归一化阻带边缘（= MATLAB cheby2 的 Wn）：0 < Wn < 1，1 = Nyquist","cutoff_rad_s":"模拟滤波器的阻带边缘（rad/s）",
   "sample_rate_hz":_bd["sample_rate_hz"],"stopband_attenuation_db":"阻带最小衰减 Rs（dB，= MATLAB cheby2 的 Rs）：阻带内 |H| ≤ −Rs dB；必须来自用户或题目"}})
+# ---- v0.4.36 (batch 8): control.lti.nyquist (pipeline frpipe: grid + evaluation shared with bode, loop algebra shared
+#      with margin), control.lti.dcgain (kernel freqresp::dcgain shared with poles_zeros and step)
+V436="0.4.0"
+R_NYQ=[{"type":"textbook","cite":"G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §6.3（Nyquist 稳定判据）"},
+  {"type":"textbook","cite":"K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton 2021, §10.2（Nyquist 判据、虚轴极点的缺口）"},
+  {"type":"textbook","cite":"N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002, §5.1","doi":"10.1137/1.9780898718027"}]
+nyq=man("control.lti.nyquist","Nyquist response and stability count","计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO，连续或离散）在给定频点上的 Nyquist 曲线点 G(jω) = Re + j·Im（= MATLAB nyquist 的 [re, im, w]），频点规则与求值同 control.lti.bode。SISO 时另给 Nyquist 稳定判据：开环不稳定极点数 P、闭环不稳定极点数 Z、L 对 −1 点的顺时针包围次数 N = Z − P，以及负单位反馈闭环是否稳定；虚轴（离散：单位圆）上的开环极点用缺口绕过、不计入 P。N 由一次与求根无关的辐角原理计算核对。",
+ "analysis",["frequency-domain","stability","nyquist","lti"],
+ ["system 为 proper","频率点为正、严格递增；离散系统 ω ≤ π/ts","稳定判据只对 SISO 开环 L、负单位反馈定义（MIMO 只给曲线点）","闭环特征根不在虚轴/单位圆上（否则曲线经过 −1 点，N 为 null）"],
+ ["MIMO 广义 Nyquist 判据（det(I + L) 的包围次数，以后考虑）","正反馈或非单位反馈（先用 control.lti.feedback / series 组装 L）","带时滞的系统","自动选频（频点由调用方给出，同 bode）"],
+ "曲线点：与 control.lti.bode 同一流程（freq_pipeline：频点校验、tf Horner / zpk 乘积 / ss 复 LU 求值与逐点误差界、极点落在频点上的判定）。稳定判据（SISO）：L 化为实系数 tf（zpk 展开，ss 用 ss2tf，与 control.analysis.margin 相同），P = roots(den) 中严格在不稳定区的个数，Z = roots(num + den) 中严格在不稳定区的个数（与 margin 的闭环判定同一代码），根到边界的距离 ≤ 1e-8（连续 |Re r| ≤ 1e-8·max(1, |r|)，离散 ||r| − 1| ≤ 1e-8）算在边界上；N = Z − P（顺时针）。核对：沿上半个带缺口的 Nyquist 围线（连续：jω，ω 从 0 到 ∞，ω = ∞ 处取 1 + L(∞)；离散：e^{jθ}，θ 从 0 到 π；边界极点处半径 1e-3·（到其他根的最小距离）的缺口伸入不稳定区）自适应二分跟踪 arg(1 + L)，每步 |Δarg| ≤ π/8，N_num = −Δarg/π，|N_num − N| ≤ 0.25 时 winding_consistent",
+ R_NYQ,"freq_pipeline::evaluate + nyquist::winding","T3",{"max_frequency_points":100000,"max_states_for_svd_condition":64,"max_states":200,"max_winding_evaluations":200000},
+ COMMON_LTI_ERR+["E.VALIDATION.GRID","E.VALIDATION.RANGE","E.DOMAIN.ABOVE_NYQUIST","E.NUMERICAL.POLE_ON_GRID"],
+ ["W.NUMERICAL.NEAR_POLE","W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"]+LW,ver=V436,backend=BACK3("freq_pipeline::evaluate + nyquist::winding"))
+nyq_in=ins("control.lti.nyquist",{"system":LTI,"frequency":json.loads(json.dumps(bode_in["properties"]["frequency"]))},["system","frequency"],ver=V436)
+INTN={"oneOf":[{"type":"integer"},{"type":"null"}]}
+nyq_out=outs("control.lti.nyquist",{"w":dict(Q,description="频率，unit 固定为 rad/s（Hz 输入会被换算）"),
+ "real":dict(Q,description="Re G(jω)，shape [ny,nu,nw]，unit=1（离散 G(e^{jωts})）"),"imag":dict(Q,description="Im G(jω)，shape [ny,nu,nw]，unit=1"),
+ "encirclements":dict(INTN,description="L 对 −1 点的顺时针包围次数 N = Z − P（SISO）；MIMO 或曲线经过 −1 点时为 null"),
+ "open_loop_unstable_poles":dict(INTN,description="P：开环极点中严格在右半平面（离散：单位圆外）的个数；边界上的极点不计入"),
+ "closed_loop_unstable_poles":dict(INTN,description="Z：负单位反馈闭环特征根中严格在不稳定区的个数"),
+ "closed_loop_stable":{"oneOf":[{"type":"boolean"},{"type":"null"}],"description":"负单位反馈闭环是否稳定（与 control.analysis.margin 的 closed_loop_stable 同一判定）；MIMO 为 null"},
+ "boundary_poles":dict(INTN,description="虚轴（离散：单位圆）上的开环极点个数（用缺口绕过）"),
+ "contour":{"type":"object","description":"回显约定：kind（imaginary_axis / unit_circle）、边界极点的缺口方向、encirclement_direction = clockwise、relation = \"Z = N + P\""}},
+ ["w","real","imag","encirclements","open_loop_unstable_poles","closed_loop_unstable_poles","closed_loop_stable","boundary_poles","contour"],ver=V436)
+dcg=man("control.lti.dcgain","DC gain","计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO）的稳态（DC）增益 G(0)（离散 G(z = 1)），= MATLAB dcgain。含积分器（离散：z = 1 的极点）的通道为 \"Inf\" 或 \"-Inf\"（符号取实轴上 s → 0⁺ / z → 1⁺ 的极限），0/0 为 \"NaN\"（D-2）。与 control.lti.poles_zeros 的 dcgain 字段、control.lti.step 的稳态值同一内核。",
+ "analysis",["lti","dc-gain","steady-state"],
+ ["system 为 proper"],["带时滞的系统","最小实现（不先做零极点对消；ss 的 A 奇异时逐通道按 zpk 求极限）","阶跃响应的终值是否达到（还要求稳定；用 control.lti.step / stepinfo）"],
+ "kernels::freqresp::dcgain（D-2）：tf 先去掉分子分母共同的 s^k 因子（连续：两者末尾的精确 0），再求 num(s0)/den(s0)，den(s0) = 0 时为 ±Inf（符号同 num(s0)），0/0 为 NaN；zpk 在乘积形式中对消距 s0 ≤ 1e-12·(1 + |s0|) 的零极点，多余的零点给 0，多余的极点给 ±Inf（实轴 s0⁺ 一侧的极限）；ss：n = 0 为 D，1/κ₂(M) > 1e-13（M = s0·I − A）时 LU 解 MX = B，G = CX + D，否则逐通道 ss2zpk 后按 zpk 规则求极限（对消容差 1e-8）。核对：LU 路径的后向误差 ‖MX − B‖_F/(‖M‖_F‖X‖_F + ‖B‖_F)（E-11b），以及与频率响应内核在 s0 处的值比较",
+ [R_KAI,{"type":"textbook","cite":"G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §3.1.6（终值定理与 DC 增益）"}],
+ "freqresp::dcgain","T2",{"max_states":200},COMMON_LTI_ERR+["E.NUMERICAL.SINGULAR"],
+ ["W.DOMAIN.INFINITE_DC_GAIN","W.DOMAIN.UNDEFINED_DC_GAIN"]+LW,ver=V436,backend=BACK3("freqresp::dcgain (shared with poles_zeros, step)"))
+dcg_in=ins("control.lti.dcgain",{"system":LTI},["system"],ver=V436)
+dcg_out=outs("control.lti.dcgain",{"dcgain":dict(Q,description="unit=1，shape [ny,nu]；可含 \"Inf\"/\"-Inf\"/\"NaN\"（R-2、D-2）"),
+ "evaluated_at":{"type":"object","description":"{variable: \"s\" | \"z\", value: 0 | 1}"},
+ "method":{"enum":["polynomial_evaluation_with_exact_cancellation","zpk_product_with_cancellation","D","D − C A⁻¹ B","D + C(I−A)⁻¹B","per_element_zpk_limit (A numerically singular)"]}},
+ ["dcgain","evaluated_at","method"],ver=V436)
+B3.update({"control.lti.nyquist":(nyq,nyq_in,nyq_out),"control.lti.dcgain":(dcg,dcg_in,dcg_out)})
+DESC.update({"control.lti.nyquist":{"system":SYS_D+"。稳定判据把它当作开环 L（负单位反馈）","frequency":DESC["control.lti.bode"]["frequency"]},
+ "control.lti.dcgain":{"system":SYS_D}})
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1280,6 +1320,10 @@ RECEIPT["control.math.dare"]={"method_id":"aeoi:dare:sda+newton-hewer","assumpti
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["X_psd","closed_loop_stable","residual_small"]}
 RECEIPT["control.design.kalman"]={"method_id":"aeoi:kalman:dual-riccati","assumptions":[A("noise_model","w、v 为零均值白噪声，协方差 Qn、Rn、Nn 准确（来自用户或题目）","caller"),A("cov_psd","[[Qn,Nn],[Nnᵀ,Rn]] 半正定","error:E.DOMAIN.COVARIANCE_NOT_PSD"),A("Rn_pd","Rn 正定","error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"),A("detectable","(C,A) 可检测","error:E.DOMAIN.NOT_DETECTABLE"),A("excited","过程噪声激励虚轴/单位圆上的全部模态","error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"),A("discrete_form","离散增益为预测型（MATLAB kalman 的 L、python-control dlqe 的 L）","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["P_psd","estimator_stable","residual_small"]}
+RECEIPT["control.lti.nyquist"]={"method_id":"aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle","assumptions":LTI_A+[A("grid","频率网格与单位为调用方所需（rad/s 或 Hz）","caller"),A("loop","system 是开环 L，负单位反馈（稳定判据的前提）","caller"),A("siso_count","包围次数只对 SISO 给出","warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"),A("not_critical","闭环特征根不在虚轴/单位圆上","warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","frequencies_strictly_increasing","winding_consistent"]}
+RECEIPT["control.lti.dcgain"]={"method_id":"aeoi:dcgain:exact-cancellation-or-lu+zpk-limit","assumptions":LTI_A+[A("no_cancel","不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点","validation"),A("pole_at_s0","s0 处未对消的极点给 ±Inf","warning:W.DOMAIN.INFINITE_DC_GAIN"),A("indeterminate","0/0 给 NaN","warning:W.DOMAIN.UNDEFINED_DC_GAIN")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","freqresp_agrees"]}
 COVERAGE={op:{"response_consistent":"test_points"} for op in ("control.lti.series","control.lti.parallel","control.lti.feedback","control.lti.convert")}
 COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control.analysis.margin":{"grid_audit_clean":"sampled"},
  "control.analysis.loopsens":{"closed_loop_identity":"test_points","sub_operator_checks":"sampled"},
@@ -1344,6 +1388,9 @@ GUARDS["linalg.decomp.eig"]={"residual_small":["/values","/vectors"],"orthonorma
 GUARDS["linalg.decomp.svd"]={"reconstructs":["/s","/U","/V","/rank","/cond2"],"orthonormal_u":["/U"],"orthonormal_v":["/V"]}
 GUARDS["signal.spectral.fft"]={"parseval":["/X"],"dft_spot_check":["/X","/frequency"]}
 GUARDS["control.design.pidtune"]={"target_met":["/controller","/gains","/gains_standard"],"sub_operator_checks":["/achieved"]}
+COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
+GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
+GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -1355,6 +1402,8 @@ NA_ALLOWED={
  "signal.design.cheby2":["sos_consistent"],
  "control.math.care":["X_psd"],      # v0.4.31 AR-5: X ⪰ 0 is a theorem only for a PSD joint weight
  "control.math.dare":["X_psd"],
+ "control.lti.nyquist":["winding_consistent"],   # v0.4.36 NQ-6: MIMO, or the curve passes through −1
+ "control.lti.dcgain":["residual_small","freqresp_agrees"],   # DG-3/DG-4: tf/zpk have no linear solve; no finite channel to compare
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names
@@ -1370,8 +1419,12 @@ def _bump_minor(v):
 def _bump_patch(v):
     a,b,c=v.split(".")
     return f"{a}.{b}.{int(c)+1}"
+# v0.4.36 (NQ-2, X-4c): margin's closed_loop_stable and loopsens' closed_loop_stable use the shared boundary band
+# (freq_pipeline::strictly_stable); pidtune consumes loopsens. PATCH (G-3): outputs change only for closed-loop roots
+# within 1e-8 of the imaginary axis / unit circle (no golden case affected, bitwise checked).
 EXTRA_BUMP={"control.design.lqr":_bump_minor,"control.design.dlqr":_bump_minor,"control.math.lyap":_bump_minor,
-            "control.math.care":_bump_patch,"control.design.kalman":_bump_patch}
+            "control.math.care":_bump_patch,"control.design.kalman":_bump_patch,
+            "control.analysis.margin":_bump_patch,"control.analysis.loopsens":_bump_patch,"control.design.pidtune":_bump_patch}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])

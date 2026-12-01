@@ -1,0 +1,45 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.dcgain",
+ "operator_version": "0.4.0",
+ "case_family": "tf_continuous",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    -0.666696,
+    0.978608,
+    -1.593522,
+    1.325003
+   ],
+   "den": [
+    1.0,
+    9.596911800113274,
+    44.25006056808089,
+    112.92254153686702,
+    111.84911036685071
+   ],
+   "ts": 0.0,
+   "time_unit": "s"
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "python_control": "0.10.2",
+  "numpy": "2.5.5",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "note": "exact rational arithmetic (fractions) / mpmath following D-2; cross-checked with python-control where it is defined; NOT MATLAB output"
+ },
+ "expected": {
+  "dcgain": [
+   0.011846343664729746
+  ],
+  "shape": [
+   1,
+   1
+  ],
+  "evaluated_at": 0.0
+ }
+}

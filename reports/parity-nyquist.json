@@ -1,0 +1,390 @@
+{
+  "operator": "control.lti.nyquist",
+  "reference": "python-control 0.10.2 nyquist_response / __call__; points validated and replaced by 50-digit mpmath values, counts validated by 50-digit root counting (N = Z − P). Not MATLAB.",
+  "cases": 48,
+  "error_cases": 4,
+  "cases_with_count": 39,
+  "families": {
+    "above_nyquist": 1,
+    "critical_point": 2,
+    "discrete": 6,
+    "gain_sweep_third_order": 4,
+    "grid_not_increasing": 1,
+    "hz_unit": 1,
+    "imag_axis_poles": 6,
+    "improper_reject": 1,
+    "memory_order_nonsymmetric": 1,
+    "mimo_points_only": 1,
+    "pole_on_grid": 1,
+    "siso_stable_open_loop": 10,
+    "siso_unstable_open_loop": 6,
+    "ss_siso": 4,
+    "zpk": 3
+  },
+  "worst_error_over_tolerance": 6.9278539838085275e-6,
+  "tolerance": "w relative ≤ 1e-14; points |ΔH|/|H| ≤ 1e-10·κ(ω), κ = 1 + |s|/min_p|s − p|; encirclements, P, Z, boundary poles, closed_loop_stable exactly equal",
+  "cases_detail": [
+    {
+      "family": "critical_point",
+      "point_err_over_tol": 7.105427357601003e-7,
+      "encirclements": null,
+      "Z": null,
+      "P": 0,
+      "warnings": [
+        "W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      ]
+    },
+    {
+      "family": "critical_point",
+      "point_err_over_tol": 0.0,
+      "encirclements": null,
+      "Z": null,
+      "P": 0,
+      "warnings": [
+        "W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      ]
+    },
+    {
+      "family": "discrete",
+      "point_err_over_tol": 1.4622893690520813e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "discrete",
+      "point_err_over_tol": 7.193135092454444e-7,
+      "encirclements": 0,
+      "Z": 1,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "discrete",
+      "point_err_over_tol": 1.2465932814418077e-6,
+      "encirclements": 2,
+      "Z": 2,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "discrete",
+      "point_err_over_tol": 1.2334127271214034e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "discrete",
+      "point_err_over_tol": 1.1399161666960496e-6,
+      "encirclements": null,
+      "Z": null,
+      "P": 0,
+      "warnings": [
+        "W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      ]
+    },
+    {
+      "family": "discrete",
+      "point_err_over_tol": 9.537241641541948e-7,
+      "encirclements": 1,
+      "Z": 1,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "gain_sweep_third_order",
+      "point_err_over_tol": 1.3209552168121696e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "gain_sweep_third_order",
+      "point_err_over_tol": 1.9544820451467e-6,
+      "encirclements": 2,
+      "Z": 2,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "gain_sweep_third_order",
+      "point_err_over_tol": 1.238395515761409e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "gain_sweep_third_order",
+      "point_err_over_tol": 1.3209552168121696e-6,
+      "encirclements": 2,
+      "Z": 2,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "hz_unit",
+      "point_err_over_tol": 1.8368750364452706e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "imag_axis_poles",
+      "point_err_over_tol": 8.875237842635707e-7,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "imag_axis_poles",
+      "point_err_over_tol": 2.779024842816778e-8,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "imag_axis_poles",
+      "point_err_over_tol": 8.913395378547624e-7,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "imag_axis_poles",
+      "point_err_over_tol": 7.130412388727299e-7,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "imag_axis_poles",
+      "point_err_over_tol": 4.636388255064397e-7,
+      "encirclements": 2,
+      "Z": 2,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "imag_axis_poles",
+      "point_err_over_tol": 7.704451534020641e-7,
+      "encirclements": null,
+      "Z": null,
+      "P": 0,
+      "warnings": [
+        "W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      ]
+    },
+    {
+      "family": "memory_order_nonsymmetric",
+      "point_err_over_tol": 2.66155425463934e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "mimo_points_only",
+      "point_err_over_tol": 1.3948344020503337e-6,
+      "encirclements": null,
+      "Z": null,
+      "P": null,
+      "warnings": [
+        "W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      ]
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 2.8037454761127424e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 1.6988425065750036e-6,
+      "encirclements": 1,
+      "Z": 1,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 1.5991445179680541e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 2.764287631517267e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 1.664778356266546e-6,
+      "encirclements": 1,
+      "Z": 1,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 7.940517122667735e-7,
+      "encirclements": 1,
+      "Z": 1,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 2.004296065960114e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 1.940354246382294e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 1.936717530608422e-6,
+      "encirclements": 2,
+      "Z": 2,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_stable_open_loop",
+      "point_err_over_tol": 2.127291518479521e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "siso_unstable_open_loop",
+      "point_err_over_tol": 1.75900668620881e-6,
+      "encirclements": -1,
+      "Z": 0,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "siso_unstable_open_loop",
+      "point_err_over_tol": 1.465817751692377e-6,
+      "encirclements": 1,
+      "Z": 2,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "siso_unstable_open_loop",
+      "point_err_over_tol": 1.8313281071077904e-6,
+      "encirclements": 0,
+      "Z": 2,
+      "P": 2,
+      "warnings": []
+    },
+    {
+      "family": "siso_unstable_open_loop",
+      "point_err_over_tol": 1.013121705402029e-6,
+      "encirclements": -1,
+      "Z": 0,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "siso_unstable_open_loop",
+      "point_err_over_tol": 1.013121705402029e-6,
+      "encirclements": 0,
+      "Z": 1,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "siso_unstable_open_loop",
+      "point_err_over_tol": 1.0612646277398276e-6,
+      "encirclements": -2,
+      "Z": 0,
+      "P": 2,
+      "warnings": []
+    },
+    {
+      "family": "ss_siso",
+      "point_err_over_tol": 1.6634678971988231e-6,
+      "encirclements": 0,
+      "Z": 1,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "ss_siso",
+      "point_err_over_tol": 6.9278539838085275e-6,
+      "encirclements": 1,
+      "Z": 1,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "ss_siso",
+      "point_err_over_tol": 1.2774143013323594e-6,
+      "encirclements": 0,
+      "Z": 1,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "ss_siso",
+      "point_err_over_tol": 5.085822923870207e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "zpk",
+      "point_err_over_tol": 3.3646273952428104e-6,
+      "encirclements": -1,
+      "Z": 0,
+      "P": 1,
+      "warnings": []
+    },
+    {
+      "family": "zpk",
+      "point_err_over_tol": 3.4419612700022143e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    },
+    {
+      "family": "zpk",
+      "point_err_over_tol": 1.3759419384546647e-6,
+      "encirclements": 0,
+      "Z": 0,
+      "P": 0,
+      "warnings": []
+    }
+  ]
+}

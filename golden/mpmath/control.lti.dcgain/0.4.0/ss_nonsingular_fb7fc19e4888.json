@@ -1,0 +1,89 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.dcgain",
+ "operator_version": "0.4.0",
+ "case_family": "ss_nonsingular",
+ "request": {
+  "system": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     3,
+     3
+    ],
+    "data": [
+     -0.32187342126002727,
+     0.06608330248364665,
+     0.9460013177404004,
+     0.45909819109060435,
+     -1.7348275325803775,
+     -1.3736873366604696,
+     -0.7401765161647295,
+     1.0969673976545544,
+     -1.481883887723435
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     3,
+     1
+    ],
+    "data": [
+     1.8184898447732414,
+     -0.16220927107075694,
+     -0.8282178256054799
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     3
+    ],
+    "data": [
+     1.5152748555017104,
+     -0.6873403278852028,
+     -0.006937154329042882,
+     1.0716237089982414,
+     0.47931395892235845,
+     0.66556077005137
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     -0.099,
+     -0.415
+    ]
+   },
+   "ts": 0.0,
+   "time_unit": "s"
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "python_control": "0.10.2",
+  "numpy": "2.5.5",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "note": "exact rational arithmetic (fractions) / mpmath following D-2; cross-checked with python-control where it is defined; NOT MATLAB output"
+ },
+ "expected": {
+  "dcgain": [
+   3.527244593987345,
+   2.935360261632938
+  ],
+  "shape": [
+   2,
+   1
+  ],
+  "evaluated_at": 0.0
+ }
+}

@@ -1,0 +1,26 @@
+# Parity test spec — control.lti.dcgain 0.5.0 (AEOI v0.4.36-draft)
+operator: control.lti.dcgain
+references:
+  - {engine: mpmath, version: "1.4.1 (exact Python fractions)", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_nyquist_dcgain.py, golden_store: "golden/mpmath/control.lti.dcgain/0.4.0/*.json",
+     note: "exact rational arithmetic following D-2 (common factors at s0 cancelled exactly; ±Inf for a pole at s0, NaN for 0/0); cross-checked with python-control 0.10.2 where it is defined; cases where python-control differs are marked python_control_differs. NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "no generator script; MATLAB only lends the function name (dcgain)"}
+runner: "cargo test --release -p aeoi-control --test parity_freq8"
+tolerance_class: T2
+compare:
+  dcgain: "finite entries |Δ| ≤ max(1e-12·|ref|, 1e-14); \"Inf\" / \"-Inf\" / \"NaN\" exactly equal (R-2)"
+  evaluated_at: "exactly 0 (continuous) or 1 (discrete)"
+conformance_compare: "conformance/rules_control.py rule_dcgain: same tolerance; non-finite strings exactly equal; for tf and zpk requests the runner also recomputes G(s0) where both polynomials are nonzero at s0"
+case_families:   # n = golden cases
+  - {name: tf_continuous, n: 8}
+  - {name: tf_discrete, n: 5}
+  - {name: zpk, n: 3}
+  - {name: ss_nonsingular, n: 7, note: "includes MIMO; residual_small true (E-11b)"}
+  - {name: integrator, n: 5, expect_warning: W.DOMAIN.INFINITE_DC_GAIN}
+  - {name: exact_cancellation, n: 2, note: "s/(s(s+1)) = 1 (python-control: NaN)"}
+  - {name: undefined_discrete, n: 1, expect_warning: W.DOMAIN.UNDEFINED_DC_GAIN}
+  - {name: ss_singular_per_channel, n: 2, expect_warning: W.DOMAIN.INFINITE_DC_GAIN, note: "singular A: per-channel values (python-control: all Inf)"}
+  - {name: static, n: 2}
+  - {name: improper_reject, n: 1, expect: E.DOMAIN.IMPROPER_SYSTEM}
+  - {name: zero_denominator, n: 1, expect: E.VALIDATION.ZERO_DENOMINATOR}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; residual_small and freqresp_agrees true or null (na_allowed); outputs validate against envelope+output schema"

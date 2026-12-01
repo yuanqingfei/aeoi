@@ -1,0 +1,212 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "control.lti.nyquist",
+  "version": "0.5.0",
+  "title": "Nyquist response and stability count",
+  "description": "计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO，连续或离散）在给定频点上的 Nyquist 曲线点 G(jω) = Re + j·Im（= MATLAB nyquist 的 [re, im, w]），频点规则与求值同 control.lti.bode。SISO 时另给 Nyquist 稳定判据：开环不稳定极点数 P、闭环不稳定极点数 Z、L 对 −1 点的顺时针包围次数 N = Z − P，以及负单位反馈闭环是否稳定；虚轴（离散：单位圆）上的开环极点用缺口绕过、不计入 P。N 由一次与求根无关的辐角原理计算核对。",
+  "category": "analysis",
+  "tags": [
+    "frequency-domain",
+    "stability",
+    "nyquist",
+    "lti"
+  ],
+  "applicability": {
+    "preconditions": [
+      "system 为 proper",
+      "频率点为正、严格递增；离散系统 ω ≤ π/ts",
+      "稳定判据只对 SISO 开环 L、负单位反馈定义（MIMO 只给曲线点）",
+      "闭环特征根不在虚轴/单位圆上（否则曲线经过 −1 点，N 为 null）"
+    ],
+    "not_for": [
+      "MIMO 广义 Nyquist 判据（det(I + L) 的包围次数，以后考虑）",
+      "正反馈或非单位反馈（先用 control.lti.feedback / series 组装 L）",
+      "带时滞的系统",
+      "自动选频（频点由调用方给出，同 bode）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "曲线点：与 control.lti.bode 同一流程（freq_pipeline：频点校验、tf Horner / zpk 乘积 / ss 复 LU 求值与逐点误差界、极点落在频点上的判定）。稳定判据（SISO）：L 化为实系数 tf（zpk 展开，ss 用 ss2tf，与 control.analysis.margin 相同），P = roots(den) 中严格在不稳定区的个数，Z = roots(num + den) 中严格在不稳定区的个数（与 margin 的闭环判定同一代码），根到边界的距离 ≤ 1e-8（连续 |Re r| ≤ 1e-8·max(1, |r|)，离散 ||r| − 1| ≤ 1e-8）算在边界上；N = Z − P（顺时针）。核对：沿上半个带缺口的 Nyquist 围线（连续：jω，ω 从 0 到 ∞，ω = ∞ 处取 1 + L(∞)；离散：e^{jθ}，θ 从 0 到 π；边界极点处半径 1e-3·（到其他根的最小距离）的缺口伸入不稳定区）自适应二分跟踪 arg(1 + L)，每步 |Δarg| ≤ π/8，N_num = −Δarg/π，|N_num − N| ≤ 0.25 时 winding_consistent",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §6.3（Nyquist 稳定判据）"
+      },
+      {
+        "type": "textbook",
+        "cite": "K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton 2021, §10.2（Nyquist 判据、虚轴极点的缺口）"
+      },
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002, §5.1",
+        "doi": "10.1137/1.9780898718027"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-control (pure Rust) + nalgebra 0.33",
+    "routine": "freq_pipeline::evaluate + nyquist::winding",
+    "version": "0.4.0",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T3",
+  "sparse_support": {
+    "/system/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/B": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/C": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/D": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_frequency_points": 100000,
+    "max_states_for_svd_condition": 64,
+    "max_states": 200,
+    "max_winding_evaluations": 200000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/control.lti.nyquist/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.VALIDATION.NOT_CONJUGATE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.DOMAIN.IMPROPER_SYSTEM",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.RANGE",
+    "E.DOMAIN.ABOVE_NYQUIST",
+    "E.NUMERICAL.POLE_ON_GRID",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.NEAR_POLE",
+    "W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE",
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "control_lti_nyquist",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle",
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "grid",
+        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "loop",
+        "statement": "system 是开环 L，负单位反馈（稳定判据的前提）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "siso_count",
+        "statement": "包围次数只对 SISO 给出",
+        "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      },
+      {
+        "id": "not_critical",
+        "statement": "闭环特征根不在虚轴/单位圆上",
+        "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "all_finite",
+      "frequencies_strictly_increasing",
+      "winding_consistent"
+    ],
+    "coverage": {
+      "winding_consistent": "sampled"
+    },
+    "guards": {
+      "all_finite": [
+        "/real",
+        "/imag"
+      ],
+      "winding_consistent": [
+        "/encirclements",
+        "/open_loop_unstable_poles",
+        "/closed_loop_unstable_poles",
+        "/closed_loop_stable"
+      ]
+    },
+    "na_allowed": [
+      "winding_consistent"
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.nyquist",
+ "operator_version": "0.4.0",
+ "case_family": "discrete",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0
+   ],
+   "den": [
+    1.0,
+    -0.5,
+    0.0
+   ],
+   "ts": 1.0,
+   "time_unit": "s"
+  },
+  "frequency": {
+   "mode": "explicit",
+   "values": [
+    0.05,
+    0.4826801144,
+    0.9153602287,
+    1.3480403431,
+    1.7807204574,
+    2.2134005718,
+    2.6460806862,
+    3.0787608005
+   ],
+   "unit": "rad/s"
+  }
+ },
+ "reference_env": {
+  "engine": "python-control",
+  "python_control": "0.10.2",
+  "scipy": "1.18.1",
+  "numpy": "2.5.5",
+  "mpmath": "1.4.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "note": "points: python-control __call__, validated and replaced by 50-digit mpmath values; count: python-control nyquist_response, validated by 50-digit root counting (Z − P); NOT MATLAB output"
+ },
+ "expected": {
+  "w": [
+   0.05,
+   0.4826801144,
+   0.9153602287,
+   1.3480403431,
+   1.7807204574,
+   2.2134005718,
+   2.6460806862,
+   3.0787608005
+  ],
+  "shape": [
+   1,
+   1,
+   8
+  ],
+  "real": [
+   1.9726549203978272,
+   0.3465891063690121,
+   -0.8770712900349035,
+   -0.9842264112679397,
+   -0.5546941089929971,
+   0.009690033309003645,
+   0.4637669423465755,
+   0.6633053097935462
+  ],
+  "imag": [
+   -0.2978862072818224,
+   -1.6202697982294916,
+   -0.8899654309492905,
+   0.05512314997339071,
+   0.6148203889021407,
+   0.7352934347039893,
+   0.5044445721193097,
+   0.06971825174129923
+  ],
+  "kappa": [
+   2.9950197060326262,
+   2.6569243276952355,
+   2.249516913086112,
+   2.0,
+   2.0,
+   2.0,
+   2.0,
+   2.0
+  ],
+  "encirclements": null,
+  "closed_loop_unstable_poles": null,
+  "open_loop_unstable_poles": 0,
+  "boundary_poles": 0,
+  "closed_loop_stable": false
+ }
+}

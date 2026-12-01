@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.nyquist/0.4.0/output",
+  "type": "object",
+  "required": [
+    "w",
+    "real",
+    "imag",
+    "encirclements",
+    "open_loop_unstable_poles",
+    "closed_loop_unstable_poles",
+    "closed_loop_stable",
+    "boundary_poles",
+    "contour"
+  ],
+  "properties": {
+    "w": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "频率，unit 固定为 rad/s（Hz 输入会被换算）"
+    },
+    "real": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "Re G(jω)，shape [ny,nu,nw]，unit=1（离散 G(e^{jωts})）"
+    },
+    "imag": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "Im G(jω)，shape [ny,nu,nw]，unit=1"
+    },
+    "encirclements": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "L 对 −1 点的顺时针包围次数 N = Z − P（SISO）；MIMO 或曲线经过 −1 点时为 null"
+    },
+    "open_loop_unstable_poles": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "P：开环极点中严格在右半平面（离散：单位圆外）的个数；边界上的极点不计入"
+    },
+    "closed_loop_unstable_poles": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Z：负单位反馈闭环特征根中严格在不稳定区的个数"
+    },
+    "closed_loop_stable": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "负单位反馈闭环是否稳定（与 control.analysis.margin 的 closed_loop_stable 同一判定）；MIMO 为 null"
+    },
+    "boundary_poles": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "虚轴（离散：单位圆）上的开环极点个数（用缺口绕过）"
+    },
+    "contour": {
+      "type": "object",
+      "description": "回显约定：kind（imaginary_axis / unit_circle）、边界极点的缺口方向、encirclement_direction = clockwise、relation = \"Z = N + P\""
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.analysis.margin",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "title": "Gain / phase / stability margins",
   "description": "计算 SISO 开环系统（负单位反馈）的增益裕度、相位裕度、稳定裕度（到 −1 点的最小距离）及对应交越频率；交越点由多项式求根精确求得，并用密集对数网格的符号变化做漏检复查。",
   "category": "analysis",
@@ -100,7 +100,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.analysis.margin/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.analysis.margin/0.4.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

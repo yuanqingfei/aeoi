@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.pidtune",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
@@ -120,7 +120,7 @@
     "method": {
       "id": "aeoi:pidtune:frequency-point",
       "routine": "pidtune::frequency_point (closed-form PI; log-scan + bisection for PID Td)",
-      "provenance": "aeoi://operators/control.design.pidtune/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.pidtune/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -188,11 +188,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:d59a72891199f6ce01880a7b74cc9e7ea42b76e6f7565bb504b64eab44e4dac3",
-      "result": "sha256:b6046a086428b53ef6b6da3bc580115183c682fddfa36a63c2dde06238a792e9",
+      "request": "sha256:26bf4fa24d89171db9c3ded8db996d9aa7f3c9a176f66de62f3ac6708af30052",
+      "result": "sha256:0b857f67f1a19cc608a4112e49a135e2231dc80effea603b47af533ee9d3ee80",
       "output_hash": "sha256:fa8c48f2c2e9bd2993d6dc5609a2ff0da17585cba7628864960e6dfad929e5a7",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.pidtune@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.pidtune@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

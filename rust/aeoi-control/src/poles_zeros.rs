@@ -2,10 +2,10 @@
 use crate::check_states;
 use aeoi_core::error::{OpError, Warning};
 use aeoi_core::linalg::sort_poles;
-use aeoi_core::lti::{eigenvalues, parse_lti, Lti, SsData, C64};
+use aeoi_core::lti::{eigenvalues, parse_lti, Lti};
 use aeoi_core::matrix::{complex_vector, dense_real, dense_real_nd};
-use aeoi_core::poly::{polyval_r, roots};
-use aeoi_core::sysalg::{invariant_zeros, ss2zpk_siso};
+use aeoi_core::poly::roots;
+use aeoi_core::sysalg::invariant_zeros;
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use nalgebra::DMatrix;
 use serde_json::{json, Value};
@@ -15,31 +15,6 @@ operator_struct!(PolesZeros, "control.lti.poles_zeros");
 pub struct PzInput {
     pub sys: Lti,
     pub dcgain: bool,
-}
-
-/// DC gain of a SISO zpk at s0 (0 continuous, 1 discrete) with cancellation of coincident roots at s0.
-fn zpk_dc(z: &[C64], p: &[C64], k: f64, s0: f64, tol: f64) -> f64 {
-    let at = |r: &C64| (r - s0).norm() <= tol * (1.0 + s0.abs());
-    let nz0 = z.iter().filter(|r| at(r)).count() as isize;
-    let np0 = p.iter().filter(|r| at(r)).count() as isize;
-    let mut v = k;
-    for r in z.iter().filter(|r| !at(r)) {
-        v *= (C64::new(s0, 0.0) - r).re.signum() * (C64::new(s0, 0.0) - r).norm();
-    }
-    for r in p.iter().filter(|r| !at(r)) {
-        v /= (C64::new(s0, 0.0) - r).re.signum() * (C64::new(s0, 0.0) - r).norm();
-    }
-    if nz0 > np0 || k == 0.0 {
-        0.0
-    } else if nz0 == np0 {
-        v
-    } else {
-        v.signum() * f64::INFINITY
-    }
-}
-
-fn sub(ss: &SsData, i: usize, j: usize) -> SsData {
-    SsData { a: ss.a.clone(), b: ss.b.columns(j, 1).into_owned(), c: ss.c.rows(i, 1).into_owned(), d: DMatrix::from_element(1, 1, ss.d[(i, j)]), ts: ss.ts }
 }
 
 impl Operator for PolesZeros {
@@ -82,72 +57,17 @@ impl Operator for PolesZeros {
             }
         }
         // DC gain
-        let s0 = if ts > 0.0 { 1.0 } else { 0.0 };
+        // DC gain: shared kernel (kernels::freqresp::dcgain, also control.lti.dcgain), spec D-2
         let mut dc_method = "none";
         let dc: Option<DMatrix<f64>> = if !inp.dcgain {
             None
         } else {
-            Some(match &inp.sys {
-                Lti::Tf { num: n, den, .. } => {
-                    dc_method = "polynomial_evaluation_with_exact_cancellation";
-                    let mut g = DMatrix::zeros(ny, nu);
-                    for i in 0..ny {
-                        for j in 0..nu {
-                            let (mut a, mut b) = (n[i][j].clone(), den[i][j].clone());
-                            if ts == 0.0 {
-                                // exact common factors s^k (trailing zeros in both)
-                                while a.len() > 1 && b.len() > 1 && *a.last().unwrap() == 0.0 && *b.last().unwrap() == 0.0 {
-                                    a.pop();
-                                    b.pop();
-                                }
-                            }
-                            let (nv, dv) = (polyval_r(&a, s0), polyval_r(&b, s0));
-                            g[(i, j)] = if dv != 0.0 { nv / dv } else if nv != 0.0 { nv.signum() * f64::INFINITY } else { f64::NAN };
-                        }
-                    }
-                    g
-                }
-                Lti::Zpk { z, p, k, .. } => {
-                    dc_method = "zpk_product_with_cancellation";
-                    DMatrix::from_element(1, 1, zpk_dc(z, p, *k, s0, 1e-12))
-                }
-                Lti::Ss { .. } => {
-                    let ss = inp.sys.to_ss();
-                    let n = ss.a.nrows();
-                    let m = if ts > 0.0 { DMatrix::identity(n, n) - &ss.a } else { -ss.a.clone() };
-                    let rc = if n == 0 { 1.0 } else { 1.0 / aeoi_core::linalg::cond2(&m) };
-                    if n == 0 {
-                        dc_method = "D";
-                        ss.d.clone()
-                    } else if rc > 1e-13 {
-                        dc_method = if ts > 0.0 { "D + C(I−A)⁻¹B" } else { "D − C A⁻¹ B" };
-                        let x = aeoi_core::kernels::nalg::solve(&m, &ss.b).unwrap();
-                        &ss.c * x + &ss.d
-                    } else {
-                        dc_method = "per_element_zpk_limit (A numerically singular)";
-                        let mut g = DMatrix::zeros(ny, nu);
-                        for i in 0..ny {
-                            for j in 0..nu {
-                                g[(i, j)] = match ss2zpk_siso(&sub(&ss, i, j)) {
-                                    Ok((z, p, k, _)) => zpk_dc(&z, &p, k, s0, 1e-8),
-                                    Err(_) => 0.0,
-                                };
-                            }
-                        }
-                        g
-                    }
-                }
-            })
+            let r = aeoi_core::kernels::freqresp::dcgain(&inp.sys);
+            dc_method = r.method;
+            Some(r.g)
         };
         if let Some(g) = &dc {
-            let ninf = g.iter().filter(|v| v.is_infinite()).count();
-            let nnan = g.iter().filter(|v| v.is_nan()).count();
-            if ninf > 0 {
-                warnings.push(Warning::new("W.DOMAIN.INFINITE_DC_GAIN", format!("{ninf} 个通道在 {} 处有未对消的极点，DC 增益为 ±Inf（符号取实轴上 {} 一侧的极限）。", if ts > 0.0 { "z = 1" } else { "s = 0" }, if ts > 0.0 { "z → 1⁺" } else { "s → 0⁺" })).path("/system"));
-            }
-            if nnan > 0 {
-                warnings.push(Warning::new("W.DOMAIN.UNDEFINED_DC_GAIN", format!("{nnan} 个通道出现 0/0（数值上无法对消），DC 增益为 NaN。")).path("/system"));
-            }
+            warnings.extend(aeoi_core::kernels::freqresp::dc_warnings(g, ts));
         }
         // damping
         let (mut wn, mut zeta) = (Vec::new(), Vec::new());
@@ -189,7 +109,8 @@ impl Operator for PolesZeros {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use aeoi_core::kernels::freqresp::zpk_dc;
+    use aeoi_core::lti::C64;
     #[test]
     fn dc_cancel() {
         // s(s+2)/(s(s+1)) at 0 -> 2

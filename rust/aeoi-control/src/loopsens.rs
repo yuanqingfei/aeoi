@@ -112,7 +112,8 @@ impl Operator for LoopSens {
         // closed-loop poles
         let mut poles = if is_improper(&t) { vec![] } else { t.poles() };
         poles.sort_by(|a, b| a.re.partial_cmp(&b.re).unwrap_or(std::cmp::Ordering::Equal).then(b.im.partial_cmp(&a.im).unwrap_or(std::cmp::Ordering::Equal)));
-        let stable = !is_improper(&t) && if ts > 0.0 { poles.iter().all(|p| p.norm() < 1.0) } else { poles.iter().all(|p| p.re < 0.0) };
+        // same decision as margin / nyquist (freq_pipeline, NQ-2 boundary band; X-4c)
+        let stable = !is_improper(&t) && poles.iter().all(|p| crate::freq_pipeline::strictly_stable(p, ts > 0.0));
         // margins on L, step metrics on T: the primitive operators on the same JSON (K-4)
         let l_json = lti_json(&l);
         let t_json = lti_json(&t);

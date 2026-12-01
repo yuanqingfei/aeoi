@@ -463,6 +463,28 @@ def m_dlqr_S_wrong(r):                      # v0.4.34: dlqr now has a numeric ru
     d[:] = [x * (1 + 1e-7) for x in d]
 
 
+def m_nyquist_conjugate(r):                 # e^{+jω} / G(−jω) convention: the mirrored half of the curve
+    r["imag"]["value"]["data"] = [-v if isinstance(v, float) else v for v in r["imag"]["value"]["data"]]
+
+
+def m_nyquist_ccw_convention(r):            # counter-clockwise encirclements reported (N = P − Z): sign of N reversed
+    if isinstance(r.get("encirclements"), int):
+        r["encirclements"] = -r["encirclements"]
+
+
+def m_nyquist_boundary_poles_in_P(r):       # integrators / jω poles counted as unstable (contour indented to the left), self-consistent N
+    b = r.get("boundary_poles")
+    if isinstance(b, int) and b and isinstance(r.get("encirclements"), int):
+        r["open_loop_unstable_poles"] += b
+        r["encirclements"] -= b
+
+
+def m_dcgain_inf_sign(r):                   # sign of an infinite DC gain reversed; finite entries off by 1e-9 (relative)
+    flip = {"Inf": "-Inf", "-Inf": "Inf"}
+    r["dcgain"]["value"]["data"] = [flip.get(v, v) if isinstance(v, str) else v * (1 + 1e-9) + 1e-12 for v in r["dcgain"]["value"]["data"]]
+
+
+
 # name -> (operator, transform)
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
@@ -479,6 +501,10 @@ MUTANTS = {
     "lyap_residual_small_dropped": ("control.math.lyap", m_lyap_residual_small_dropped),
     "kalman_residual_overclaim": ("control.design.kalman", m_kalman_residual_overclaim),
     "dlqr_S_wrong": ("control.design.dlqr", m_dlqr_S_wrong),
+    "nyquist_conjugate": ("control.lti.nyquist", m_nyquist_conjugate),
+    "nyquist_ccw_convention": ("control.lti.nyquist", m_nyquist_ccw_convention),
+    "nyquist_boundary_poles_in_P": ("control.lti.nyquist", m_nyquist_boundary_poles_in_P),
+    "dcgain_inf_sign": ("control.lti.dcgain", m_dcgain_inf_sign),
     "c2d_A_wrong": ("control.lti.c2d", m_c2d_A_wrong),
     "c2d_equivalent": ("control.lti.c2d", m_c2d_equivalent),
     "lsim_y_wrong": ("control.lti.lsim", m_lsim_y_wrong),

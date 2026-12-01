@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.analysis.margin",
-    "version": "0.4.0",
+    "version": "0.4.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-margin-001",
@@ -112,7 +112,7 @@
     "method": {
       "id": "aeoi:margin:crossing-polynomial-roots+secant",
       "routine": "margin::compute",
-      "provenance": "aeoi://operators/control.analysis.margin/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.analysis.margin/0.4.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -162,11 +162,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:c628dcef534f22810785c5d5253add51b03dfc4ce43f29f67b50a374188ea0a5",
-      "result": "sha256:663cf311ba6365971dd36760f316b8fc0fa50dc49c8ddd6eda8bb4a4fad84a1d",
+      "request": "sha256:f50e941061e193f619e3489160e262775a49c23b61d218fe295fdfd0bfaddf86",
+      "result": "sha256:94c5d5c593e87fa924da77a29ea948f24e695fec79cf4150bb71092b4a24d52f",
       "output_hash": "sha256:6bddea2e93e8c68cff8e3debec4055bc4cb8f9ef1d6e36c5860e88d85362417e",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.analysis.margin@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.analysis.margin@0.4.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

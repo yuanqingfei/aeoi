@@ -410,3 +410,62 @@ fn riccati_examples() {
         assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "{op}: domain errors carry remediation");
     }
 }
+
+/// v0.4.36 (10.54, 10.55): nyquist and dcgain examples reproduce the reference values (50-digit mpmath points,
+/// python-control counts; exact dcgain) and the published responses bit-for-bit on the same platform; hand checks;
+/// error examples. NOT MATLAB values.
+#[test]
+fn freq8_examples() {
+    let h = HostCtx::default();
+    let nf = |v: &Value| match v.as_str() {
+        Some("Inf") => f64::INFINITY,
+        Some("-Inf") => f64::NEG_INFINITY,
+        Some("NaN") => f64::NAN,
+        _ => v.as_f64().unwrap(),
+    };
+    for (op, rqs) in [("control.lti.nyquist", &["request.json", "request.integrator.json"][..]), ("control.lti.dcgain", &["request.json", "request.integrator.json", "request.ss_mimo.json"][..])] {
+        let dir = format!("examples/{op}");
+        for rq in rqs {
+            let env = call(op, &read(&format!("{dir}/{rq}")), &h);
+            assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{op} {rq}: {}", env["error"]);
+            let pub_ = read(&format!("{dir}/response.{}", if *rq == "request.json" { "success.json".to_string() } else { rq["request.".len()..].to_string() }));
+            assert_hash_on_same_platform(&env, &pub_, &format!("{op} {rq}: bitwise determinism on this platform"));
+            let rf = &read(&format!("{dir}/reference.python-control.json"))[*rq];
+            let r = &env["result"];
+            if op.ends_with("nyquist") {
+                let (re, im) = (fvec(&r["real"]["value"]["data"]), fvec(&r["imag"]["value"]["data"]));
+                let err = maxabs(&re, &fvec(&rf["real"])).max(maxabs(&im, &fvec(&rf["imag"])));
+                assert!(err <= 1e-14, "{op} {rq}: points deviate by {err:e}");
+                assert_eq!(r["encirclements"], rf["encirclements"], "{op} {rq}");
+                assert_eq!(env["trust"]["checks"]["winding_consistent"], true);
+            } else {
+                let got: Vec<f64> = r["dcgain"]["value"]["data"].as_array().unwrap().iter().map(nf).collect();
+                let want: Vec<f64> = rf["truth"].as_array().unwrap().iter().map(nf).collect();
+                for (g, w) in got.iter().zip(&want) {
+                    assert!(if w.is_finite() { (g - w).abs() <= 1e-14 * w.abs().max(1.0) } else { g == w }, "{op} {rq}: {g} vs {w}");
+                }
+            }
+        }
+    }
+    // hand checks: 2/(s − 1): one open-loop RHP pole, closed loop s + 1 stable, so N = −1 (one counter-clockwise
+    // encirclement of −1); 1/(s(s+1)): integrator indented, not counted in P
+    let r = &call("control.lti.nyquist", &read("examples/control.lti.nyquist/request.json"), &h)["result"];
+    assert_eq!((r["encirclements"].as_i64(), r["open_loop_unstable_poles"].as_i64(), r["closed_loop_unstable_poles"].as_i64()), (Some(-1), Some(1), Some(0)));
+    assert_eq!(r["closed_loop_stable"], true);
+    let r = &call("control.lti.nyquist", &read("examples/control.lti.nyquist/request.integrator.json"), &h)["result"];
+    assert_eq!((r["encirclements"].as_i64(), r["open_loop_unstable_poles"].as_i64(), r["boundary_poles"].as_i64()), (Some(0), Some(0), Some(1)));
+    // (s + 3)/(s² + 1.2 s + 4) at s = 0 is 3/4 exactly; the integrator example is −Inf with D-2's warning (R-2 string)
+    let e = call("control.lti.dcgain", &read("examples/control.lti.dcgain/request.json"), &h);
+    assert_eq!(e["result"]["dcgain"]["value"]["data"][0], 0.75);
+    let e = call("control.lti.dcgain", &read("examples/control.lti.dcgain/request.integrator.json"), &h);
+    assert_eq!(e["result"]["dcgain"]["value"]["data"][0], "-Inf");
+    assert!(e["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.DOMAIN.INFINITE_DC_GAIN"));
+    for op in ["control.lti.nyquist", "control.lti.dcgain"] {
+        let dir = format!("examples/{op}");
+        let e = call(op, &read(&format!("{dir}/request.error.json")), &h);
+        let pe = read(&format!("{dir}/response.error.json"));
+        assert_eq!(e["status"], "error");
+        assert_eq!(e["error"]["code"], pe["error"]["code"], "{op}: error code");
+        assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "{op}: errors carry remediation");
+    }
+}

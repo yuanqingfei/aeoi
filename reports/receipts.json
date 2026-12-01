@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1289,
-  "golden_errors": 309,
+  "golden_successes": 1368,
+  "golden_errors": 315,
   "claims_by_operator": {
     "calculus.quadrature.integral": {
       "verified": 13
@@ -45,6 +45,9 @@
     "control.lti.convert": {
       "verified": 74
     },
+    "control.lti.dcgain": {
+      "verified": 35
+    },
     "control.lti.feedback": {
       "verified": 10
     },
@@ -53,6 +56,9 @@
     },
     "control.lti.lsim": {
       "verified": 23
+    },
+    "control.lti.nyquist": {
+      "spot_checked": 44
     },
     "control.lti.pade": {
       "verified": 8

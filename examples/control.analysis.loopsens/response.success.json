@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.analysis.loopsens",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-loopsens-001",
@@ -269,7 +269,7 @@
     "method": {
       "id": "aeoi:loopsens:connect+margin+stepinfo",
       "routine": "loopsens::analyze (connect + margin + stepinfo)",
-      "provenance": "aeoi://operators/control.analysis.loopsens/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.analysis.loopsens/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -342,11 +342,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:531daf1b5735decca9b3814812c106907cefdfdd55cc88e2e9adbf04aa672a7d",
-      "result": "sha256:c7e161feac9c5cc56b0b8543a14a9d07540b92470bab7f4a5c1cc017d1f4c1fc",
+      "request": "sha256:73dc34a2c7eff629a7f025ba982daa1bb35c89670e6b9e034260095ea87206ea",
+      "result": "sha256:9efcd617ca372633724894b9d6ff257f66992e06342dd4ebc536468d9eeae13b",
       "output_hash": "sha256:9c998bfebb9d64c723f837cd596b73c0e539f14634187936b62565082a286470",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.analysis.loopsens@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.analysis.loopsens@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

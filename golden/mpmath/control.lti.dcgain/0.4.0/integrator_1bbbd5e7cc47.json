@@ -1,0 +1,78 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.dcgain",
+ "operator_version": "0.4.0",
+ "case_family": "integrator",
+ "request": {
+  "system": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     0.0,
+     1.0,
+     0.0,
+     -2.0
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     0.0,
+     1.0
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     3.0,
+     0.0
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.0
+    ]
+   },
+   "ts": 0.0,
+   "time_unit": "s"
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "python_control": "0.10.2",
+  "numpy": "2.5.5",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "note": "exact rational arithmetic (fractions) / mpmath following D-2; cross-checked with python-control where it is defined; NOT MATLAB output"
+ },
+ "expected": {
+  "dcgain": [
+   "Inf"
+  ],
+  "shape": [
+   1,
+   1
+  ],
+  "evaluated_at": 0.0
+ },
+ "expect_warning": "W.DOMAIN.INFINITE_DC_GAIN"
+}
