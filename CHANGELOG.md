@@ -2,6 +2,35 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.41-draft（2026-12-01）
+
+起因：第十批末（10c）目标函数 `fir1`、`pwelch`。设计问题沿用实现前已决定的 Q4 / Q6（窗内核同时提供 symmetric 与 periodic；fir1 缺省 symmetric，pwelch 缺省 periodic；黄金标准为闭式 / mpmath，scipy 只对照）。窗函数种类保持适度：rectangular、hann、hamming（MATLAB 缺省）、blackman、bartlett。本批不实现 `resample`；`spectrogram` 只在很小的时候才加（见结果）。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.64（新） | `signal.design.fir1` 0.5.0：窗函数法 FIR；FI-2 窗公式与对称性；FI-4 奇数阶高通/带阻按 MATLAB 已写明的规则把阶数加 1 并警告 | — |
+| 2 | 10.65（新） | `signal.spectral.pwelch` 0.5.0：Welch 谱；缺省 periodic Hamming；FFT 与频率轴复用 10.17（RI-1、X-4c）；本版本不去趋势、不接受 nfft < 段长 | — |
+
+未新增开放问题：奇数阶高通/带阻加 1 是 MATLAB `fir1` 已写明的规则，沿用 TG-2 的命名对应，不是新的判定。截止频率单位沿用 butter（X-4c）。spectrogram 的时间轴、功率/STFT 与矩阵取向尚未规定，本批不做（见「结果」），不另开问题。
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::window`（新） | 五种窗，symmetric / periodic |
+| `aeoi-numeric`：`fir1.rs`、`pwelch.rs` | `signal.design.fir1`、`signal.spectral.pwelch`（FFT 走 `kernels::fft`） |
+| golden / 示例 | `scripts/golden/gen_golden_window.py`（计数见实现后的「结果」） |
+
+**开发中发现的问题**
+
+（实现过程中填写。）
+
+**结果**
+
+（实现与一致性运行之后填写。）
+
 ## v0.4.40-draft（2026-12-01）
 
 起因：第十批后半（10b）目标函数 `lsqnonlin`、`lsqcurvefit`、`lsqlin`。设计问题沿用实现前已决定的 Q5 / Q6（无约束 Levenberg–Marquardt，雅可比用已有自动微分，与 fsolve FS-2 相同；有界问题本版本不提供，留给随后的 trust-region-reflective；黄金标准为构造题的已知极小点或 mpmath，scipy 只对照）。`lsqlin` 走已有 `qp` 内核，不依赖新的非线性 `lsq` 内核；可行性判定与 `quadprog` 相同（X-4c）。本批不开始 10c（窗函数）。

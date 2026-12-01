@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.40-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.41-draft
 
-> 状态：Draft v0.4.40 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.41 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -844,6 +844,8 @@ v0.4.38 新增码：`E.NUMERICAL.OVERFLOW`（结果或必要的中间量不能�
 | 10.61 | `optim.lsq.lsqnonlin`：无约束非线性最小二乘（Levenberg–Marquardt，自动微分雅可比） | [`profiles/10.61-lsqnonlin.md`](profiles/10.61-lsqnonlin.md) |
 | 10.62 | `fit.nonlinear.lsqcurvefit`：非线性曲线拟合（与 lsqnonlin 同一内核） | [`profiles/10.62-lsqcurvefit.md`](profiles/10.62-lsqcurvefit.md) |
 | 10.63 | `optim.lsq.lsqlin`：约束线性最小二乘（等价严格凸 QP，与 quadprog 同一内核） | [`profiles/10.63-lsqlin.md`](profiles/10.63-lsqlin.md) |
+| 10.64 | `signal.design.fir1`：窗函数法 FIR 设计（缺省 Hamming 对称窗） | [`profiles/10.64-fir1.md`](profiles/10.64-fir1.md) |
+| 10.65 | `signal.spectral.pwelch`：Welch 功率谱密度（缺省 Hamming 周期窗，FFT 走已有内核） | [`profiles/10.65-pwelch.md`](profiles/10.65-pwelch.md) |
 
 ## 11. 参考实现
 
