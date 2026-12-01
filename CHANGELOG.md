@@ -2,6 +2,42 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.40-draft（2026-12-01）
+
+起因：第十批后半（10b）目标函数 `lsqnonlin`、`lsqcurvefit`、`lsqlin`。设计问题沿用实现前已决定的 Q5 / Q6（无约束 Levenberg–Marquardt，雅可比用已有自动微分，与 fsolve FS-2 相同；有界问题本版本不提供，留给随后的 trust-region-reflective；黄金标准为构造题的已知极小点或 mpmath，scipy 只对照）。`lsqlin` 走已有 `qp` 内核，不依赖新的非线性 `lsq` 内核；可行性判定与 `quadprog` 相同（X-4c）。本批不开始 10c（窗函数）。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.61（新） | `optim.lsq.lsqnonlin` 0.5.0：无约束 LM；LN-2 自动微分雅可比；LN-5 驻定残差 E-11b；本版本无 lb/ub 字段 | — |
+| 2 | 10.62（新） | `fit.nonlinear.lsqcurvefit` 0.5.0：同一内核的曲线拟合前端，判据全部引用 10.61（X-4c） | — |
+| 3 | 10.63（新） | `optim.lsq.lsqlin` 0.5.0：等价严格凸 QP（H = 2CᵀC），与 quadprog 同一 `kernels::qp` 与同一套可行性 / KKT 规则 | — |
+| 4 | E-11b | 默认阈值也适用于 lsqnonlin / lsqcurvefit 的驻定残差 ‖Jᵀr‖ | — |
+
+未新增开放问题：有界非线性最小二乘已由 Q5 定为“本版本不做”；`lsqlin` 要求 C 列满秩是沿用 QP-1，不是新的判定。
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::lsq`（新） | 无约束 Levenberg–Marquardt；每步薄 SVD 走 `kernels::svd::svd_thin` |
+| `aeoi-numeric`：`lsq.rs` | `optim.lsq.lsqnonlin`、`fit.nonlinear.lsqcurvefit`、`optim.lsq.lsqlin` |
+| golden / 示例 | `scripts/golden/gen_golden_lsq.py`：lsqnonlin 13（11 成功 + 2 错误）、lsqcurvefit 9（6 成功 + 3 错误）、lsqlin 11（8 成功 + 3 错误） |
+
+**开发中发现的问题**
+
+- LN-4 初稿里「微小步长且梯度在一个数量级内」会在 η 略大于 1e-8 时提前停下，后置条件 `residual_small` 为 false，框架把 x 标成不可依赖。已把（b）收紧为：微小步长只有在 η ≤ 1e-8（与 E-11b 同一阈值）时才算收敛。
+- 秩亏但元素为小整数的 C（例如两列成比例）在 f64 下 Cholesky 主元可能是极小的正数，PD 检验会放过去。这是沿用 QP-1 的 Cholesky 判定，不是新的规则；错误例改用零列，Cholesky 会稳定地失败。
+- `r = exp(x)` 在 f64 下走到足够负时残差下溢成 0，不能作为可靠的 `NO_CONVERGENCE` 黄金用例，已从套件中去掉。
+
+**结果**
+
+- 102 个目标覆盖 73 个（72%），68 个算子；57 / 68 个算子（84%）有数值规则。共享内核 29 个已有、6 个待新写。
+- 参考实现一致性：1935 通过 / 0 失败 / 198 跳过（2133 例）；新增 6 种代理变异全部被抓住。
+- parity：lsqnonlin 11 个成功 + 2 个错误例，最坏误差 / 容差 2.04e-1；lsqcurvefit 6 个成功 + 3 个错误例，最坏 1.89e-2；lsqlin 8 个成功 + 3 个错误例，最坏 1.11e-4。
+- 未开始 10c（窗函数）。未新增开放问题。
+
 ## v0.4.39-draft（2026-12-01）
 
 起因：第十批前半（10a）目标函数 `mean`、`std` / `var`、`median`、`quantile` / `prctile`。设计问题 Q1 – Q6 由作者在实现前决定（全部取推荐方案：统计输入允许非有限值，缺省 `includenan`，提供 `omitnan`，并在 profile 里写明这是对 R-2 默认拒绝的例外；标准差缺省除以 N−1，可改除以 N；分位数按 MATLAB 缺省定义写死；窗函数的对称/周期缺省留给 10c；非线性最小二乘的 LM 与有界 TRR 留给 10b；黄金标准为 mpmath / 精确公式，scipy/numpy 只对照）。本批不实现 `cov` / `histcounts`（不算小），也不开始 10b。
