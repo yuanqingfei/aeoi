@@ -1,0 +1,52 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.fir1",
+ "operator_version": "0.4.0",
+ "case_family": "high_odd_incremented",
+ "request": {
+  "order": 5,
+  "type": "high",
+  "cutoff_normalized": 0.4
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "closed-form windows + MATLAB sinc / compensated direct DFT at 50 digits; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "b_true": [
+   0.004998140998601545,
+   -0.029051694554371465,
+   -0.2335168032207098,
+   0.6010660646645264,
+   -0.2335168032207098,
+   -0.029051694554371465,
+   0.004998140998601545
+  ],
+  "order_true": 6,
+  "type": "high",
+  "window": "hamming",
+  "window_symmetry": "symmetric",
+  "scaled": true,
+  "cutoff_normalized": 0.4
+ },
+ "scipy_firwin": {
+  "b": [
+   0.004998140998601554,
+   -0.02905169455437149,
+   -0.23351680322070983,
+   0.6010660646645265,
+   -0.2335168032207099,
+   -0.029051694554371524,
+   0.004998140998601554
+  ],
+  "version": "1.18.1"
+ },
+ "expected_warning": "W.VALIDATION.ORDER_INCREMENTED"
+}

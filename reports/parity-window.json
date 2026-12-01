@@ -1,0 +1,127 @@
+{
+  "signal.design.fir1": {
+    "n": 20,
+    "n_err": 5,
+    "worst_rel_inf": 2.220446049250313e-16,
+    "cases": [
+      {
+        "family": "bandpass",
+        "rel_inf": 4.163336342344337e-17
+      },
+      {
+        "family": "bandstop",
+        "rel_inf": 2.220446049250313e-16
+      },
+      {
+        "family": "bartlett",
+        "rel_inf": 2.7755575615628914e-17
+      },
+      {
+        "family": "blackman",
+        "rel_inf": 5.551115123125783e-17
+      },
+      {
+        "family": "custom_rect",
+        "rel_inf": 5.551115123125783e-17
+      },
+      {
+        "family": "cutoff_hz",
+        "rel_inf": 5.551115123125783e-17
+      },
+      {
+        "family": "hann",
+        "rel_inf": 2.7755575615628914e-17
+      },
+      {
+        "family": "high_even",
+        "rel_inf": 1.1102230246251565e-16
+      },
+      {
+        "family": "high_odd_incremented",
+        "rel_inf": 8.326672684688674e-17
+      },
+      {
+        "family": "inferred_bandpass",
+        "rel_inf": 5.551115123125783e-17
+      },
+      {
+        "family": "low_hamming_10",
+        "rel_inf": 5.551115123125783e-17
+      },
+      {
+        "family": "order_zero",
+        "rel_inf": 0.0
+      },
+      {
+        "family": "periodic_hamming",
+        "rel_inf": 1.6653345369377348e-16
+      },
+      {
+        "family": "rectangular",
+        "rel_inf": 2.7755575615628914e-17
+      },
+      {
+        "family": "scale_false",
+        "rel_inf": 5.551115123125783e-17
+      }
+    ]
+  },
+  "signal.spectral.pwelch": {
+    "n": 14,
+    "n_err": 4,
+    "worst_pxx_rel_inf": 4.2430386160821326e-16,
+    "worst_freq_rel_inf": 0.0,
+    "cases": [
+      {
+        "family": "complex_twosided",
+        "pxx_rel_inf": 1.5130405692250934e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "custom_boxcar",
+        "pxx_rel_inf": 3.469446951953614e-18,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "rect_window",
+        "pxx_rel_inf": 3.806478941571965e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "short_whole_record",
+        "pxx_rel_inf": 4.2430386160821326e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "tone_40hz",
+        "pxx_rel_inf": 1.3877787807814457e-17,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "tone_default_L",
+        "pxx_rel_inf": 2.7755575615628914e-17,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "tone_hann",
+        "pxx_rel_inf": 2.7755575615628914e-17,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "tone_spectrum",
+        "pxx_rel_inf": 1.6653345369377348e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "tone_twosided",
+        "pxx_rel_inf": 6.938893903907228e-18,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "two_channel",
+        "pxx_rel_inf": 2.7755575615628914e-17,
+        "freq_rel_inf": 0.0
+      }
+    ]
+  }
+}

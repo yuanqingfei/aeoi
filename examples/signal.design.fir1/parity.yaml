@@ -1,0 +1,20 @@
+# Parity test spec — signal.design.fir1 0.4.0 (AEOI v0.4.41-draft)
+operator: signal.design.fir1
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_window.py,
+     golden_store: "golden/mpmath/signal.design.fir1/0.4.0/*.json",
+     note: "closed-form windowed sinc + passband scaling at 50 digits; NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.signal.firwin (V-11 cross-check only)", role: dev_reference, status: active,
+     note: "recorded beside the truth, never used as expected; fs=2 for normalised cutoffs; window and scale must match the request"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_window"
+tolerance_class: T1
+compare:
+  b: {against: 50-digit windowed-sinc, bound: "max|Δb|/max(1, |b|) ≤ 1e-12"}
+  order, type, window, window_symmetry, scaled: "echo the used values (odd highpass/bandstop may increment order)"
+conformance_compare:
+  b: "as above"
+  passband: "when scale=true, ||H(e^{jω₀})|−1| ≤ 16 ulp, recomputed by the runner"
+case_families:
+  - {name: "low_hamming_10 / high_even / high_odd_incremented / bandpass / bandstop / hann / blackman / bartlett / rectangular / scale_false / cutoff_hz / periodic_hamming / custom_rect / order_zero / inferred_bandpass", n: 15}
+  - {name: errors, n: 5, expect: "ABOVE_NYQUIST, OPTION_CONFLICT ×2 (Hz without fs, cutoff_rad_s), SHAPE ×2 (short window after increment, two cutoffs for low)"}

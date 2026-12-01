@@ -22,3 +22,4 @@ pub mod riccati;
 pub mod freqresp;
 pub mod timeresp;
 pub mod iir;
+pub mod window;

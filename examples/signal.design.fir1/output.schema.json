@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.design.fir1/0.4.0/output",
+  "type": "object",
+  "required": [
+    "b",
+    "order",
+    "type",
+    "window",
+    "window_symmetry",
+    "scaled",
+    "cutoff_normalized"
+  ],
+  "properties": {
+    "b": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "string"
+        ]
+      },
+      "description": "FIR 系数，最低次在前，长度 = order+1"
+    },
+    "order": {
+      "type": "integer",
+      "description": "实际使用的阶数（奇数阶高通/带阻可能比请求多 1）"
+    },
+    "type": {
+      "enum": [
+        "low",
+        "high",
+        "bandpass",
+        "bandstop"
+      ]
+    },
+    "window": {
+      "type": "string",
+      "description": "规范窗名，或 custom"
+    },
+    "window_symmetry": {
+      "oneOf": [
+        {
+          "enum": [
+            "symmetric",
+            "periodic"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "自定义窗为 null"
+    },
+    "scaled": {
+      "type": "boolean"
+    },
+    "cutoff_normalized": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ],
+      "description": "回显的归一化截止（1 = Nyquist）"
+    }
+  }
+}

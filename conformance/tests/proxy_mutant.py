@@ -592,6 +592,24 @@ def m_lsqlin_resnorm_wrong(r):
     r["resnorm"] = (r["resnorm"] * 1.5 + 0.1) if isinstance(r["resnorm"], (int, float)) else r["resnorm"]
 
 
+def m_fir1_b_scaled(r):
+    r["b"][0] = r["b"][0] * (1 + 1e-6) + 1e-6
+
+
+def m_fir1_order_wrong(r):
+    r["order"] = int(r["order"]) + 1
+
+
+def m_pwelch_pxx_scaled(r):
+    d = r["pxx"]["data"]
+    d[0] = d[0] * (1 + 1e-6) + 1e-6
+
+
+def m_pwelch_freq_shifted(r):
+    d = r["frequency"]["value"]["data"]
+    d[0] = d[0] + 0.25
+
+
 
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
@@ -697,6 +715,10 @@ MUTANTS = {
     "lsqcurvefit_yfit_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_yfit_wrong),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", m_lsqlin_x_scaled),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", m_lsqlin_resnorm_wrong),
+    "fir1_b_scaled": ("signal.design.fir1", m_fir1_b_scaled),
+    "fir1_order_wrong": ("signal.design.fir1", m_fir1_order_wrong),
+    "pwelch_pxx_scaled": ("signal.spectral.pwelch", m_pwelch_pxx_scaled),
+    "pwelch_freq_shifted": ("signal.spectral.pwelch", m_pwelch_freq_shifted),
 }
 
 

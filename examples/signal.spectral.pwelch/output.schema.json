@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.pwelch/0.4.0/output",
+  "type": "object",
+  "required": [
+    "pxx",
+    "frequency",
+    "sides",
+    "scaling",
+    "window",
+    "window_symmetry",
+    "segment_length",
+    "noverlap",
+    "nfft",
+    "n_segments",
+    "sample_rate_hz"
+  ],
+  "properties": {
+    "pxx": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "功率谱（密度或功率），f64，形状 [K] 或 [m, K]"
+    },
+    "frequency": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "每个输出频点的频率：unit Hz（给了 sample_rate_hz）或 cycles/sample；轴与 signal.spectral.fft 在相同 nfft、sides、fs 下逐位相同"
+    },
+    "sides": {
+      "enum": [
+        "one",
+        "two"
+      ]
+    },
+    "scaling": {
+      "enum": [
+        "density",
+        "spectrum"
+      ]
+    },
+    "window": {
+      "type": "string",
+      "description": "规范窗名，或 custom"
+    },
+    "window_symmetry": {
+      "oneOf": [
+        {
+          "enum": [
+            "symmetric",
+            "periodic"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "自定义窗为 null"
+    },
+    "segment_length": {
+      "type": "integer"
+    },
+    "noverlap": {
+      "type": "integer"
+    },
+    "nfft": {
+      "type": "integer"
+    },
+    "n_segments": {
+      "type": "integer"
+    },
+    "sample_rate_hz": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "未给时为 null；公式里此时 fs = 1"
+    }
+  }
+}

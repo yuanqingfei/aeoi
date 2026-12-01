@@ -121,6 +121,10 @@ PROXY_EXPECT = {
     "lsqcurvefit_yfit_wrong": ("fit.nonlinear.lsqcurvefit", "yfit equals"),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", "true optimum"),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", "resnorm equals"),
+    "fir1_b_scaled": ("signal.design.fir1", "windowed-sinc truth"),
+    "fir1_order_wrong": ("signal.design.fir1", "used order"),
+    "pwelch_pxx_scaled": ("signal.spectral.pwelch", "Welch truth"),
+    "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

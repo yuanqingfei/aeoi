@@ -1,0 +1,173 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.design.fir1",
+  "version": "0.5.0",
+  "title": "Window-method FIR design",
+  "description": "窗函数法 FIR 设计（= MATLAB fir1）：用窗截断理想砖墙滤波器的冲激响应，得到线性相位 FIR。缺省 Hamming 对称窗（作者决定 Q4 C；pwelch 的缺省是周期窗）。截止频率写法与 signal.design.butter 的数字情形相同（X-4c）：cutoff_hz + sample_rate_hz，或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist）。奇数阶高通/带阻按 MATLAB 已写明的规则把阶数加 1，并发 W.VALIDATION.ORDER_INCREMENTED。真值是同一公式在 mpmath 50 位下的结果；scipy.signal.firwin 只作对照（V-11）。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "filter-design",
+    "fir",
+    "window"
+  ],
+  "applicability": {
+    "preconditions": [
+      "order ≥ 0",
+      "截止频率用 cutoff_hz（加 sample_rate_hz）或 cutoff_normalized 二者之一，且低于 Nyquist",
+      "type 为 low / high / bandpass / bandstop（省略时一个截止为 low、两个为 bandpass）"
+    ],
+    "not_for": [
+      "模拟 FIR",
+      "多通带（MATLAB 的 DC-0 / DC-1）",
+      "Kaiser / Chebyshev / Tukey 等带参数的窗（本版本只提供 rectangular、hann、hamming、blackman、bartlett；其他窗请传入向量）",
+      "最小相位或其他非窗函数设计",
+      "resample（本批不做）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "理想低通 hd[k] = Wn·sinc(Wn·(k−n/2))，sinc(x)=sin(πx)/(πx)（= MATLAB sinc）；高通 = δ[k−n/2] − 低通；带通 = 低通(W2)−低通(W1)；带阻 = δ − 带通。再乘 kernels::window 的窗。scale 缺省 true：除以代表频率处的 |H|（低通/带阻 DC，高通 Nyquist，带通两边沿中点）使该点幅值为 1。窗：对称 w[k]=f(k/(M−1))（M=1 为 [1]）；周期窗是长度 M+1 的对称窗去掉最后一个样点；M=1 两种对称都是 [1]",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §7.5–7.6（窗函数法 FIR）、§10.6（Welch 法）"
+      },
+      {
+        "type": "paper",
+        "cite": "P. D. Welch, The use of fast Fourier transform for the estimation of power spectra, IEEE Trans. Audio Electroacoust. 15(2), 1967",
+        "doi": "10.1109/TAU.1967.1161901"
+      },
+      {
+        "type": "software",
+        "cite": "scipy.signal.firwin / scipy.signal.welch（只作 V-11 对照，不是真值）；窗公式与 MATLAB hamming/hann/blackman/bartlett/rectwin 公开定义相同"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "fir1::design (kernels::window)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_order": 10000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.design.fir1/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.ABOVE_NYQUIST",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.RESOURCE.OUTPUT_TOO_LARGE",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.VALIDATION.ORDER_INCREMENTED"
+  ],
+  "mcp": {
+    "tool_name": "signal_design_fir1",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:fir1:windowed-sinc",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "digital",
+        "statement": "只设计数字 FIR；截止频率低于 Nyquist",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "type_i",
+        "statement": "奇数阶高通/带阻会把阶数加 1（MATLAB fir1 已写明的规则）",
+        "enforced_by": "warning:W.VALIDATION.ORDER_INCREMENTED"
+      },
+      {
+        "id": "scale_nonzero",
+        "statement": "scale = true 时代表频率处 |H| ≠ 0",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite",
+      "linear_phase",
+      "passband_gain"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "linear_phase": "full",
+      "passband_gain": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/b"
+      ],
+      "linear_phase": [
+        "/b"
+      ],
+      "passband_gain": [
+        "/b"
+      ]
+    },
+    "na_allowed": [
+      "linear_phase",
+      "passband_gain"
+    ]
+  }
+}

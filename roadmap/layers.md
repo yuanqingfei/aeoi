@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 73 个（72%），由 68 个 AEOI 算子提供。共享内核 35 个：已有 29，待从算子中抽出 0，待新写 6。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 75 个（74%），由 70 个 AEOI 算子提供。共享内核 35 个：已有 30，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -15,7 +15,7 @@
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
 | 1 | `quad` | 已有 | `sum` | kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换 |
 | 1 | `stats` | 已有 | `sum` | kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数 |
-| 1 | `window` | 待新写 | `libm` | 窗函数、分段平均（Welch） |
+| 1 | `window` | 已有 | `libm` | kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C） |
 | 2 | `cdense` | 已有 | `dense` | kernels::cdense：复数 LU、复数奇异值、复数 QR |
 | 2 | `expm` | 已有 | `dense` | linalg::expm：Padé 缩放平方 |
 | 2 | `lp` | 已有 | `dense` | kernels::lp：单纯形 |
@@ -52,6 +52,8 @@
 | 1 | 微积分与 ODE | cumtrapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | 待做 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
+| 2 | 信号 | pwelch | `signal.spectral.pwelch` | 已有 | `window`, `fft` |
+| 2 | 信号 | fir1 | `signal.design.fir1` | 已有 | `window` |
 | 2 | 微积分与 ODE | ode45 | `ode.ivp.solve` | 已有 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral | `calculus.quadrature.integral` | 已有 | `quad`, `expr` |
 | 2 | 线性代数 | mldivide/linsolve | `linalg.system.solve` | 已有 | `dense` |
@@ -69,10 +71,8 @@
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
 | 2 | 信号 | conv | `signal.filter.conv` | 待做 | `fft`, `sum` |
 | 2 | 信号 | xcorr | `signal.spectral.xcorr` | 待做 | `fft` |
-| 2 | 信号 | pwelch | `signal.spectral.pwelch` | 待做 | `window`, `fft` |
 | 2 | 信号 | spectrogram | `signal.spectral.spectrogram` | 待做 | `window`, `fft` |
 | 2 | 信号 | hilbert | `signal.spectral.hilbert` | 待做 | `fft` |
-| 2 | 信号 | fir1 | `signal.design.fir1` | 待做 | `window` |
 | 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 待做 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral2 | `calculus.quadrature.integral2` | 待做 | `quad`, `expr` |
 | 2 | 统计 | cov/corrcoef | `stats.describe.cov` | 待做 | `stats`, `dense` |
@@ -151,9 +151,9 @@
 |---|---|---|
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
-| 信号 | 15 | 6 |
+| 信号 | 15 | 8 |
 | 多项式、插值、拟合 | 9 | 5 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 4 |
-| 合计 | 102 | 73（72%） |
+| 合计 | 102 | 75（74%） |

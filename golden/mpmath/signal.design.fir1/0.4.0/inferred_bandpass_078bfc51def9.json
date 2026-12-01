@@ -1,0 +1,64 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.fir1",
+ "operator_version": "0.4.0",
+ "case_family": "inferred_bandpass",
+ "request": {
+  "order": 10,
+  "cutoff_normalized": [
+   0.2,
+   0.6
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "closed-form windows + MATLAB sinc / compensated direct DFT at 50 digits; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "b_true": [
+   3.1584769162132697e-18,
+   0.005751808383355463,
+   -0.07700178964051237,
+   -0.19803813466038236,
+   0.12502666053369313,
+   0.4741505154305465,
+   0.12502666053369313,
+   -0.19803813466038236,
+   -0.07700178964051237,
+   0.005751808383355463,
+   3.1584769162132697e-18
+  ],
+  "order_true": 10,
+  "type": "bandpass",
+  "window": "hamming",
+  "window_symmetry": "symmetric",
+  "scaled": true,
+  "cutoff_normalized": [
+   0.2,
+   0.6
+  ]
+ },
+ "scipy_firwin": {
+  "b": [
+   1.478656146900721e-18,
+   0.005751808383355463,
+   -0.07700178964051242,
+   -0.19803813466038236,
+   0.1250266605336931,
+   0.4741505154305464,
+   0.1250266605336931,
+   -0.19803813466038236,
+   -0.07700178964051242,
+   0.005751808383355463,
+   1.478656146900721e-18
+  ],
+  "version": "1.18.1"
+ }
+}

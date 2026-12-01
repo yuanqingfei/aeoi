@@ -1,0 +1,156 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.fir1",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": null,
+  "result": {
+    "b": [
+      -1.2413734582827926e-18,
+      -0.012641975736843307,
+      -0.0246922577087696,
+      0.06350512994603745,
+      0.27479775117324395,
+      0.398062704652663,
+      0.27479775117324395,
+      0.06350512994603748,
+      -0.024692257708769608,
+      -0.012641975736843312,
+      -1.2413734582827926e-18
+    ],
+    "order": 10,
+    "type": "low",
+    "window": "hamming",
+    "window_symmetry": "symmetric",
+    "scaled": true,
+    "cutoff_normalized": 0.4
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "passband_gain_abs": 1.1102230246251565e-16,
+      "linear_phase_dev": 2.7755575615628914e-17,
+      "definition": "passband_gain_abs = ||H(e^{jω₀})| − 1|；linear_phase_dev = max_k |b[k]−b[n−k]| / max(1, |b|)"
+    },
+    "condition": {
+      "order": 10,
+      "taps": 11
+    },
+    "error_estimate": {
+      "b_rel": 3.552713678800501e-15,
+      "basis": "窗函数公式与 sinc 都是闭式；缩放是一次复数 Horner 求和后相除"
+    },
+    "checks": {
+      "all_finite": true,
+      "linear_phase": true,
+      "passband_gain": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "window": "hamming",
+      "scale": true
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:fir1:windowed-sinc",
+      "routine": "fir1::design (kernels::window)",
+      "provenance": "aeoi://operators/signal.design.fir1/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "digital",
+        "statement": "只设计数字 FIR；截止频率低于 Nyquist",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "type_i",
+        "statement": "奇数阶高通/带阻会把阶数加 1（MATLAB fir1 已写明的规则）",
+        "enforced_by": "warning:W.VALIDATION.ORDER_INCREMENTED"
+      },
+      {
+        "id": "scale_nonzero",
+        "statement": "scale = true 时代表频率处 |H| ≠ 0",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "b_rel": 3.552713678800501e-15
+      },
+      "basis": "窗函数公式与 sinc 都是闭式；缩放是一次复数 Horner 求和后相除"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "linear_phase": true,
+        "passband_gain": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "linear_phase": "full",
+        "passband_gain": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:d5b67d3fd65b95036a1c1050bd41e9cafa9e3b8de7d33af950548556a86abab3",
+      "result": "sha256:a86689e0c2f555ec231728a99406d7db13248664ab199b8ac93f1291f6b90319",
+      "output_hash": "sha256:4a4aee350c58096c0ff3a4eb6aaa0a16c2d79a00fdc518783e06c6560d446ff8",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.design.fir1@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:d71e777796d5d57cb1505a23887054bfa8d629b3620a8d8e115a6feb8bdeb386",
+    "output_hash": "sha256:4a4aee350c58096c0ff3a4eb6aaa0a16c2d79a00fdc518783e06c6560d446ff8",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.16398000000000001
+  }
+}

@@ -1,0 +1,20 @@
+# Parity test spec — signal.spectral.pwelch 0.4.0 (AEOI v0.4.41-draft)
+operator: signal.spectral.pwelch
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_window.py,
+     golden_store: "golden/mpmath/signal.spectral.pwelch/0.4.0/*.json",
+     note: "closed-form window + direct DFT at 50 digits; NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.signal.welch (V-11 cross-check only; detrend=False, window='hamming')", role: dev_reference, status: active,
+     note: "recorded beside the truth, never used as expected"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_window"
+tolerance_class: T1
+compare:
+  pxx: {against: 50-digit Welch periodogram, bound: "max|ΔP|/max(1, |P|) ≤ 1e-12·(⌈log₂ nfft⌉ + 1)"}
+  frequency: "bitwise / |Δ| / max(1, |f|) ≤ 4ε against the same FT-4 grid"
+conformance_compare:
+  pxx, frequency: "as above"
+  power_matches: "Parseval identity of the unnormalised FFT, recomputed by the runner (density: Σ P·Δf; spectrum: Σ P)"
+case_families:
+  - {name: "tone_40hz / tone_default_L / tone_hann / tone_spectrum / tone_twosided / rect_window / short_whole_record / custom_boxcar / two_channel / complex_twosided", n: 10}
+  - {name: errors, n: 4, expect: "RANGE ×2 (noverlap ≥ L, nfft < L), OPTION_CONFLICT (complex + sides=one), SHAPE (record shorter than window)"}

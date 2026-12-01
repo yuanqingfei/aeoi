@@ -1348,6 +1348,73 @@ DESC.update({"optim.lsq.lsqnonlin":{"unknowns":"未知量名列表","residuals":
  "fit.nonlinear.lsqcurvefit":{"parameters":"待拟合参数名列表","expression":"标量模型 F(p, x)，3.15 表达式","variable":"自变量名（缺省 x）","xdata":"一维自变量样本","ydata":"一维观测，长度必须等于 xdata","params":"额外常数名 → 数值","p0":"参数初值，按 parameters 的顺序"},
  "optim.lsq.lsqlin":{"C":"系数矩阵 [m, n]（row-major Matrix），必须列满秩","d":"右端 [m] 或 [m, 1]","A":"不等式约束矩阵，每行一个约束 A·x ≤ b","b":"不等式右端","Aeq":"等式约束矩阵","beq":"等式右端","lb":"下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB）","ub":"上界 [n]，无界写 \"Inf\""}})
 
+
+# ---- v0.4.41 (batch 10c): signal.design.fir1, signal.spectral.pwelch (shared kernels::window)
+V441="0.4.0"
+WIN_NAMES={"enum":["rectangular","rectwin","boxcar","hann","hanning","hamming","blackman","bartlett"],"x-aeoi-provenance":"convention"}
+WIN_FIR={"oneOf":[WIN_NAMES,{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":10001,"x-aeoi-provenance":"supplied"}],"default":"hamming","x-aeoi-provenance":"convention"}
+WIN_PW={"oneOf":[WIN_NAMES,{"type":"integer","minimum":1,"maximum":10000000,"description":"段长，使用该长度的缺省 Hamming 窗"},{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":10000000,"x-aeoi-provenance":"supplied"}],"x-aeoi-provenance":"convention"}
+CUT_ONE={"oneOf":[{"type":"number","exclusiveMinimum":0},{"type":"array","items":{"type":"number","exclusiveMinimum":0},"minItems":2,"maxItems":2}],"x-aeoi-provenance":"user"}
+R_WIN=[{"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §7.5–7.6（窗函数法 FIR）、§10.6（Welch 法）"},
+ {"type":"paper","cite":"P. D. Welch, The use of fast Fourier transform for the estimation of power spectra, IEEE Trans. Audio Electroacoust. 15(2), 1967","doi":"10.1109/TAU.1967.1161901"},
+ {"type":"software","cite":"scipy.signal.firwin / scipy.signal.welch（只作 V-11 对照，不是真值）；窗公式与 MATLAB hamming/hann/blackman/bartlett/rectwin 公开定义相同"}]
+FIR_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.RANGE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.DOMAIN.ABOVE_NYQUIST","E.NUMERICAL.NO_CONVERGENCE"]+TAIL_ERR+["E.RESOURCE.OUTPUT_TOO_LARGE"]
+PW_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.RANGE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN"]+TAIL_ERR+["E.RESOURCE.OUTPUT_TOO_LARGE"]
+fir1=man("signal.design.fir1","Window-method FIR design","窗函数法 FIR 设计（= MATLAB fir1）：用窗截断理想砖墙滤波器的冲激响应，得到线性相位 FIR。缺省 Hamming 对称窗（作者决定 Q4 C；pwelch 的缺省是周期窗）。截止频率写法与 signal.design.butter 的数字情形相同（X-4c）：cutoff_hz + sample_rate_hz，或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist）。奇数阶高通/带阻按 MATLAB 已写明的规则把阶数加 1，并发 W.VALIDATION.ORDER_INCREMENTED。真值是同一公式在 mpmath 50 位下的结果；scipy.signal.firwin 只作对照（V-11）。","analysis",["signal","filter-design","fir","window"],
+ ["order ≥ 0","截止频率用 cutoff_hz（加 sample_rate_hz）或 cutoff_normalized 二者之一，且低于 Nyquist","type 为 low / high / bandpass / bandstop（省略时一个截止为 low、两个为 bandpass）"],
+ ["模拟 FIR","多通带（MATLAB 的 DC-0 / DC-1）","Kaiser / Chebyshev / Tukey 等带参数的窗（本版本只提供 rectangular、hann、hamming、blackman、bartlett；其他窗请传入向量）","最小相位或其他非窗函数设计","resample（本批不做）"],
+ "理想低通 hd[k] = Wn·sinc(Wn·(k−n/2))，sinc(x)=sin(πx)/(πx)（= MATLAB sinc）；高通 = δ[k−n/2] − 低通；带通 = 低通(W2)−低通(W1)；带阻 = δ − 带通。再乘 kernels::window 的窗。scale 缺省 true：除以代表频率处的 |H|（低通/带阻 DC，高通 Nyquist，带通两边沿中点）使该点幅值为 1。窗：对称 w[k]=f(k/(M−1))（M=1 为 [1]）；周期窗是长度 M+1 的对称窗去掉最后一个样点；M=1 两种对称都是 [1]",
+ R_WIN,"fir1::design (kernels::window)","T1",{"max_order":10000},
+ FIR_ERR,["W.VALIDATION.ORDER_INCREMENTED"],sparse={},ver=V441,det="bitwise",backend=BACK_NUM("fir1::design (kernels::window)"))
+fir1_in=ins("signal.design.fir1",{"order":{"type":"integer","minimum":0,"maximum":10000,"x-aeoi-provenance":"supplied","description":"滤波器阶数 n，系数个数为 n+1（由用户决定，不要代填）"},
+ "type":{"enum":["low","high","bandpass","bandstop"],"x-aeoi-provenance":"supplied","description":"low、high、bandpass、bandstop；省略时一个截止频率为 low、两个为 bandpass"},
+ "cutoff_hz":dict(CUT_ONE,description="截止频率（Hz）：一个数，或带通/带阻的 [下限, 上限]；必须同时给 sample_rate_hz"),
+ "cutoff_normalized":dict(CUT_ONE,description="归一化截止频率（= MATLAB 的 Wn）：0 < Wn < 1，1 = Nyquist（采样率的一半）"),
+ "cutoff_rad_s":dict(CUT_ONE,description="模拟频率（rad/s）；本算子只做数字 FIR，给出此字段会报 E.VALIDATION.OPTION_CONFLICT"),
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz","description":"采样率（Hz），与 cutoff_hz 一起用"},
+ "window":WIN_FIR,"window_symmetry":{"enum":["symmetric","periodic"],"x-aeoi-provenance":"convention"},
+ "scale":{"type":"boolean","default":True,"x-aeoi-provenance":"convention","description":"是否把代表频率处的 |H| 归一为 1（缺省 true）"}},
+ ["order"],ver=V441)
+fir1_out=outs("signal.design.fir1",{"b":{"type":"array","items":{"type":["number","string"]},"description":"FIR 系数，最低次在前，长度 = order+1"},
+ "order":{"type":"integer","description":"实际使用的阶数（奇数阶高通/带阻可能比请求多 1）"},
+ "type":{"enum":["low","high","bandpass","bandstop"]},
+ "window":{"type":"string","description":"规范窗名，或 custom"},
+ "window_symmetry":{"oneOf":[{"enum":["symmetric","periodic"]},{"type":"null"}],"description":"自定义窗为 null"},
+ "scaled":{"type":"boolean"},
+ "cutoff_normalized":{"oneOf":[{"type":"number"},{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2}],"description":"回显的归一化截止（1 = Nyquist）"}},
+ ["b","order","type","window","window_symmetry","scaled","cutoff_normalized"],ver=V441)
+pw=man("signal.spectral.pwelch","Welch power spectral density","Welch 功率谱密度（= MATLAB pwelch）：把记录分成重叠段，每段乘窗后做与 signal.spectral.fft 同一套未归一化 FFT（kernels::fft，RI-1），再平均周期图。频率轴与 fft 的 FT-4 相同（X-4c）。缺省 periodic Hamming（作者决定 Q4 C；fir1 的缺省是对称窗）。本版本不去趋势、不做中位数平均、不接受 nfft < 段长。真值是闭式窗 + 直接 DFT 在 mpmath 50 位下的结果；scipy.signal.welch 只作对照（V-11，必须 detrend=False）。","analysis",["signal","spectral","psd","welch"],
+ ["x 为 [n] 或 [m, n]，沿最后一维估计","noverlap < 段长","nfft ≥ 段长（本版本）","sides = one 只用于实数输入"],
+ ["分段去趋势（本版本没有 detrend 字段；scipy 缺省会去均值，对照时必须 detrend=False）","中位数平均","nfft < 段长的绕回","spectrogram（本批不做：时间轴、功率/STFT 与矩阵取向尚未规定）"],
+ "缺省段长 L = ⌊2n/9⌋（8 段、50% 重叠能取到的最长段），若为 0 则 L = n。缺省 noverlap = ⌊L/2⌋，缺省 nfft = max(256, 2^{⌈log₂ L⌉})。第 i 段乘窗、补零到 nfft，做 kernels::fft。density（缺省，MATLAB 'psd'）：P = |X|² / (fs·Σw²)；spectrum（MATLAB 'power'）：P = |X|² / (Σw)²。未给 sample_rate_hz 时公式里 fs = 1。单边谱对除直流与（偶数 nfft 的）Nyquist 以外的频点乘 2。结果是各段算术平均。窗与 fir1 同一 kernels::window 内核",
+ R_WIN,"pwelch::welch (kernels::window + kernels::fft)","T1",{"max_input_elements":10000000,"max_output_values":10000000},
+ PW_ERR,["W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={"/x":{"policy":"densify","max_dense_elements":10000000}},ver=V441,det="bitwise",backend=BACK_NUM("pwelch::welch (kernels::window + kernels::fft)"," + aeoi-core kernels::fft"))
+pw_in=ins("signal.spectral.pwelch",{"x":M,
+ "window":WIN_PW,
+ "window_symmetry":{"enum":["symmetric","periodic"],"x-aeoi-provenance":"convention"},
+ "noverlap":{"type":"integer","minimum":0,"x-aeoi-provenance":"convention","description":"重叠样点数，缺省 ⌊L/2⌋，必须 < 段长"},
+ "nfft":{"type":"integer","minimum":1,"x-aeoi-provenance":"convention","description":"DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；本版本要求 ≥ 段长"},
+ "sides":{"enum":["one","two"],"x-aeoi-provenance":"convention","description":"实数缺省 one，复数缺省 two；复数不得 sides=one"},
+ "scaling":{"enum":["density","spectrum"],"default":"density","x-aeoi-provenance":"convention"},
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [n] 或 [m, n]，沿最后一维估计"]},ver=V441)
+pw_out=outs("signal.spectral.pwelch",{"pxx":dict(M,description="功率谱（密度或功率），f64，形状 [K] 或 [m, K]"),
+ "frequency":dict(Q,description="每个输出频点的频率：unit Hz（给了 sample_rate_hz）或 cycles/sample；轴与 signal.spectral.fft 在相同 nfft、sides、fs 下逐位相同"),
+ "sides":{"enum":["one","two"]},
+ "scaling":{"enum":["density","spectrum"]},
+ "window":{"type":"string","description":"规范窗名，或 custom"},
+ "window_symmetry":{"oneOf":[{"enum":["symmetric","periodic"]},{"type":"null"}],"description":"自定义窗为 null"},
+ "segment_length":{"type":"integer"},
+ "noverlap":{"type":"integer"},
+ "nfft":{"type":"integer"},
+ "n_segments":{"type":"integer"},
+ "sample_rate_hz":{"oneOf":[{"type":"number"},{"type":"null"}],"description":"未给时为 null；公式里此时 fs = 1"}},
+ ["pxx","frequency","sides","scaling","window","window_symmetry","segment_length","noverlap","nfft","n_segments","sample_rate_hz"],ver=V441)
+B3.update({"signal.design.fir1":(fir1,fir1_in,fir1_out),"signal.spectral.pwelch":(pw,pw_in,pw_out)})
+DESC.update({"signal.design.fir1":{"order":"滤波器阶数 n（≥ 0），系数个数为 n+1（由用户决定，不要代填）","type":"low、high、bandpass、bandstop；省略时一个截止频率为 low、两个为 bandpass","cutoff_hz":"截止频率（Hz）：一个数，或带通/带阻的 [下限, 上限]；必须同时给 sample_rate_hz","cutoff_normalized":"归一化截止频率（= MATLAB 的 Wn）：0 < Wn < 1，1 = Nyquist（采样率的一半），不是 rad/sample，也不是相对采样率","cutoff_rad_s":"模拟频率（rad/s）；本算子只做数字 FIR，给出此字段会报 E.VALIDATION.OPTION_CONFLICT","sample_rate_hz":"采样率（Hz），与 cutoff_hz 一起用","window":"窗名字（rectangular / hann / hamming / blackman / bartlett，及别名 hanning、rectwin、boxcar；缺省 hamming），或长度等于系数个数的向量","window_symmetry":"symmetric（本算子缺省）或 periodic；给出窗向量时不得再写","scale":"是否把代表频率处的 |H| 归一为 1（缺省 true）"},
+ "signal.spectral.pwelch":{"x":"要估计的序列：f64 或 c128，形状 [n] 或 [m, n]（m 个通道，沿最后一维估计，与 fft 相同）。长数据可用 b64 或 ref 编码","window":"窗名字（与 fir1 同一组，缺省 hamming）、正整数（该长度的缺省 Hamming 窗），或数值向量（段长等于向量长度）","window_symmetry":"periodic（本算子缺省）或 symmetric；给出窗向量时不得再写","noverlap":"重叠样点数，缺省 ⌊L/2⌋，必须 < 段长","nfft":"DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；本版本要求 ≥ 段长","sides":"one 或 two：实数缺省 one，复数缺省 two；复数不得 sides=one","scaling":"density（缺省，功率谱密度，MATLAB 'psd'）或 spectrum（功率谱，MATLAB 'power'）","sample_rate_hz":"采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位，公式里 fs = 1"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1459,6 +1526,11 @@ RECEIPT["fit.nonlinear.lsqcurvefit"]={"method_id":"aeoi:lsqcurvefit:levenberg-ma
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","all_finite"]}
 RECEIPT["optim.lsq.lsqlin"]={"method_id":"aeoi:lsqlin:equivalent-qp-active-set","assumptions":[A("finite","所有数据有限","error:E.VALIDATION.NON_FINITE"),A("full_rank","C 列满秩（H = 2CᵀC 正定）","error:E.DOMAIN.NOT_POSITIVE_DEFINITE"),A("feasible","约束有可行解","error:E.DOMAIN.INFEASIBLE"),A("global","H 正定时最优解唯一且是全局最优","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","residual_matches","all_finite"]}
+RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("digital","只设计数字 FIR；截止频率低于 Nyquist","error:E.DOMAIN.ABOVE_NYQUIST"),A("type_i","奇数阶高通/带阻会把阶数加 1（MATLAB fir1 已写明的规则）","warning:W.VALIDATION.ORDER_INCREMENTED"),A("scale_nonzero","scale = true 时代表频率处 |H| ≠ 0","error:E.NUMERICAL.NO_CONVERGENCE")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","linear_phase","passband_gain"]}
+RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
+
 RECEIPT["optim.linear.linprog"]={"method_id":"aeoi:linprog:two-phase-simplex-bland","assumptions":[A("finite","所有数据有限","error:E.VALIDATION.NON_FINITE"),A("feasible","约束有可行解","error:E.DOMAIN.INFEASIBLE"),A("bounded","目标在可行域上有下界","error:E.DOMAIN.UNBOUNDED"),A("default_bounds","变量缺省没有界（MATLAB 约定，与 scipy 不同）","validation"),A("unique","最优解可能不唯一；给出的是一个最优顶点","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumptions":[A("expression","目标与约束是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","SQP 从 x0 收敛到 KKT 点","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是局部最优（或满足一阶条件的点；二阶条件未检查），不一定是全局最优","caller"),A("smooth","目标与约束在解附近光滑","caller")],
@@ -1568,6 +1640,9 @@ GUARDS["nonlinear.system.fsolve"]={"newton_step_small":["/x","/solution"]}
 GUARDS["optim.lsq.lsqnonlin"]={"residual_small":["/x","/solution","/residual","/resnorm"],"all_finite":["/x","/residual","/resnorm"]}
 GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residual","/resnorm","/yfit"],"all_finite":["/x","/residual","/resnorm","/yfit"]}
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
+
+GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
+GUARDS["signal.spectral.pwelch"]={"all_finite":["/pxx","/frequency"],"psd_nonnegative":["/pxx"],"power_matches":["/pxx"]}
 GUARDS["signal.filter.filter"]={"difference_equation":["/y","/zf"]}
 GUARDS["fit.poly.polyfit"]={"backward_stable":["/p","/std_errors"]}
 GUARDS["linalg.decomp.eig"]={"residual_small":["/values","/vectors"],"orthonormal":["/vectors"]}
@@ -1577,6 +1652,8 @@ GUARDS["control.design.pidtune"]={"target_met":["/controller","/gains","/gains_s
 COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
 GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
+COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passband_gain":"full"}
+COVERAGE["signal.spectral.pwelch"]={"all_finite":"full","psd_nonnegative":"full","power_matches":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -1590,7 +1667,8 @@ NA_ALLOWED={
  "control.math.dare":["X_psd"],
  "control.lti.nyquist":["winding_consistent"],   # v0.4.36 NQ-6: MIMO, or the curve passes through −1
  "control.lti.dcgain":["residual_small","freqresp_agrees"],   # DG-3/DG-4: tf/zpk have no linear solve; no finite channel to compare
- "linalg.decomp.schur":["orthogonal","unitary"],  # v0.4.38: orthogonal only for form=real, unitary only for form=complex
+ "linalg.decomp.schur":["orthogonal","unitary"],  # v0.4.38: orthogonal only for form=real, unitary only for form=complex,
+ "signal.design.fir1":["linear_phase","passband_gain"],  # FI-6: periodic window / scale=false / non-palindromic custom
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names

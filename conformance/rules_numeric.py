@@ -1388,6 +1388,51 @@ def rule_lsqlin(case, env, manifest, req=None, expected=None):
 
 
 
+
+def rule_fir1(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    b = [float(num(v)) for v in r["b"]]
+    want = [float(v) for v in e["b_true"]]
+    scale = max(1.0, max(abs(v) for v in want) if want else 1.0)
+    err = max(abs(a - c) for a, c in zip(b, want)) / scale if want else 0.0
+    out = [check("b vs the 50-digit windowed-sinc truth: max|Δb|/max(1, |b|) ≤ 1e-12  [10.64 FI-7 T1]", err, 1e-12)]
+    out.append(("order equals the used order  [10.64 FI-4 / O-1]", r.get("order") == e["order_true"], None, None, f"got {r.get('order')!r}, reference {e['order_true']!r}"))
+    out.append(("type / window / scaled echo the request  [O-1]", r.get("type") == e["type"] and r.get("window") == e["window"] and r.get("scaled") == e["scaled"], None, None, f"got type={r.get('type')} window={r.get('window')} scaled={r.get('scaled')}"))
+    if e.get("scaled"):
+        # recompute |H| at the representative frequency from the returned b
+        typ = e["type"]
+        wn = e["cutoff_normalized"]
+        if typ in ("low", "bandstop"):
+            omega = 0.0
+        elif typ == "high":
+            omega = math.pi
+        else:
+            omega = math.pi * (wn[0] + wn[1]) / 2.0
+        re = sum(bk * math.cos(omega * k) for k, bk in enumerate(b))
+        im = -sum(bk * math.sin(omega * k) for k, bk in enumerate(b))
+        g = math.hypot(re, im)
+        out.append(check("passband |H(e^{jω₀})| = 1, recomputed by the runner from b  [10.64 FI-5]", abs(g - 1.0), 16 * np.finfo(float).eps))
+    return out
+
+
+def rule_pwelch(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    got = arr(r["pxx"]).ravel()
+    want = np.array(e["pxx_true"], dtype=float)
+    nfft = int(e["nfft"])
+    tol = 1e-12 * (math.ceil(math.log2(max(nfft, 2))) + 1)
+    scale = max(1.0, float(np.max(np.abs(want))) if want.size else 1.0)
+    err = float(np.max(np.abs(got - want))) / scale if want.size else 0.0
+    gf = arr(r["frequency"]).ravel()
+    wf = np.array(e["frequency_true"], dtype=float)
+    ferr = float(np.max(np.abs(gf - wf))) / max(1.0, float(np.max(np.abs(wf))) if wf.size else 1.0) if gf.shape == wf.shape else float("inf")
+    out = [check("pxx vs the 50-digit Welch truth: max|ΔP|/max(1, |P|) ≤ 1e-12·(⌈log₂ nfft⌉ + 1)  [10.65 PW-6 T1]", err, tol),
+           check("frequency vs the FT-4 grid: |Δ| / max(1, |f|) ≤ 4ε  [10.65 PW-3 X-4c]", ferr, 4 * np.finfo(float).eps)]
+    out.append(("nfft / segment_length echo the used values  [O-1]", r.get("nfft") == e["nfft"] and r.get("segment_length") == e["segment_length"], None, None,
+                f"got nfft={r.get('nfft')} L={r.get('segment_length')}"))
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -1395,4 +1440,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin}
+         "stats.describe.moments": rule_moments, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

@@ -1,0 +1,174 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.spectral.pwelch",
+  "version": "0.5.0",
+  "title": "Welch power spectral density",
+  "description": "Welch 功率谱密度（= MATLAB pwelch）：把记录分成重叠段，每段乘窗后做与 signal.spectral.fft 同一套未归一化 FFT（kernels::fft，RI-1），再平均周期图。频率轴与 fft 的 FT-4 相同（X-4c）。缺省 periodic Hamming（作者决定 Q4 C；fir1 的缺省是对称窗）。本版本不去趋势、不做中位数平均、不接受 nfft < 段长。真值是闭式窗 + 直接 DFT 在 mpmath 50 位下的结果；scipy.signal.welch 只作对照（V-11，必须 detrend=False）。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "spectral",
+    "psd",
+    "welch"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为 [n] 或 [m, n]，沿最后一维估计",
+      "noverlap < 段长",
+      "nfft ≥ 段长（本版本）",
+      "sides = one 只用于实数输入"
+    ],
+    "not_for": [
+      "分段去趋势（本版本没有 detrend 字段；scipy 缺省会去均值，对照时必须 detrend=False）",
+      "中位数平均",
+      "nfft < 段长的绕回",
+      "spectrogram（本批不做：时间轴、功率/STFT 与矩阵取向尚未规定）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "缺省段长 L = ⌊2n/9⌋（8 段、50% 重叠能取到的最长段），若为 0 则 L = n。缺省 noverlap = ⌊L/2⌋，缺省 nfft = max(256, 2^{⌈log₂ L⌉})。第 i 段乘窗、补零到 nfft，做 kernels::fft。density（缺省，MATLAB 'psd'）：P = |X|² / (fs·Σw²)；spectrum（MATLAB 'power'）：P = |X|² / (Σw)²。未给 sample_rate_hz 时公式里 fs = 1。单边谱对除直流与（偶数 nfft 的）Nyquist 以外的频点乘 2。结果是各段算术平均。窗与 fir1 同一 kernels::window 内核",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §7.5–7.6（窗函数法 FIR）、§10.6（Welch 法）"
+      },
+      {
+        "type": "paper",
+        "cite": "P. D. Welch, The use of fast Fourier transform for the estimation of power spectra, IEEE Trans. Audio Electroacoust. 15(2), 1967",
+        "doi": "10.1109/TAU.1967.1161901"
+      },
+      {
+        "type": "software",
+        "cite": "scipy.signal.firwin / scipy.signal.welch（只作 V-11 对照，不是真值）；窗公式与 MATLAB hamming/hann/blackman/bartlett/rectwin 公开定义相同"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust) + aeoi-core kernels::fft",
+    "routine": "pwelch::welch (kernels::window + kernels::fft)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {
+    "/x": {
+      "policy": "densify",
+      "max_dense_elements": 10000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_input_elements": 10000000,
+    "max_output_values": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.spectral.pwelch/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.RESOURCE.OUTPUT_TOO_LARGE",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "signal_spectral_pwelch",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:pwelch:welch-periodogram",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "uniform_sampling",
+        "statement": "x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "no_detrend",
+        "statement": "本版本不对各段去趋势（与 scipy.welch 缺省不同）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "nfft_at_least_segment",
+        "statement": "本版本要求 nfft ≥ 段长",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "all_finite",
+      "psd_nonnegative",
+      "power_matches"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "psd_nonnegative": "full",
+      "power_matches": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/pxx",
+        "/frequency"
+      ],
+      "psd_nonnegative": [
+        "/pxx"
+      ],
+      "power_matches": [
+        "/pxx"
+      ]
+    }
+  }
+}

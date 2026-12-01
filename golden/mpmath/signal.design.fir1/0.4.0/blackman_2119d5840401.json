@@ -1,0 +1,64 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.fir1",
+ "operator_version": "0.4.0",
+ "case_family": "blackman",
+ "request": {
+  "order": 12,
+  "type": "low",
+  "cutoff_normalized": 0.3,
+  "window": "blackman"
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "closed-form windows + MATLAB sinc / compensated direct DFT at 50 digits; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "b_true": [
+   0.0,
+   -0.0017946001887770467,
+   -0.00635155924402456,
+   0.011644432653513262,
+   0.09960822161824472,
+   0.2402113852983099,
+   0.31336423972546745,
+   0.2402113852983099,
+   0.09960822161824472,
+   0.011644432653513262,
+   -0.00635155924402456,
+   -0.0017946001887770467,
+   0.0
+  ],
+  "order_true": 12,
+  "type": "low",
+  "window": "blackman",
+  "window_symmetry": "symmetric",
+  "scaled": true,
+  "cutoff_normalized": 0.3
+ },
+ "scipy_firwin": {
+  "b": [
+   4.520286740376174e-19,
+   -0.001794600188777044,
+   -0.006351559244024555,
+   0.01164443265351328,
+   0.09960822161824469,
+   0.24021138529830985,
+   0.3133642397254674,
+   0.2402113852983099,
+   0.09960822161824474,
+   0.01164443265351328,
+   -0.006351559244024569,
+   -0.0017946001887770473,
+   4.520286740376174e-19
+  ],
+  "version": "1.18.1"
+ }
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.pwelch/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "要估计的序列：f64 或 c128，形状 [n] 或 [m, n]（m 个通道，沿最后一维估计，与 fft 相同）。长数据可用 b64 或 ref 编码"
+    },
+    "window": {
+      "oneOf": [
+        {
+          "enum": [
+            "rectangular",
+            "rectwin",
+            "boxcar",
+            "hann",
+            "hanning",
+            "hamming",
+            "blackman",
+            "bartlett"
+          ],
+          "x-aeoi-provenance": "convention"
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000,
+          "description": "段长，使用该长度的缺省 Hamming 窗"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 10000000,
+          "x-aeoi-provenance": "supplied"
+        }
+      ],
+      "x-aeoi-provenance": "convention",
+      "description": "窗名字（与 fir1 同一组，缺省 hamming）、正整数（该长度的缺省 Hamming 窗），或数值向量（段长等于向量长度）"
+    },
+    "window_symmetry": {
+      "enum": [
+        "symmetric",
+        "periodic"
+      ],
+      "x-aeoi-provenance": "convention",
+      "description": "periodic（本算子缺省）或 symmetric；给出窗向量时不得再写"
+    },
+    "noverlap": {
+      "type": "integer",
+      "minimum": 0,
+      "x-aeoi-provenance": "convention",
+      "description": "重叠样点数，缺省 ⌊L/2⌋，必须 < 段长"
+    },
+    "nfft": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "convention",
+      "description": "DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；本版本要求 ≥ 段长"
+    },
+    "sides": {
+      "enum": [
+        "one",
+        "two"
+      ],
+      "x-aeoi-provenance": "convention",
+      "description": "one 或 two：实数缺省 one，复数缺省 two；复数不得 sides=one"
+    },
+    "scaling": {
+      "enum": [
+        "density",
+        "spectrum"
+      ],
+      "default": "density",
+      "x-aeoi-provenance": "convention",
+      "description": "density（缺省，功率谱密度，MATLAB 'psd'）或 spectrum（功率谱，MATLAB 'power'）"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
+      "description": "采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位，公式里 fs = 1"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [m, n]，沿最后一维估计"
+  ]
+}
