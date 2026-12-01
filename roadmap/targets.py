@@ -66,6 +66,11 @@ KERNELS = [
 # (category, matlab, aeoi operator id, status done|todo, deps)
 # deps may name kernels or other MATLAB rows (prefix "op:").
 T = []
+def _done_ops(T):
+    """distinct operator ids of the done rows: "a / b" names two operators, "op（option）" is op"""
+    return {o.split("（")[0].strip() for t in T if t[3] == "done" for o in t[2].split(" / ")}
+
+
 def add(cat, rows):
     for r in rows:
         T.append((cat,) + r)
@@ -117,7 +122,7 @@ add("线性代数", [
     ("schur",     "linalg.decomp.schur",       "todo", ["schur"]),
     ("inv",       "linalg.matrix.inv",         "done", ["dense"]),
     ("det",       "linalg.matrix.det",         "done", ["dense"]),
-    ("norm/cond", "linalg.matrix.norm",        "done", ["svd", "dense"]),
+    ("norm/cond", "linalg.matrix.norm / linalg.matrix.cond",        "done", ["svd", "dense"]),
     ("rank",      "linalg.subspace.rank",      "done", ["svd"]),
     ("null/orth", "linalg.subspace.basis",     "done", ["svd"]),
     ("pinv",      "linalg.matrix.pinv",        "done", ["svd"]),
@@ -128,7 +133,7 @@ add("信号", [
     ("fft/ifft",  "signal.spectral.fft",       "done", ["fft"]),
     ("filter",    "signal.filter.filter",      "done", ["filter"]),
     ("butter",    "signal.design.butter",      "done", ["iir"]),
-    ("cheby1/cheby2", "signal.design.cheby1 / cheby2", "done", ["iir"]),
+    ("cheby1/cheby2", "signal.design.cheby1 / signal.design.cheby2", "done", ["iir"]),
     ("filtfilt",  "signal.filter.filtfilt",    "done", ["filter"]),
     ("freqz",     "signal.design.freqz",       "done", ["poly", "freqresp"]),
     ("conv",      "signal.filter.conv",        "todo", ["fft", "sum"]),
@@ -228,7 +233,7 @@ def main():
     done = sum(1 for t in T if t[3] == "done")
     out = []
     out.append(f"目标共 {len(T)} 个 MATLAB 函数，已覆盖 {done} 个（{round(100*done/len(T))}%），"
-               f"由 {len({t[2] for t in T if t[3]=='done'})} 个 AEOI 算子提供。"
+               f"由 {len(_done_ops(T))} 个 AEOI 算子提供。"
                f"共享内核 {len(KERNELS)} 个：已有 {sum(k[1]=='done' for k in KERNELS)}，"
                f"待从算子中抽出 {sum(k[1]=='extract' for k in KERNELS)}，待新写 {sum(k[1]=='new' for k in KERNELS)}。"
                "层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。\n")

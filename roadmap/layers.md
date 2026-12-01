@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 63 个（62%），由 59 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 63 个（62%），由 60 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -81,7 +81,7 @@
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
 | 3 | 线性代数 | svd | `linalg.decomp.svd` | 已有 | `svd` |
-| 3 | 线性代数 | norm/cond | `linalg.matrix.norm` | 已有 | `svd`, `dense` |
+| 3 | 线性代数 | norm/cond | `linalg.matrix.norm / linalg.matrix.cond` | 已有 | `svd`, `dense` |
 | 3 | 线性代数 | rank | `linalg.subspace.rank` | 已有 | `svd` |
 | 3 | 线性代数 | null/orth | `linalg.subspace.basis` | 已有 | `svd` |
 | 3 | 线性代数 | pinv | `linalg.matrix.pinv` | 已有 | `svd` |
@@ -113,7 +113,7 @@
 | 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 待做 | `poly` |
 | 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
-| 6 | 信号 | cheby1/cheby2 | `signal.design.cheby1 / cheby2` | 已有 | `iir` |
+| 6 | 信号 | cheby1/cheby2 | `signal.design.cheby1 / signal.design.cheby2` | 已有 | `iir` |
 | 6 | 控制 | tf | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | ss | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | zpk | `control.lti.convert` | 已有 | `lti` |
