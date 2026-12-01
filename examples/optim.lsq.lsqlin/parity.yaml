@@ -1,0 +1,15 @@
+# Parity test spec — optim.lsq.lsqlin 0.4.0 (AEOI v0.4.40-draft)
+operator: optim.lsq.lsqlin
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_lsq.py,
+     golden_store: "golden/mpmath/optim.lsq.lsqlin/0.4.0/*.json", note: "50-digit KKT of the equivalent strictly convex QP H = 2CᵀC; NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.linalg.lstsq (unconstrained cases only)", role: dev_reference, status: active, note: "V-11 cross-check only"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_lsq"
+tolerance_class: T1
+compare:
+  x: {against: 50-digit KKT, bound: "max|Δx|/max(1, |x*|) ≤ 1e-12·max(1, κ₂(H)/100)"}
+  resnorm: "‖C x − d‖₂² recomputed by the runner"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_lsqlin)
+  x: "as above"
+  recomputed: "the runner checks residual, resnorm, multipliers, and the KKT residual of the equivalent QP (QP-4, X-4c)"

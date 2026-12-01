@@ -1,0 +1,160 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "optim.lsq.lsqnonlin",
+  "version": "0.5.0",
+  "title": "Unconstrained nonlinear least squares",
+  "description": "无约束非线性最小二乘（= MATLAB lsqnonlin 的无约束情形）：残差 r_i 用 3.15 的表达式写出，雅可比由自动微分得到（与 fsolve FS-2 同一条规则，不是有限差分）。Levenberg–Marquardt，每步薄 SVD 走与 svd / lstsq 同一内核（RI-1）。本版本没有 lb / ub 字段（有界问题留给随后的信赖域反射）；按 MATLAB 习惯传入的界会被 additionalProperties: false 以 E.VALIDATION.SCHEMA 拒绝。不收敛时报错并给出目前最好的点。成功不必要求 r = 0：后置条件 residual_small 检验的是驻定残差 ‖Jᵀr‖（E-11b）。",
+  "category": "analysis",
+  "tags": [
+    "optimization",
+    "least-squares",
+    "lsqnonlin",
+    "levenberg-marquardt",
+    "nonlinear"
+  ],
+  "applicability": {
+    "preconditions": [
+      "残差用 3.15 表达式写出",
+      "x0 由调用方给出",
+      "本版本无约束"
+    ],
+    "not_for": [
+      "有界问题（lb/ub；本版本无这些字段，传入会被 SCHEMA 拒绝。随后用 trust-region-reflective）",
+      "用户提供的雅可比或有限差分",
+      "全局极小的保证（只给 x0 附近的驻点）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "无约束 Levenberg–Marquardt。每步对当前雅可比 J（m×n）做与 linalg.decomp.svd 同一套单边 Jacobi 薄 SVD（kernels::svd::svd_thin）：δ = −Σ_i [σ_i/(σ_i²+λ)] (u_iᵀ r) v_i。增益比 ρ 为 ½‖r‖² 的实际下降与模型 ½‖r+Jδ‖² 的下降之比；ρ>0 则接受并按 Nielsen 公式减小 λ，否则增大 λ 再试。λ 初值为 10⁻³·max(σ_max², 1)。雅可比由表达式前向自动微分（3.15 EX-8）。收敛：‖Jᵀr‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η ≤ 1e-8（与 E-11b 同一阈值），或完整一步 ‖δ‖∞ ≤ 1e-8·max(1, ‖x‖∞) 且同时 η ≤ 1e-8，或 r = 0。后置条件 residual_small：η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1) ≤ 1e-8（E-11b）；η > 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE，不得返回 x。κ₂(J)=σ_max/σ_min（正奇异值；秩为 0 时为 null）> 1e8 时 W.NUMERICAL.ILL_CONDITIONED",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "J. J. Moré, The Levenberg–Marquardt algorithm: implementation and theory, in G. A. Watson (ed.), Numerical Analysis, Springer 1978",
+        "doi": "10.1007/BFb0067700"
+      },
+      {
+        "type": "textbook",
+        "cite": "J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §10.3（Levenberg–Marquardt）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_unknowns": 200,
+    "max_residuals": 400,
+    "max_iterations": 400,
+    "max_expression_length": 4096
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/optim.lsq.lsqnonlin/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.EXPRESSION",
+    "E.NUMERICAL.NON_FINITE_EVALUATION",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
+  "mcp": {
+    "tool_name": "optim_lsq_lsqnonlin",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "残差是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "converges",
+        "statement": "从 x0 出发收敛到驻点",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "stationary",
+        "statement": "驻定残差 η ≤ 1e-8（E-11b）",
+        "enforced_by": "check:residual_small"
+      },
+      {
+        "id": "which_min",
+        "statement": "x0 附近的那个驻点是用户要的（残差平方和可能有多个局部极小）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "residual_small",
+      "all_finite"
+    ],
+    "coverage": {
+      "residual_small": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "residual_small": [
+        "/x",
+        "/solution",
+        "/residual",
+        "/resnorm"
+      ],
+      "all_finite": [
+        "/x",
+        "/residual",
+        "/resnorm"
+      ]
+    }
+  }
+}

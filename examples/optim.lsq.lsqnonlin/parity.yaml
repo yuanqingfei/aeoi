@@ -1,0 +1,15 @@
+# Parity test spec — optim.lsq.lsqnonlin 0.4.0 (AEOI v0.4.40-draft)
+operator: optim.lsq.lsqnonlin
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_lsq.py,
+     golden_store: "golden/mpmath/optim.lsq.lsqnonlin/0.4.0/*.json", note: "constructed problems with a known minimiser; NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.optimize.least_squares (method=lm)", role: dev_reference, status: active, note: "V-11 cross-check only"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_lsq"
+tolerance_class: T2
+compare:
+  x: {against: known minimiser, bound: "max|Δx|/max(1, |x*|) ≤ 1e-8"}
+  residual: "recomputed from the expressions at the returned x"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_lsqnonlin)
+  x: "as above"
+  recomputed: "the runner evaluates the residuals at the returned x, matches the returned residual, and checks the stationarity residual η ≤ 1e-6 (E-11b)"

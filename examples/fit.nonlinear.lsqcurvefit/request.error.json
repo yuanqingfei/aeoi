@@ -1,0 +1,19 @@
+{
+  "parameters": [
+    "a"
+  ],
+  "expression": "a * x",
+  "xdata": [
+    0.0,
+    1.0
+  ],
+  "ydata": [
+    0.0
+  ],
+  "p0": [
+    1.0
+  ],
+  "exec": {
+    "request_id": "req-lsqcurvefit-err"
+  }
+}

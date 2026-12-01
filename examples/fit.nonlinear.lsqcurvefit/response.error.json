@@ -1,0 +1,39 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "fit.nonlinear.lsqcurvefit",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-lsqcurvefit-err",
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.SHAPE",
+    "category": "validation",
+    "retryable": true,
+    "message": "xdata 有 2 个点、ydata 有 1 个点。",
+    "agent_hint": "xdata 与 ydata 必须一样长。",
+    "details": {
+      "path": "/ydata",
+      "expected_length": 2
+    },
+    "remediation": [
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认输入与建模假设",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.067333
+  }
+}

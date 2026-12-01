@@ -17,8 +17,8 @@
       "A 为非空实矩阵 [m, n]，B 的行数等于 m"
     ],
     "not_for": [
-      "带约束的最小二乘（lsqlin，需要 qp 内核）",
-      "非线性最小二乘（lsqnonlin / lsqcurvefit）",
+      "带约束的最小二乘（optim.lsq.lsqlin）",
+      "非线性最小二乘（optim.lsq.lsqnonlin / fit.nonlinear.lsqcurvefit）",
       "稀疏迭代法（大型问题）"
     ],
     "siso_only": false

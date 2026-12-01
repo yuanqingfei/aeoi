@@ -1,0 +1,56 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.lsq.lsqnonlin",
+ "operator_version": "0.4.0",
+ "case_family": "exp_decay_residual",
+ "request": {
+  "unknowns": [
+   "a",
+   "b"
+  ],
+  "residuals": [
+   "a*exp(-b*0) - 2",
+   "a*exp(-b*1) - 2*exp(-0.5)",
+   "a*exp(-b*2) - 2*exp(-1)",
+   "a*exp(-b*3) - 2*exp(-1.5)"
+  ],
+  "x0": [
+   1.0,
+   0.2
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "known analytic minimisers, or 50-digit KKT of the equivalent strictly convex QP; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "x_true": [
+   2.0,
+   0.5
+  ],
+  "residual_true": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "resnorm_true": 0.0,
+  "n": 2,
+  "m": 4,
+  "scipy_least_squares": {
+   "x": [
+    2.0,
+    0.5
+   ],
+   "cost": 0.0,
+   "success": true
+  }
+ }
+}

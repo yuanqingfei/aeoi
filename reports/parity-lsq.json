@@ -1,0 +1,129 @@
+{
+  "optim.lsq.lsqnonlin": {
+    "cases": 13,
+    "error_cases": 2,
+    "worst_error_over_tolerance": 0.20425162672310648,
+    "cases_detail": [
+      {
+        "family": "already_zero",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "constant_residual",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "cubic_unique",
+        "error_over_tolerance": 0.00022584156766924934
+      },
+      {
+        "family": "exp_decay_residual",
+        "error_over_tolerance": 0.0002834954493380337
+      },
+      {
+        "family": "linear_overdetermined",
+        "error_over_tolerance": 0.01109508040997298
+      },
+      {
+        "family": "params_scaled",
+        "error_over_tolerance": 0.0018491819187005376
+      },
+      {
+        "family": "rosenbrock_classic",
+        "error_over_tolerance": 0.042846393100148816
+      },
+      {
+        "family": "rosenbrock_far",
+        "error_over_tolerance": 0.20425162672310648
+      },
+      {
+        "family": "shift_only",
+        "error_over_tolerance": 0.00369836013665766
+      },
+      {
+        "family": "two_linear",
+        "error_over_tolerance": 0.003698363837401075
+      },
+      {
+        "family": "underdetermined_line",
+        "error_over_tolerance": 0.00739672767480215
+      }
+    ]
+  },
+  "fit.nonlinear.lsqcurvefit": {
+    "cases": 9,
+    "error_cases": 3,
+    "worst_error_over_tolerance": 0.01890712031382691,
+    "cases_detail": [
+      {
+        "family": "already_exact",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "exp_exact",
+        "error_over_tolerance": 0.0002834954493380337
+      },
+      {
+        "family": "line_exact",
+        "error_over_tolerance": 0.0005242473122279989
+      },
+      {
+        "family": "michaelis_menten",
+        "error_over_tolerance": 0.01890712031382691
+      },
+      {
+        "family": "sine_offset",
+        "error_over_tolerance": 0.0010526542600549267
+      },
+      {
+        "family": "with_param",
+        "error_over_tolerance": 0.0018491874698156607
+      }
+    ]
+  },
+  "optim.lsq.lsqlin": {
+    "cases": 11,
+    "error_cases": 3,
+    "worst_error_over_tolerance": 0.00011102230246251565,
+    "cases_detail": [
+      {
+        "family": "bound_active",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "box",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "equality",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "identity",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "inequality",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "tall_unique",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "unconstrained_1d",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "unconstrained_2d",
+        "error_over_tolerance": 0.00011102230246251565
+      }
+    ]
+  },
+  "reference": "known analytic minimisers, or 50-digit KKT of the equivalent QP. scipy/numpy used only as a V-11 cross-check in the generator. Not MATLAB.",
+  "tolerance": {
+    "lsqnonlin": "T2, 1e-8 relative",
+    "lsqcurvefit": "T2, 1e-8 relative",
+    "lsqlin": "T1, 1e-12·max(1, κ₂(H)/100)"
+  }
+}

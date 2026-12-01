@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/fit.nonlinear.lsqcurvefit/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "parameters",
+    "expression",
+    "xdata",
+    "ydata",
+    "p0"
+  ],
+  "properties": {
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "minItems": 1,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "description": "待拟合参数名列表"
+    },
+    "expression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "标量模型 F(p, x)，3.15 表达式"
+    },
+    "variable": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "default": "x",
+      "x-aeoi-provenance": "convention",
+      "description": "自变量名（缺省 x）"
+    },
+    "params": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "额外常数名 → 数值"
+    },
+    "xdata": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 10000,
+      "x-aeoi-provenance": "supplied",
+      "description": "一维自变量样本"
+    },
+    "ydata": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 10000,
+      "x-aeoi-provenance": "supplied",
+      "description": "一维观测，长度必须等于 xdata"
+    },
+    "p0": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 200,
+      "x-aeoi-provenance": "supplied",
+      "description": "参数初值，按 parameters 的顺序"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

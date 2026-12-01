@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1461,
-  "golden_errors": 329,
+  "golden_successes": 1486,
+  "golden_errors": 337,
   "claims_by_operator": {
     "calculus.quadrature.integral": {
       "verified": 13
@@ -86,6 +86,9 @@
     },
     "control.math.lyap": {
       "verified": 41
+    },
+    "fit.nonlinear.lsqcurvefit": {
+      "verified": 6
     },
     "fit.poly.polyfit": {
       "verified": 14
@@ -173,6 +176,12 @@
     },
     "optim.local.fminsearch": {
       "verified": 5
+    },
+    "optim.lsq.lsqlin": {
+      "verified": 8
+    },
+    "optim.lsq.lsqnonlin": {
+      "verified": 11
     },
     "optim.quadratic.quadprog": {
       "verified": 7

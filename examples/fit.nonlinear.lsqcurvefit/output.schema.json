@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/fit.nonlinear.lsqcurvefit/0.4.0/output",
+  "type": "object",
+  "required": [
+    "x",
+    "solution",
+    "residual",
+    "resnorm",
+    "yfit",
+    "iterations",
+    "evaluations",
+    "damping",
+    "jacobian"
+  ],
+  "properties": {
+    "x": {
+      "type": "array",
+      "description": "拟合参数，按 parameters 的顺序"
+    },
+    "solution": {
+      "type": "object",
+      "description": "参数名 → 值"
+    },
+    "residual": {
+      "type": "array",
+      "description": "r_i = F(p, xdata_i) − ydata_i"
+    },
+    "resnorm": {
+      "type": "number",
+      "description": "‖r‖₂²"
+    },
+    "yfit": {
+      "type": "array",
+      "description": "F(x, xdata)，长度 m"
+    },
+    "iterations": {
+      "type": "integer"
+    },
+    "evaluations": {
+      "type": "integer"
+    },
+    "damping": {
+      "type": "number",
+      "description": "最后一次接受步的 λ"
+    },
+    "jacobian": {
+      "const": "automatic_differentiation"
+    }
+  }
+}

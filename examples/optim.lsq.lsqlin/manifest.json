@@ -1,0 +1,159 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "optim.lsq.lsqlin",
+  "version": "0.5.0",
+  "title": "Constrained linear least squares",
+  "description": "约束线性最小二乘（= MATLAB lsqlin）：min ‖C x − d‖₂²，约束与 quadprog 相同（A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub）。本算子不使用非线性 lsq 内核；它把问题改写成与 optim.quadratic.quadprog 相同的严格凸二次规划（H = 2CᵀC，f = −2Cᵀd），调用同一套 kernels::qp（RI-1）。可行性判定与 quadprog 相同（X-4c）：不相容报同一个 E.DOMAIN.INFEASIBLE。H 必须正定（沿用 QP-1）：C 必须列满秩，否则 E.DOMAIN.NOT_POSITIVE_DEFINITE；秩亏或欠定的无约束问题应使用 linalg.system.lstsq。",
+  "category": "analysis",
+  "tags": [
+    "optimization",
+    "least-squares",
+    "lsqlin",
+    "quadratic",
+    "constrained"
+  ],
+  "applicability": {
+    "preconditions": [
+      "C 为 [m, n] 列满秩（H = 2CᵀC 正定）",
+      "系数有限",
+      "变量个数 ≤ max_variables（稠密）"
+    ],
+    "not_for": [
+      "秩亏或欠定的 C（H 不正定；无约束时用 linalg.system.lstsq）",
+      "非线性残差（lsqnonlin / lsqcurvefit）",
+      "大规模稀疏问题"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "构造 H = 2CᵀC、f = −2Cᵀd（‖Cx−d‖₂² = ½xᵀHx + fᵀx + ‖d‖₂²，只差常数）。H 的正定性用 Cholesky 检验（与 linalg.decomp.chol 同一内核），失败报 E.DOMAIN.NOT_POSITIVE_DEFINITE。有限的 lb、ub 化为不等式行，然后调用与 quadprog 同一个 kernels::qp（有效集 + LP 第一阶段）。约束不相容报 E.DOMAIN.INFEASIBLE。KKT 残差按 QP-4 检验等价二次规划（阈值 1e-9，X-4c）。另有 residual_matches：|resnorm − ‖Cx−d‖₂²| 不超过 16 个 ulp·max(1, resnorm)",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §16.5（有效集法）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "qp::solve (equivalent QP)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_variables": 500,
+    "max_rows": 10000,
+    "max_iterations": 100000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/optim.lsq.lsqlin/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.DOMAIN.NOT_POSITIVE_DEFINITE",
+    "E.DOMAIN.INFEASIBLE",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "optim_lsq_lsqlin",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:lsqlin:equivalent-qp-active-set",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有数据有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "full_rank",
+        "statement": "C 列满秩（H = 2CᵀC 正定）",
+        "enforced_by": "error:E.DOMAIN.NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "feasible",
+        "statement": "约束有可行解",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "global",
+        "statement": "H 正定时最优解唯一且是全局最优",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "kkt",
+      "residual_matches",
+      "all_finite"
+    ],
+    "coverage": {
+      "kkt": "full",
+      "residual_matches": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "kkt": [
+        "/x",
+        "/lambda"
+      ],
+      "residual_matches": [
+        "/x",
+        "/resnorm",
+        "/residual"
+      ],
+      "all_finite": [
+        "/x",
+        "/resnorm",
+        "/residual"
+      ]
+    }
+  }
+}

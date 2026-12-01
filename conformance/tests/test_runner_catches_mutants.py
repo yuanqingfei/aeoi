@@ -115,6 +115,12 @@ PROXY_EXPECT = {
     "moments_var_zero": ("stats.describe.moments", "exact second moment"),
     "quantile_median_shifted": ("stats.describe.quantile", "type-5 quantile at p = 1/2"),
     "quantile_type7": ("stats.describe.quantile", "type-5 formula"),
+    "lsqnonlin_x_shifted": ("optim.lsq.lsqnonlin", "known minimiser"),
+    "lsqnonlin_residual_zeroed": ("optim.lsq.lsqnonlin", "returned residual equals"),
+    "lsqcurvefit_x_shifted": ("fit.nonlinear.lsqcurvefit", "known minimiser"),
+    "lsqcurvefit_yfit_wrong": ("fit.nonlinear.lsqcurvefit", "yfit equals"),
+    "lsqlin_x_scaled": ("optim.lsq.lsqlin", "true optimum"),
+    "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", "resnorm equals"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

@@ -568,6 +568,31 @@ def m_quantile_type7(r):                   # overwrite p-quantiles with a 1e-3 s
         q["data"] = [(x + 1e-3) if isinstance(x, (int, float)) else x for x in q["data"]]
 
 
+def m_lsqnonlin_x_shifted(r):
+    r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
+
+
+def m_lsqnonlin_residual_zeroed(r):
+    r["residual"] = [0.0 for _ in r["residual"]]
+
+
+def m_lsqcurvefit_x_shifted(r):
+    r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
+
+
+def m_lsqcurvefit_yfit_wrong(r):
+    r["yfit"] = [v * (1 + 1e-4) if isinstance(v, (int, float)) else v for v in r["yfit"]]
+
+
+def m_lsqlin_x_scaled(r):
+    r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
+
+
+def m_lsqlin_resnorm_wrong(r):
+    r["resnorm"] = (r["resnorm"] * 1.5 + 0.1) if isinstance(r["resnorm"], (int, float)) else r["resnorm"]
+
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -666,6 +691,12 @@ MUTANTS = {
     "moments_var_zero": ("stats.describe.moments", m_moments_var_zero),
     "quantile_median_shifted": ("stats.describe.quantile", m_quantile_median_shifted),
     "quantile_type7": ("stats.describe.quantile", m_quantile_type7),
+    "lsqnonlin_x_shifted": ("optim.lsq.lsqnonlin", m_lsqnonlin_x_shifted),
+    "lsqnonlin_residual_zeroed": ("optim.lsq.lsqnonlin", m_lsqnonlin_residual_zeroed),
+    "lsqcurvefit_x_shifted": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_x_shifted),
+    "lsqcurvefit_yfit_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_yfit_wrong),
+    "lsqlin_x_scaled": ("optim.lsq.lsqlin", m_lsqlin_x_scaled),
+    "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", m_lsqlin_resnorm_wrong),
 }
 
 

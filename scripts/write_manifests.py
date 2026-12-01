@@ -734,7 +734,7 @@ fz_out=outs("nonlinear.root.fzero",{"x":{"type":["number","string"]},"fx":{"type
  "bracket":{"type":"object","description":"initial（给定或搜到的区间）、source（given / searched_from_x0）、final（夹住根的最终区间）"},
  "iterations":{"type":"integer"},"evaluations":{"type":"integer"}},["x","fx","bracket","iterations","evaluations"],ver=V413)
 fs=man("nonlinear.system.fsolve","Solve a system of nonlinear equations","解 n 个方程 n 个未知量的非线性方程组 F(x) = 0（= MATLAB fsolve）：方程用 3.15 的表达式语言写，雅可比矩阵由表达式自动微分得到（精确，不是有限差分）。Powell dogleg 信赖域，牛顿步用共享的 LU 内核。不收敛时报错并给出目前最好的点；收敛后报告下一步牛顿修正（误差估计）与雅可比条件数，接近奇异（可能是重根）时警告。","analysis",["nonlinear","system","fsolve","newton","equations"],
- ["方程个数 = 未知量个数","x0（初值）由调用方给出","方程在解附近可微"],["超定/欠定（最小二乘：lsqnonlin，以后的算子）","求全部解（只给出 x0 附近的一个）","不可微的方程（abs、min、max 的折点处导数按约定取值）"],
+ ["方程个数 = 未知量个数","x0（初值）由调用方给出","方程在解附近可微"],["超定/欠定（最小二乘：optim.lsq.lsqnonlin）","求全部解（只给出 x0 附近的一个）","不可微的方程（abs、min、max 的折点处导数按约定取值）"],
  "Powell dogleg 信赖域（MATLAB fsolve 的缺省算法）：牛顿步 −J⁻¹F（共享 LU 内核），Cauchy 步 −(‖g‖²/‖Jg‖²)·g，g = JᵀF；ρ < 1/4 收缩、ρ > 3/4 且步长到边界时扩大。雅可比由表达式前向自动微分（3.15 EX-8）。收敛：完整牛顿步 ‖p‖∞ ≤ 4u‖x‖∞ 或 F = 0；信赖域缩到不能再下降而 F ≠ 0 时报 E.NUMERICAL.LOCAL_MINIMUM；迭代上限报 E.NUMERICAL.NO_CONVERGENCE。之后再算一步牛顿修正作误差估计，κ₁(J) 用 Hager–Higham 估计",
  [{"type":"textbook","cite":"J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §4.1（dogleg）、§11（非线性方程组）"},
   {"type":"textbook","cite":"A. Griewank, A. Walther, Evaluating Derivatives, 2nd ed., SIAM 2008, Ch. 3（前向自动微分）"}],
@@ -1220,7 +1220,7 @@ sch_out=outs("linalg.decomp.schur",{"U":dict(M,description="正交（实）或�
  "values":dict(M,description="对角块的特征值，按 T 的顺序（c128 [n]）；只是方便读取，比较时按集合匹配")},
  ["U","T","form","values"],ver=V438)
 lsq=man("linalg.system.lstsq","Minimum-norm least squares","最小范数最小二乘解（= MATLAB lsqminnorm）：X 使 ‖A·X − B‖_F 最小，并在所有最小二乘解中取 ‖X‖_F 最小的那个。A 为 [m, n]（超定、欠定、秩亏均可），B 为 [m] 或 [m, k]。算法是与 linalg.matrix.pinv、linalg.subspace.rank 同一套单边 Jacobi SVD 与同一条秩判定（X-4c）：X = V_r·Σ_r⁻¹·U_rᵀ·B，阈值缺省 max(m, n)·eps(σ_max)，也可由调用方给出；阈值附近有奇异值时发 W.NUMERICAL.RANK_AMBIGUOUS，X 与 rank 不可依赖。","analysis",["linalg","least-squares","min-norm","lstsq","lsqminnorm"],
- ["A 为非空实矩阵 [m, n]，B 的行数等于 m"],["带约束的最小二乘（lsqlin，需要 qp 内核）","非线性最小二乘（lsqnonlin / lsqcurvefit）","稀疏迭代法（大型问题）"],
+ ["A 为非空实矩阵 [m, n]，B 的行数等于 m"],["带约束的最小二乘（optim.lsq.lsqlin）","非线性最小二乘（optim.lsq.lsqnonlin / fit.nonlinear.lsqcurvefit）","稀疏迭代法（大型问题）"],
  "单边 Jacobi SVD（kernels::svd::svd_thin）与 rank_decision（与 pinv、rank 同一函数）：秩 r = #{σ_k > tol}，X = Σ_{k≤r} v_k·(u_kᵀ B)/σ_k。后置条件 residual_small：截断法方程残差 ‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F) ≤ 1e-8（A_r 为按相同秩截断的 SVD），大于 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE；min_norm：X 在被丢掉的右奇异向量上的分量 ≤ 100·max(m, n)·u·max(1, σ_1/σ_r)。另给每个右端项的完整残差 ‖A x_j − b_j‖₂ 与 cond_r",
  SVD_REFS,"subspace::lstsq (Jacobi SVD, same rank cut as pinv)","T2",{"max_dimension":1000},
  RK_ERR,["W.NUMERICAL.RANK_AMBIGUOUS","W.PERFORMANCE.SPARSE_DENSIFIED"],
@@ -1289,6 +1289,64 @@ qnt_out=outs("stats.describe.quantile",{"median":dict(NFV,description="中位数
 B3.update({"stats.describe.moments":(mom,mom_in,mom_out),"stats.describe.quantile":(qnt,qnt_in,qnt_out)})
 DESC.update({"stats.describe.moments":{"x":"实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（R-2 的有意例外）","dim":"可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1","nanflag":"includenan（缺省：切片有 NaN 则结果为 NaN）或 omitnan（丢掉 NaN 再算）","normalization":"sample（缺省，除以 n−1，= MATLAB std(x)）或 population（除以 n，= MATLAB std(x, 1)）"},
  "stats.describe.quantile":{"x":"实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（与 moments 同一条 R-2 例外）","dim":"可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1","nanflag":"includenan（缺省）或 omitnan，规则与 stats.describe.moments 相同","probabilities":"可选：分位概率 [0, 1] 的数组（= MATLAB quantile）；与 percentiles 不能同时给","percentiles":"可选：百分位 [0, 100] 的数组（= MATLAB prctile）；与 probabilities 不能同时给"}})
+
+
+# ---- v0.4.40 (batch 10b): optim.lsq.lsqnonlin, fit.nonlinear.lsqcurvefit, optim.lsq.lsqlin
+V440="0.4.0"
+R_MORE={"type":"paper","cite":"J. J. Moré, The Levenberg–Marquardt algorithm: implementation and theory, in G. A. Watson (ed.), Numerical Analysis, Springer 1978","doi":"10.1007/BFb0067700"}
+R_NW10={"type":"textbook","cite":"J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §10.3（Levenberg–Marquardt）"}
+R_NW16={"type":"textbook","cite":"J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §16.5（有效集法）"}
+ln=man("optim.lsq.lsqnonlin","Unconstrained nonlinear least squares","无约束非线性最小二乘（= MATLAB lsqnonlin 的无约束情形）：残差 r_i 用 3.15 的表达式写出，雅可比由自动微分得到（与 fsolve FS-2 同一条规则，不是有限差分）。Levenberg–Marquardt，每步薄 SVD 走与 svd / lstsq 同一内核（RI-1）。本版本没有 lb / ub 字段（有界问题留给随后的信赖域反射）；按 MATLAB 习惯传入的界会被 additionalProperties: false 以 E.VALIDATION.SCHEMA 拒绝。不收敛时报错并给出目前最好的点。成功不必要求 r = 0：后置条件 residual_small 检验的是驻定残差 ‖Jᵀr‖（E-11b）。","analysis",["optimization","least-squares","lsqnonlin","levenberg-marquardt","nonlinear"],
+ ["残差用 3.15 表达式写出","x0 由调用方给出","本版本无约束"],["有界问题（lb/ub；本版本无这些字段，传入会被 SCHEMA 拒绝。随后用 trust-region-reflective）","用户提供的雅可比或有限差分","全局极小的保证（只给 x0 附近的驻点）"],
+ "无约束 Levenberg–Marquardt。每步对当前雅可比 J（m×n）做与 linalg.decomp.svd 同一套单边 Jacobi 薄 SVD（kernels::svd::svd_thin）：δ = −Σ_i [σ_i/(σ_i²+λ)] (u_iᵀ r) v_i。增益比 ρ 为 ½‖r‖² 的实际下降与模型 ½‖r+Jδ‖² 的下降之比；ρ>0 则接受并按 Nielsen 公式减小 λ，否则增大 λ 再试。λ 初值为 10⁻³·max(σ_max², 1)。雅可比由表达式前向自动微分（3.15 EX-8）。收敛：‖Jᵀr‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η ≤ 1e-8（与 E-11b 同一阈值），或完整一步 ‖δ‖∞ ≤ 1e-8·max(1, ‖x‖∞) 且同时 η ≤ 1e-8，或 r = 0。后置条件 residual_small：η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1) ≤ 1e-8（E-11b）；η > 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE，不得返回 x。κ₂(J)=σ_max/σ_min（正奇异值；秩为 0 时为 null）> 1e8 时 W.NUMERICAL.ILL_CONDITIONED",
+ [R_MORE,R_NW10],
+ "lsq::levenberg_marquardt (thin SVD kernel + AD Jacobian)","T2",{"max_unknowns":200,"max_residuals":400,"max_iterations":400,"max_expression_length":4096},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.EXPRESSION","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V440,backend=BACK_NUM("lsq::levenberg_marquardt (kernels::lsq + kernels::svd)"))
+ln_in=ins("optim.lsq.lsqnonlin",{"unknowns":{"type":"array","items":NAME,"minItems":1,"maxItems":200,"uniqueItems":True},
+ "residuals":{"type":"array","items":EXPR,"minItems":1,"maxItems":400},"params":PARAMS,
+ "x0":{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":200,"x-aeoi-provenance":"supplied"}},["unknowns","residuals","x0"],ver=V440)
+ln_out=outs("optim.lsq.lsqnonlin",{"x":{"type":"array","description":"极小点，按 unknowns 的顺序"},"solution":{"type":"object","description":"未知量名 → 值"},
+ "residual":{"type":"array","description":"r(x)"},"resnorm":{"type":"number","description":"‖r‖₂²"},
+ "iterations":{"type":"integer"},"evaluations":{"type":"integer"},"damping":{"type":"number","description":"最后一次接受步的 λ"},
+ "jacobian":{"const":"automatic_differentiation"}},
+ ["x","solution","residual","resnorm","iterations","evaluations","damping","jacobian"],ver=V440)
+lc=man("fit.nonlinear.lsqcurvefit","Nonlinear curve fitting","非线性曲线拟合（= MATLAB lsqcurvefit 的无约束、标量、一维自变量情形）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。算法、雅可比、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。本版本同样没有 lb / ub 字段。","analysis",["fitting","nonlinear","lsqcurvefit","curve-fit","levenberg-marquardt"],
+ ["模型为标量、自变量为一维","p0 由调用方给出","本版本无约束"],["多元自变量或向量值模型","有界问题（同 lsqnonlin）","加权拟合","用户提供的雅可比或有限差分"],
+ "把每个数据点上的 r_i = F(p, xdata_i) − ydata_i 交给与 lsqnonlin 同一个 Levenberg–Marquardt 内核（10.61 LN-3、LN-4、LN-5，不得另写一套判据）。对参数做自动微分得到 ∂F/∂p；J 的第 i 行是该点的梯度。输出另给 yfit = F(x, xdata)",
+ [R_MORE,R_NW10],
+ "lsq::levenberg_marquardt (curve-fit residual + AD Jacobian)","T2",{"max_parameters":200,"max_data_points":10000,"max_iterations":400,"max_expression_length":4096},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.EXPRESSION","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V440,backend=BACK_NUM("lsq::levenberg_marquardt (kernels::lsq + kernels::svd)"))
+lc_in=ins("fit.nonlinear.lsqcurvefit",{"parameters":{"type":"array","items":NAME,"minItems":1,"maxItems":200,"uniqueItems":True},
+ "expression":EXPR,"variable":dict(NAME,default="x",**{"x-aeoi-provenance":"convention"}),"params":PARAMS,
+ "xdata":{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":10000,"x-aeoi-provenance":"supplied"},
+ "ydata":{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":10000,"x-aeoi-provenance":"supplied"},
+ "p0":{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":200,"x-aeoi-provenance":"supplied"}},["parameters","expression","xdata","ydata","p0"],ver=V440)
+lc_out=outs("fit.nonlinear.lsqcurvefit",{"x":{"type":"array","description":"拟合参数，按 parameters 的顺序"},"solution":{"type":"object","description":"参数名 → 值"},
+ "residual":{"type":"array","description":"r_i = F(p, xdata_i) − ydata_i"},"resnorm":{"type":"number","description":"‖r‖₂²"},
+ "yfit":{"type":"array","description":"F(x, xdata)，长度 m"},
+ "iterations":{"type":"integer"},"evaluations":{"type":"integer"},"damping":{"type":"number","description":"最后一次接受步的 λ"},
+ "jacobian":{"const":"automatic_differentiation"}},
+ ["x","solution","residual","resnorm","yfit","iterations","evaluations","damping","jacobian"],ver=V440)
+ll=man("optim.lsq.lsqlin","Constrained linear least squares","约束线性最小二乘（= MATLAB lsqlin）：min ‖C x − d‖₂²，约束与 quadprog 相同（A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub）。本算子不使用非线性 lsq 内核；它把问题改写成与 optim.quadratic.quadprog 相同的严格凸二次规划（H = 2CᵀC，f = −2Cᵀd），调用同一套 kernels::qp（RI-1）。可行性判定与 quadprog 相同（X-4c）：不相容报同一个 E.DOMAIN.INFEASIBLE。H 必须正定（沿用 QP-1）：C 必须列满秩，否则 E.DOMAIN.NOT_POSITIVE_DEFINITE；秩亏或欠定的无约束问题应使用 linalg.system.lstsq。","analysis",["optimization","least-squares","lsqlin","quadratic","constrained"],
+ ["C 为 [m, n] 列满秩（H = 2CᵀC 正定）","系数有限","变量个数 ≤ max_variables（稠密）"],["秩亏或欠定的 C（H 不正定；无约束时用 linalg.system.lstsq）","非线性残差（lsqnonlin / lsqcurvefit）","大规模稀疏问题"],
+ "构造 H = 2CᵀC、f = −2Cᵀd（‖Cx−d‖₂² = ½xᵀHx + fᵀx + ‖d‖₂²，只差常数）。H 的正定性用 Cholesky 检验（与 linalg.decomp.chol 同一内核），失败报 E.DOMAIN.NOT_POSITIVE_DEFINITE。有限的 lb、ub 化为不等式行，然后调用与 quadprog 同一个 kernels::qp（有效集 + LP 第一阶段）。约束不相容报 E.DOMAIN.INFEASIBLE。KKT 残差按 QP-4 检验等价二次规划（阈值 1e-9，X-4c）。另有 residual_matches：|resnorm − ‖Cx−d‖₂²| 不超过 16 个 ulp·max(1, resnorm)",
+ [R_NW16],
+ "qp::solve (equivalent strictly convex QP; H = 2 CᵀC)","T1",{"max_variables":500,"max_rows":10000,"max_iterations":100000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.DOMAIN.NOT_POSITIVE_DEFINITE","E.DOMAIN.INFEASIBLE","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ [],sparse={},ver=V440,backend=BACK_NUM("qp::solve (equivalent QP)"))
+ll_in=ins("optim.lsq.lsqlin",{"C":M,"d":M,"A":ROWS,"b":VEC,"Aeq":ROWS,"beq":VEC,"lb":BND,"ub":BND},["C","d"],
+ {"x-aeoi-shape-constraints":["C: [m, n]","d: [m] 或 [m, 1]"]},ver=V440)
+ll_out=outs("optim.lsq.lsqlin",{"x":{"type":"array"},"resnorm":{"type":["number","string"],"description":"‖C x − d‖₂²"},
+ "residual":{"type":"array","description":"C x − d"},
+ "lambda":{"type":"object","description":"乘子（与 quadprog 相同的 MATLAB 约定）"},
+ "iterations":{"type":"integer"},"bounds_used":{"type":"object","description":"实际使用的 lb、ub（缺省为 ±Inf）"}},
+ ["x","resnorm","residual","lambda","iterations","bounds_used"],ver=V440)
+B3.update({"optim.lsq.lsqnonlin":(ln,ln_in,ln_out),"fit.nonlinear.lsqcurvefit":(lc,lc_in,lc_out),"optim.lsq.lsqlin":(ll,ll_in,ll_out)})
+DESC.update({"optim.lsq.lsqnonlin":{"unknowns":"未知量名列表","residuals":"残差 r_i 的表达式，个数可以多于或少于未知量个数","params":"参数名 → 数值","x0":"初值，按 unknowns 的顺序（由用户给出；不同初值可能收敛到不同的驻点）"},
+ "fit.nonlinear.lsqcurvefit":{"parameters":"待拟合参数名列表","expression":"标量模型 F(p, x)，3.15 表达式","variable":"自变量名（缺省 x）","xdata":"一维自变量样本","ydata":"一维观测，长度必须等于 xdata","params":"额外常数名 → 数值","p0":"参数初值，按 parameters 的顺序"},
+ "optim.lsq.lsqlin":{"C":"系数矩阵 [m, n]（row-major Matrix），必须列满秩","d":"右端 [m] 或 [m, 1]","A":"不等式约束矩阵，每行一个约束 A·x ≤ b","b":"不等式右端","Aeq":"等式约束矩阵","beq":"等式右端","lb":"下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB）","ub":"上界 [n]，无界写 \"Inf\""}})
 
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
@@ -1395,6 +1453,12 @@ RECEIPT["stats.describe.moments"]={"method_id":"aeoi:moments:compensated-neumaie
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["moments_consistent","all_finite"]}
 RECEIPT["stats.describe.quantile"]={"method_id":"aeoi:quantile:matlab-type5-hazen","assumptions":[A("shape","x 为一维或二维实数组","error:E.VALIDATION.SHAPE"),A("nan_policy","缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan","caller"),A("definition","分位数按 MATLAB 缺省（Hyndman–Fan type 5），与 numpy 缺省 type 7 在小样本上不同","validation"),A("one_query","probabilities 与 percentiles 至多给出一种","error:E.VALIDATION.OPTION_CONFLICT")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["median_is_quantile_half","all_finite"]}
+RECEIPT["optim.lsq.lsqnonlin"]={"method_id":"aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian","assumptions":[A("expression","残差是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","从 x0 出发收敛到驻点","error:E.NUMERICAL.NO_CONVERGENCE"),A("stationary","驻定残差 η ≤ 1e-8（E-11b）","check:residual_small"),A("which_min","x0 附近的那个驻点是用户要的（残差平方和可能有多个局部极小）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","all_finite"]}
+RECEIPT["fit.nonlinear.lsqcurvefit"]={"method_id":"aeoi:lsqcurvefit:levenberg-marquardt-ad-jacobian","assumptions":[A("expression","模型是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("shape","xdata 与 ydata 长度相同","error:E.VALIDATION.SHAPE"),A("converges","从 p0 出发收敛到驻点","error:E.NUMERICAL.NO_CONVERGENCE"),A("stationary","驻定残差 η ≤ 1e-8（E-11b）","check:residual_small"),A("which_min","p0 附近的那个驻点是用户要的","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","all_finite"]}
+RECEIPT["optim.lsq.lsqlin"]={"method_id":"aeoi:lsqlin:equivalent-qp-active-set","assumptions":[A("finite","所有数据有限","error:E.VALIDATION.NON_FINITE"),A("full_rank","C 列满秩（H = 2CᵀC 正定）","error:E.DOMAIN.NOT_POSITIVE_DEFINITE"),A("feasible","约束有可行解","error:E.DOMAIN.INFEASIBLE"),A("global","H 正定时最优解唯一且是全局最优","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","residual_matches","all_finite"]}
 RECEIPT["optim.linear.linprog"]={"method_id":"aeoi:linprog:two-phase-simplex-bland","assumptions":[A("finite","所有数据有限","error:E.VALIDATION.NON_FINITE"),A("feasible","约束有可行解","error:E.DOMAIN.INFEASIBLE"),A("bounded","目标在可行域上有下界","error:E.DOMAIN.UNBOUNDED"),A("default_bounds","变量缺省没有界（MATLAB 约定，与 scipy 不同）","validation"),A("unique","最优解可能不唯一；给出的是一个最优顶点","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumptions":[A("expression","目标与约束是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","SQP 从 x0 收敛到 KKT 点","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是局部最优（或满足一阶条件的点；二阶条件未检查），不一定是全局最优","caller"),A("smooth","目标与约束在解附近光滑","caller")],
@@ -1463,7 +1527,8 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "optim.linear.linprog":{"kkt":"full"},"calculus.quadrature.integral":{"tolerance_met":"full","refinement_consistent":"full"},"optim.local.fmincon":{"kkt":"full"},"optim.local.fminsearch":{"probe_local_minimum":"test_points"},
  "nonlinear.system.fsolve":{"newton_step_small":"full"},
  "linalg.decomp.eig":{"residual_small":"full","orthonormal":"full"},
- "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"}})
+ "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"},
+ "optim.lsq.lsqnonlin":{"residual_small":"full","all_finite":"full"},"fit.nonlinear.lsqcurvefit":{"residual_small":"full","all_finite":"full"},"optim.lsq.lsqlin":{"kkt":"full","residual_matches":"full","all_finite":"full"}})
 # v0.3.6 E-13: result fields that are not usable when a post-condition fails (listed in receipt.evidence.unreliable).
 GUARDS={"control.analysis.ctrb_obsv":{"pbh_agrees_ctrb":["/ctrb/rank","/ctrb/full_rank","/minimal"],"pbh_agrees_obsv":["/obsv/rank","/obsv/full_rank","/minimal"]},
  "control.analysis.loopsens":{"closed_loop_identity":["/open_loop","/closed_loop","/sensitivity"],"stability_consistent":["/closed_loop_stable"],"sub_operator_checks":["/margins","/gain_crossover_rad_s","/gain_crossover_hz","/step_metrics"]}}
@@ -1500,6 +1565,9 @@ GUARDS["optim.local.fmincon"]={"kkt":["/x","/solution","/fval","/lambda"]}
 GUARDS["optim.local.fminsearch"]={"probe_local_minimum":["/x","/solution","/fval"]}
 GUARDS["nonlinear.root.fzero"]={"sign_change":["/x","/fx"],"not_a_pole":["/x","/fx"]}
 GUARDS["nonlinear.system.fsolve"]={"newton_step_small":["/x","/solution"]}
+GUARDS["optim.lsq.lsqnonlin"]={"residual_small":["/x","/solution","/residual","/resnorm"],"all_finite":["/x","/residual","/resnorm"]}
+GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residual","/resnorm","/yfit"],"all_finite":["/x","/residual","/resnorm","/yfit"]}
+GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 GUARDS["signal.filter.filter"]={"difference_equation":["/y","/zf"]}
 GUARDS["fit.poly.polyfit"]={"backward_stable":["/p","/std_errors"]}
 GUARDS["linalg.decomp.eig"]={"residual_small":["/values","/vectors"],"orthonormal":["/vectors"]}

@@ -1,0 +1,40 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.lsq.lsqlin",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-lsqlin-err",
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.NOT_POSITIVE_DEFINITE",
+    "category": "domain",
+    "retryable": true,
+    "message": "C 不是列满秩：等价 Hessian H = 2CᵀC 不是正定的（Cholesky 第 1 列的主元 d = 0.000e0 ≤ 0）。本版本只解严格凸问题（与 quadprog QP-1 相同）；秩亏或欠定的无约束问题请用 linalg.system.lstsq。",
+    "agent_hint": "检查 C 的列是否线性相关，或补上能把解定唯一的约束；无约束秩亏时改用 lstsq。",
+    "details": {
+      "path": "/C",
+      "failed_column": 1,
+      "pivot": 0.0
+    },
+    "remediation": [
+      {
+        "id": "rank",
+        "kind": "ask_user",
+        "description": "C 是否本来就秩亏？无约束时是否应改用 linalg.system.lstsq？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.083322
+  }
+}

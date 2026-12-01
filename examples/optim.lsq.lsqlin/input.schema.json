@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.lsq.lsqlin/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "C",
+    "d"
+  ],
+  "properties": {
+    "C": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数矩阵 [m, n]（row-major Matrix），必须列满秩"
+    },
+    "d": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "右端 [m] 或 [m, 1]"
+    },
+    "A": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "不等式约束矩阵，每行一个约束 A·x ≤ b"
+    },
+    "b": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "不等式右端"
+    },
+    "Aeq": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "等式约束矩阵"
+    },
+    "beq": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "等式右端"
+    },
+    "lb": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              "Inf",
+              "-Inf"
+            ]
+          }
+        ]
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB）"
+    },
+    "ub": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              "Inf",
+              "-Inf"
+            ]
+          }
+        ]
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "上界 [n]，无界写 \"Inf\""
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "C: [m, n]",
+    "d: [m] 或 [m, 1]"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.lsq.lsqlin/0.4.0/output",
+  "type": "object",
+  "required": [
+    "x",
+    "resnorm",
+    "residual",
+    "lambda",
+    "iterations",
+    "bounds_used"
+  ],
+  "properties": {
+    "x": {
+      "type": "array"
+    },
+    "resnorm": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "‖C x − d‖₂²"
+    },
+    "residual": {
+      "type": "array",
+      "description": "C x − d"
+    },
+    "lambda": {
+      "type": "object",
+      "description": "乘子（与 quadprog 相同的 MATLAB 约定）"
+    },
+    "iterations": {
+      "type": "integer"
+    },
+    "bounds_used": {
+      "type": "object",
+      "description": "实际使用的 lb、ub（缺省为 ±Inf）"
+    }
+  }
+}

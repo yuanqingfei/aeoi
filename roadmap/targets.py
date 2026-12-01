@@ -52,7 +52,7 @@ KERNELS = [
     ("rk",       "done",    [],                       "kernels::rk：Dormand–Prince 5(4)（同 scipy RK45）、稠密输出、刚性检测"),
     ("spline",   "done",    ["dense"],                "kernels::spline：pchip / not-a-knot 斜率、dgtsv、PPoly 系数"),
     ("iir",      "done",    ["poly"],                 "kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程"),
-    ("lsq",      "new",     ["dense", "svd"], "非线性最小二乘：Levenberg–Marquardt / 信赖域反射"),
+    ("lsq",      "done",    ["dense", "svd"], "kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供"),
     ("quasi",    "new",     ["dense"],        "拟 Newton（BFGS）与线搜索"),
     ("stiff",    "new",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
     ("bvp",      "new",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
@@ -155,7 +155,7 @@ add("多项式、插值、拟合", [
     ("spline/pchip","interp.grid.spline",      "todo", ["spline"]),
     ("interp2",   "interp.grid.interp2",       "todo", ["spline"]),
     ("griddata",  "interp.scattered.griddata", "todo", ["delaunay"]),
-    ("lsqcurvefit","fit.nonlinear.lsqcurvefit","todo", ["lsq", "expr"]),
+    ("lsqcurvefit","fit.nonlinear.lsqcurvefit","done", ["lsq", "expr"]),
 ])
 add("微积分与 ODE", [
     ("ode45",     "ode.ivp.solve",             "done", ["rk", "expr"]),
@@ -178,8 +178,8 @@ add("非线性方程与优化", [
     ("fmincon",   "optim.local.fmincon",       "done", ["qp", "expr"]),
     ("linprog",   "optim.linear.linprog",      "done", ["lp"]),
     ("quadprog",  "optim.quadratic.quadprog",  "done", ["qp"]),
-    ("lsqnonlin", "optim.lsq.lsqnonlin",       "todo", ["lsq", "expr"]),
-    ("lsqlin",    "optim.lsq.lsqlin",          "todo", ["qp", "dense"]),
+    ("lsqnonlin", "optim.lsq.lsqnonlin",       "done", ["lsq", "expr"]),
+    ("lsqlin",    "optim.lsq.lsqlin",          "done", ["qp", "dense"]),
 ])
 add("统计", [
     ("mean",      "stats.describe.moments",    "done", ["stats"]),

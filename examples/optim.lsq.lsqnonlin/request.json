@@ -1,0 +1,17 @@
+{
+  "unknowns": [
+    "x",
+    "y"
+  ],
+  "residuals": [
+    "10*(y - x^2)",
+    "1 - x"
+  ],
+  "x0": [
+    -1.2,
+    1.0
+  ],
+  "exec": {
+    "request_id": "req-lsqnonlin-001"
+  }
+}

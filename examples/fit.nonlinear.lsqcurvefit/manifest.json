@@ -1,0 +1,168 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "fit.nonlinear.lsqcurvefit",
+  "version": "0.5.0",
+  "title": "Nonlinear curve fitting",
+  "description": "非线性曲线拟合（= MATLAB lsqcurvefit 的无约束、标量、一维自变量情形）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。算法、雅可比、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。本版本同样没有 lb / ub 字段。",
+  "category": "analysis",
+  "tags": [
+    "fitting",
+    "nonlinear",
+    "lsqcurvefit",
+    "curve-fit",
+    "levenberg-marquardt"
+  ],
+  "applicability": {
+    "preconditions": [
+      "模型为标量、自变量为一维",
+      "p0 由调用方给出",
+      "本版本无约束"
+    ],
+    "not_for": [
+      "多元自变量或向量值模型",
+      "有界问题（同 lsqnonlin）",
+      "加权拟合",
+      "用户提供的雅可比或有限差分"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "把每个数据点上的 r_i = F(p, xdata_i) − ydata_i 交给与 lsqnonlin 同一个 Levenberg–Marquardt 内核（10.61 LN-3、LN-4、LN-5，不得另写一套判据）。对参数做自动微分得到 ∂F/∂p；J 的第 i 行是该点的梯度。输出另给 yfit = F(x, xdata)",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "J. J. Moré, The Levenberg–Marquardt algorithm: implementation and theory, in G. A. Watson (ed.), Numerical Analysis, Springer 1978",
+        "doi": "10.1007/BFb0067700"
+      },
+      {
+        "type": "textbook",
+        "cite": "J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §10.3（Levenberg–Marquardt）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_parameters": 200,
+    "max_data_points": 10000,
+    "max_iterations": 400,
+    "max_expression_length": 4096
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.EXPRESSION",
+    "E.NUMERICAL.NON_FINITE_EVALUATION",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
+  "mcp": {
+    "tool_name": "fit_nonlinear_lsqcurvefit",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:lsqcurvefit:levenberg-marquardt-ad-jacobian",
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "模型是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "shape",
+        "statement": "xdata 与 ydata 长度相同",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converges",
+        "statement": "从 p0 出发收敛到驻点",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "stationary",
+        "statement": "驻定残差 η ≤ 1e-8（E-11b）",
+        "enforced_by": "check:residual_small"
+      },
+      {
+        "id": "which_min",
+        "statement": "p0 附近的那个驻点是用户要的",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "residual_small",
+      "all_finite"
+    ],
+    "coverage": {
+      "residual_small": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "residual_small": [
+        "/x",
+        "/solution",
+        "/residual",
+        "/resnorm",
+        "/yfit"
+      ],
+      "all_finite": [
+        "/x",
+        "/residual",
+        "/resnorm",
+        "/yfit"
+      ]
+    }
+  }
+}

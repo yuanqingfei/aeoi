@@ -1,0 +1,14 @@
+{
+  "unknowns": [
+    "x"
+  ],
+  "residuals": [
+    "1/x"
+  ],
+  "x0": [
+    0.0
+  ],
+  "exec": {
+    "request_id": "req-lsqnonlin-err"
+  }
+}

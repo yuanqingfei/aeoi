@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 70 个（69%），由 65 个 AEOI 算子提供。共享内核 35 个：已有 28，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 73 个（72%），由 68 个 AEOI 算子提供。共享内核 35 个：已有 29，待从算子中抽出 0，待新写 6。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -27,7 +27,7 @@
 | 3 | `bvp` | 待新写 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、复 Schur、一般特征向量 |
 | 3 | `logm` | 待新写 | `schur`, `expm` | 矩阵对数（逆缩放平方），d2c 需要 |
-| 3 | `lsq` | 待新写 | `dense`, `svd` | 非线性最小二乘：Levenberg–Marquardt / 信赖域反射 |
+| 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
 | 3 | `stiff` | 待新写 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
@@ -95,17 +95,17 @@
 | 3 | 多项式、插值、拟合 | interp2 | `interp.grid.interp2` | 待做 | `spline` |
 | 3 | 统计 | regress | `stats.regression.regress` | 待做 | `dense`, `svd` |
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 待做 | `quasi`, `expr` |
+| 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
 | 4 | 非线性方程与优化 | fmincon | `optim.local.fmincon` | 已有 | `qp`, `expr` |
 | 4 | 非线性方程与优化 | quadprog | `optim.quadratic.quadprog` | 已有 | `qp` |
-| 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 待做 | `lsq`, `expr` |
+| 4 | 非线性方程与优化 | lsqnonlin | `optim.lsq.lsqnonlin` | 已有 | `lsq`, `expr` |
+| 4 | 非线性方程与优化 | lsqlin | `optim.lsq.lsqlin` | 已有 | `qp`, `dense` |
 | 4 | 微积分与 ODE | ode15s | `ode.ivp.solve（stiff）` | 待做 | `stiff`, `expr` |
 | 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | 待做 | `bvp`, `expr` |
 | 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | 待做 | `stiff` |
 | 4 | 统计 | fitlm | `stats.regression.fitlm` | 待做 | **regress** |
-| 4 | 非线性方程与优化 | lsqnonlin | `optim.lsq.lsqnonlin` | 待做 | `lsq`, `expr` |
-| 4 | 非线性方程与优化 | lsqlin | `optim.lsq.lsqlin` | 待做 | `qp`, `dense` |
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
@@ -152,8 +152,8 @@
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
 | 信号 | 15 | 6 |
-| 多项式、插值、拟合 | 9 | 4 |
+| 多项式、插值、拟合 | 9 | 5 |
 | 微积分与 ODE | 10 | 4 |
-| 非线性方程与优化 | 10 | 7 |
+| 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 4 |
-| 合计 | 102 | 70（69%） |
+| 合计 | 102 | 73（72%） |

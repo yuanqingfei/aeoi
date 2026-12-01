@@ -1,0 +1,156 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.lsq.lsqnonlin",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-lsqnonlin-001",
+  "result": {
+    "x": [
+      0.9999999997861985,
+      0.9999999995715361
+    ],
+    "solution": {
+      "x": 0.9999999997861985,
+      "y": 0.9999999995715361
+    },
+    "residual": [
+      -8.608669332943464e-12,
+      2.138015320340969e-10
+    ],
+    "resnorm": 4.578520428781093e-20,
+    "iterations": 17,
+    "evaluations": 18,
+    "damping": 0.0005863467063511893,
+    "jacobian": "automatic_differentiation"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 17,
+      "criterion": "‖Jᵀr‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η ≤ 1e-8，或完整一步 ‖δ‖∞ ≤ 1e-8·max(1, ‖x‖∞) 且同时 η ≤ 1e-8，或 r = 0"
+    },
+    "residual": {
+      "residual_2": 2.1397477488669296e-10,
+      "resnorm": 4.578520428781093e-20,
+      "stationarity": 9.562332961857142e-11,
+      "grad_inf": 8.608669332943464e-11,
+      "definition": "η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)"
+    },
+    "condition": {
+      "jacobian_kappa2": 50.080031944514666,
+      "jacobian_frobenius": 22.38302928177861
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "成功是 ½‖r‖² 的驻点，不是 r = 0；驻定残差见 residual.stationarity"
+    },
+    "checks": {
+      "residual_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "method": "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
+      "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "残差是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "converges",
+        "statement": "从 x0 出发收敛到驻点",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "stationary",
+        "statement": "驻定残差 η ≤ 1e-8（E-11b）",
+        "enforced_by": "check:residual_small"
+      },
+      {
+        "id": "which_min",
+        "statement": "x0 附近的那个驻点是用户要的（残差平方和可能有多个局部极小）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 17
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:deb5a9fa355a20f6da2fcab3c8756b7c7ceac1334c9d3b78bbd38fdb65f4bad5",
+      "result": "sha256:59cce4d9c7be6726ce887d94c96500182a3f74b72ca3be2e1b7187c890ec06ff",
+      "output_hash": "sha256:fa4a1e702a831f6d65fdb03bd9120adde8e116c7d86c872c8d014772785d575c",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:06213fdb9ca8131263245e51f77441e2033f7c1da7ed7c1a5e00b589f0700bd6",
+    "output_hash": "sha256:fa4a1e702a831f6d65fdb03bd9120adde8e116c7d86c872c8d014772785d575c",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.202039
+  }
+}

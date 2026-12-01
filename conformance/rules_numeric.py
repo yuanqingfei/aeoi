@@ -1280,6 +1280,114 @@ def rule_quantile(case, env, manifest, req=None, expected=None):
 
 
 
+
+def _fd_jacobian(funs, x, h=1e-8):
+    x = [float(v) for v in x]
+    f0 = [float(f(*x)) for f in funs]
+    m, n = len(funs), len(x)
+    J = [[0.0] * n for _ in range(m)]
+    for j in range(n):
+        xp = list(x); xp[j] = x[j] + h
+        fp = [float(f(*xp)) for f in funs]
+        for i in range(m):
+            J[i][j] = (fp[i] - f0[i]) / h
+    return f0, J
+
+
+def _stationarity(J, r):
+    import math
+    m = len(r); n = len(J[0]) if J else 0
+    g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
+    gn = math.sqrt(sum(v * v for v in g))
+    rn = math.sqrt(sum(v * v for v in r))
+    jf = math.sqrt(sum(J[i][j] * J[i][j] for i in range(m) for j in range(n)))
+    return gn / (jf * rn + rn + 1.0)
+
+
+def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    x = [float(num(v)) for v in r["x"]]
+    funs = [_expr(s, req["unknowns"], req.get("params", {})) for s in req["residuals"]]
+    F = [f(*x) for f in funs]
+    fr = [float(num(v)) for v in r["residual"]]
+    resnorm = float(num(r["resnorm"]))
+    want = e["x_true"]
+    if e.get("manifold") and e["manifold"].get("residual_zero"):
+        # any global minimiser: residual must vanish; the recorded x_true is one point on the set
+        err = math.sqrt(sum(v * v for v in F))
+        xchk = check("residual vanishes on the known global-min set (underdetermined)  [10.61 LN-7]", err, 1e-8)
+    else:
+        scale = max(1.0, max(abs(v) for v in want))
+        err = max(abs(a - b) for a, b in zip(x, want)) / scale
+        xchk = check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.61 LN-7 T2]", err, 1e-8)
+    rerr = max((abs(a - b) for a, b in zip(F, fr)), default=0.0)
+    _, J = _fd_jacobian(funs, x)
+    eta = _stationarity(J, F)
+    out = [xchk,
+           ("solution names echo unknowns  [O-1]", list(r.get("solution", {}).keys()) == req["unknowns"], None, None, ""),
+           ("jacobian is automatic_differentiation  [10.61 LN-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
+           check("returned residual equals the expressions evaluated at x, recomputed by the runner  [10.61 LN-6]", rerr, 1e-10),
+           check("resnorm equals ‖r‖₂² of the returned residual  [10.61 LN-6]", abs(resnorm - sum(v * v for v in fr)) / max(1.0, abs(resnorm)), 1e-14),
+           check("stationarity η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1) recomputed by the runner ≤ 1e-6  [10.61 LN-5 E-11b]", eta, 1e-6)]
+    return out
+
+
+def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    x = [float(num(v)) for v in r["x"]]
+    var = req.get("variable", "x")
+    names = list(req["parameters"]) + [var]
+    model = _expr(req["expression"], names, req.get("params", {}))
+    xdata, ydata = req["xdata"], req["ydata"]
+    F = [model(*list(x) + [t]) - y for t, y in zip(xdata, ydata)]
+    fr = [float(num(v)) for v in r["residual"]]
+    yfit = [float(num(v)) for v in r["yfit"]]
+    want = e["x_true"]
+    scale = max(1.0, max(abs(v) for v in want))
+    err = max(abs(a - b) for a, b in zip(x, want)) / scale
+    def make(tt, yy):
+        return lambda *p: model(*list(p) + [tt]) - yy
+    funs = [make(t, y) for t, y in zip(xdata, ydata)]
+    _, J = _fd_jacobian(funs, x)
+    eta = _stationarity(J, F)
+    yfit_err = max(abs((model(*list(x) + [t])) - yf) for t, yf in zip(xdata, yfit)) if xdata else 0.0
+    return [check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.62 LC-5 T2]", err, 1e-8),
+            ("solution names echo parameters  [O-1]", list(r.get("solution", {}).keys()) == req["parameters"], None, None, ""),
+            ("jacobian is automatic_differentiation  [10.62 LC-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
+            check("returned residual equals F(p, xdata) − ydata, recomputed by the runner  [10.62 LC-4]", max((abs(a - b) for a, b in zip(F, fr)), default=0.0), 1e-10),
+            check("yfit equals F(p, xdata), recomputed by the runner  [10.62 LC-4]", yfit_err, 1e-10),
+            check("stationarity η recomputed by the runner ≤ 1e-6  [10.62 LC-3 / LN-5 E-11b]", eta, 1e-6)]
+
+
+def rule_lsqlin(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    n = int(e["n"]); x = np.array([num(v) for v in r["x"]])
+    C = np.array(req["C"]["data"], dtype=float).reshape(req["C"]["shape"])
+    d = np.array(req["d"]["data"], dtype=float).reshape(-1)
+    tol = 1e-12 * max(1.0, e["kappa2_H"] / 100.0)
+    rel = lambda a, b: float(np.max(np.abs(np.asarray(a, float) - np.asarray(b, float)))) / max(1.0, float(np.max(np.abs(np.asarray(b, float))))) if len(np.atleast_1d(b)) else 0.0
+    lam = r["lambda"]; lt = e["lambda_true"]
+    out = [check("x vs the true optimum: max|Δx|/max(1, |x|) ≤ 1e-12·max(1, κ₂(H)/100)  [10.63 LL-6 T1]", rel(x, e["x_true"]), tol)]
+    out.append(check("multipliers (ineqlin, eqlin, lower, upper) vs the truth, same bound  [10.63 LL-3]", max(rel([num(v) for v in lam[g]], lt[g]) for g in ("ineqlin", "eqlin", "lower", "upper")), tol))
+    residual = C @ x - d
+    fr = np.array([num(v) for v in r["residual"]], float)
+    resnorm = float(num(r["resnorm"]))
+    out.append(check("returned residual equals C x − d, recomputed by the runner  [10.63 LL-5]", float(np.max(np.abs(residual - fr))) / max(1.0, float(np.max(np.abs(residual))) if residual.size else 1.0), 1e-12))
+    out.append(check("resnorm equals ‖C x − d‖₂², recomputed by the runner  [10.63 LL-4 residual_matches]", abs(resnorm - float(residual @ residual)) / max(1.0, abs(resnorm)), 16 * np.finfo(float).eps))
+    # KKT of the equivalent QP, same as rule_quadprog
+    H = 2 * C.T @ C; f = -2 * C.T @ d
+    A = np.array(req.get("A", np.zeros((0, n))), dtype=float).reshape(-1, n); b = np.array(req.get("b", []), dtype=float)
+    Aeq = np.array(req.get("Aeq", np.zeros((0, n))), dtype=float).reshape(-1, n); beq = np.array(req.get("beq", []), dtype=float)
+    li = np.array([num(v) for v in lam["ineqlin"]]); le = np.array([num(v) for v in lam["eqlin"]])
+    ll = np.array([num(v) for v in lam["lower"]]); lu = np.array([num(v) for v in lam["upper"]])
+    g = H @ x + f
+    st = g + (A.T @ li if A.size else 0) + (Aeq.T @ le if Aeq.size else 0) - ll + lu
+    sc = max(1.0, float(np.max(np.abs(g))), float(np.max(np.abs(f))))
+    out.append(check("stationarity of the equivalent QP, recomputed by the runner  [10.63 LL-4 / QP-4]", float(np.max(np.abs(st))) / sc, 1e-9))
+    return out
+
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -1287,4 +1395,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "stats.describe.quantile": rule_quantile}
+         "stats.describe.moments": rule_moments, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin}

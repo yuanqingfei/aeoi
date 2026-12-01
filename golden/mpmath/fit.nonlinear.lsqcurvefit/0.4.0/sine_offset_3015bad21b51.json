@@ -1,0 +1,74 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "fit.nonlinear.lsqcurvefit",
+ "operator_version": "0.4.0",
+ "case_family": "sine_offset",
+ "request": {
+  "parameters": [
+   "a",
+   "b"
+  ],
+  "expression": "a + b*sin(x)",
+  "variable": "x",
+  "xdata": [
+   0.0,
+   0.5,
+   1.0,
+   1.5,
+   2.0
+  ],
+  "ydata": [
+   2.0,
+   3.438276615812609,
+   4.524412954423689,
+   4.992484959812163,
+   4.727892280477045
+  ],
+  "p0": [
+   0.0,
+   1.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "known analytic minimisers, or 50-digit KKT of the equivalent strictly convex QP; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "x_true": [
+   2.0,
+   3.0
+  ],
+  "yfit_true": [
+   2.0,
+   3.438276615812609,
+   4.524412954423689,
+   4.992484959812163,
+   4.727892280477045
+  ],
+  "residual_true": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "resnorm_true": 0.0,
+  "n": 2,
+  "m": 5,
+  "scipy_least_squares": {
+   "x": [
+    2.0,
+    3.0
+   ],
+   "cost": 0.0,
+   "success": true
+  }
+ }
+}

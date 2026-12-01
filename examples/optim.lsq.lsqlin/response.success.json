@@ -1,0 +1,175 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.lsq.lsqlin",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-lsqlin-001",
+  "result": {
+    "x": [
+      1.0,
+      0.0
+    ],
+    "resnorm": 1.0,
+    "residual": [
+      1.0,
+      0.0
+    ],
+    "lambda": {
+      "ineqlin": [],
+      "eqlin": [],
+      "lower": [
+        2.0,
+        0.0
+      ],
+      "upper": [
+        0.0,
+        0.0
+      ]
+    },
+    "iterations": 0,
+    "bounds_used": {
+      "lb": [
+        1.0,
+        "-Inf"
+      ],
+      "ub": [
+        "Inf",
+        "Inf"
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 0
+    },
+    "residual": {
+      "primal_infeasibility": 0.0,
+      "dual_infeasibility": 0.0,
+      "complementarity": 0.0,
+      "stationarity": 0.0,
+      "threshold": 1e-09,
+      "resnorm": 1.0,
+      "definition": "等价二次规划的 KKT 残差（与 quadprog QP-4 相同）：Hx + f + Aᵀλ_ineqlin + Aeqᵀλ_eqlin − λ_lower + λ_upper = 0，H = 2CᵀC，f = −2Cᵀd"
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "H 正定：最优解唯一且是全局最优；KKT 残差就是验证"
+    },
+    "checks": {
+      "kkt": true,
+      "residual_matches": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "optimum": "global",
+      "method": "等价严格凸 QP（H = 2CᵀC），与 quadprog 同一有效集内核"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lsqlin:equivalent-qp-active-set",
+      "routine": "qp::solve (equivalent QP)",
+      "provenance": "aeoi://operators/optim.lsq.lsqlin/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有数据有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "full_rank",
+        "statement": "C 列满秩（H = 2CᵀC 正定）",
+        "enforced_by": "error:E.DOMAIN.NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "feasible",
+        "statement": "约束有可行解",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "global",
+        "statement": "H 正定时最优解唯一且是全局最优",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "kkt": true,
+        "residual_matches": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 0
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "kkt": "full",
+        "residual_matches": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:966878edda47bc57da02a842defc27f9f9eedb675f335b788677aabb203c51d7",
+      "result": "sha256:d2a2878e8ad04d5de57fe5045060d4c7acd5abd102541e96555dd462affe0554",
+      "output_hash": "sha256:d2ee26a96fc6c18d68e87d128bb309b4179574fa851433dffa467b74dd90d7bd",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqlin@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:129de762af0ed3cfd9cedc4a1e799bf320b6a6f54466b55d5e4c6888ff271484",
+    "output_hash": "sha256:d2ee26a96fc6c18d68e87d128bb309b4179574fa851433dffa467b74dd90d7bd",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.19167199999999998
+  }
+}

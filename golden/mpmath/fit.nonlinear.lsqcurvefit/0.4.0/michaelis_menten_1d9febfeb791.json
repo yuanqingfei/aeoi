@@ -1,0 +1,74 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "fit.nonlinear.lsqcurvefit",
+ "operator_version": "0.4.0",
+ "case_family": "michaelis_menten",
+ "request": {
+  "parameters": [
+   "a",
+   "b"
+  ],
+  "expression": "a*x / (b + x)",
+  "variable": "x",
+  "xdata": [
+   1.0,
+   2.0,
+   4.0,
+   8.0,
+   16.0
+  ],
+  "ydata": [
+   1.6666666666666667,
+   2.5,
+   3.3333333333333335,
+   4.0,
+   4.444444444444445
+  ],
+  "p0": [
+   1.0,
+   1.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "known analytic minimisers, or 50-digit KKT of the equivalent strictly convex QP; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "x_true": [
+   5.0,
+   2.0
+  ],
+  "yfit_true": [
+   1.6666666666666667,
+   2.5,
+   3.3333333333333335,
+   4.0,
+   4.444444444444445
+  ],
+  "residual_true": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "resnorm_true": 0.0,
+  "n": 2,
+  "m": 5,
+  "scipy_least_squares": {
+   "x": [
+    5.0,
+    1.9999999999999996
+   ],
+   "cost": 1.232595164407831e-31,
+   "success": true
+  }
+ }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.lsq.lsqnonlin/0.4.0/output",
+  "type": "object",
+  "required": [
+    "x",
+    "solution",
+    "residual",
+    "resnorm",
+    "iterations",
+    "evaluations",
+    "damping",
+    "jacobian"
+  ],
+  "properties": {
+    "x": {
+      "type": "array",
+      "description": "极小点，按 unknowns 的顺序"
+    },
+    "solution": {
+      "type": "object",
+      "description": "未知量名 → 值"
+    },
+    "residual": {
+      "type": "array",
+      "description": "r(x)"
+    },
+    "resnorm": {
+      "type": "number",
+      "description": "‖r‖₂²"
+    },
+    "iterations": {
+      "type": "integer"
+    },
+    "evaluations": {
+      "type": "integer"
+    },
+    "damping": {
+      "type": "number",
+      "description": "最后一次接受步的 λ"
+    },
+    "jacobian": {
+      "const": "automatic_differentiation"
+    }
+  }
+}
