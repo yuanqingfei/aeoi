@@ -387,8 +387,8 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:efa0e0d18082a88d46a8c45c5be306d74d6398f8d5a782eecc719fc8ba0ef713",
-      "result": "sha256:3b8cdcf41aa24c60b6104194e3ef27bee462c74e07937c7fa6ad48e7870539a0",
+      "request": "sha256:08afcf9aa21605cb7fdf31077fbf43fe4cffb6cb28dea6493fea5516d73eb9a5",
+      "result": "sha256:191d9215f81165c487430dff029484d9009d60ce37182da6df19894c5a1732db",
       "output_hash": "sha256:0c8910e3bcfa085ff9a1929e1b9257eb6e76cf3ee182c24319acc5b903b18283",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
       "stable_across": "request: all platforms and builds of signal.spectral.pwelch@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
@@ -409,7 +409,7 @@
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:a978053bc31816a87cebf0d391ad4df4371702566ea03db751e53850fb8b5226",
+    "input_hash": "sha256:309f20730f4a038c514b85064a5356e5ecd8817d3143b6f38805af9428a92346",
     "output_hash": "sha256:0c8910e3bcfa085ff9a1929e1b9257eb6e76cf3ee182c24319acc5b903b18283",
     "platform": "x86_64-linux",
     "cpu_features": [
@@ -424,6 +424,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.270361
+    "wall_ms": 0.243069
   }
 }

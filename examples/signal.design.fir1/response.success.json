@@ -114,8 +114,8 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:d5b67d3fd65b95036a1c1050bd41e9cafa9e3b8de7d33af950548556a86abab3",
-      "result": "sha256:a86689e0c2f555ec231728a99406d7db13248664ab199b8ac93f1291f6b90319",
+      "request": "sha256:19e5231e98ba1b55155566ae2ffd41bc4868b8f3d703d68a5cfc73d5784215a2",
+      "result": "sha256:2f5ab36967b9a0a5f2e95af9fa4139b7088cc4072898a5d94f71df2ca18e4888",
       "output_hash": "sha256:4a4aee350c58096c0ff3a4eb6aaa0a16c2d79a00fdc518783e06c6560d446ff8",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
       "stable_across": "request: all platforms and builds of signal.design.fir1@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
@@ -136,7 +136,7 @@
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:d71e777796d5d57cb1505a23887054bfa8d629b3620a8d8e115a6feb8bdeb386",
+    "input_hash": "sha256:b076d579cb6d57131b916449334349627b7677bd5152a1308026662417dc543f",
     "output_hash": "sha256:4a4aee350c58096c0ff3a4eb6aaa0a16c2d79a00fdc518783e06c6560d446ff8",
     "platform": "x86_64-linux",
     "cpu_features": [
@@ -151,6 +151,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.16398000000000001
+    "wall_ms": 0.14525900000000003
   }
 }
