@@ -1,0 +1,21 @@
+# Parity test spec — linalg.decomp.schur 0.5.0 (AEOI v0.4.38-draft)
+operator: linalg.decomp.schur
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_expm_schur_lstsq.py,
+     golden_store: "golden/mpmath/linalg.decomp.schur/0.4.0/*.json",
+     note: "50-digit eigenvalues of the stored f64 data; invariants only (not elementwise U, T). NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.linalg.schur", role: dev_reference, status: active, note: "V-11 cross-check of the eigenvalue set only"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_matfun"
+tolerance_class: T2
+compare:
+  invariants: "reconstruction ‖U T U* − A‖_F/‖A‖_F and orthogonality/unitarity ≤ 100·n·u; T quasi-triangular (real) or upper triangular (complex); 2×2 blocks in dlanv2 standard form"
+  values: "matched set |Δλ|/max(1, |λ|) ≤ 64·n·u against the mpmath eigenvalues"
+  form: exact
+conformance_compare:   # spec 9.4 CF-6; invariants only, never elementwise U or T
+  recomputed: "reconstruction, orthogonality/unitarity, (quasi-)triangular structure and dlanv2 form, matched eigenvalue set — all recomputed by the runner"
+  flagged cases: "the failed post-condition only"
+case_families:
+  - {name: "rotation (real and complex), symmetric, Jordan, companion, diagonal, identity, upper Hessenberg", n: 9}
+  - {name: "random / symmetric_random (including 3 complex)", n: 11}
+  - {name: errors, n: 2, expect: "SHAPE, SCHEMA (form not in {real, complex})"}

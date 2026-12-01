@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.decomp.schur/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "A"
+  ],
+  "properties": {
+    "A": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+    },
+    "form": {
+      "enum": [
+        "real",
+        "complex"
+      ],
+      "default": "real",
+      "x-aeoi-provenance": "convention",
+      "description": "\"real\"（缺省，拟上三角）或 \"complex\"（上三角复因子，= MATLAB schur(A, \"complex\")）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "A: [n, n]"
+  ]
+}

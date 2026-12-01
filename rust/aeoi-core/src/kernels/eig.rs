@@ -75,8 +75,15 @@ pub struct ComplexSchur {
 }
 
 pub fn complex_schur(a: &DMatrix<f64>) -> Option<ComplexSchur> {
-    let n = a.nrows();
     let (q, t) = schur_robust(a)?;
+    Some(rsf2csf(q, t))
+}
+
+/// MATLAB rsf2csf on a real Schur form (A = Q T Qᵀ, T quasi-upper-triangular). Used by
+/// [`complex_schur`] and by linalg.decomp.schur (`form = "complex"`) after the 2×2 blocks are
+/// put in dlanv2 standard form.
+pub fn rsf2csf(q: DMatrix<f64>, t: DMatrix<f64>) -> ComplexSchur {
+    let n = t.nrows();
     // eigenvalues from the real quasi-triangular T (exact conjugate pairs)
     let mut lam = vec![C64::new(0.0, 0.0); n];
     let mut is_block_first = vec![false; n];
@@ -122,7 +129,7 @@ pub fn complex_schur(a: &DMatrix<f64>) -> Option<ComplexSchur> {
             tc[(m, m - 1)] = C64::new(0.0, 0.0);
         }
     }
-    Some(ComplexSchur { lam, first: is_block_first, u: uc, t: tc })
+    ComplexSchur { lam, first: is_block_first, u: uc, t: tc }
 }
 
 pub fn general(a: &DMatrix<f64>) -> Option<General> {

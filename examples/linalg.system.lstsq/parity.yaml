@@ -1,0 +1,23 @@
+# Parity test spec — linalg.system.lstsq 0.5.0 (AEOI v0.4.38-draft)
+operator: linalg.system.lstsq
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_expm_schur_lstsq.py,
+     golden_store: "golden/mpmath/linalg.system.lstsq/0.4.0/*.json",
+     note: "50-digit SVD of the stored f64 data, same rank cut as linalg.subspace.rank / pinv (X-4c). NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.linalg.lstsq", role: dev_reference, status: active, note: "V-11 cross-check when the rank is unambiguous"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_matfun"
+tolerance_class: T2
+compare:
+  X: "‖X − X_true‖_F/‖X_true‖_F ≤ 64·max(m, n)·u·max(1, κ_r), κ_r = σ_1/σ_r of the truth"
+  rank: "exact; equals the rank recomputed from A by the RK-1 – RK-2 rule"
+  residual_norms: "agree with ‖A·X − B‖₂ per right-hand side"
+  warnings: "RANK_AMBIGUOUS MUST be present where a true singular value lies in (tol/10, 100·tol]"
+conformance_compare:   # spec 9.4 CF-6; no trust.* value of the implementation is used as a tolerance
+  X: "same bound as compare"
+  recomputed: "truncated normal-equation residual and min-norm (X ⟂ null(A_r)) recomputed by the runner; rank cut recomputed from A"
+  flagged cases: "the failed post-condition only; ambiguous cases check the warning and rank_well_separated = false"
+case_families:
+  - {name: "overdetermined / multi-RHS / square / underdetermined / rank_deficient / zero / column_rhs / random", n: 18}
+  - {name: "tiny_sv_default_tol / supplied_tol / ambiguous (warning)", n: 3}
+  - {name: errors, n: 2, expect: "SHAPE"}

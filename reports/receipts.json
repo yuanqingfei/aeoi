@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1368,
-  "golden_errors": 315,
+  "golden_successes": 1428,
+  "golden_errors": 323,
   "claims_by_operator": {
     "calculus.quadrature.integral": {
       "verified": 13
@@ -111,8 +111,14 @@
     "linalg.decomp.qr": {
       "verified": 9
     },
+    "linalg.decomp.schur": {
+      "verified": 20
+    },
     "linalg.decomp.svd": {
       "verified": 15
+    },
+    "linalg.func.expm": {
+      "verified": 19
     },
     "linalg.matrix.cond": {
       "verified": 10
@@ -139,6 +145,10 @@
     "linalg.subspace.rank": {
       "unverified": 1,
       "verified": 13
+    },
+    "linalg.system.lstsq": {
+      "unverified": 1,
+      "verified": 20
     },
     "linalg.system.solve": {
       "unverified": 1,

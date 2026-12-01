@@ -1,0 +1,22 @@
+# Parity test spec — linalg.func.expm 0.5.0 (AEOI v0.4.38-draft)
+operator: linalg.func.expm
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_expm_schur_lstsq.py,
+     golden_store: "golden/mpmath/linalg.func.expm/0.4.0/*.json",
+     note: "truth for the stored f64 data at 50 digits (matrix exponential); NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.linalg.expm", role: dev_reference, status: active, note: "V-11 cross-check only; recorded as scipy_rel"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_matfun"
+tolerance_class: T2
+compare:
+  E: "‖E − E_true‖_F/‖E_true‖_F ≤ 64·n·u·max(1, κ_lower, ‖A‖_F); κ_lower is the suite's lower bound of κ_exp stored in the case"
+  residual_small: "commutation residual recomputed by the runner; ≤ 1e-8 (E-11b). A residual > 1e-6 must be an error, not a result"
+  overflow: "E.NUMERICAL.OVERFLOW on a spectrum too large for finite f64"
+conformance_compare:   # spec 9.4 CF-6 / CF-8; no trust.* value of the implementation is used as a tolerance
+  E: "same bound as compare; scale from the suite (kappa_lower) and ‖A‖_F recomputed from the request"
+  recomputed: "commutation residual ‖A·E − E·A‖_F/(‖A‖_F·‖E‖_F) recomputed by the runner"
+  flagged cases: "the failed post-condition only"
+case_families:
+  - {name: "closed form (rotation, nilpotent, diagonal, scalar, Jordan, symmetric)", n: 6}
+  - {name: "large_negative / moderate_positive / random_stable / random", n: 13}
+  - {name: errors, n: 4, expect: "OVERFLOW × 2, SHAPE × 2"}

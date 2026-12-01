@@ -1,0 +1,178 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "linalg.system.lstsq",
+  "version": "0.5.0",
+  "title": "Minimum-norm least squares",
+  "description": "最小范数最小二乘解（= MATLAB lsqminnorm）：X 使 ‖A·X − B‖_F 最小，并在所有最小二乘解中取 ‖X‖_F 最小的那个。A 为 [m, n]（超定、欠定、秩亏均可），B 为 [m] 或 [m, k]。算法是与 linalg.matrix.pinv、linalg.subspace.rank 同一套单边 Jacobi SVD 与同一条秩判定（X-4c）：X = V_r·Σ_r⁻¹·U_rᵀ·B，阈值缺省 max(m, n)·eps(σ_max)，也可由调用方给出；阈值附近有奇异值时发 W.NUMERICAL.RANK_AMBIGUOUS，X 与 rank 不可依赖。",
+  "category": "analysis",
+  "tags": [
+    "linalg",
+    "least-squares",
+    "min-norm",
+    "lstsq",
+    "lsqminnorm"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A 为非空实矩阵 [m, n]，B 的行数等于 m"
+    ],
+    "not_for": [
+      "带约束的最小二乘（lsqlin，需要 qp 内核）",
+      "非线性最小二乘（lsqnonlin / lsqcurvefit）",
+      "稀疏迭代法（大型问题）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "单边 Jacobi SVD（kernels::svd::svd_thin）与 rank_decision（与 pinv、rank 同一函数）：秩 r = #{σ_k > tol}，X = Σ_{k≤r} v_k·(u_kᵀ B)/σ_k。后置条件 residual_small：截断法方程残差 ‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F) ≤ 1e-8（A_r 为按相同秩截断的 SVD），大于 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE；min_norm：X 在被丢掉的右奇异向量上的分量 ≤ 100·max(m, n)·u·max(1, σ_1/σ_r)。另给每个右端项的完整残差 ‖A x_j − b_j‖₂ 与 cond_r",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., Johns Hopkins 2013, §2.4（SVD、数值秩）、§5.5（秩亏最小二乘与伪逆）"
+      },
+      {
+        "type": "paper",
+        "cite": "J. Demmel, K. Veselić, Jacobi's method is more accurate than QR, SIMAX 13(4), 1992",
+        "doi": "10.1137/0613074"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "subspace::lstsq",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/B": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_dimension": 1000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/linalg.system.lstsq/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.RANK_AMBIGUOUS",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "linalg_system_lstsq",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:lstsq:jacobi-svd-minnorm",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "shape",
+        "statement": "B 的行数等于 A 的行数",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "rank_threshold",
+        "statement": "秩取决于阈值 tol；缺省阈值只区分舍入噪声，数据本身的噪声水平要由调用方给出",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "separated",
+        "statement": "阈值附近没有奇异值",
+        "enforced_by": "warning:W.NUMERICAL.RANK_AMBIGUOUS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "svd_reconstructs",
+      "rank_well_separated",
+      "residual_small",
+      "min_norm"
+    ],
+    "coverage": {
+      "svd_reconstructs": "full",
+      "rank_well_separated": "full",
+      "residual_small": "full",
+      "min_norm": "full"
+    },
+    "guards": {
+      "svd_reconstructs": [
+        "/X",
+        "/rank",
+        "/cond_r"
+      ],
+      "rank_well_separated": [
+        "/X",
+        "/rank",
+        "/cond_r",
+        "/residual_norms"
+      ],
+      "residual_small": [
+        "/X"
+      ],
+      "min_norm": [
+        "/X"
+      ]
+    }
+  }
+}

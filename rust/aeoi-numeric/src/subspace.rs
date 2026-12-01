@@ -489,3 +489,147 @@ mod tests {
         assert_eq!(c["error"]["code"], "E.VALIDATION.SHAPE");
     }
 }
+
+// ============================================================================================== lstsq (v0.4.38, 10.58)
+operator_struct!(Lstsq, "linalg.system.lstsq");
+
+pub struct LstsqIn {
+    m: usize,
+    n: usize,
+    k: usize,
+    a: Vec<f64>,
+    b: Vec<f64>,
+    b_1d: bool,
+    tol: Option<f64>,
+}
+
+impl Operator for Lstsq {
+    type Input = LstsqIn;
+    fn meta(&self) -> &aeoi_core::OperatorMeta {
+        &self.meta
+    }
+    fn validate(&self, args: &Value, host: &HostCtx) -> Result<(LstsqIn, Vec<Warning>), OpError> {
+        let lim = self.meta.manifest["limits"]["max_dimension"].as_u64().unwrap() as usize;
+        let (m, n, a, _) = real_matrix(args, "A", host, "linalg.system.lstsq", lim, false)?;
+        if args["B"].get("dtype").and_then(|d| d.as_str()) == Some("c128") {
+            return Err(OpError::new("E.VALIDATION.DTYPE", "B 是复数（c128）；linalg.system.lstsq 0.5.0 只支持实数。", "复数版本以后作为另一个方法提供。").path("/B/dtype"));
+        }
+        let (bm, bk, b, b_1d) = real_rows(&args["B"], "/B", host)?;
+        // 1-d B of length m is one right-hand side; otherwise B is [m, k]
+        let (k, b_rows) = if b_1d { (1usize, bm) } else { (bk, bm) };
+        if b_rows != m {
+            let shape = if b_1d { format!("[{bm}]") } else { format!("[{bm}, {bk}]") };
+            return Err(OpError::new("E.VALIDATION.SHAPE", format!("B 的 shape 是 {shape}，与 A 的行数 m = {m} 不一致。"), "B 必须是 [m]（一个右端项）或 [m, k]（k 个右端项）。").path("/B/shape"));
+        }
+        if !b_1d && (bm == 0 || bk == 0) {
+            return Err(OpError::new("E.VALIDATION.SHAPE", "B 是空的。", "给出非空的 B。").path("/B/shape"));
+        }
+        Ok((LstsqIn { m, n, k, a, b, b_1d, tol: tol_arg(args) }, Vec::new()))
+    }
+    fn estimate(&self, i: &LstsqIn) -> Option<Value> {
+        Some(json!({"m": i.m, "n": i.n, "k": i.k, "flops": 6.0 * (i.m as f64) * (i.n as f64) * (i.m.min(i.n) as f64)}))
+    }
+    fn execute(&self, i: LstsqIn, ctx: &ExecCtx) -> Result<Output, OpError> {
+        let (m, n, k) = (i.m, i.n, i.k);
+        let pk = svd_pack(&i.a, m, n, ctx)?;
+        let rd = rank_decision(&pk.s, m, n, i.tol);
+        let r = rd.rank;
+        // X = V_r · Σ_r⁻¹ · U_rᵀ · B   (the same cut as pinv, X-4c)
+        // U_r is m×r (columns u_k), V_r is n×r
+        let mut x = vec![0.0f64; n * k];
+        for col in 0..k {
+            // t_j = u_j · B[:, col] / σ_j
+            let mut t = vec![0.0f64; r];
+            for j in 0..r {
+                let ub: f64 = (0..m).map(|row| pk.u[j][row] * i.b[if i.b_1d { row } else { row * k + col }]).sum();
+                t[j] = ub / pk.s[j];
+            }
+            for row in 0..n {
+                x[row * k + col] = (0..r).map(|j| pk.v[j][row] * t[j]).sum();
+            }
+        }
+        ctx.check()?;
+        // residual norms ‖A X_{:j} − B_{:j}‖₂ and normal-equation residual ‖Aᵀ(AX − B)‖_F
+        let mut ax = vec![0.0f64; m * k];
+        for col in 0..k {
+            for row in 0..m {
+                ax[row * k + col] = (0..n).map(|p| i.a[row * n + p] * x[p * k + col]).sum();
+            }
+        }
+        let mut resid = vec![0.0f64; k];
+        let mut _rsb = 0.0f64;
+        for col in 0..k {
+            let mut s = 0.0f64;
+            for row in 0..m {
+                let bv = i.b[if i.b_1d { row } else { row * k + col }];
+                let d = ax[row * k + col] - bv;
+                s += d * d;
+            }
+            resid[col] = s.sqrt();
+            _rsb += s;
+        }
+        // Truncated normal equations: A_r = U_r Σ_r V_rᵀ is the operator actually inverted.
+        // ‖A_rᵀ(A_r X − B)‖_F = ‖V_r Σ_r (Σ_r V_rᵀ X − U_rᵀ B)‖_F, which is ~u when X is exact.
+        // (The full Aᵀ(AX−B) is σ_dropped-sized when the user supplies a large tol; that is not a defect of X.)
+        let mut atr = 0.0f64;
+        let mut arx_b = 0.0f64;
+        let afro_r = if r > 0 { (0..r).map(|j| pk.s[j] * pk.s[j]).sum::<f64>().sqrt() } else { 0.0 };
+        for col in 0..k {
+            // w_j = σ_j · (σ_j · (v_j·X_col) − u_j·B_col)
+            for j in 0..r {
+                let vx: f64 = (0..n).map(|row| pk.v[j][row] * x[row * k + col]).sum();
+                let ub: f64 = (0..m).map(|row| pk.u[j][row] * i.b[if i.b_1d { row } else { row * k + col }]).sum();
+                let w = pk.s[j] * (pk.s[j] * vx - ub);
+                atr += w * w;
+                let pr = pk.s[j] * vx - ub;
+                arx_b += pr * pr;
+            }
+        }
+        atr = atr.sqrt();
+        let xf = nrm2(&x);
+        let bf = nrm2(&i.b);
+        // ‖A_rᵀ (A_r X − B)‖_F / (‖A_r‖_F · (‖A_r X − B‖_F + ‖A_r‖_F · ‖X‖_F) + ‖B‖_F)
+        let denom = afro_r * (arx_b.sqrt() + afro_r * xf) + bf;
+        let eta = if denom > 0.0 { atr / denom } else { 0.0 };
+        let cond_r = if r > 0 { pk.s[0] / pk.s[r - 1] } else { f64::NAN };
+        let eta_thr = 1e-8;
+        if eta > 1e-6 {
+            return Err(OpError::new(
+                "E.NUMERICAL.NO_CONVERGENCE",
+                format!("截断法方程残差 ‖A_rᵀ(A_r·X − B)‖ 缩放后 = {eta:.3e}，超过 1e-6，结果不可依赖（E-11b）。"),
+                "检查 A 的尺度与 tol；秩不明确时给出更符合数据噪声水平的 tol。",
+            ).path("/A").retryable(true));
+        }
+
+        // min-norm: X is orthogonal to null(A), i.e. V_{r..}ᵀ X ≈ 0
+        let vfull = if pk.v.len() < n { complete(&pk.v, n) } else { pk.v.clone() };
+        let mut nrm_null = 0.0f64;
+        for j in r..n {
+            for col in 0..k {
+                let s: f64 = (0..n).map(|row| vfull[j][row] * x[row * k + col]).sum();
+                nrm_null += s * s;
+            }
+        }
+        nrm_null = nrm_null.sqrt() / xf.max(f64::MIN_POSITIVE);
+        let min_thr = 100.0 * n.max(m) as f64 * U * if r > 0 { cond_r.max(1.0) } else { 1.0 };
+        let warnings = if rd.ambiguous { vec![ambiguous_warning(&rd, "rank 与最小范数最小二乘解 X ")] } else { vec![] };
+        let x_shape = if i.b_1d { json!([n]) } else { json!([n, k]) };
+        let x_data = if i.b_1d { (0..n).map(|row| x[row * k]).collect::<Vec<_>>() } else { x.clone() };
+        let result = json!({
+            "X": {"dtype": "f64", "shape": x_shape, "data": x_data.iter().map(|v| num(*v)).collect::<Vec<_>>()},
+            "residual_norms": {"dtype": "f64", "shape": [k], "data": resid.iter().map(|v| num(*v)).collect::<Vec<_>>()},
+            "rank": r,
+            "tol": num(rd.tol),
+            "tol_source": if rd.supplied { "supplied" } else { "default" },
+            "cond_r": if r > 0 { num(cond_r) } else { Value::Null }
+        });
+        let trust = svd_trust(
+            &pk,
+            json!({"rank_well_separated": !rd.ambiguous, "residual_small": eta <= eta_thr, "min_norm": nrm_null <= min_thr}),
+            json!({"normal_equations": num(eta), "normal_equations_threshold": num(eta_thr),
+                   "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
+                   "null_component": num(nrm_null), "min_norm_threshold": num(min_thr)}),
+        );
+        Ok(Output { result, trust, warnings })
+    }
+}

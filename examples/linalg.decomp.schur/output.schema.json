@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.decomp.schur/0.4.0/output",
+  "type": "object",
+  "required": [
+    "U",
+    "T",
+    "form",
+    "values"
+  ],
+  "properties": {
+    "U": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "正交（实）或酉（复）因子 [n, n]"
+    },
+    "T": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "拟上三角（实）或上三角（复）因子 [n, n]；实形式的 2×2 块为 dlanv2 标准形"
+    },
+    "form": {
+      "enum": [
+        "real",
+        "complex"
+      ],
+      "description": "回显实际使用的形式"
+    },
+    "values": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "对角块的特征值，按 T 的顺序（c128 [n]）；只是方便读取，比较时按集合匹配"
+    }
+  }
+}

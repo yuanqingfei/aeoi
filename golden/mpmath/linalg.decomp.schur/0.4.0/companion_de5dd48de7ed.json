@@ -1,0 +1,56 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.decomp.schur",
+ "operator_version": "0.4.0",
+ "case_family": "companion",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    3
+   ],
+   "data": [
+    0.0,
+    0.0,
+    -2.0,
+    1.0,
+    0.0,
+    -3.0,
+    0.0,
+    1.0,
+    -2.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "mpmath 50-digit expm / eig / svd of the stored f64 data; scipy.linalg used only as a cross-check (V-11)",
+  "note": "high-precision truth; scipy/numpy recorded for comparison; NOT MATLAB output"
+ },
+ "expected": {
+  "values": [
+   [
+    -0.5,
+    -1.3228756555322954
+   ],
+   [
+    -1.0,
+    -5.3053911123795906e-51
+   ],
+   [
+    -0.5,
+    1.3228756555322954
+   ]
+  ],
+  "n": 3,
+  "form": "real",
+  "scipy_eig_rel": 3.353718961872246e-16
+ }
+}

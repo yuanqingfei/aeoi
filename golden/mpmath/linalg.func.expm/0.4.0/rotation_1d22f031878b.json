@@ -1,0 +1,46 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.func.expm",
+ "operator_version": "0.4.0",
+ "case_family": "rotation",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    0.0,
+    1.5707963267948966,
+    -1.5707963267948966,
+    0.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "mpmath 50-digit expm / eig / svd of the stored f64 data; scipy.linalg used only as a cross-check (V-11)",
+  "note": "high-precision truth; scipy/numpy recorded for comparison; NOT MATLAB output"
+ },
+ "expected": {
+  "E": [
+   6.123233995736766e-17,
+   1.0,
+   -1.0,
+   6.123233995736766e-17
+  ],
+  "shape": [
+   2,
+   2
+  ],
+  "scipy_rel": 6.123233995736766e-17,
+  "kappa_lower": 1.5707963267948966
+ }
+}

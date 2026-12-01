@@ -573,3 +573,67 @@ fn cheby_examples() {
     let dc = s(&r["b"]) / s(&r["a"]);
     assert!((20.0 * dc.log10() + 0.5).abs() < 1e-9, "DC gain {dc}");
 }
+
+/// v0.4.38: expm / schur / lstsq examples — bitwise on the same platform, plus the facts each
+/// example is there to show.
+#[test]
+fn matfun_examples() {
+    let cases: [(&str, &[(&str, &str)], &str); 3] = [
+        ("linalg.func.expm", &[("request.json", "response.success.json"), ("request.jordan.json", "response.jordan.json")], "E.NUMERICAL.OVERFLOW"),
+        ("linalg.decomp.schur", &[("request.json", "response.success.json"), ("request.complex.json", "response.complex.json")], "E.VALIDATION.SHAPE"),
+        ("linalg.system.lstsq", &[("request.json", "response.success.json"), ("request.underdetermined.json", "response.underdetermined.json")], "E.VALIDATION.SHAPE"),
+    ];
+    for (op, pairs, err) in cases {
+        let dir = format!("examples/{op}");
+        for (rq, rs) in pairs.iter() {
+            let env = call(op, &read(&format!("{dir}/{rq}")));
+            assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{op} {rq}: {}", env["error"]);
+            assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        }
+        let e = call(op, &read(&format!("{dir}/request.error.json")));
+        assert_eq!(e["error"]["code"], err, "{op}");
+        assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "{op}: remediation");
+    }
+    // rotation: exp((π/2)·[[0, 1], [−1, 0]]) = [[0, 1], [−1, 0]]
+    let e = call("linalg.func.expm", &read("examples/linalg.func.expm/request.json"));
+    let d = e["result"]["E"]["data"].as_array().unwrap();
+    let at = |i: usize| d[i].as_f64().unwrap();
+    assert!((at(0)).abs() < 1e-14 && (at(1) - 1.0).abs() < 1e-14 && (at(2) + 1.0).abs() < 1e-14 && (at(3)).abs() < 1e-14, "rotation expm {d:?}");
+    assert_eq!(e["trust"]["checks"]["residual_small"], true);
+    // Jordan: exp([[2, 1], [0, 2]]) = e² · [[1, 1], [0, 1]]
+    let e = call("linalg.func.expm", &read("examples/linalg.func.expm/request.jordan.json"));
+    let d = e["result"]["E"]["data"].as_array().unwrap();
+    let c = 2.0f64.exp();
+    let at = |i: usize| d[i].as_f64().unwrap();
+    assert!((at(0) - c).abs() / c < 1e-12 && (at(1) - c).abs() / c < 1e-12 && at(2).abs() < 1e-12 && (at(3) - c).abs() / c < 1e-12, "jordan expm {d:?}");
+    // overflow must not be returned as Inf entries
+    let e = call("linalg.func.expm", &read("examples/linalg.func.expm/request.error.json"));
+    assert_eq!(e["error"]["code"], "E.NUMERICAL.OVERFLOW");
+    assert_eq!(e["error"]["retryable"], false);
+    // schur of the rotation: eigenvalues ±i
+    let s = call("linalg.decomp.schur", &read("examples/linalg.decomp.schur/request.json"));
+    assert_eq!(s["trust"]["checks"]["reconstructs"], true);
+    assert_eq!(s["trust"]["checks"]["orthogonal"], true);
+    assert!(s["trust"]["checks"]["unitary"].is_null());
+    let v = s["result"]["values"]["data"].as_array().unwrap();
+    // two values, {i, −i}, order follows T
+    let ev: Vec<(f64, f64)> = v.iter().map(|z| (z[0].as_f64().unwrap(), z[1].as_f64().unwrap())).collect();
+    assert_eq!(ev.len(), 2);
+    let ok = ev.iter().all(|(re, im)| re.abs() < 1e-12 && (im.abs() - 1.0).abs() < 1e-12) && ev[0].1 * ev[1].1 < 0.0;
+    assert!(ok, "schur values {ev:?}");
+    let c = call("linalg.decomp.schur", &read("examples/linalg.decomp.schur/request.complex.json"));
+    assert_eq!(c["result"]["form"], "complex");
+    assert_eq!(c["trust"]["checks"]["unitary"], true);
+    assert!(c["trust"]["checks"]["orthogonal"].is_null());
+    // lstsq overdetermined: X = [3.5, 1.4]
+    let l = call("linalg.system.lstsq", &read("examples/linalg.system.lstsq/request.json"));
+    let x = l["result"]["X"]["data"].as_array().unwrap();
+    assert!((x[0].as_f64().unwrap() - 3.5).abs() < 1e-12 && (x[1].as_f64().unwrap() - 1.4).abs() < 1e-12, "lstsq {x:?}");
+    assert_eq!(l["result"]["rank"], 2);
+    assert_eq!(l["trust"]["checks"]["min_norm"], true);
+    // underdetermined min-norm: [−1, 1, 0]
+    let u = call("linalg.system.lstsq", &read("examples/linalg.system.lstsq/request.underdetermined.json"));
+    let x = u["result"]["X"]["data"].as_array().unwrap();
+    assert!((x[0].as_f64().unwrap() + 1.0).abs() < 1e-12 && (x[1].as_f64().unwrap() - 1.0).abs() < 1e-12 && x[2].as_f64().unwrap().abs() < 1e-12, "underdetermined {x:?}");
+}
+

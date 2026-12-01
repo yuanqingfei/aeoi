@@ -104,6 +104,13 @@ PROXY_EXPECT = {
     "integral_value_wrong": ("calculus.quadrature.integral", "value vs the 50-digit truth"),
     "integral_error_understated": ("calculus.quadrature.integral", "error estimate covers"),
     "trapz_value_ulps": ("calculus.quadrature.trapz", "exact rational trapezoidal"),
+    "expm_E_scaled": ("linalg.func.expm", "E vs the true expm"),
+    "expm_E_transposed": ("linalg.func.expm", "E vs the true expm"),
+    "schur_T_below_subdiag": ("linalg.decomp.schur", "quasi-triangular in dlanv2"),
+    "schur_values_wrong": ("linalg.decomp.schur", "values: matched set"),
+    "schur_similar_signflip": ("linalg.decomp.schur", None),
+    "lstsq_X_scaled": ("linalg.system.lstsq", "X vs the true min-norm"),
+    "lstsq_rank_off_by_one": ("linalg.system.lstsq", "rank equals the true rank"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

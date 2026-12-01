@@ -1186,6 +1186,56 @@ dcg_out=outs("control.lti.dcgain",{"dcgain":dict(Q,description="unit=1，shape [
 B3.update({"control.lti.nyquist":(nyq,nyq_in,nyq_out),"control.lti.dcgain":(dcg,dcg_in,dcg_out)})
 DESC.update({"control.lti.nyquist":{"system":SYS_D+"。稳定判据把它当作开环 L（负单位反馈）","frequency":DESC["control.lti.bode"]["frequency"]},
  "control.lti.dcgain":{"system":SYS_D}})
+
+# ---- v0.4.38 (batch 9): linalg.func.expm (shared Higham Padé-13 kernel), linalg.decomp.schur
+#      (shared real Schur + rsf2csf), linalg.system.lstsq (shared Jacobi SVD + rank_decision with pinv/rank)
+V438="0.4.0"
+R_EXPM=[R_HIGHAM,{"type":"textbook","cite":"N. J. Higham, Functions of Matrices, SIAM 2008, ch.10（矩阵指数与 Fréchet 导数）","doi":"10.1137/1.9780898717778"}]
+expm_=man("linalg.func.expm","Matrix exponential","矩阵指数 exp(A)（= MATLAB expm）。算法是 Higham 2005 的缩放平方 Padé 13 阶，与 control.lti.c2d / step / impulse / lsim 用的是同一段代码。后置条件 residual_small：交换残差 ‖A·E − E·A‖_F/(‖A‖_F·‖E‖_F) ≤ 1e-8（E-11b）；大于 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE。谱落在大正半平面、结果超出 f64 时报 E.NUMERICAL.OVERFLOW。另给缩放次数与 κ_exp 的下界估计（由 Fréchet 导数在几个确定方向上的 2n 块恒等式得到）。","analysis",["linalg","expm","matrix-exponential"],
+ ["A 为非空实方阵"],["矩阵对数（logm，d2c 需要，尚未实现）","复数矩阵","exp(tA) 的时间网格（用 c2d / step）"],
+ "Higham 2005 Alg. 2.3：‖A‖₁ 不超过 θ₃/θ₅/θ₇/θ₉ 时用相应阶的 Padé，否则 s = ⌈log₂(‖A‖₁/θ₁₃)⌉ 次缩放，对 A/2ˢ 用 13 阶 Padé，再平方 s 次。Padé 的分母用与 linalg.system.solve 相同的 LU。κ_exp 的下界：对几个确定方向 E（A 本身、交错符号的全 1、一个坐标方向）构造 [[A, E],[0, A]] 的指数，(1,2) 块即 L(A, E)，取 ‖L‖_F·‖A‖_F/‖exp(A)‖_F 的最大值（n > 80 时不估，字段为 null）",
+ R_EXPM,"linalg::expm (Higham 2005 Padé-13, shared with c2d/step/lsim/impulse)","T2",{"max_dimension":200},
+ MAT_ERR[:4]+["E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.NUMERICAL.OVERFLOW","E.NUMERICAL.NO_CONVERGENCE"]+TAIL_ERR,
+ ["W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={"/A":{"policy":"densify","max_dense_elements":40000}},ver=V438,det="bitwise",backend=BACK_NUM("expm::expm_checked (aeoi_core::linalg)"))
+expm_in=ins("linalg.func.expm",{"A":M},["A"],{"x-aeoi-shape-constraints":["A: [n, n]"]},ver=V438)
+expm_out=outs("linalg.func.expm",{"E":dict(M,description="exp(A)，[n, n]"),
+ "method":{"const":"scaling_squaring_pade13"},
+ "squarings":{"type":"integer","minimum":0,"description":"缩放平方的次数 s"},
+ "condition_estimate":{"oneOf":[{"type":"number"},{"$ref":C+"NonFinite"},{"type":"null"}],"description":"κ_exp(A) 的下界估计；n > 80 或估计本身溢出时为 null / \"Inf\""}},
+ ["E","method","squarings","condition_estimate"],ver=V438)
+R_SCH=[{"type":"textbook","cite":"G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013, §7.5（Francis 双位移 QR、实 Schur 形）"},
+ {"type":"software","cite":"LAPACK dlanv2（2×2 块的标准形）；MATLAB rsf2csf（实 Schur 形到复 Schur 形）"}]
+sch=man("linalg.decomp.schur","Schur decomposition","实或复 Schur 分解（= MATLAB schur / schur(A,\"complex\")）：A = U·T·Uᴴ，实形式 T 为拟上三角（1×1 与 2×2 块），复形式 T 为上三角。2×2 块按 LAPACK dlanv2 标准形（复特征值块为 [[α, β], [γ, α]]，β > 0，βγ < 0）。不排序（没有 ordschur）。分解不唯一，比较时应比较不变量：重构残差、正交/酉性、拟上三角结构、对角块的特征值集合。与 linalg.decomp.eig 同一套实 Schur / rsf2csf 内核。","analysis",["linalg","schur","eigenvalues"],
+ ["A 为非空实方阵"],["复矩阵的直接分解（输入目前只接受实矩阵；form = \"complex\" 给出复因子）","有序 Schur（ordschur，指定特征值顺序）","广义 Schur（qz）"],
+ "实 Schur：Householder 化为 Hessenberg，Francis 双位移 QR（kernels::schur，预算不够时做确定性相似变换后重试，同 lti::schur_robust）。2×2 块随后按 dlanv2 标准化；每个 1×1 列把 U 中模最大的分量改为正。form = \"complex\"：在标准化后的实形式上做 rsf2csf（与 eig 同一函数）。后置条件 reconstructs（‖A − U T Uᴴ‖_F/‖A‖_F ≤ 100·n·u）与 orthogonal / unitary",
+ R_SCH,"schur_robust + standardize_real_schur + rsf2csf","T2",{"max_dimension":400},
+ MAT_ERR[:4]+["E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.VALIDATION.RANGE","E.NUMERICAL.NO_CONVERGENCE"]+TAIL_ERR,
+ ["W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={"/A":{"policy":"densify","max_dense_elements":160000}},ver=V438,det="bitwise",backend=BACK_NUM("schur::real_schur + eig::rsf2csf"))
+sch_in=ins("linalg.decomp.schur",{"A":M,"form":{"enum":["real","complex"],"default":"real","x-aeoi-provenance":"convention"}},["A"],{"x-aeoi-shape-constraints":["A: [n, n]"]},ver=V438)
+sch_out=outs("linalg.decomp.schur",{"U":dict(M,description="正交（实）或酉（复）因子 [n, n]"),
+ "T":dict(M,description="拟上三角（实）或上三角（复）因子 [n, n]；实形式的 2×2 块为 dlanv2 标准形"),
+ "form":{"enum":["real","complex"],"description":"回显实际使用的形式"},
+ "values":dict(M,description="对角块的特征值，按 T 的顺序（c128 [n]）；只是方便读取，比较时按集合匹配")},
+ ["U","T","form","values"],ver=V438)
+lsq=man("linalg.system.lstsq","Minimum-norm least squares","最小范数最小二乘解（= MATLAB lsqminnorm）：X 使 ‖A·X − B‖_F 最小，并在所有最小二乘解中取 ‖X‖_F 最小的那个。A 为 [m, n]（超定、欠定、秩亏均可），B 为 [m] 或 [m, k]。算法是与 linalg.matrix.pinv、linalg.subspace.rank 同一套单边 Jacobi SVD 与同一条秩判定（X-4c）：X = V_r·Σ_r⁻¹·U_rᵀ·B，阈值缺省 max(m, n)·eps(σ_max)，也可由调用方给出；阈值附近有奇异值时发 W.NUMERICAL.RANK_AMBIGUOUS，X 与 rank 不可依赖。","analysis",["linalg","least-squares","min-norm","lstsq","lsqminnorm"],
+ ["A 为非空实矩阵 [m, n]，B 的行数等于 m"],["带约束的最小二乘（lsqlin，需要 qp 内核）","非线性最小二乘（lsqnonlin / lsqcurvefit）","稀疏迭代法（大型问题）"],
+ "单边 Jacobi SVD（kernels::svd::svd_thin）与 rank_decision（与 pinv、rank 同一函数）：秩 r = #{σ_k > tol}，X = Σ_{k≤r} v_k·(u_kᵀ B)/σ_k。后置条件 residual_small：截断法方程残差 ‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F) ≤ 1e-8（A_r 为按相同秩截断的 SVD），大于 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE；min_norm：X 在被丢掉的右奇异向量上的分量 ≤ 100·max(m, n)·u·max(1, σ_1/σ_r)。另给每个右端项的完整残差 ‖A x_j − b_j‖₂ 与 cond_r",
+ SVD_REFS,"subspace::lstsq (Jacobi SVD, same rank cut as pinv)","T2",{"max_dimension":1000},
+ RK_ERR,["W.NUMERICAL.RANK_AMBIGUOUS","W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={"/A":{"policy":"densify","max_dense_elements":1000000},"/B":{"policy":"densify","max_dense_elements":1000000}},ver=V438,det="bitwise",backend=BACK_NUM("subspace::lstsq"))
+lsq_in=ins("linalg.system.lstsq",{"A":M,"B":M,"tol":TOL},["A","B"],{"x-aeoi-shape-constraints":["A: [m, n]","B: [m] 或 [m, k]"]},ver=V438)
+lsq_out=outs("linalg.system.lstsq",{"X":dict(M,description="最小范数最小二乘解：B 为 [m] 时 [n]，B 为 [m, k] 时 [n, k]"),
+ "residual_norms":dict(M,description="每个右端项的 ‖A x_j − b_j‖₂，shape [k]"),
+ "rank":{"type":"integer"},"tol":{"type":"number"},"tol_source":{"enum":["default","supplied"]},
+ "cond_r":{"description":"σ_1/σ_r（秩为 0 时为 null）"}},
+ ["X","residual_norms","rank","tol","tol_source","cond_r"],ver=V438)
+B3.update({"linalg.func.expm":(expm_,expm_in,expm_out),"linalg.decomp.schur":(sch,sch_in,sch_out),"linalg.system.lstsq":(lsq,lsq_in,lsq_out)})
+DESC.update({"linalg.func.expm":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"},
+ "linalg.decomp.schur":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）","form":"\"real\"（缺省，拟上三角）或 \"complex\"（上三角复因子，= MATLAB schur(A, \"complex\")）"},
+ "linalg.system.lstsq":{"A":"系数矩阵 [m, n]，row-major（MATLAB 是 column-major，先转置再展平）","B":"右端项 [m]（一个）或 [m, k]（k 个）","tol":"可选：秩判定阈值（奇异值 > tol 的个数）。不给时用 MATLAB 缺省 max(m, n)·eps(σ_max)。阈值是建模选择（数据的噪声水平），不要代用户编一个"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1254,6 +1304,13 @@ RECEIPT["linalg.subspace.rank"]={"method_id":"aeoi:rank:jacobi-svd","assumptions
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["svd_reconstructs","rank_well_separated"]}
 RECEIPT["linalg.subspace.basis"]={"method_id":"aeoi:basis:jacobi-svd","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("rank_threshold","秩取决于阈值 tol；缺省阈值只区分舍入噪声，数据本身的噪声水平要由调用方给出","caller"),A("separated","阈值附近没有奇异值","warning:W.NUMERICAL.RANK_AMBIGUOUS"),A("non_unique","基不唯一：只有张成的子空间有意义","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["svd_reconstructs","rank_well_separated","orthonormal","null_residual"]}
+
+RECEIPT["linalg.func.expm"]={"method_id":"aeoi:expm:scaling-squaring-pade13","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("square","A 为方阵","error:E.VALIDATION.SHAPE"),A("no_overflow","exp(A) 可用 f64 表示","error:E.NUMERICAL.OVERFLOW"),A("commutes","数值结果与 A 交换（残差 ≤ 1e-8）","check:residual_small")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","all_finite"]}
+RECEIPT["linalg.decomp.schur"]={"method_id":"aeoi:schur:francis-dlanv2-rsf2csf","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("square","A 为方阵","error:E.VALIDATION.SHAPE"),A("converges","Francis QR 在迭代预算内收敛","error:E.NUMERICAL.NO_CONVERGENCE")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstructs","orthogonal","unitary","all_finite","quasi_triangular"]}
+RECEIPT["linalg.system.lstsq"]={"method_id":"aeoi:lstsq:jacobi-svd-minnorm","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("shape","B 的行数等于 A 的行数","error:E.VALIDATION.SHAPE"),A("rank_threshold","秩取决于阈值 tol；缺省阈值只区分舍入噪声，数据本身的噪声水平要由调用方给出","caller"),A("separated","阈值附近没有奇异值","warning:W.NUMERICAL.RANK_AMBIGUOUS")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["svd_reconstructs","rank_well_separated","residual_small","min_norm"]}
 RECEIPT["linalg.matrix.pinv"]={"method_id":"aeoi:pinv:jacobi-svd","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("rank_threshold","秩取决于阈值 tol；缺省阈值只区分舍入噪声，数据本身的噪声水平要由调用方给出","caller"),A("separated","阈值附近没有奇异值","warning:W.NUMERICAL.RANK_AMBIGUOUS")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["svd_reconstructs","rank_well_separated","penrose"]}
 RECEIPT["linalg.matrix.norm"]={"method_id":"aeoi:norm:compensated-or-svd","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("representable","范数不超出 f64 范围","error:E.NUMERICAL.NON_FINITE_EVALUATION")],
@@ -1337,7 +1394,7 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "optim.quadratic.quadprog":{"kkt":"full"},"optim.scalar.fminbnd":{"probe_local_minimum":"test_points","grid_probe":"sampled"},
  "linalg.decomp.lu":{"reconstructs":"full","all_finite":"full"},"linalg.decomp.qr":{"reconstructs":"full","orthonormal":"full","all_finite":"full"},"linalg.decomp.chol":{"reconstructs":"full","all_finite":"full"},
  "linalg.subspace.rank":{"svd_reconstructs":"full","rank_well_separated":"full"},"linalg.subspace.basis":{"svd_reconstructs":"full","rank_well_separated":"full","orthonormal":"full","null_residual":"full"},
- "linalg.matrix.pinv":{"svd_reconstructs":"full","rank_well_separated":"full","penrose":"full"},"linalg.matrix.norm":{"decomposition_checked":"full","all_finite":"full"},"linalg.matrix.cond":{"decomposition_checked":"full"},"linalg.matrix.det":{"significant":"full"},
+ "linalg.matrix.pinv":{"svd_reconstructs":"full","rank_well_separated":"full","penrose":"full"}, "linalg.func.expm":{"residual_small":"full","all_finite":"full"},"linalg.decomp.schur":{"reconstructs":"full","orthogonal":"full","unitary":"full","all_finite":"full","quasi_triangular":"full"},"linalg.system.lstsq":{"svd_reconstructs":"full","rank_well_separated":"full","residual_small":"full","min_norm":"full"},"linalg.matrix.norm":{"decomposition_checked":"full","all_finite":"full"},"linalg.matrix.cond":{"decomposition_checked":"full"},"linalg.matrix.det":{"significant":"full"},
  "interp.grid.interp1":{"pieces_interpolate":"full","spline_c2":"full","local_bounds":"full"},
  "fit.poly.polyfit":{"backward_stable":"full"},
  "signal.design.butter":{"stable":"full","edge_gain":"full","sos_consistent":"test_points"},
@@ -1366,6 +1423,9 @@ GUARDS["linalg.matrix.det"]={"significant":["/det","/sign","/log_abs_det"]}
 GUARDS["linalg.subspace.rank"]={"svd_reconstructs":["/rank","/s","/smallest_kept","/largest_dropped"],"rank_well_separated":["/rank","/smallest_kept","/largest_dropped"]}
 GUARDS["linalg.subspace.basis"]={"svd_reconstructs":["/rank","/s","/orth","/null"],"rank_well_separated":["/rank","/orth","/null"],"orthonormal":["/orth","/null"],"null_residual":["/null"]}
 GUARDS["linalg.matrix.pinv"]={"svd_reconstructs":["/X","/rank","/cond_r"],"rank_well_separated":["/X","/rank","/cond_r"],"penrose":["/X"]}
+GUARDS["linalg.func.expm"]={"residual_small":["/E"],"all_finite":["/E"]}
+GUARDS["linalg.decomp.schur"]={"reconstructs":["/U","/T","/values"],"orthogonal":["/U"],"unitary":["/U"],"all_finite":["/U","/T","/values"],"quasi_triangular":["/T"]}
+GUARDS["linalg.system.lstsq"]={"svd_reconstructs":["/X","/rank","/cond_r"],"rank_well_separated":["/X","/rank","/cond_r","/residual_norms"],"residual_small":["/X"],"min_norm":["/X"]}
 GUARDS["linalg.matrix.norm"]={"decomposition_checked":["/norm"]}
 GUARDS["linalg.matrix.cond"]={"decomposition_checked":["/cond","/rcond"]}
 GUARDS["linalg.decomp.lu"]={"reconstructs":["/L","/U","/perm"]}
@@ -1404,6 +1464,7 @@ NA_ALLOWED={
  "control.math.dare":["X_psd"],
  "control.lti.nyquist":["winding_consistent"],   # v0.4.36 NQ-6: MIMO, or the curve passes through −1
  "control.lti.dcgain":["residual_small","freqresp_agrees"],   # DG-3/DG-4: tf/zpk have no linear solve; no finite channel to compare
+ "linalg.decomp.schur":["orthogonal","unitary"],  # v0.4.38: orthogonal only for form=real, unitary only for form=complex
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names

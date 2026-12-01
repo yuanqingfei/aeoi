@@ -1,0 +1,174 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "linalg.decomp.schur",
+  "version": "0.5.0",
+  "title": "Schur decomposition",
+  "description": "实或复 Schur 分解（= MATLAB schur / schur(A,\"complex\")）：A = U·T·Uᴴ，实形式 T 为拟上三角（1×1 与 2×2 块），复形式 T 为上三角。2×2 块按 LAPACK dlanv2 标准形（复特征值块为 [[α, β], [γ, α]]，β > 0，βγ < 0）。不排序（没有 ordschur）。分解不唯一，比较时应比较不变量：重构残差、正交/酉性、拟上三角结构、对角块的特征值集合。与 linalg.decomp.eig 同一套实 Schur / rsf2csf 内核。",
+  "category": "analysis",
+  "tags": [
+    "linalg",
+    "schur",
+    "eigenvalues"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A 为非空实方阵"
+    ],
+    "not_for": [
+      "复矩阵的直接分解（输入目前只接受实矩阵；form = \"complex\" 给出复因子）",
+      "有序 Schur（ordschur，指定特征值顺序）",
+      "广义 Schur（qz）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "实 Schur：Householder 化为 Hessenberg，Francis 双位移 QR（kernels::schur，预算不够时做确定性相似变换后重试，同 lti::schur_robust）。2×2 块随后按 dlanv2 标准化；每个 1×1 列把 U 中模最大的分量改为正。form = \"complex\"：在标准化后的实形式上做 rsf2csf（与 eig 同一函数）。后置条件 reconstructs（‖A − U T Uᴴ‖_F/‖A‖_F ≤ 100·n·u）与 orthogonal / unitary",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013, §7.5（Francis 双位移 QR、实 Schur 形）"
+      },
+      {
+        "type": "software",
+        "cite": "LAPACK dlanv2（2×2 块的标准形）；MATLAB rsf2csf（实 Schur 形到复 Schur 形）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "schur::real_schur + eig::rsf2csf",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 160000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_dimension": 400
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/linalg.decomp.schur/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "linalg_decomp_schur",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:schur:francis-dlanv2-rsf2csf",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converges",
+        "statement": "Francis QR 在迭代预算内收敛",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "reconstructs",
+      "orthogonal",
+      "unitary",
+      "all_finite",
+      "quasi_triangular"
+    ],
+    "coverage": {
+      "reconstructs": "full",
+      "orthogonal": "full",
+      "unitary": "full",
+      "all_finite": "full",
+      "quasi_triangular": "full"
+    },
+    "guards": {
+      "reconstructs": [
+        "/U",
+        "/T",
+        "/values"
+      ],
+      "orthogonal": [
+        "/U"
+      ],
+      "unitary": [
+        "/U"
+      ],
+      "all_finite": [
+        "/U",
+        "/T",
+        "/values"
+      ],
+      "quasi_triangular": [
+        "/T"
+      ]
+    },
+    "na_allowed": [
+      "orthogonal",
+      "unitary"
+    ]
+  }
+}

@@ -35,9 +35,18 @@ pub fn cond2_c(a: &DMatrix<Complex<f64>>) -> f64 {
 /// Matrix exponential: scaling & squaring with Padé approximants of degree 3/5/7/9/13 (Higham 2005, Alg. 2.3).
 /// Returns (exp(A), number of squarings s).
 pub fn expm(a: &DMatrix<f64>) -> (DMatrix<f64>, u32) {
+    expm_checked(a).expect("Padé denominator singular or overflow in expm")
+}
+
+/// Same algorithm as [`expm`], but returns None when an intermediate or the result is non-finite
+/// (overflow of a large-positive spectrum, or a singular Padé denominator).
+pub fn expm_checked(a: &DMatrix<f64>) -> Option<(DMatrix<f64>, u32)> {
     let n = a.nrows();
     if n == 0 {
-        return (DMatrix::zeros(0, 0), 0);
+        return Some((DMatrix::zeros(0, 0), 0));
+    }
+    if a.iter().any(|x| !x.is_finite()) {
+        return None;
     }
     let id = DMatrix::<f64>::identity(n, n);
     let nrm = norm1(a);
@@ -60,7 +69,8 @@ pub fn expm(a: &DMatrix<f64>) -> (DMatrix<f64>, u32) {
                 v += &pw * b[2 * k];
             }
             let u = a * u;
-            return (solve_pade(&u, &v), 0);
+            let r = solve_pade(&u, &v)?;
+            return finite_expm(r, 0);
         }
     }
     const THETA13: f64 = 5.371920351148152e0;
@@ -77,17 +87,21 @@ pub fn expm(a: &DMatrix<f64>) -> (DMatrix<f64>, u32) {
     let u_in = &a6 * (&a6 * b[13] + &a4 * b[11] + &a2 * b[9]) + &a6 * b[7] + &a4 * b[5] + &a2 * b[3] + &id * b[1];
     let u = &a1 * u_in;
     let v = &a6 * (&a6 * b[12] + &a4 * b[10] + &a2 * b[8]) + &a6 * b[6] + &a4 * b[4] + &a2 * b[2] + &id * b[0];
-    let mut r = solve_pade(&u, &v);
+    let mut r = solve_pade(&u, &v)?;
     for _ in 0..s {
         r = &r * &r;
     }
-    (r, s)
+    finite_expm(r, s)
 }
 
-fn solve_pade(u: &DMatrix<f64>, v: &DMatrix<f64>) -> DMatrix<f64> {
+fn solve_pade(u: &DMatrix<f64>, v: &DMatrix<f64>) -> Option<DMatrix<f64>> {
     let p = v + u;
     let q = v - u;
-    crate::kernels::nalg::solve(&q, &p).expect("Padé denominator singular")
+    crate::kernels::nalg::solve(&q, &p)
+}
+
+fn finite_expm(r: DMatrix<f64>, s: u32) -> Option<(DMatrix<f64>, u32)> {
+    if r.iter().all(|x| x.is_finite()) { Some((r, s)) } else { None }
 }
 
 /// Kronecker product.

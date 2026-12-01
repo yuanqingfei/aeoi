@@ -2,6 +2,39 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.38-draft（2026-12-01）
+
+起因：第九批目标函数 `expm`、`schur`、`lsqminnorm`。设计问题 Q1 – Q6 由作者在实现前决定（全部取推荐方案：三个算子；独立的 `linalg.system.lstsq`，描述对应 MATLAB `lsqminnorm`；与 rank/pinv 同一 SVD 秩规则；schur 带 `form: real|complex`，无 ordschur，2×2 块为 dlanv2 标准形，一致性比较不变量；expm 以交换残差为 E-11b 后置条件，溢出报 `E.NUMERICAL.OVERFLOW`；mpmath 50 位黄金标准，入库前用 scipy 对照）。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.56（新） | `linalg.func.expm` 0.5.0：EM-3 交换残差 E-11b（≤ 1e-8，> 1e-6 报 `NO_CONVERGENCE`）；EM-4 溢出报 `OVERFLOW`（`retryable: false`），不把 Inf 写入 E；EM-5 条件数估计是下界，n > 80 为 null | — |
+| 2 | 10.57（新） | `linalg.decomp.schur` 0.5.0：SH-1 `form` 为 real\|complex，非法枚举报 SCHEMA；SH-2 2×2 块为 dlanv2 标准形；SH-3 复形式经已有 `rsf2csf`；SH-5 一致性比较不变量，不对 U、T 逐元素比较；本版本无 ordschur | — |
+| 3 | 10.58（新） | `linalg.system.lstsq` 0.5.0：描述对应 MATLAB `lsqminnorm`（TG-2）；LM-3 与 rank/pinv 同一秩规则（X-4c）；LM-4 `residual_small` 针对截断算子 A_r 的法方程 | — |
+| 4 | 5.1 | 新错误 `E.NUMERICAL.OVERFLOW` | — |
+| 5 | E-11b | 阈值默认也适用于 expm 的交换残差与 lstsq 的截断法方程残差 | — |
+| 6 | `docs/reference-impl.md` RI-1 | `expm_checked`、公开的 `rsf2csf`、仅 schur 算子使用的 `standardize_real_schur`、lstsq 与 pinv/rank 共用 `rank_decision` | — |
+
+未新增开放问题：非法 `form` 走已有的 SCHEMA（枚举）；Q5 的非有限值表示已在 v0.4.37 按 R-2 关闭（OQ35）。
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::linalg::expm_checked` | 与既有 `expm` 同一算法，非有限或 Padé 分母奇异时返回 None；c2d/step/impulse/lsim 的成功路径不变 |
+| `kernels::eig::rsf2csf` | 从 `complex_schur` 抽出并公开；`eig` 的复 Schur 路径意图上逐位不变 |
+| `kernels::schur::standardize_real_schur` | dlanv2 标准 2×2 块、实 2×2 上三角化、1×1 列符号约定；只给 schur 算子调用 |
+| `aeoi-numeric`：`expm.rs`、`schur.rs`、`subspace.rs` 中的 `Lstsq` | 三个新算子 |
+| golden / 示例 | `scripts/golden/gen_golden_expm_schur_lstsq.py`：expm 23、schur 22、lstsq 23 |
+
+**开发中发现的问题**
+
+- 对角元 400 / 500 的矩阵指数在 f64 里仍有限（exp(500) ≈ 1.4×10¹⁷⁷），不能当作溢出用例；溢出约在 709.78。
+- 非法 `form: "ordered"` 由 inputSchema 枚举拒绝，报 `E.VALIDATION.SCHEMA` 而不是 `RANGE`。
+- 对构造的 SVD 做十进制舍入会把种植的奇异值推进歧义带；调用方给出较大 `tol` 时，完整法方程残差是 σ_dropped 量级，LM-4 改为检查 A_r。
+
 ## v0.4.37-draft（2026-12-01）
 
 起因：作者决定开放问题 35（v0.4.36 新）：DC 增益等输出的非有限值按现有 3.3 R-2 / R-3、3.10 R-3 输出字符串 `"Inf"`、`"-Inf"`、`"NaN"`，不加 `{value: null, nonfinite: ...}` 标注。

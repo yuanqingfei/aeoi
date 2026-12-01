@@ -486,6 +486,55 @@ def m_dcgain_inf_sign(r):                   # sign of an infinite DC gain revers
 
 
 # name -> (operator, transform)
+
+def m_expm_E_scaled(r):                     # E scaled by 1 + 1e-8
+    d = r["E"]["data"]
+    d[:] = [x * (1 + 1e-8) for x in d]
+
+
+def m_expm_E_transposed(r):                 # returns Eᵀ (row/column-major mix-up)
+    n = r["E"]["shape"][0]; d = r["E"]["data"]
+    r["E"]["data"] = [d[j * n + i] for i in range(n) for j in range(n)]
+
+
+def m_schur_T_below_subdiag(r):             # breaks quasi-triangular / dlanv2 form
+    T = r["T"]; n = T["shape"][0]; d = T["data"]
+    if T.get("dtype") == "c128":
+        # complex: put a nonzero below the diagonal
+        if n >= 2:
+            d[1 * n + 0] = [1e-3, 0.0] if d[1 * n + 0] == [0, 0] or d[1 * n + 0] == [0.0, 0.0] else [d[1 * n + 0][0] + 1e-3, d[1 * n + 0][1]]
+    else:
+        if n >= 3:
+            d[2 * n + 0] = (d[2 * n + 0] or 0.0) + 1e-3
+        elif n == 2:
+            # flip the sign of β (T[0,1]) to leave dlanv2 form, or fill a zero subdiag
+            d[0 * n + 1] = -d[0 * n + 1] if d[0 * n + 1] != 0 else 1e-3
+
+
+def m_schur_values_wrong(r):                # one reported eigenvalue moved
+    v = r["values"]["data"][0]
+    v[0] = v[0] + 1e-6
+
+
+def m_schur_similar_signflip(r):            # U ← −U, T unchanged: still a Schur form (invariants only)
+    U = r["U"]; d = U["data"]
+    if U.get("dtype") == "c128":
+        for z in d:
+            z[0] = -z[0]; z[1] = -z[1]
+    else:
+        U["data"] = [-x for x in d]
+
+
+def m_lstsq_X_scaled(r):                    # X scaled by 1 + 1e-8
+    d = r["X"]["data"]
+    d[:] = [x * (1 + 1e-8) for x in d]
+
+
+def m_lstsq_rank_off_by_one(r):             # reports one more than the numerical rank
+    r["rank"] = r["rank"] + 1
+
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -573,6 +622,13 @@ MUTANTS = {
     "integral_value_wrong": ("calculus.quadrature.integral", m_integral_value_wrong),
     "integral_error_understated": ("calculus.quadrature.integral", m_integral_error_understated),
     "trapz_value_ulps": ("calculus.quadrature.trapz", m_trapz_value_ulps),
+    "expm_E_scaled": ("linalg.func.expm", m_expm_E_scaled),
+    "expm_E_transposed": ("linalg.func.expm", m_expm_E_transposed),
+    "schur_T_below_subdiag": ("linalg.decomp.schur", m_schur_T_below_subdiag),
+    "schur_values_wrong": ("linalg.decomp.schur", m_schur_values_wrong),
+    "schur_similar_signflip": ("linalg.decomp.schur", m_schur_similar_signflip),
+    "lstsq_X_scaled": ("linalg.system.lstsq", m_lstsq_X_scaled),
+    "lstsq_rank_off_by_one": ("linalg.system.lstsq", m_lstsq_rank_off_by_one),
 }
 
 

@@ -211,3 +211,114 @@ pub fn real_schur(a: &[f64], n: usize) -> Option<(Vec<f64>, Vec<f64>)> {
     }
     Some((q, h))
 }
+
+/// Apply a Givens rotation G = [cs, sn; −sn, cs] on rows/columns i, i+1 of T and the same columns of Q
+/// (T ← Gᵀ T G, Q ← Q G). Used to put 2×2 blocks into LAPACK dlanv2 standard form.
+fn apply_givens(t: &mut [f64], q: &mut [f64], n: usize, i: usize, cs: f64, sn: f64) {
+    for j in 0..n {
+        let (r1, r2) = (t[i * n + j], t[(i + 1) * n + j]);
+        t[i * n + j] = cs * r1 + sn * r2;
+        t[(i + 1) * n + j] = -sn * r1 + cs * r2;
+    }
+    for r in 0..n {
+        let (c1, c2) = (t[r * n + i], t[r * n + i + 1]);
+        t[r * n + i] = c1 * cs + c2 * sn;
+        t[r * n + i + 1] = -c1 * sn + c2 * cs;
+        let (q1, q2) = (q[r * n + i], q[r * n + i + 1]);
+        q[r * n + i] = q1 * cs + q2 * sn;
+        q[r * n + i + 1] = -q1 * sn + q2 * cs;
+    }
+}
+
+/// Put every 2×2 diagonal block of the real Schur form into LAPACK `dlanv2` standard form, then fix the
+/// sign of each 1×1 column of Q so its largest-modulus entry is positive (and update T consistently).
+/// Complex blocks become [[α, β], [γ, α]] with β > 0 and βγ < 0 (eigenvalues α ± i√(−βγ)). Real blocks
+/// become upper triangular. Used by linalg.decomp.schur; eig keeps the kernel output as-is (G-3).
+pub fn standardize_real_schur(q: &mut [f64], t: &mut [f64], n: usize) {
+    let eps = f64::EPSILON;
+    let mut i = 0;
+    while i < n {
+        if i + 1 >= n || t[(i + 1) * n + i] == 0.0 {
+            // 1×1: flip column i of Q (and row/column i of T) so the largest-modulus entry of Q[:, i] is ≥ 0
+            let (mut kmax, mut best) = (0usize, -1.0f64);
+            for r in 0..n {
+                let a = q[r * n + i].abs();
+                if a > best {
+                    best = a;
+                    kmax = r;
+                }
+            }
+            if q[kmax * n + i] < 0.0 {
+                for r in 0..n {
+                    q[r * n + i] = -q[r * n + i];
+                    t[i * n + r] = -t[i * n + r];
+                    t[r * n + i] = -t[r * n + i];
+                }
+                // T_ii was flipped twice in the loop (row and column), so it stays the same (S T S)
+            }
+            i += 1;
+            continue;
+        }
+        // 2×2 block. Discriminant of the characteristic polynomial: p = (a−d)/2, p² + bc.
+        let (a, b, c, d) = (t[i * n + i], t[i * n + i + 1], t[(i + 1) * n + i], t[(i + 1) * n + i + 1]);
+        let p = 0.5 * (a - d);
+        let disc = p * p + b * c;
+        if disc >= 0.0 {
+            // real eigenvalues: triangularize (same rotation as the kernel's real dlanv2 case)
+            let bcmax = b.abs().max(c.abs());
+            let bcmis = b.abs().min(c.abs()) * 1f64.copysign(b) * 1f64.copysign(c);
+            let scale = p.abs().max(bcmax).max(f64::MIN_POSITIVE);
+            let zz = p / scale * p + bcmax / scale * bcmis;
+            if zz >= 0.0 {
+                let z = p + (scale.sqrt() * zz.max(0.0).sqrt()).copysign(p);
+                if z != 0.0 {
+                    let tau = c.hypot(z);
+                    if tau != 0.0 {
+                        apply_givens(t, q, n, i, z / tau, c / tau);
+                    }
+                }
+            }
+            t[(i + 1) * n + i] = 0.0;
+        } else {
+            // complex pair: equalize the diagonal, then make β > 0
+            let sum = b + c;
+            let (cs, sn) = if sum.abs() <= eps * (a.abs() + d.abs() + b.abs() + c.abs()) {
+                // already almost equal diagonal, or tan(2θ) infinite → θ = π/4
+                if (a - d).abs() <= eps * (a.abs() + d.abs()) {
+                    (1.0, 0.0)
+                } else {
+                    (0.5f64.sqrt(), 0.5f64.sqrt())
+                }
+            } else {
+                // tan(2θ) = (d − a) / (b + c)
+                let two = (d - a) / sum;
+                let den = (1.0 + two * two).sqrt();
+                let c2 = 1.0 / den;
+                let s2 = two / den;
+                // cs = sqrt((1+cos2)/2), sn = sin2 / (2 cs)
+                let cs = ((1.0 + c2) / 2.0).sqrt();
+                let sn = if cs == 0.0 { 1.0 } else { s2 / (2.0 * cs) };
+                (cs, sn)
+            };
+            apply_givens(t, q, n, i, cs, sn);
+            // force equal diagonal (the mean is invariant) and β > 0
+            let alpha = 0.5 * (t[i * n + i] + t[(i + 1) * n + i + 1]);
+            t[i * n + i] = alpha;
+            t[(i + 1) * n + i + 1] = alpha;
+            if t[i * n + i + 1] < 0.0 {
+                // S = diag(1, −1) on this block: flips β and γ (and the rest of row/col i+1), leaves α.
+                // apply_givens(0, 1) is a π/2 rotation and can leave β negative on an already-standard block.
+                for j in 0..n {
+                    if j != i + 1 {
+                        t[(i + 1) * n + j] = -t[(i + 1) * n + j];
+                        t[j * n + i + 1] = -t[j * n + i + 1];
+                    }
+                }
+                for r in 0..n {
+                    q[r * n + i + 1] = -q[r * n + i + 1];
+                }
+            }
+        }
+        i += 2;
+    }
+}

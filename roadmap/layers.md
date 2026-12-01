@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 63 个（62%），由 60 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 66 个（65%），由 63 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -81,18 +81,18 @@
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
 | 3 | 线性代数 | svd | `linalg.decomp.svd` | 已有 | `svd` |
+| 3 | 线性代数 | schur | `linalg.decomp.schur` | 已有 | `schur` |
 | 3 | 线性代数 | norm/cond | `linalg.matrix.norm / linalg.matrix.cond` | 已有 | `svd`, `dense` |
 | 3 | 线性代数 | rank | `linalg.subspace.rank` | 已有 | `svd` |
 | 3 | 线性代数 | null/orth | `linalg.subspace.basis` | 已有 | `svd` |
 | 3 | 线性代数 | pinv | `linalg.matrix.pinv` | 已有 | `svd` |
+| 3 | 线性代数 | lsqminnorm | `linalg.system.lstsq` | 已有 | `dense`, `svd` |
+| 3 | 线性代数 | expm | `linalg.func.expm` | 已有 | `expm` |
 | 3 | 非线性方程与优化 | fsolve | `nonlinear.system.fsolve` | 已有 | `newton`, `expr` |
 | 3 | 非线性方程与优化 | linprog | `optim.linear.linprog` | 已有 | `lp` |
 | 3 | 信号 | resample | `signal.rate.resample` | 待做 | **fir1**, `filter` |
 | 3 | 多项式、插值、拟合 | spline/pchip | `interp.grid.spline` | 待做 | `spline` |
 | 3 | 多项式、插值、拟合 | interp2 | `interp.grid.interp2` | 待做 | `spline` |
-| 3 | 线性代数 | schur | `linalg.decomp.schur` | 待做 | `schur` |
-| 3 | 线性代数 | lsqminnorm | `linalg.system.lstsq` | 待做 | `dense`, `svd` |
-| 3 | 线性代数 | expm | `linalg.func.expm` | 待做 | `expm` |
 | 3 | 统计 | regress | `stats.regression.regress` | 待做 | `dense`, `svd` |
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 待做 | `quasi`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
@@ -150,10 +150,10 @@
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 35 | 30 |
-| 线性代数 | 15 | 12 |
+| 线性代数 | 15 | 15 |
 | 信号 | 15 | 6 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 63（62%） |
+| 合计 | 102 | 66（65%） |

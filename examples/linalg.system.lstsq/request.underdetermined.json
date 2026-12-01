@@ -1,0 +1,30 @@
+{
+  "A": {
+    "dtype": "f64",
+    "shape": [
+      2,
+      3
+    ],
+    "data": [
+      1.0,
+      2.0,
+      3.0,
+      0.0,
+      1.0,
+      1.0
+    ]
+  },
+  "B": {
+    "dtype": "f64",
+    "shape": [
+      2
+    ],
+    "data": [
+      1.0,
+      1.0
+    ]
+  },
+  "exec": {
+    "request_id": "req-lstsq-002-undetermined"
+  }
+}

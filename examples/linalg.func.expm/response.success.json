@@ -1,0 +1,154 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.func.expm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-expm-001-rotation",
+  "result": {
+    "E": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        1.501337291432472e-16,
+        1.0,
+        -1.0,
+        1.5013372914324722e-16
+      ]
+    },
+    "method": "scaling_squaring_pade13",
+    "squarings": 0,
+    "condition_estimate": 1.5707963267948966
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "commutation": 2.2194510754654417e-32,
+      "threshold": 1e-08,
+      "definition": "‖A·E − E·A‖_F / (‖A‖_F·‖E‖_F)"
+    },
+    "condition": {
+      "expm_estimate": 1.5707963267948966,
+      "directions": 3,
+      "one_norm_A": 1.5707963267948966,
+      "squarings": 0,
+      "basis": "lower bound of κ_exp(A) = ‖L(A,·)‖·‖A‖/‖exp(A)‖ from the 2n block identity in a few deterministic directions (Higham 2005, §2)"
+    },
+    "error_estimate": {
+      "commutation": 2.2194510754654417e-32,
+      "basis": "a nonzero commutation residual is a lower bound on the backward error"
+    },
+    "checks": {
+      "residual_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "commutation": 2.2194510754654417e-32,
+      "frobenius_A": 2.221441469079183,
+      "frobenius_E": 1.4142135623730951
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:expm:scaling-squaring-pade13",
+      "routine": "expm::expm_checked (aeoi_core::linalg)",
+      "provenance": "aeoi://operators/linalg.func.expm/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "no_overflow",
+        "statement": "exp(A) 可用 f64 表示",
+        "enforced_by": "error:E.NUMERICAL.OVERFLOW"
+      },
+      {
+        "id": "commutes",
+        "statement": "数值结果与 A 交换（残差 ≤ 1e-8）",
+        "enforced_by": "check:residual_small"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "commutation": 2.2194510754654417e-32
+      },
+      "basis": "a nonzero commutation residual is a lower bound on the backward error"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:eb6c41f2b17b1e2a0458b5116f1072aa69e013e4e3c0c273bc883757a4e1d025",
+      "result": "sha256:5dab60fc6eb28bf8cd905af8dd0c74bdb9fa7d7e7ba34c5bbf24083d6c765c28",
+      "output_hash": "sha256:553f93fdffe96cee55b8506a03c42bbf9db92f9797d3b8ce9d9a6b57831617da",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.func.expm@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:7197710dfc9ad315c587ff18722f2e3be77f9045798470e2daaed184108a8f2f",
+    "output_hash": "sha256:553f93fdffe96cee55b8506a03c42bbf9db92f9797d3b8ce9d9a6b57831617da",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.194299
+  }
+}

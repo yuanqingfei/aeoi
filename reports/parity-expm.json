@@ -1,0 +1,141 @@
+{
+  "operator": "linalg.func.expm",
+  "reference": "mpmath 50-digit expm of the stored f64 data; scipy.linalg.expm cross-check (V-11). Not MATLAB.",
+  "cases": 23,
+  "error_cases": 4,
+  "families": {
+    "diagonal": 1,
+    "empty": 1,
+    "identity_scale": 1,
+    "jordan": 1,
+    "large_negative": 1,
+    "moderate_positive": 1,
+    "nilpotent": 1,
+    "not_square": 1,
+    "overflow": 1,
+    "overflow_nonsymmetric": 1,
+    "random": 4,
+    "random_stable": 6,
+    "rotation": 1,
+    "scalar": 1,
+    "symmetric": 1
+  },
+  "worst_error_over_tolerance": 0.017644294394747715,
+  "tolerance": "‖ΔE‖_F/‖E‖_F ≤ 64·n·u·max(1, κ_est or ‖A‖_F)",
+  "cases_detail": [
+    {
+      "family": "diagonal",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "squarings": 0
+    },
+    {
+      "family": "identity_scale",
+      "rel": 1.202018779947635e-16,
+      "ratio": 0.0016278304626565119,
+      "squarings": 0
+    },
+    {
+      "family": "jordan",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "squarings": 0
+    },
+    {
+      "family": "large_negative",
+      "rel": 2.099420524891022e-15,
+      "ratio": 0.003611862999089633,
+      "squarings": 3
+    },
+    {
+      "family": "moderate_positive",
+      "rel": 1.7967823456361688e-16,
+      "ratio": 0.0037612833418237362,
+      "squarings": 0
+    },
+    {
+      "family": "nilpotent",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "squarings": 0
+    },
+    {
+      "family": "random",
+      "rel": 3.882968088632597e-16,
+      "ratio": 0.002636292295347856,
+      "squarings": 0
+    },
+    {
+      "family": "random",
+      "rel": 4.644531543819819e-17,
+      "ratio": 0.0032682985203214767,
+      "squarings": 0
+    },
+    {
+      "family": "random",
+      "rel": 2.2743668746375082e-17,
+      "ratio": 0.0009094768503610036,
+      "squarings": 0
+    },
+    {
+      "family": "random",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "squarings": 0
+    },
+    {
+      "family": "random_stable",
+      "rel": 2.8945555726760146e-16,
+      "ratio": 0.0016479335061914758,
+      "squarings": 0
+    },
+    {
+      "family": "random_stable",
+      "rel": 1.8774697454118528e-16,
+      "ratio": 0.001912856040201902,
+      "squarings": 1
+    },
+    {
+      "family": "random_stable",
+      "rel": 5.784562250602867e-16,
+      "ratio": 0.00469306485542781,
+      "squarings": 1
+    },
+    {
+      "family": "random_stable",
+      "rel": 2.622354447396678e-16,
+      "ratio": 0.017644294394747715,
+      "squarings": 0
+    },
+    {
+      "family": "random_stable",
+      "rel": 2.317137882420453e-16,
+      "ratio": 0.001735201468368885,
+      "squarings": 1
+    },
+    {
+      "family": "random_stable",
+      "rel": 2.5885148178059424e-16,
+      "ratio": 0.003694003487395397,
+      "squarings": 0
+    },
+    {
+      "family": "rotation",
+      "rel": 8.890138918587954e-17,
+      "ratio": 0.0028161350185171644,
+      "squarings": 0
+    },
+    {
+      "family": "scalar",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "squarings": 0
+    },
+    {
+      "family": "symmetric",
+      "rel": 4.826109243876048e-16,
+      "ratio": 0.004877739728665715,
+      "squarings": 0
+    }
+  ]
+}

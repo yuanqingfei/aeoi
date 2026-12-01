@@ -1,0 +1,176 @@
+{
+  "operator": "linalg.system.lstsq",
+  "reference": "mpmath 50-digit SVD of the stored f64 data, same rank cut as linalg.subspace.rank / pinv (X-4c); numpy.linalg.lstsq cross-check (V-11) when the rank is unambiguous. Not MATLAB.",
+  "cases": 23,
+  "error_cases": 2,
+  "families": {
+    "ambiguous": 1,
+    "column_rhs": 1,
+    "one_d_A": 1,
+    "overdetermined": 1,
+    "overdetermined_multi": 1,
+    "random_overdetermined": 6,
+    "random_underdetermined": 4,
+    "rank_deficient": 1,
+    "shape_mismatch": 1,
+    "square": 1,
+    "supplied_tol": 1,
+    "tiny_sv_default_tol": 1,
+    "underdetermined": 1,
+    "underdetermined_multi": 1,
+    "zero_matrix": 1
+  },
+  "worst_error_over_tolerance": 0.019362384146244867,
+  "tolerance": "‖ΔX‖_F/‖X‖_F ≤ 64·max(m, n)·u·max(1, κ_r); rank exact; residual norms agree",
+  "cases_detail": [
+    {
+      "family": "ambiguous",
+      "rel": 0.014044491359350852,
+      "ratio": 0.0008378074115627298,
+      "rank": 3,
+      "warnings": [
+        "W.NUMERICAL.RANK_AMBIGUOUS"
+      ]
+    },
+    {
+      "family": "column_rhs",
+      "rel": 1.2471396061186074e-15,
+      "ratio": 0.008612739414154667,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "overdetermined",
+      "rel": 1.3789022039630928e-15,
+      "ratio": 0.0064958493666505725,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "overdetermined_multi",
+      "rel": 1.6024689053196368e-16,
+      "ratio": 0.0014999619763536474,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "random_overdetermined",
+      "rel": 2.857548979697869e-16,
+      "ratio": 0.003443226655526105,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "random_overdetermined",
+      "rel": 1.0948757240081574e-16,
+      "ratio": 0.0008950117586376559,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "random_overdetermined",
+      "rel": 4.0587822258880037e-16,
+      "ratio": 0.0041439546549337045,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "random_overdetermined",
+      "rel": 7.152054194334831e-16,
+      "ratio": 0.003252124868197127,
+      "rank": 4,
+      "warnings": []
+    },
+    {
+      "family": "random_overdetermined",
+      "rel": 2.2215306832143407e-16,
+      "ratio": 0.00487733272596511,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "random_overdetermined",
+      "rel": 5.034761573724971e-16,
+      "ratio": 0.0015314547425952004,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "random_underdetermined",
+      "rel": 3.5547585552275654e-16,
+      "ratio": 0.003387530416762639,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "random_underdetermined",
+      "rel": 3.849484171262033e-16,
+      "ratio": 0.0041856994673349105,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "random_underdetermined",
+      "rel": 2.241540109258314e-16,
+      "ratio": 0.002421451291766725,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "random_underdetermined",
+      "rel": 5.549020585532301e-16,
+      "ratio": 0.0032066781648586408,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "rank_deficient",
+      "rel": 4.1799565135873124e-16,
+      "ratio": 0.0014796666076105354,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "square",
+      "rel": 4.863635606924556e-16,
+      "ratio": 0.019362384146244867,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "supplied_tol",
+      "rel": 9.822929759448391e-16,
+      "ratio": 0.004608181542118577,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "tiny_sv_default_tol",
+      "rel": 2.8215519793079633e-12,
+      "ratio": 0.0013236604627733983,
+      "rank": 3,
+      "warnings": []
+    },
+    {
+      "family": "underdetermined",
+      "rel": 3.925231146709438e-17,
+      "ratio": 0.00020173240996372997,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "underdetermined_multi",
+      "rel": 3.723801229870909e-16,
+      "ratio": 0.01008589413074848,
+      "rank": 2,
+      "warnings": []
+    },
+    {
+      "family": "zero_matrix",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "rank": 0,
+      "warnings": []
+    }
+  ]
+}

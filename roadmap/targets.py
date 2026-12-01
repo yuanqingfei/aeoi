@@ -119,15 +119,15 @@ add("线性代数", [
     ("lu",        "linalg.decomp.lu",          "done", ["dense"]),
     ("qr",        "linalg.decomp.qr",          "done", ["dense"]),
     ("chol",      "linalg.decomp.chol",        "done", ["dense"]),
-    ("schur",     "linalg.decomp.schur",       "todo", ["schur"]),
+    ("schur",     "linalg.decomp.schur",       "done", ["schur"]),
     ("inv",       "linalg.matrix.inv",         "done", ["dense"]),
     ("det",       "linalg.matrix.det",         "done", ["dense"]),
     ("norm/cond", "linalg.matrix.norm / linalg.matrix.cond",        "done", ["svd", "dense"]),
     ("rank",      "linalg.subspace.rank",      "done", ["svd"]),
     ("null/orth", "linalg.subspace.basis",     "done", ["svd"]),
     ("pinv",      "linalg.matrix.pinv",        "done", ["svd"]),
-    ("lsqminnorm","linalg.system.lstsq",       "todo", ["dense", "svd"]),
-    ("expm",      "linalg.func.expm",          "todo", ["expm"]),
+    ("lsqminnorm","linalg.system.lstsq",       "done", ["dense", "svd"]),
+    ("expm",      "linalg.func.expm",          "done", ["expm"]),
 ])
 add("信号", [
     ("fft/ifft",  "signal.spectral.fft",       "done", ["fft"]),

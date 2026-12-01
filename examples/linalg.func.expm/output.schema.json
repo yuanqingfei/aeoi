@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.func.expm/0.4.0/output",
+  "type": "object",
+  "required": [
+    "E",
+    "method",
+    "squarings",
+    "condition_estimate"
+  ],
+  "properties": {
+    "E": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "exp(A)，[n, n]"
+    },
+    "method": {
+      "const": "scaling_squaring_pade13"
+    },
+    "squarings": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "缩放平方的次数 s"
+    },
+    "condition_estimate": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "κ_exp(A) 的下界估计；n > 80 或估计本身溢出时为 null / \"Inf\""
+    }
+  }
+}

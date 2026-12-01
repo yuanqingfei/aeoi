@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.37-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.38-draft
 
-> 状态：Draft v0.4.37 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.38 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -425,7 +425,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - E-11 **没有证据，不声称成功**：成功信封的 `receipt.evidence.claim` 只能是 `verified`（manifest `receipt.postconditions` 列出的 `trust.checks` 在适用项上全部为 true）、`spot_checked`（在上一款意义上全部成立，但至少一个只是抽样检查，E-12，v0.3.6 新增）、`unchecked`（算子没有声明后置条件）或 `unverified`。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。JSON `null` 仅当该名列入 `receipt.na_allowed`（且 profile 写明何时不适用）时表示“不适用”：不是失败，也不算“为 true”。未列入而出现的 `null` 与缺失同等，算作不成立。不得用恒为 true 表示不适用。`ok` 本身只表示"算子完成了计算"；只有 `verified` 才能被下游（含 LLM）表述为"已验证"。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
 - E-7a **框架级码**：由框架而不是算子产生的码（目前只有 `W.EVIDENCE.POSTCONDITION_FAILED`）在 5.1 统一登记，不要求在每个 manifest 的 `warnings[]` 中重复声明；E-7 的"MUST 声明"只约束算子自己产生的码。
 - E-11a **算子契约点名的后置条件是最小集合。** profile（第 10 章）里点名的后置条件（如 FT-6 的 `parseval`、`dft_spot_check`），每个实现 MUST 在 manifest 的 `receipt.postconditions` 里声明，并以同样的 `coverage` 报告；实现 MAY 另加。否则一个实现少列一项检查，就能更容易地声称 `verified`。
-- E-11b **解方程的算子 MUST 把方程本身的残差列为后置条件。** 算子的结果是某个方程的解（Riccati、Lyapunov、线性方程组、非线性方程）时，`receipt.postconditions` MUST 含一项按 profile 写明的缩放残差与阈值判定的检查（如 AR-5 的 `residual_small`），并且残差超出“结果不可用”的阈值时 MUST 报错而不是返回结果。只检稳定性、定号等性质不够：这些性质在错误的解上也可能成立。（v0.4.31 新增。起因：Q 不定的 CARE，Hamiltonian 在虚轴上有特征值，参考实现返回了残差 O(1) 的 X，闭环稳定，声明的后置条件全部为 true，`claim` 为 `verified`。）缩放残差 MUST 是后向误差形式（残差的范数除以方程各项范数之和），使阈值与问题尺度无关；profile MUST 写出它的精确定义（各项、范数种类），“类似”之类的写法不够：10.10 的离散残差原来只写“离散类似”，第二实现据此用了不同的分母（LY-1）。没有特别理由时，阈值取 `residual_small` ≤ 1e-8、超过 1e-6 报错（care、dare、kalman、lqr、dlqr、lyap 都用这两个值）。（v0.4.34：`lqr`（LQ-1）、`dlqr`（DL-1）、`lyap`（LY-1、LY-2，含 `type = "discrete"` 即 `dlyap`）补上了残差后置条件。）
+- E-11b **解方程的算子 MUST 把方程本身的残差列为后置条件。** 算子的结果是某个方程的解（Riccati、Lyapunov、线性方程组、非线性方程）时，`receipt.postconditions` MUST 含一项按 profile 写明的缩放残差与阈值判定的检查（如 AR-5 的 `residual_small`），并且残差超出“结果不可用”的阈值时 MUST 报错而不是返回结果。只检稳定性、定号等性质不够：这些性质在错误的解上也可能成立。（v0.4.31 新增。起因：Q 不定的 CARE，Hamiltonian 在虚轴上有特征值，参考实现返回了残差 O(1) 的 X，闭环稳定，声明的后置条件全部为 true，`claim` 为 `verified`。）缩放残差 MUST 是后向误差形式（残差的范数除以方程各项范数之和），使阈值与问题尺度无关；profile MUST 写出它的精确定义（各项、范数种类），“类似”之类的写法不够：10.10 的离散残差原来只写“离散类似”，第二实现据此用了不同的分母（LY-1）。没有特别理由时，阈值取 `residual_small` ≤ 1e-8、超过 1e-6 报错（care、dare、kalman、lqr、dlqr、lyap，以及 v0.4.38 的 `expm` 交换残差与 `lstsq` 截断法方程残差，都用这两个值）。（v0.4.34：`lqr`（LQ-1）、`dlqr`（DL-1）、`lyap`（LY-1、LY-2，含 `type = "discrete"` 即 `dlyap`）补上了残差后置条件。）
 - E-12 **抽样的检查只是抽查。** manifest 的 `receipt.coverage` 为每个后置条件声明它覆盖了多少结果：`full`（在整个结果上求值；缺省）、`test_points`（一个结果必须处处满足的恒等式，在算子事先固定、与结果无关的若干点上核对；结果本身由有限次精确形式的运算得到，例如组合算子的 I-9）、`sampled`（只在结果的子集、网格或压缩副本上求值，例如 `margin` 在频率网格上复查有没有漏掉穿越点）。所有后置条件为 true 但其中有 `sampled` 时，claim MUST 是 `spot_checked`，不是 `verified`。收据 `evidence.coverage` 抄录完整的映射（未声明者写 `full`）；没有声明 coverage 的算子 MUST NOT 出现这个字段（已发布收据字节不变）。绑定层抽样后的视图（F-6 的 `_downsampled`）、模型自己写的摘要都不是证据：MUST NOT 在它们上面计算任何后置条件。v0.3.6 声明 `sampled` 的有：`margin.grid_audit_clean`、`loopsens.sub_operator_checks`（因为裕度来自 `margin`）；声明 `test_points` 的有 `series`/`parallel`/`feedback`/`convert` 的 `response_consistent`、`pid.formula_matches`、`loopsens.closed_loop_identity`。
 - E-13 **失败的检查要指出哪些字段不能用。** EngDesign 的 XG_02 是 7 阶系统：Krylov 可控性矩阵的数值秩是 4，PBH 检验认为满秩，`pbh_agrees_ctrb` 为 false，claim 正确地为 `unverified`；但信封没有说哪些字段因此不能用，模型看到的又是被抽样的矩阵，`rank`、`full_rank`、`minimal` 看起来和正常结果一样。manifest 的 `receipt.guards` 把后置条件映射到它保护的结果字段（JSON Pointer）；某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。v0.3.6：`ctrb_obsv` 的 `pbh_agrees_ctrb` → `/ctrb/rank`、`/ctrb/full_rank`、`/minimal`（obsv 同理）；组合算子的 `response_consistent` → `/system`；`loopsens` 见其 manifest。
 
@@ -498,7 +498,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 |---|---|---|---|
 | `VALIDATION` | 输入不符合 schema 或语义约束 | true（改输入） | `SCHEMA`、`SHAPE`、`DTYPE`、`RANGE`、`NON_FINITE`、`NOT_SYMMETRIC`、`NOT_CONJUGATE`、`ZERO_DENOMINATOR`、`GRID`、`SPARSE_STRUCTURE`、`DIGEST_MISMATCH`、`REF_UNSUPPORTED`、`REF_FORBIDDEN`、**`OPTION_CONFLICT`**、**`RANK_DEFICIENT`**、**`UNGROUNDED_INPUT`**（v0.3.1，绑定层）、**`METHOD_UNAVAILABLE`**、`EXPRESSION`（v0.4.8，3.15） |
 | `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE` |
-| `NUMERICAL` | 问题理论上可解，但数值上失败或不可信 | true（正则化/放宽/换算法） | `SINGULAR`、`NO_CONVERGENCE`、`POLE_ON_GRID`、`NON_FINITE_EVALUATION`、`STEP_SIZE_TOO_SMALL`、`LOCAL_MINIMUM` |
+| `NUMERICAL` | 问题理论上可解，但数值上失败或不可信 | true（正则化/放宽/换算法） | `SINGULAR`、`NO_CONVERGENCE`、`OVERFLOW`、`POLE_ON_GRID`、`NON_FINITE_EVALUATION`、`STEP_SIZE_TOO_SMALL`、`LOCAL_MINIMUM` |
 | `RESOURCE` | 超时、超规模、被取消 | true | `TIMEOUT`、`INPUT_TOO_LARGE`、`COMPUTE_LIMIT`、`OUTPUT_TOO_LARGE` |
 | `INTERNAL` | 实现缺陷或后端异常 | false（可原样重试一次） | `PANIC`（`BACKEND`、`INVARIANT_VIOLATED` 为保留码，v0.2 算子未使用） |
 
@@ -517,6 +517,8 @@ v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.met
 v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估计器不存在，KF-5；对偶于 `NOT_STABILIZABLE`）、`E.DOMAIN.COVARIANCE_NOT_PSD`（给出的噪声协方差 [[Qn, Nn], [Nnᵀ, Rn]] 不是半正定的，KF-3），以及警告 `W.NUMERICAL.NEAR_UNDETECTABLE`（接近不可检测，对偶于 `NEAR_UNCONTROLLABLE`）。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。
 
 v0.4.36 新增码：警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（Nyquist 包围次数没有定义：闭环根在稳定边界上、闭环非正则，或 MIMO；`details.reason` 给出原因，曲线点照常返回，计数字段为 null，10.54 NQ-4、NQ-6）。
+
+v0.4.38 新增码：`E.NUMERICAL.OVERFLOW`（结果或必要的中间量不能表示为有限 f64，例如 `expm` 的谱在正半平面上太大；`retryable: false`，缩小问题尺度是换了一个问题。不得把溢出写成结果里的 `"Inf"`。10.56 EM-4）。
 
 规则：
 - X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent"别再调参了，问题本身不成立"，后者告诉 Agent"换个数值处理可能成功"。这是本规范对 Agent 最重要的区分。
@@ -834,6 +836,9 @@ v0.4.36 新增码：警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（Nyquist 包围
 | 10.53 | `signal.design.cheby2`：切比雪夫 II 型滤波器设计（阻带衰减 Rs，截止频率为阻带边缘） | [`profiles/10.53-cheby2.md`](profiles/10.53-cheby2.md) |
 | 10.54 | `control.lti.nyquist`：Nyquist 曲线与 Nyquist 稳定判据（N = Z − P，缩进围线，辐角原理核对） | [`profiles/10.54-nyquist.md`](profiles/10.54-nyquist.md) |
 | 10.55 | `control.lti.dcgain`：稳态（DC）增益（与 poles_zeros、step 同一内核，E-11b 残差） | [`profiles/10.55-dcgain.md`](profiles/10.55-dcgain.md) |
+| 10.56 | `linalg.func.expm`：矩阵指数（Higham 缩放平方 Padé-13，交换残差，溢出报错） | [`profiles/10.56-expm.md`](profiles/10.56-expm.md) |
+| 10.57 | `linalg.decomp.schur`：Schur 分解（实/复形式，dlanv2 标准 2×2 块，比较不变量） | [`profiles/10.57-schur.md`](profiles/10.57-schur.md) |
+| 10.58 | `linalg.system.lstsq`：最小范数最小二乘（MATLAB `lsqminnorm`，与 rank/pinv 同一秩阈值） | [`profiles/10.58-lstsq.md`](profiles/10.58-lstsq.md) |
 
 ## 11. 参考实现
 

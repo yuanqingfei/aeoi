@@ -1,0 +1,161 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.system.lstsq",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-lstsq-001-overdetermined",
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        3.499999999999996,
+        1.4000000000000012
+      ]
+    },
+    "residual_norms": {
+      "dtype": "f64",
+      "shape": [
+        1
+      ],
+      "data": [
+        2.04939015319192
+      ]
+    },
+    "rank": 2,
+    "tol": 3.552713678800501e-15,
+    "tol_source": "default",
+    "cond_r": 7.468739725928093
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "svd_reconstruction": 1.9878518772523502e-16,
+      "svd_orthonormality": 2.220446049250313e-16,
+      "threshold": 4.440892098500626e-14,
+      "definition": "‖A − U·diag(s)·Vᵀ‖_F/‖A‖_F 与 max(‖UᵀU − I‖, ‖VᵀV − I‖)，同 linalg.decomp.svd SV-5",
+      "normal_equations": 1.4400828893430984e-16,
+      "normal_equations_threshold": 1e-08,
+      "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
+      "null_component": 0.0,
+      "min_norm_threshold": 3.31678672346318e-13
+    },
+    "error_estimate": {
+      "singular_value_abs": 3.725666637626867e-15,
+      "basis": "|Δσ_k| ≲ ‖A‖_F·重构残差 + 2σ_max·正交性误差（Weyl；小奇异值只有绝对精度）"
+    },
+    "checks": {
+      "svd_reconstructs": true,
+      "rank_well_separated": true,
+      "residual_small": true,
+      "min_norm": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lstsq:jacobi-svd-minnorm",
+      "routine": "subspace::lstsq",
+      "provenance": "aeoi://operators/linalg.system.lstsq/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "shape",
+        "statement": "B 的行数等于 A 的行数",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "rank_threshold",
+        "statement": "秩取决于阈值 tol；缺省阈值只区分舍入噪声，数据本身的噪声水平要由调用方给出",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "separated",
+        "statement": "阈值附近没有奇异值",
+        "enforced_by": "warning:W.NUMERICAL.RANK_AMBIGUOUS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "singular_value_abs": 3.725666637626867e-15
+      },
+      "basis": "|Δσ_k| ≲ ‖A‖_F·重构残差 + 2σ_max·正交性误差（Weyl；小奇异值只有绝对精度）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "svd_reconstructs": true,
+        "rank_well_separated": true,
+        "residual_small": true,
+        "min_norm": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "svd_reconstructs": "full",
+        "rank_well_separated": "full",
+        "residual_small": "full",
+        "min_norm": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:3efc8354ee323b39cf5c7f04e65c6792cc561ce923f6530a8408ccd0a978eb24",
+      "result": "sha256:9a4601507e7fe980823cf9c1976b926610ee1444e2199ab6fe4f5fd2fe24fde3",
+      "output_hash": "sha256:192e0f78d4552754148a5c27edd80f3a315a872b97bea002b8c4c7af6e303165",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:0a29aa64e73400f37f30a36657b28ec37f17844cc840f4045a7cc91830e09c7c",
+    "output_hash": "sha256:192e0f78d4552754148a5c27edd80f3a315a872b97bea002b8c4c7af6e303165",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.218912
+  }
+}

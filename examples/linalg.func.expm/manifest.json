@@ -1,0 +1,158 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "linalg.func.expm",
+  "version": "0.5.0",
+  "title": "Matrix exponential",
+  "description": "矩阵指数 exp(A)（= MATLAB expm）。算法是 Higham 2005 的缩放平方 Padé 13 阶，与 control.lti.c2d / step / impulse / lsim 用的是同一段代码。后置条件 residual_small：交换残差 ‖A·E − E·A‖_F/(‖A‖_F·‖E‖_F) ≤ 1e-8（E-11b）；大于 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE。谱落在大正半平面、结果超出 f64 时报 E.NUMERICAL.OVERFLOW。另给缩放次数与 κ_exp 的下界估计（由 Fréchet 导数在几个确定方向上的 2n 块恒等式得到）。",
+  "category": "analysis",
+  "tags": [
+    "linalg",
+    "expm",
+    "matrix-exponential"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A 为非空实方阵"
+    ],
+    "not_for": [
+      "矩阵对数（logm，d2c 需要，尚未实现）",
+      "复数矩阵",
+      "exp(tA) 的时间网格（用 c2d / step）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "Higham 2005 Alg. 2.3：‖A‖₁ 不超过 θ₃/θ₅/θ₇/θ₉ 时用相应阶的 Padé，否则 s = ⌈log₂(‖A‖₁/θ₁₃)⌉ 次缩放，对 A/2ˢ 用 13 阶 Padé，再平方 s 次。Padé 的分母用与 linalg.system.solve 相同的 LU。κ_exp 的下界：对几个确定方向 E（A 本身、交错符号的全 1、一个坐标方向）构造 [[A, E],[0, A]] 的指数，(1,2) 块即 L(A, E)，取 ‖L‖_F·‖A‖_F/‖exp(A)‖_F 的最大值（n > 80 时不估，字段为 null）",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "N. J. Higham, The scaling and squaring method for the matrix exponential revisited, SIMAX 26(4), 2005",
+        "doi": "10.1137/04061101X"
+      },
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Functions of Matrices, SIAM 2008, ch.10（矩阵指数与 Fréchet 导数）",
+        "doi": "10.1137/1.9780898717778"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "expm::expm_checked (aeoi_core::linalg)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 40000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_dimension": 200
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/linalg.func.expm/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.NUMERICAL.OVERFLOW",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "linalg_func_expm",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:expm:scaling-squaring-pade13",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "no_overflow",
+        "statement": "exp(A) 可用 f64 表示",
+        "enforced_by": "error:E.NUMERICAL.OVERFLOW"
+      },
+      {
+        "id": "commutes",
+        "statement": "数值结果与 A 交换（残差 ≤ 1e-8）",
+        "enforced_by": "check:residual_small"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "residual_small",
+      "all_finite"
+    ],
+    "coverage": {
+      "residual_small": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "residual_small": [
+        "/E"
+      ],
+      "all_finite": [
+        "/E"
+      ]
+    }
+  }
+}

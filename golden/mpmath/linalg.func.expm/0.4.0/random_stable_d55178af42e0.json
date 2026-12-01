@@ -1,0 +1,56 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.func.expm",
+ "operator_version": "0.4.0",
+ "case_family": "random_stable",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    3
+   ],
+   "data": [
+    -1.17763656,
+    -1.750507,
+    -0.36468042,
+    0.25500164,
+    -0.1057442,
+    0.2686279,
+    1.79012121,
+    -1.69233589,
+    -0.07396437
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "mpmath 50-digit expm / eig / svd of the stored f64 data; scipy.linalg used only as a cross-check (V-11)",
+  "note": "high-precision truth; scipy/numpy recorded for comparison; NOT MATLAB output"
+ },
+ "expected": {
+  "E": [
+   0.037211107086716794,
+   -0.5153398660188868,
+   -0.2812644605046702,
+   0.23768870607851006,
+   0.5169098478367179,
+   0.1640384050801956,
+   0.6000712721276326,
+   -2.093123287174383,
+   0.48063511303574696
+  ],
+  "shape": [
+   3,
+   3
+  ],
+  "scipy_rel": 2.8387491383059163e-16,
+  "kappa_lower": 2.85055154030385
+ }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.system.lstsq/0.4.0/output",
+  "type": "object",
+  "required": [
+    "X",
+    "residual_norms",
+    "rank",
+    "tol",
+    "tol_source",
+    "cond_r"
+  ],
+  "properties": {
+    "X": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "最小范数最小二乘解：B 为 [m] 时 [n]，B 为 [m, k] 时 [n, k]"
+    },
+    "residual_norms": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "每个右端项的 ‖A x_j − b_j‖₂，shape [k]"
+    },
+    "rank": {
+      "type": "integer"
+    },
+    "tol": {
+      "type": "number"
+    },
+    "tol_source": {
+      "enum": [
+        "default",
+        "supplied"
+      ]
+    },
+    "cond_r": {
+      "description": "σ_1/σ_r（秩为 0 时为 null）"
+    }
+  }
+}

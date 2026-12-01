@@ -1,0 +1,15 @@
+{
+  "A": {
+    "dtype": "f64",
+    "shape": [
+      1,
+      1
+    ],
+    "data": [
+      800.0
+    ]
+  },
+  "exec": {
+    "request_id": "req-expm-003-overflow"
+  }
+}

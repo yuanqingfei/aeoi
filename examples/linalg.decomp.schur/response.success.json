@@ -1,0 +1,178 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.decomp.schur",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-schur-001-rotation",
+  "result": {
+    "U": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        1.0,
+        -0.0,
+        0.0,
+        -1.0
+      ]
+    },
+    "T": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.0,
+        1.0,
+        -1.0,
+        0.0
+      ]
+    },
+    "form": "real",
+    "values": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          -1.0
+        ]
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "threshold": 2.220446049250313e-14,
+      "definition": "‖A − U·T·Uᴴ‖_F/‖A‖_F 与 ‖Uᴴ·U − I‖_F/√n（实形式为转置）",
+      "reconstruction": 0.0,
+      "orthogonality": 0.0
+    },
+    "condition": null,
+    "error_estimate": {
+      "reconstruction": 0.0
+    },
+    "checks": {
+      "all_finite": true,
+      "quasi_triangular": true,
+      "reconstructs": true,
+      "orthogonal": true,
+      "unitary": null
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "real_reconstruction": 0.0,
+      "real_orthogonality": 0.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:schur:francis-dlanv2-rsf2csf",
+      "routine": "schur::real_schur + eig::rsf2csf",
+      "provenance": "aeoi://operators/linalg.decomp.schur/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converges",
+        "statement": "Francis QR 在迭代预算内收敛",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "reconstruction": 0.0
+      },
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "reconstructs": true,
+        "orthogonal": true,
+        "unitary": null,
+        "all_finite": true,
+        "quasi_triangular": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "reconstructs": "full",
+        "orthogonal": "full",
+        "unitary": "full",
+        "all_finite": "full",
+        "quasi_triangular": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:65920234eae53b0bf25c01cd0fbbe00755f6efbf5fdb25aa79e288d97a806591",
+      "result": "sha256:00fbb9da30087e7c83b25b9f64bd94621359103b14d6b35440340e6aeab71e95",
+      "output_hash": "sha256:3b9de490ba52c39d24a062dbac36b85c4d2db7e3ee30d8fc9c2691d078696c74",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.decomp.schur@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:a84a1d9bd56310f31e11a4da5e21441ade66fcd39b6d09ab838a23c4a0b84fce",
+    "output_hash": "sha256:3b9de490ba52c39d24a062dbac36b85c4d2db7e3ee30d8fc9c2691d078696c74",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.200186
+  }
+}

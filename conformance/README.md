@@ -1,18 +1,18 @@
 # AEOI 跨实现一致性套件（v0.3）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.37-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.38-draft。
 
-**状态（2026-12-01，规范 v0.4.36-draft）**
+**状态（2026-12-01，规范 v0.4.38-draft）**
 
-- 49 / 60 个算子（82%）有数值规则：
+- 52 / 63 个算子（83%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`lsim`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`
   - 信号：`fft`、`butter`、`cheby1`、`cheby2`、`filter`、`filtfilt`、`freqz`
-  - 线性代数：`linalg.system.solve`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd}`
+  - 线性代数：`linalg.system.{solve, lstsq}`、`linalg.func.expm`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur}`
   - 插值、拟合与多项式：`interp1`、`polyfit`、`polyval`、`roots`
   - 微积分与 ODE：`ode.ivp.solve`、`integral`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`quadprog`、`fmincon`、`fminsearch`、`fminbnd`
-- 参考实现（Rust）：1772 通过 / 0 失败 / 198 跳过。
-- 变异测试：第二实现 8 种缺陷、参考实现 86 种改写，全部被抓住。
+- 参考实现（Rust）：1846 通过 / 0 失败 / 198 跳过。
+- 变异测试：第二实现 8 种缺陷、参考实现 93 种改写，全部按预期抓住或判定为等价。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，733 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
@@ -59,15 +59,15 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.36-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 1772 通过 / 0 失败 / 198 跳过，共 1970 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.38-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 1846 通过 / 0 失败 / 198 跳过，共 2044 个用例：
 
 - 1322 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
-- 361 个来自 `golden/mpmath`（高精度真值）；
-- 287 个由运行器派生，其中 227 个默认值用例、60 个方法选择用例（每个算子 1 个）。
+- 429 个来自 `golden/mpmath`（高精度真值）；
+- 293 个由运行器派生，其中 230 个默认值用例、63 个方法选择用例（每个算子 1 个）。
 
 参考实现在 5 个平台上逐位相同（发布流水线比较 `output_hash`），在 wasm 上也与原生版逐位相同，所以这个结果不随平台变化。
 
-有数值规则的 49 个算子，golden 用例通过数（含错误用例）：
+有数值规则的 52 个算子，golden 用例通过数（含错误用例）：
 
 | 算子 | 通过 | 算子 | 通过 |
 |---|---|---|---|
@@ -95,7 +95,8 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | `signal.filter.filtfilt` | 15（mpmath） | `signal.design.freqz` | 14（mpmath） |
 | `signal.design.cheby1` | 23（mpmath） | `signal.design.cheby2` | 23（mpmath） |
 | `control.design.dlqr` | 25（v0.4.34） | `control.lti.nyquist` | 48（v0.4.36） |
-| `control.lti.dcgain` | 37（mpmath，v0.4.36） | | |
+| `control.lti.dcgain` | 37（mpmath，v0.4.36） | `linalg.func.expm` | 23（v0.4.38） |
+| `linalg.decomp.schur` | 22（v0.4.38） | `linalg.system.lstsq` | 23（v0.4.38） |
 
 跳过的 198 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
 
@@ -107,7 +108,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 已知限制
 
-- 49 个算子有数值规则；其余 11 个算子（`ctrb_obsv`、`margin`、`impulse`、`place`、`series`、`parallel`、`feedback`、`pid`、`stepinfo`、`pade`、`loopsens`）的成功用例是 `skip`。
+- 52 个算子有数值规则；其余 11 个算子（`ctrb_obsv`、`margin`、`impulse`、`place`、`series`、`parallel`、`feedback`、`pid`、`stepinfo`、`pade`、`loopsens`）的成功用例是 `skip`。
 - 有第二实现检验的规则有 19 个算子（`lyap`、`fft`、`linalg.system.solve`、`interp1`、`integral`、`bode`、`step`、`convert`、`roots`、`rank`、`pinv`、`qr`、`chol`、`det`、`filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`）；其余 30 个算子的规则只在参考实现上跑过。
 - 哈希只支持 `json` 编码的稠密数组；`b64` / `ref` / 稀疏数组的请求不重算指纹。
 - 没有 CF-10 的逐方法运行：参考实现已实现 `method_policy`（v0.4），但还没有哪个算子在 `receipt.alternatives` 里登记第二个方法。

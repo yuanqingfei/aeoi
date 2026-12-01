@@ -915,7 +915,204 @@ def rule_cheby(case, env, manifest, req=None, expected=None):
     return out
 
 
-RULES = {"signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
+
+
+# ---------------------------------------------------------------- v0.4.38: expm, schur, lstsq (profiles 10.56 – 10.58)
+def _flat_or_mat(obj, shape):
+    a = np.array(obj["data"] if isinstance(obj, dict) and "data" in obj else obj, dtype=float).reshape(shape)
+    return a
+
+
+def _kappa_num(v):
+    if v is None:
+        return 0.0
+    if v == "Inf":
+        return float("inf")
+    return float(v)
+
+
+def rule_expm(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = case["expected"]; r = env["result"]
+    n = int(e["shape"][0])
+    E = arr(r["E"]).reshape(n, n)
+    Et = np.array(e["E"], dtype=float).reshape(n, n)
+    A = arr(req["A"]).reshape(n, n)
+    nt = float(np.linalg.norm(Et))
+    d = float(np.linalg.norm(E - Et)) / nt if nt else float(np.linalg.norm(E))
+    k = _kappa_num(e.get("kappa_lower"))
+    if not np.isfinite(k):
+        k = 0.0
+    scale = max(1.0, k, float(np.linalg.norm(A)))
+    tol = 64 * n * U * scale
+    af = max(float(np.linalg.norm(A)), np.finfo(float).tiny)
+    ef = max(float(np.linalg.norm(E)), np.finfo(float).tiny)
+    comm = float(np.linalg.norm(A @ E - E @ A)) / (af * ef)
+    claims = (env.get("trust") or {}).get("checks") or {}
+    out = [check("E vs the true expm: ‖ΔE‖_F/‖E‖_F ≤ 64·n·u·max(1, κ_lower, ‖A‖_F)  [EM-7]", d, tol),
+           check("commutation residual ‖A·E − E·A‖_F/(‖A‖_F·‖E‖_F), recomputed by the runner  [EM-3]", comm, 1e-8),
+           ("method is scaling_squaring_pade13  [EM-2]", r.get("method") == "scaling_squaring_pade13", None, None, f"got {r.get('method')}")]
+    if claims.get("residual_small") is True:
+        out.append(("claim: residual_small = true agrees with the recomputed commutation residual  [E-11b]", comm <= 1e-8, None, None, f"ρ = {comm:.3e}"))
+    return out
+
+
+def _cmat(obj, n):
+    return arr(obj).reshape(n, n)
+
+
+def _dlanv2_blocks(T):
+    """Return an error string if real T is not quasi-triangular in dlanv2 standard form, else None."""
+    n = T.shape[0]
+    i = 0
+    while i < n:
+        if i + 1 < n and abs(T[i + 1, i]) > 0:
+            # 2×2 block starting at i
+            a00, a01, a10, a11 = T[i, i], T[i, i + 1], T[i + 1, i], T[i + 1, i + 1]
+            if abs(a00 - a11) > 100 * n * U * max(1.0, abs(a00), abs(a11)):
+                return f"2×2 block at {i}: diagonal entries differ ({a00}, {a11})"
+            if not (a01 > 0 and a01 * a10 < 0):
+                return f"2×2 block at {i} is not dlanv2 standard form (β={a01}, γ={a10})"
+            # nothing below the block in column i, i+1
+            for r in range(i + 2, n):
+                if T[r, i] != 0.0 or T[r, i + 1] != 0.0:
+                    return f"T[{r},{i}] or T[{r},{i+1}] below a 2×2 block is nonzero"
+            i += 2
+        else:
+            for r in range(i + 1, n):
+                if T[r, i] != 0.0:
+                    return f"T[{r},{i}] below the diagonal is nonzero (expected 1×1 block)"
+            i += 1
+    return None
+
+
+def _match_eigs(got, want, n):
+    used = [False] * len(got)
+    pe = 0.0
+    for w in want:
+        best_j, best_d = None, float("inf")
+        for j, g in enumerate(got):
+            if used[j]:
+                continue
+            d = abs(g - w)
+            if d < best_d:
+                best_j, best_d = j, d
+        if best_j is None:
+            return float("inf")
+        used[best_j] = True
+        pe = max(pe, best_d / max(1.0, abs(w)))
+    return pe
+
+
+def rule_schur(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = case["expected"]; r = env["result"]
+    n = int(e["n"])
+    form = r.get("form")
+    out = [("form echoes the request (default real)  [SH-1]", form == e["form"], None, None, f"got {form}, want {e['form']}")]
+    A = arr(req["A"]).reshape(n, n)
+    af = max(float(np.linalg.norm(A)), np.finfo(float).tiny)
+    thr = 100 * n * U
+    if form == "real":
+        Um = arr(r["U"]).reshape(n, n); T = arr(r["T"]).reshape(n, n)
+        rec = float(np.linalg.norm(Um @ T @ Um.T - A)) / af
+        ortho = float(np.linalg.norm(Um.T @ Um - np.eye(n))) / math.sqrt(n)
+        out += [check("reconstruction ‖U·T·Uᵀ − A‖_F/‖A‖_F, recomputed by the runner  [SH-5]", rec, thr),
+                check("orthogonality ‖UᵀU − I‖_F/√n, recomputed by the runner  [SH-5]", ortho, thr)]
+        err = _dlanv2_blocks(T)
+        out.append(("T is quasi-triangular in dlanv2 standard form  [SH-2]", err is None, None, None, err or ""))
+    else:
+        Um = _cmat(r["U"], n); T = _cmat(r["T"], n)
+        rec = float(np.linalg.norm(Um @ T @ Um.conj().T - A)) / af
+        uni = float(np.linalg.norm(Um.conj().T @ Um - np.eye(n))) / math.sqrt(n)
+        out += [check("reconstruction ‖U·T·Uᴴ − A‖_F/‖A‖_F, recomputed by the runner  [SH-5]", rec, thr),
+                check("unitarity ‖UᴴU − I‖_F/√n, recomputed by the runner  [SH-5]", uni, thr)]
+        lower = np.tril(T, -1)
+        out.append(("T is upper triangular  [SH-3]", float(np.linalg.norm(lower)) == 0.0, None, None, f"‖tril(T, −1)‖ = {float(np.linalg.norm(lower)):.3e}"))
+    got = arr(r["values"]).ravel()
+    want = np.array([complex(z[0], z[1]) for z in e["values"]], dtype=complex)
+    pe = _match_eigs(got, want, n)
+    out.append(check("values: matched set |Δλ|/max(1, |λ|) ≤ 64·n·u  [SH-5]", pe, 64 * n * U))
+    return out
+
+
+def _rank_cut(s, m, n, tol=None):
+    s = np.asarray(s, dtype=float)
+    if tol is None:
+        t = max(m, n) * float(np.spacing(s[0])) if (len(s) and s[0] != 0) else max(m, n) * 5e-324
+        supplied = False
+    else:
+        t = float(tol); supplied = True
+    rank = int(np.sum(s > t))
+    amb = any((t / 10) < v <= (100 * t) for v in s)
+    return t, rank, amb, supplied
+
+
+def rule_lstsq(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = case["expected"]; r = env["result"]
+    m, n = int(e["m"]), int(e["n"])
+    A = arr(req["A"]).reshape(m, n)
+    Braw = arr(req["B"])
+    b_1d = Braw.ndim == 1 or (isinstance(req["B"], dict) and len(req["B"].get("shape", [])) == 1)
+    B = Braw.reshape(m, -1)
+    k = B.shape[1]
+    X = arr(r["X"])
+    if b_1d:
+        if X.shape != (n,):
+            return [fail("X: shape [n]", f"got {X.shape}")]
+        X = X.reshape(n, 1)
+    elif X.shape != (n, k):
+        return [fail("X: shape [n, k]", f"got {X.shape}, want {(n, k)}")]
+    s = np.linalg.svd(A, compute_uv=False)
+    t, rank_re, amb_re, _ = _rank_cut(s, m, n, req.get("tol"))
+    claims = (env.get("trust") or {}).get("checks") or {}
+    warned = any(w.get("code") == "W.NUMERICAL.RANK_AMBIGUOUS" for w in (env.get("warnings") or []))
+    flagged = bool(case.get("expect_warning") == "W.NUMERICAL.RANK_AMBIGUOUS" or case.get("expect_postcondition_failed"))
+    if flagged or amb_re and case.get("expect_warning"):
+        return [("flagged case: RANK_AMBIGUOUS present and rank_well_separated = false  [LM-3]",
+                 warned and claims.get("rank_well_separated") is False, None, None,
+                 f"warned={warned}, rank_well_separated={claims.get('rank_well_separated')}")]
+    Xt = np.array(e["X"], dtype=float).reshape(n, k)
+    nt = float(np.linalg.norm(Xt))
+    d = float(np.linalg.norm(X - Xt)) / nt if nt else float(np.linalg.norm(X))
+    kappa = max(1.0, float(e.get("cond_r") or 1.0))
+    tol = 64 * max(m, n) * U * kappa
+    # truncated residual A_r = U_r Σ_r V_rᵀ
+    rr = int(r.get("rank"))
+    if rr > 0:
+        Um, ss, Vt = np.linalg.svd(A, full_matrices=False)
+        Ur, sr, VrT = Um[:, :rr], ss[:rr], Vt[:rr]
+        ArX_B = (sr[:, None] * (VrT @ X)) - (Ur.T @ B)
+        atr = float(np.linalg.norm(sr[:, None] * ArX_B))
+        afro_r = float(np.linalg.norm(sr))
+        xf = float(np.linalg.norm(X)); bf = float(np.linalg.norm(B))
+        denom = afro_r * (float(np.linalg.norm(ArX_B)) + afro_r * xf) + bf
+        eta = atr / denom if denom else 0.0
+        # min-norm: V_{r:} X ≈ 0
+        if Vt.shape[0] >= n:
+            Vfull = Vt
+        else:
+            # complete to n rows via a thin SVD of a padded identity — use full_matrices SVD of A^T A? simpler: full V from full_matrices=True
+            _, _, Vt_f = np.linalg.svd(A, full_matrices=True)
+            Vfull = Vt_f
+        nrm_null = float(np.linalg.norm(Vfull[rr:] @ X)) / max(xf, np.finfo(float).tiny)
+    else:
+        eta = 0.0
+        nrm_null = 0.0 if float(np.linalg.norm(X)) == 0 else float("inf")
+    min_thr = 100 * max(m, n) * U * kappa
+    rn = arr(r["residual_norms"]).ravel()
+    rnw = np.linalg.norm(A @ X - B, axis=0)
+    rscale = 100 * max(m, n) * U * max(float(np.linalg.norm(B)), float(np.linalg.norm(A)) * float(np.linalg.norm(X)), 1.0)
+    out = [check("X vs the true min-norm least-squares solution: ‖ΔX‖_F/‖X‖_F ≤ 64·max(m, n)·u·max(1, κ_r)  [LM-6]", d, tol),
+           ("rank equals the true rank (same cut as rank/pinv, X-4c)  [LM-3]", r.get("rank") == e["rank"], None, None, f"got {r.get('rank')}, want {e['rank']}; numpy cut {rank_re}"),
+           check("residual_norms vs ‖A·X − B‖₂, recomputed by the runner  [LM-2]", float(np.linalg.norm(rn - rnw)), rscale),
+           check("truncated normal-equation residual, recomputed by the runner  [LM-4]", eta, 1e-8),
+           check("min-norm: ‖V_{r+1:n}ᵀ·X‖_F/‖X‖_F, recomputed by the runner  [LM-4]", nrm_null, min_thr)]
+    if claims.get("residual_small") is True:
+        out.append(("claim: residual_small = true agrees with the recomputed truncated residual  [E-11b]", eta <= 1e-8, None, None, f"η = {eta:.3e}"))
+    return out
+
+
+
+RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
          "nonlinear.root.fzero": rule_fzero, "nonlinear.system.fsolve": rule_fsolve,

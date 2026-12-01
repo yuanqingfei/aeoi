@@ -31,7 +31,7 @@ pub struct SqIn {
 }
 
 /// A real square [n, n] matrix at `/A` (complex → DTYPE, 1-D or non-square → SHAPE).
-fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize) -> Result<(usize, Vec<f64>), OpError> {
+pub(crate) fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize) -> Result<(usize, Vec<f64>), OpError> {
     if args["A"].get("dtype").and_then(|d| d.as_str()) == Some("c128") {
         return Err(OpError::new("E.VALIDATION.DTYPE", format!("A 是复数（c128）；{op} 0.4.0 只支持实数矩阵。"), "复数矩阵以后作为另一个方法提供；目前可以把 A = B + iC 写成 2n 维实矩阵 [B −C; C B] 再处理。").path("/A/dtype"));
     }

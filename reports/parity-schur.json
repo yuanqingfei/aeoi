@@ -1,0 +1,163 @@
+{
+  "operator": "linalg.decomp.schur",
+  "reference": "mpmath 50-digit eigenvalues of the stored f64 data; invariants (reconstruction, orthogonality/unitarity, quasi-triangular structure, matched eig set). scipy.linalg.schur used only as a V-11 cross-check of the eig set. Not MATLAB.",
+  "cases": 22,
+  "error_cases": 2,
+  "families": {
+    "bad_form": 1,
+    "companion": 1,
+    "diagonal": 1,
+    "identity": 1,
+    "jordan": 1,
+    "not_square": 1,
+    "random": 11,
+    "rotation": 2,
+    "symmetric": 1,
+    "symmetric_random": 1,
+    "upper_hessenberg": 1
+  },
+  "worst_error_over_tolerance": 0.0902884713384861,
+  "tolerance": "recon/ortho ≤ 100·n·u; matched eig set |Δ|/max(1,|λ|) ≤ 64·n·u",
+  "cases_detail": [
+    {
+      "family": "companion",
+      "recon": 9.009599265185229e-16,
+      "ortho": 6.526004201414759e-16,
+      "eig_rel": 5.661048867003676e-16,
+      "form": "real"
+    },
+    {
+      "family": "diagonal",
+      "recon": 0.0,
+      "ortho": 0.0,
+      "eig_rel": 0.0,
+      "form": "real"
+    },
+    {
+      "family": "identity",
+      "recon": 0.0,
+      "ortho": 0.0,
+      "eig_rel": 0.0,
+      "form": "real"
+    },
+    {
+      "family": "jordan",
+      "recon": 0.0,
+      "ortho": 0.0,
+      "eig_rel": 0.0,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 2.5233180425199605e-17,
+      "ortho": 0.0,
+      "eig_rel": 0.0,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 2.1966573407007285e-16,
+      "ortho": 2.220446049250313e-16,
+      "eig_rel": 4.590131931460358e-17,
+      "form": "complex"
+    },
+    {
+      "family": "random",
+      "recon": 2.1751534507297946e-15,
+      "ortho": 1.1966645105666354e-15,
+      "eig_rel": 1.6851532514591481e-15,
+      "form": "complex"
+    },
+    {
+      "family": "random",
+      "recon": 1.283428421700817e-16,
+      "ortho": 0.0,
+      "eig_rel": 5.551115123125783e-17,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 1.1166412526085673e-15,
+      "ortho": 1.026843769009251e-15,
+      "eig_rel": 3.2076908716222653e-15,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 9.99300310626065e-16,
+      "ortho": 1.01236242354516e-15,
+      "eig_rel": 3.2076908716222653e-15,
+      "form": "complex"
+    },
+    {
+      "family": "random",
+      "recon": 1.3762428396448383e-16,
+      "ortho": 1.1102230246251565e-16,
+      "eig_rel": 4.590131931460358e-17,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 8.203862588621246e-16,
+      "ortho": 5.626123042478882e-16,
+      "eig_rel": 2.444866829725973e-16,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 1.6342243734708803e-15,
+      "ortho": 1.3060670545770963e-15,
+      "eig_rel": 1.6786059948482407e-15,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 2.0398388757753515e-15,
+      "ortho": 1.170252222751521e-15,
+      "eig_rel": 1.6851532514591481e-15,
+      "form": "real"
+    },
+    {
+      "family": "random",
+      "recon": 1.9818175040549393e-16,
+      "ortho": 1.1102230246251565e-16,
+      "eig_rel": 2.0696905974547303e-16,
+      "form": "real"
+    },
+    {
+      "family": "rotation",
+      "recon": 3.330669073875469e-16,
+      "ortho": 2.220446049250313e-16,
+      "eig_rel": 0.0,
+      "form": "complex"
+    },
+    {
+      "family": "rotation",
+      "recon": 0.0,
+      "ortho": 0.0,
+      "eig_rel": 0.0,
+      "form": "real"
+    },
+    {
+      "family": "symmetric",
+      "recon": 2.0471501066083614e-16,
+      "ortho": 2.220446049250313e-16,
+      "eig_rel": 0.0,
+      "form": "real"
+    },
+    {
+      "family": "symmetric_random",
+      "recon": 1.5548005166321949e-15,
+      "ortho": 9.459522032117676e-16,
+      "eig_rel": 1.4125648221389985e-15,
+      "form": "real"
+    },
+    {
+      "family": "upper_hessenberg",
+      "recon": 4.994189191428573e-16,
+      "ortho": 5.665583147960494e-16,
+      "eig_rel": 1.169931742298203e-15,
+      "form": "real"
+    }
+  ]
+}

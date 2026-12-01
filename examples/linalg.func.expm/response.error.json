@@ -1,0 +1,38 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.func.expm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-expm-003-overflow",
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.NUMERICAL.OVERFLOW",
+    "category": "numerical",
+    "retryable": false,
+    "message": "expm(A) 溢出：A 的谱在正半平面上太大（或 Padé 分母在缩放后奇异），f64 无法表示 exp(A)。",
+    "agent_hint": "先缩放问题（例如算 exp(tA) 时改用更小的 t，或先平移 A ← A − μI、再乘 e^μ）；要的是 exp(−tA) 且 A 稳定时，结果应趋向 0，检查 A 的符号。",
+    "details": {
+      "path": "/A"
+    },
+    "remediation": [
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认输入与建模假设",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.132374
+  }
+}

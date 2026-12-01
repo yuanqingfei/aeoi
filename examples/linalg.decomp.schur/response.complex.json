@@ -1,0 +1,202 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.decomp.schur",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": "req-schur-002-complex",
+  "result": {
+    "U": {
+      "dtype": "c128",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        [
+          0.0,
+          0.7071067811865475
+        ],
+        [
+          0.7071067811865475,
+          0.0
+        ],
+        [
+          0.7071067811865475,
+          0.0
+        ],
+        [
+          0.0,
+          0.7071067811865475
+        ]
+      ]
+    },
+    "T": {
+      "dtype": "c128",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        [
+          0.0,
+          0.9999999999999998
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -0.9999999999999998
+        ]
+      ]
+    },
+    "form": "complex",
+    "values": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          -1.0
+        ]
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "threshold": 2.220446049250313e-14,
+      "definition": "‖A − U·T·Uᴴ‖_F/‖A‖_F 与 ‖Uᴴ·U − I‖_F/√n（实形式为转置）",
+      "reconstruction": 3.330669073875469e-16,
+      "unitarity": 2.220446049250313e-16
+    },
+    "condition": null,
+    "error_estimate": {
+      "reconstruction": 3.330669073875469e-16
+    },
+    "checks": {
+      "all_finite": true,
+      "quasi_triangular": true,
+      "reconstructs": true,
+      "unitary": true,
+      "orthogonal": null
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "real_reconstruction": 0.0,
+      "real_orthogonality": 0.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:schur:francis-dlanv2-rsf2csf",
+      "routine": "schur::real_schur + eig::rsf2csf",
+      "provenance": "aeoi://operators/linalg.decomp.schur/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converges",
+        "statement": "Francis QR 在迭代预算内收敛",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "reconstruction": 3.330669073875469e-16
+      },
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "reconstructs": true,
+        "orthogonal": null,
+        "unitary": true,
+        "all_finite": true,
+        "quasi_triangular": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "reconstructs": "full",
+        "orthogonal": "full",
+        "unitary": "full",
+        "all_finite": "full",
+        "quasi_triangular": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:dbe907eafb85834da9671f03338e6e3c979b8830993b3f2ddc4971013946bd6a",
+      "result": "sha256:97d6213f071902c9a2ecea77e2352be8d664cd1a9f13d83f0a41428ed2fe1341",
+      "output_hash": "sha256:4cd67cb5a0f4c4b4f62e337cc1b6eb817f60692f371dc8e9966b672973521ac9",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.decomp.schur@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:ca7abe46b0298c7ae234d5612cf78766f6fd86887b80031fcb43591bf275c4e3",
+    "output_hash": "sha256:4cd67cb5a0f4c4b4f62e337cc1b6eb817f60692f371dc8e9966b672973521ac9",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.186137
+  }
+}

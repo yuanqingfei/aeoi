@@ -1,0 +1,66 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.system.lstsq",
+ "operator_version": "0.4.0",
+ "case_family": "overdetermined",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    4,
+    2
+   ],
+   "data": [
+    1.0,
+    1.0,
+    1.0,
+    2.0,
+    1.0,
+    3.0,
+    1.0,
+    4.0
+   ]
+  },
+  "B": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    6.0,
+    5.0,
+    7.0,
+    10.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 50,
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "mpmath 50-digit expm / eig / svd of the stored f64 data; scipy.linalg used only as a cross-check (V-11)",
+  "note": "high-precision truth; scipy/numpy recorded for comparison; NOT MATLAB output"
+ },
+ "expected": {
+  "X": [
+   3.500000000000001,
+   1.3999999999999995
+  ],
+  "shape": [
+   2
+  ],
+  "residual_norms": [
+   2.04939015319192
+  ],
+  "rank": 2,
+  "tol": 3.552713678800501e-15,
+  "cond_r": 7.468739725928093,
+  "m": 4,
+  "n": 2,
+  "numpy_rel": 3.9513858782000005e-16
+ }
+}
