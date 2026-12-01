@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 61 个（60%），由 57 个 AEOI 算子提供。共享内核 34 个：已有 26，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 63 个（62%），由 59 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -36,8 +36,9 @@
 | 5 | `lti` | 已有 | `poly`, `eig`, `dense` | aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点 |
 | 5 | `riccati` | 已有 | `schur`, `svd`, `lyap`, `eig`, `sum` | kernels::riccati：CARE 符号函数 + Newton–Kleinman（Dot2 补偿残差），DARE 的 SDA + Newton–Hewer（每步一个 Stein 方程，用 lyap） |
 | 6 | `arepipe` | 已有 | `riccati`, `eig`, `cdense`, `dense` | aeoi-control::riccati_pipeline：LQ/Riccati 输入校验、消去交叉项、存在性检验（PBH、虚轴/单位圆）、调用 riccati、残差判定（E-11b）与 trust；lqr、dlqr、care、dare、kalman 共用（v0.4.34 从 lqr.rs / dlqr.rs 抽出） |
-| 6 | `freqresp` | 已有 | `lti`, `cdense` | kernels::freqresp：jω / e^{jωT} 求值、Horner 误差界、zpk、预解式、相位约定 |
+| 6 | `freqresp` | 已有 | `lti`, `cdense` | kernels::freqresp：jω / e^{jωT} 求值、Horner 误差界、zpk、预解式、相位约定；DC 增益（D-2，v0.4.36 从 poles_zeros 移入，poles_zeros、step、dcgain 共用） |
 | 6 | `timeresp` | 已有 | `lti`, `expm` | kernels::timeresp：零阶/一阶保持离散化（增广 expm）与递推 |
+| 7 | `frpipe` | 已有 | `freqresp`, `lti`, `poly` | aeoi-control::freq_pipeline：频点校验（BD-1）、频率响应求值与误差估计（BD-2/3/5）、SISO tf 化、闭环根与边界带稳定判定（NQ-2）；bode、nyquist、margin、loopsens 共用（v0.4.36 从 bode.rs / margin.rs 抽出） |
 
 **目标函数**（同一层内的先后以后按 MATLAB 使用频率排）
 
@@ -116,7 +117,6 @@
 | 6 | 控制 | tf | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | ss | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | zpk | `control.lti.convert` | 已有 | `lti` |
-| 6 | 控制 | pole | `control.lti.poles_zeros` | 已有 | `lti` |
 | 6 | 控制 | zero | `control.lti.poles_zeros` | 已有 | `lti` |
 | 6 | 控制 | feedback | `control.lti.feedback` | 已有 | `lti` |
 | 6 | 控制 | series | `control.lti.series` | 已有 | `lti` |
@@ -129,30 +129,31 @@
 | 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
 | 6 | 控制 | minreal | `control.lti.minreal` | 待做 | `lti`, `svd` |
 | 7 | 信号 | freqz | `signal.design.freqz` | 已有 | `poly`, `freqresp` |
-| 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp` |
+| 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp`, `freqresp` |
 | 7 | 控制 | impulse | `control.lti.impulse` | 已有 | `timeresp` |
 | 7 | 控制 | lsim | `control.lti.lsim` | 已有 | `timeresp` |
-| 7 | 控制 | bode | `control.lti.bode` | 已有 | `freqresp` |
-| 7 | 控制 | margin | `control.analysis.margin` | 已有 | `freqresp`, `poly` |
+| 7 | 控制 | pole | `control.lti.poles_zeros` | 已有 | `lti`, `freqresp` |
+| 7 | 控制 | dcgain | `control.lti.dcgain` | 已有 | `lti`, `freqresp` |
 | 7 | 控制 | care/icare | `control.math.care` | 已有 | `arepipe` |
 | 7 | 控制 | dare/idare | `control.math.dare` | 已有 | `arepipe` |
 | 7 | 控制 | lqr | `control.design.lqr` | 已有 | `arepipe` |
 | 7 | 控制 | dlqr | `control.design.dlqr` | 已有 | `arepipe` |
 | 7 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `arepipe`, `dense` |
-| 7 | 控制 | nyquist | `control.lti.nyquist` | 待做 | `freqresp` |
 | 7 | 控制 | nichols | `control.lti.nichols` | 待做 | `freqresp` |
-| 7 | 控制 | dcgain | `control.lti.dcgain` | 待做 | `lti`, `freqresp` |
+| 8 | 控制 | bode | `control.lti.bode` | 已有 | `freqresp`, `frpipe` |
+| 8 | 控制 | nyquist | `control.lti.nyquist` | 已有 | `frpipe`, `poly` |
+| 8 | 控制 | margin | `control.analysis.margin` | 已有 | `freqresp`, `poly`, `frpipe` |
 | 8 | 控制 | stepinfo | `control.lti.stepinfo` | 已有 | **step** |
-| 8 | 控制 | pidtune | `control.design.pidtune` | 已有 | **margin**, **pid** |
-| 9 | 控制 | loopsens | `control.analysis.loopsens` | 已有 | **feedback**, **margin**, **stepinfo** |
+| 9 | 控制 | pidtune | `control.design.pidtune` | 已有 | **margin**, **pid** |
+| 9 | 控制 | loopsens | `control.analysis.loopsens` | 已有 | **feedback**, **margin**, **stepinfo**, `frpipe` |
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 35 | 28 |
+| 控制 | 35 | 30 |
 | 线性代数 | 15 | 12 |
 | 信号 | 15 | 6 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
 | 统计 | 8 | 0 |
-| 合计 | 102 | 61（60%） |
+| 合计 | 102 | 63（62%） |

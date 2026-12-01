@@ -2,6 +2,42 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.36-draft（2026-12-01）
+
+起因：第八批目标函数 `nyquist`、`dcgain`。设计问题 Q1 – Q6 由作者在实现前决定（全部取推荐方案：SISO 给 N、P、Z 与闭环稳定性并自检；缩进围线上的解析计数、边界极点不计入 P；MIMO 只给曲线点；频点规则沿用 bode；积分器与 0/0 给 Inf / NaN；dcgain 与 step 共用一个内核并有 E-11b 残差）。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.54（新） | `control.lti.nyquist` 0.5.0：NQ-1 频点与求值引用 BD-1、BD-2、BD-3、BD-5；NQ-2 边界带 τ = 1e-8，边界极点缩进、不计入 P；NQ-3 N = Z − P，顺时针；NQ-4 闭环根在边界上或闭环降阶时计数为 null；NQ-5 与求根无关的辐角原理核对 `winding_consistent`（`sampled`）；NQ-6 MIMO 只给点；NQ-7 与 margin、loopsens 的 `closed_loop_stable` 同一判定（X-4c） | — |
+| 2 | 10.55（新） | `control.lti.dcgain` 0.5.0：DG-2 非有限值按 R-2 / D-2；DG-3 与 poles_zeros、step 共用一个内核；DG-4 E-11b 残差（≤ 1e-8，> 1e-6 报 `E.NUMERICAL.SINGULAR`）；DG-5 独立路径复查 `freqresp_agrees`；DG-6 与 python-control 的有意差别 | — |
+| 3 | 5.1 | 新警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（`details.reason`：`critical_point_on_curve` / `closed_loop_improper` / `mimo`） | — |
+| 4 | 3.10 D-2，10.7，10.14，10.16 | 负单位反馈的闭环稳定性加边界带：距虚轴 / 单位圆 ≤ 1e-8 的闭环根算不稳定；margin 0.4.1、loopsens 0.5.1、pidtune 0.5.1（PATCH，G-3） | 写 golden 时发现：20/(s(s+1)(s+4)) 的闭环根恰为 ±2j，舍入后 Re ≈ −1e-16，margin 的严格判据给“稳定”，而 nyquist 报告曲线经过 −1 |
+| 5 | 12.1 第 35 条（新） | Q5 中同意加入的 `{value: null, nonfinite: "+inf"}` 表示与 3.3 R-2 / R-3、3.10 R-3、D-2 的 MUST 冲突，没有加入；dcgain 按 R-2 输出 `"Inf"` / `"-Inf"` / `"NaN"`；是否修改 R-2 由作者决定 | 实现时发现 |
+| 6 | `docs/reference-impl.md` RI-1a | 新的共享模块 `freq_pipeline`（roadmap `frpipe`）与 `kernels::freqresp::dcgain` | — |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-control/src/freq_pipeline.rs`（新） | 从 bode.rs、margin.rs 抽出：`parse_grid`、`evaluate`（tf Horner / zpk / ss LU 与 κ₂ 估计）、`near_pole_warning`、`siso_tf`、`closed_loop`、`on_boundary`、`strictly_stable` |
+| `kernels::freqresp` | DC 增益从 poles_zeros 移入（`dcgain`、`dc_system_matrix`、`dc_solve`、`zpk_dc`、`dc_warnings`）；step 的稳态值改用 `dc_solve` |
+| bode、margin、poles_zeros、step | 改调共享模块；8 个算子的 363 个 golden 输出与改动前逐位相同 |
+| loopsens | `closed_loop_stable` 改用 `strictly_stable`（与 margin 判定一致） |
+| `nyquist.rs`、`dcgain.rs`（新） | 两个算子；nyquist 的辐角跟踪自适应二分，单步 ≤ π/8，评估上限 200000，跟踪不完时 `winding_consistent` 为 null |
+| golden | `scripts/golden/gen_golden_nyquist_dcgain.py`：nyquist 48 例（python-control，点经 50 位 mpmath 核对并替换，计数经 50 位求根的 Z − P 核对）；dcgain 37 例（`golden/mpmath`，精确有理数真值） |
+| 测试 | `tests/parity_freq8.rs`（`reports/parity-nyquist.json`、`parity-dcgain.json`）；`tests/examples.rs::freq8_examples`（手算：2/(s − 1) 的 N = −1、P = 1、Z = 0；dcgain 0.75、积分器 `"-Inf"`） |
+| 一致性套件 | `rule_nyquist`（κ(ω) 由运行器从请求的极点重算；计数相等；N = Z − P；P、Z 由运行器用 numpy 求根独立重算）、`rule_dcgain`（非有限字符串严格相等；SISO tf / zpk 由运行器重算 num(s0)/den(s0)）；代理变异 `nyquist_conjugate`、`nyquist_ccw_convention`、`nyquist_boundary_poles_in_P`、`dcgain_inf_sign` |
+| roadmap | nyquist、dcgain 完成；新内核行 `frpipe`；bode、margin、loopsens、step、poles_zeros 的依赖补全 |
+
+**结果**
+
+- 102 个目标覆盖 63 个（62%），60 个算子；49 / 60 个算子（82%）有数值规则。
+- 参考实现一致性：1772 通过 / 0 失败 / 198 跳过（1970 例）；变异测试：第二实现 8 种、代理 86 种，全部被抓住。
+- parity：nyquist 44 + 4 错误例，最大点误差 / 容差 6.9e-6，计数全部一致；dcgain 35 + 2 错误例，最大误差 / 容差 2.8e-3，7 个非有限值全部一致。
+- 与 python-control 的有意差别（D-2）：s/(s(s+1)) 的 DC 增益为 1（python-control NaN）；A 奇异的 MIMO 逐通道给值（python-control 全部 Inf）。
+
 ## v0.4.35-draft（2026-11-29）
 
 起因：第二实现第四轮。一个只读规范的子代理在 Python 第二实现里写了 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`：数字滤波层（转置 II 型递推、稳态初值、Horner 与误差界、切比雪夫原型、零极点变换、双线性变换、sos 配对）与 Brent 全部自写，结果路径上不调用 scipy.signal、scipy.optimize、numpy.linalg 或 LAPACK。五个算子第一次运行就全部通过，但它报告的 21 条发现（PY-80 – PY-100）全部成立：通过有一部分靠的是读参考示例与 golden 反推（Horner 的补齐方式、w 与 f 的运算次序、cheby 的阶数上限），不是靠条款。详见 `conformance/impls/python_scipy/SPEC_FINDINGS.md` 第四轮与处理表。
