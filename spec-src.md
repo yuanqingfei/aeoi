@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.36-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.37-draft
 
-> 状态：Draft v0.4.36 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.37 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -868,8 +868,6 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 32. **（v0.4.25 新，第二实现第三轮）尚未处理的细节**：校验顺序只定为 SHOULD（R-2a，PY-66）；秩不明确的判定依赖实现的舍入（RK-3 允许多报，PY-70），是否改用与实现无关的判据（例如按 SV-5 的残差放宽区间下沿）留待以后；第二实现内部有两份 QR（第一轮 linsolve 与本轮 qr），对第二实现而言不满足 RI-1，暂不处理。
 33. **（v0.4.31 新，care / dare / kalman；v0.4.34 原 (a) 已解决：lqr、dlqr、lyap 补上残差后置条件，见 E-11b）**：(a) 权重不定的 DARE 在辛矩阵束有单位圆特征值时，参考实现报 `E.NUMERICAL.NO_CONVERGENCE`（`retryable: false`）而不是 `E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG`（DR-3），直接检验需要广义特征值；CARE 的不定情形也只能部分区分“解不存在”与数值失败（AR-3）；(b) 广义（descriptor，E ≠ I）Riccati 方程、MATLAB `icare` 的 G 项（R 不定的 H∞ 形式）、量测含过程噪声直通的 Kalman（H ≠ 0）与时变 Kalman 不在本版本范围内；(c) 第二实现（`conformance/impls/python_scipy/`）尚未覆盖这三个算子；(d) X-4c 的跨算子一致性还没有机械检查（例如由 lqr 的 golden 请求派生 care 请求，比较两者的成败与解）。
 34. **（v0.4.32 新）频率响应在零点附近的警告不统一**：`signal.design.freqz`（FZ-3、FZ-4）把分子、分母的误差界分开，分子的界 ≥ 1/2 就发 `W.NUMERICAL.ZERO_ON_GRID`；`control.lti.bode`（BD-4、BD-5）只有合并的界，ZERO_ON_GRID 只在响应恰为 0 时发，数值上为零（例如 e^{jπ} 不精确）的点得到的是 NEAR_POLE 或什么都没有。是否把 bode 改成 freqz 的做法（会改变已有的 golden 警告集合）留待以后。
-
-35. **（v0.4.36 新）DC 增益非有限值的另一种表示没有采纳**：第八批设计时作者同意在规范里加一条 `{value: null, nonfinite: "+inf"}` 的表示（问题 Q5）。它与 3.3 R-2 / R-3 和 3.10 R-3 的 MUST（非有限值写成字符串 `"Inf"`、`"-Inf"`、`"NaN"`，MUST NOT 用 null 表示无穷）以及 D-2 冲突，所有已有算子（poles_zeros 的 `dcgain`、bode 的 `"-Inf"` dB 等）都按 R-2 输出。v0.4.36 的 `control.lti.dcgain` 按 R-2 / D-2 实现（10.55 DG-2），没有加这条表示。要不要为 null 加一个可选的 `nonfinite` 标注（同时修改 R-2），由作者决定。
 
 ### 12.2 下一步
 

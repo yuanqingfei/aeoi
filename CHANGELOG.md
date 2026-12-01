@@ -2,6 +2,19 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.37-draft（2026-12-01）
+
+起因：作者决定开放问题 35（v0.4.36 新）：DC 增益等输出的非有限值按现有 3.3 R-2 / R-3、3.10 R-3 输出字符串 `"Inf"`、`"-Inf"`、`"NaN"`，不加 `{value: null, nonfinite: ...}` 标注。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 12.1 第 35 条 | 关闭，移到本文件附录 | 作者决定 |
+| 2 | 10.55 DG-2 | 写明不另加 `nonfinite` 标注 | — |
+
+**已做的改动**：无代码改动；v0.4.36 的 `control.lti.dcgain` 已按 R-2 实现，算子版本与示例不变。
+
 ## v0.4.36-draft（2026-12-01）
 
 起因：第八批目标函数 `nyquist`、`dcgain`。设计问题 Q1 – Q6 由作者在实现前决定（全部取推荐方案：SISO 给 N、P、Z 与闭环稳定性并自检；缩进围线上的解析计数、边界极点不计入 P；MIMO 只给曲线点；频点规则沿用 bode；积分器与 0/0 给 Inf / NaN；dcgain 与 step 共用一个内核并有 E-11b 残差）。
@@ -1444,3 +1457,4 @@ python-control golden 上 `lqr` 的输出普遍有末位变化（修正后的 S�
 26. ~~**（v0.4.10 新）只对部分方法有意义的后置条件**~~ **已决定（v0.4.27）：`trust.checks` 允许 JSON `null` 表示“不适用”，但仅当该名列入 `receipt.na_allowed` 且 profile 写明何时不适用（E-4、E-11、CF-8）。缺失或 false 仍失败；不得用空真表示不适用。** 用于 `interp1` 的 `spline_c2`/`local_bounds`（IP-6）、`eig` 的 `orthonormal`（EG-5）、`butter` 的 `sos_consistent`（BW-5）。原问题：E-11 把缺失的后置条件算作不成立，所以只能按空真报告。可选做法是按 method 条件列出，或允许 `null`。两种都改核心 schema（MINOR）。
 27. ~~**（v0.4.11 新）警告附修复建议**~~ **已决定（v0.4.27）：使用 E-7 已有的 `warning.remediation`。`polyfit` 的病态警告把补丁从 `details.suggested_remediation` 迁到该字段（PF-4）。不新增字段。** 原问题：当时以为 5.1 的 warning 没有 `remediation` 字段，把与错误 remediation 同形的对象放在 `details`。可选做法是给 warning 增加可选的 `remediation` 数组，或维持放在 `details` 的约定。核实后字段本来就有。
 29. ~~**（v0.4.19 新，PY-27）放宽容差的补丁可能掩盖发散**~~ **已决定（v0.4.27）：放宽补丁 MUST 只在套用后 `refinement_consistent` 仍成立时给出，否则 MUST NOT 给出（IN-5、X-9、CF-9）。达到所请求容差但精化失败，仍报 `NO_CONVERGENCE`，不得返回 `unverified` 的有限成功。** 原问题：IN-5 的“放宽到 1e-6”补丁套到发散积分（1/x 在 [1, ∞)）上，结果“收敛”为 36.62，只靠 `refinement_consistent` 不成立把 claim 降为 `unverified`。CF-9 只要求套用补丁后通过校验，套件会接受。
+35. ~~**（v0.4.36 新）DC 增益非有限值的另一种表示**~~ **已决定（v0.4.37）：按 3.3 R-2 / R-3、3.10 R-3 与 D-2，非有限值写成字符串 `"Inf"`、`"-Inf"`、`"NaN"`，不加 `{value: null, nonfinite: "+inf"}` 标注，R-2 不改。** 第八批设计时（问题 Q5）曾同意加这种表示，实现时发现它与 R-2 的 MUST 冲突；`control.lti.dcgain`（10.55 DG-2）按 R-2 实现，与 poles_zeros 的 `dcgain`、bode 的 `"-Inf"` dB 一致。
