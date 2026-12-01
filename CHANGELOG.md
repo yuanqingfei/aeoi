@@ -2,6 +2,40 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.39-draft（2026-12-01）
+
+起因：第十批前半（10a）目标函数 `mean`、`std` / `var`、`median`、`quantile` / `prctile`。设计问题 Q1 – Q6 由作者在实现前决定（全部取推荐方案：统计输入允许非有限值，缺省 `includenan`，提供 `omitnan`，并在 profile 里写明这是对 R-2 默认拒绝的例外；标准差缺省除以 N−1，可改除以 N；分位数按 MATLAB 缺省定义写死；窗函数的对称/周期缺省留给 10c；非线性最小二乘的 LM 与有界 TRR 留给 10b；黄金标准为 mpmath / 精确公式，scipy/numpy 只对照）。本批不实现 `cov` / `histcounts`（不算小），也不开始 10b。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.59（新） | `stats.describe.moments` 0.5.0：SM-2 允许 `x` 中的 `"NaN"` / `"Inf"`，缺省 `includenan`；SM-5 缺省样本标准差（N−1），单点有限样本的 std/var 为 0 | — |
+| 2 | 10.60（新） | `stats.describe.quantile` 0.5.0：QQ-3 固定为 MATLAB 缺省（Hyndman–Fan type 5）；QQ-4 中位数就是 p = 1/2 的同一条公式（X-4c） | — |
+| 3 | 3.3 R-2 | 写明上述两个算子的 `x` 是输入拒绝非有限值的有意例外 | — |
+
+未新增开放问题：NaN 策略、归一化、分位数定义均已由作者在实现前决定；没有与现有 MUST 冲突、需要另开问题的事项。
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::stats`（新） | 补偿均值 / 两遍补偿方差、排序、type 5 分位数；求和走已有 `kernels::sum`（RI-1） |
+| `aeoi-numeric`：`stats.rs` | `stats.describe.moments`、`stats.describe.quantile` |
+| golden / 示例 | `scripts/golden/gen_golden_stats.py`：moments 20（18 成功 + 2 错误）、quantile 19（15 成功 + 4 错误） |
+
+**开发中发现的问题**
+
+- 分位概率越出 [0, 1]（例如 1.5）由 inputSchema 的 `maximum` 拒绝，报 `E.VALIDATION.SCHEMA`，而不是 profile 初稿里的 `RANGE`。与 schur 的非法 `form` 相同，QQ-5 已改为以 SCHEMA 为准。
+- 含 Inf 的切片不能先把元素转成 `Fraction`（会 `OverflowError`）；一致性规则要先走 IEEE 路径。numpy 在 [1e16, 1, −1e16] 上会丢掉低位，不能拿来当这类用例的 V-11 对照。
+
+**结果**
+
+- 102 个目标覆盖 70 个（69%），65 个算子；54 / 65 个算子（83%）有数值规则。共享内核 28 个已有、7 个待新写。
+- 参考实现一致性：1896 通过 / 0 失败 / 198 跳过（2094 例）；新增 4 种代理变异全部被抓住。
+- parity：moments 18 个成功 + 2 个错误例，最坏误差 / 容差 1.56e-2；quantile 15 个成功 + 4 个错误例，最坏 0（与 type 5 公式逐位一致）。
+- 未做 `cov` / `histcounts`（不算小），未开始 10b。
+
 ## v0.4.38-draft（2026-12-01）
 
 起因：第九批目标函数 `expm`、`schur`、`lsqminnorm`。设计问题 Q1 – Q6 由作者在实现前决定（全部取推荐方案：三个算子；独立的 `linalg.system.lstsq`，描述对应 MATLAB `lsqminnorm`；与 rank/pinv 同一 SVD 秩规则；schur 带 `form: real|complex`，无 ordschur，2×2 块为 dlanv2 标准形，一致性比较不变量；expm 以交换残差为 E-11b 后置条件，溢出报 `E.NUMERICAL.OVERFLOW`；mpmath 50 位黄金标准，入库前用 scipy 对照）。

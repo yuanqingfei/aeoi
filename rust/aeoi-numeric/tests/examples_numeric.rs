@@ -637,3 +637,39 @@ fn matfun_examples() {
     assert!((x[0].as_f64().unwrap() + 1.0).abs() < 1e-12 && (x[1].as_f64().unwrap() - 1.0).abs() < 1e-12 && x[2].as_f64().unwrap().abs() < 1e-12, "underdetermined {x:?}");
 }
 
+
+/// v0.4.39: moments / quantile examples — bitwise on the same platform, plus the facts each
+/// example is there to show.
+#[test]
+fn stats_examples() {
+    let op = "stats.describe.moments";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "moments request: bitwise example");
+    assert_eq!(env["result"]["mean"], 2.5);
+    let v = env["result"]["var"].as_f64().unwrap();
+    assert!((v - 5.0 / 3.0).abs() < 1e-15, "var {v}");
+    assert_eq!(env["result"]["normalization"], "sample");
+    assert_eq!(env["trust"]["checks"]["moments_consistent"], true);
+    let o = call(op, &read(&format!("{dir}/request.omitnan.json")));
+    assert_eq!(o["status"], "ok", "{o}");
+    assert_hash_on_same_platform(&o, &read(&format!("{dir}/response.omitnan.json")), "moments omitnan: bitwise example");
+    assert_eq!(o["result"]["mean"], 2.0);
+    assert_eq!(o["result"]["n_used"], 2);
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+    assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
+
+    let op = "stats.describe.quantile";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "quantile request: bitwise example");
+    assert_eq!(env["result"]["median"], 3.0);
+    assert_eq!(env["result"]["method"], "matlab_type5");
+    assert_eq!(env["trust"]["checks"]["median_is_quantile_half"], true);
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
+    assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
+}

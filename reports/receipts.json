@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1428,
-  "golden_errors": 323,
+  "golden_successes": 1461,
+  "golden_errors": 329,
   "claims_by_operator": {
     "calculus.quadrature.integral": {
       "verified": 13
@@ -201,6 +201,12 @@
     },
     "signal.spectral.fft": {
       "spot_checked": 36
+    },
+    "stats.describe.moments": {
+      "verified": 18
+    },
+    "stats.describe.quantile": {
+      "verified": 15
     }
   },
   "replay_verdict": "bitwise_match on every golden success; error_reproduced on every error"

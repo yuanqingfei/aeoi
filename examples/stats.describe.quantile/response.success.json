@@ -1,0 +1,146 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.quantile",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": null,
+  "result": {
+    "median": 3.0,
+    "quantiles": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        1.75,
+        3.0,
+        4.25
+      ]
+    },
+    "probabilities": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "method": "matlab_type5",
+    "n_used": 5,
+    "nanflag": "includenan",
+    "dim": 1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "分位数是对排序后存储数据的线性插值，不是总体分位数的估计误差"
+    },
+    "checks": {
+      "median_is_quantile_half": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "method": "matlab_type5",
+      "n_slices": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:quantile:matlab-type5-hazen",
+      "routine": "stats::quantile (kernels::stats)",
+      "provenance": "aeoi://operators/stats.describe.quantile/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "shape",
+        "statement": "x 为一维或二维实数组",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "definition",
+        "statement": "分位数按 MATLAB 缺省（Hyndman–Fan type 5），与 numpy 缺省 type 7 在小样本上不同",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "one_query",
+        "statement": "probabilities 与 percentiles 至多给出一种",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "median_is_quantile_half": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:da0c783ee16a0c6d2a844ea7f71ffcc4e9baa1cbdd94e52880d03d0dea5e1d2e",
+      "result": "sha256:eb0c1ff406963b563f872975f24bf20b63fa8e441e9c23357a909d09023b56e3",
+      "output_hash": "sha256:baec68340bf1d439f17db7323f0f02c9a9524e2d32efa11813c161388c5ce328",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.describe.quantile@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:de03ba38ac40819a9529609d3966038fb829551c61f811d32f4b366b9a21739c",
+    "output_hash": "sha256:baec68340bf1d439f17db7323f0f02c9a9524e2d32efa11813c161388c5ce328",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.158713
+  }
+}

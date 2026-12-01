@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.moments/0.4.0/output",
+  "type": "object",
+  "required": [
+    "mean",
+    "std",
+    "var",
+    "n_used",
+    "nanflag",
+    "normalization",
+    "dim"
+  ],
+  "properties": {
+    "mean": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "均值"
+    },
+    "std": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "标准差"
+    },
+    "var": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "方差"
+    },
+    "n_used": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "每个切片实际用到的观测个数（omitnan 之后）；标量为整数"
+    },
+    "nanflag": {
+      "enum": [
+        "includenan",
+        "omitnan"
+      ]
+    },
+    "normalization": {
+      "enum": [
+        "sample",
+        "population"
+      ]
+    },
+    "dim": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "实际使用的维号（一维向量为 1）"
+    }
+  }
+}

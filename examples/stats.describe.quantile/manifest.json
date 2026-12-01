@@ -1,0 +1,145 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.describe.quantile",
+  "version": "0.5.0",
+  "title": "Median, quantiles and percentiles",
+  "description": "中位数、分位数与百分位（= MATLAB median / quantile / prctile）。定义固定为 MATLAB 缺省算法（Hyndman–Fan type 5 / Hazen）：次序统计量对应概率 (k−1/2)/n，中间线性插值，两端取最小或最大。中位数就是 p=1/2 的同一条公式。nanflag 与 dim 与 stats.describe.moments 完全相同（含对 R-2 的同一例外）。",
+  "category": "analysis",
+  "tags": [
+    "statistics",
+    "median",
+    "quantile",
+    "prctile",
+    "percentile"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为一维 [n] 或二维 [m, n] 的实数（f64）数组",
+      "dim 若给出则在合法范围内",
+      "nanflag 为 includenan（缺省）或 omitnan",
+      "probabilities 与 percentiles 至多给出一种",
+      "查询概率在 [0, 1]，百分位在 [0, 100]"
+    ],
+    "not_for": [
+      "其它分位数定义（Hyndman–Fan type 6–9 等）",
+      "三维及以上数组",
+      "加权分位数"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "每个切片在 omitnan / includenan 之后排序，按 type 5 插值。未给查询时只返回 median，quantiles 为 null。百分位除以 100 后与概率走同一公式，输出里的 probabilities 总是 [0, 1]。",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "R. J. Hyndman, Y. Fan, Sample quantiles in statistical packages, The American Statistician 50(4), 1996（type 5 = MATLAB quantile 缺省，numpy method=hazen）",
+        "doi": "10.1080/00031305.1996.10473566"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "stats::quantile (kernels::stats)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {
+    "/x": {
+      "policy": "densify",
+      "max_dense_elements": 10000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_elements": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.describe.quantile/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "stats_describe_quantile",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:quantile:matlab-type5-hazen",
+    "assumptions": [
+      {
+        "id": "shape",
+        "statement": "x 为一维或二维实数组",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "definition",
+        "statement": "分位数按 MATLAB 缺省（Hyndman–Fan type 5），与 numpy 缺省 type 7 在小样本上不同",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "one_query",
+        "statement": "probabilities 与 percentiles 至多给出一种",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "median_is_quantile_half",
+      "all_finite"
+    ]
+  }
+}

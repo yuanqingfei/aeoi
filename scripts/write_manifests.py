@@ -1236,6 +1236,60 @@ DESC.update({"linalg.func.expm":{"A":"实方阵 [n, n]，row-major（MATLAB 是 
  "linalg.decomp.schur":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）","form":"\"real\"（缺省，拟上三角）或 \"complex\"（上三角复因子，= MATLAB schur(A, \"complex\")）"},
  "linalg.system.lstsq":{"A":"系数矩阵 [m, n]，row-major（MATLAB 是 column-major，先转置再展平）","B":"右端项 [m]（一个）或 [m, k]（k 个）","tol":"可选：秩判定阈值（奇异值 > tol 的个数）。不给时用 MATLAB 缺省 max(m, n)·eps(σ_max)。阈值是建模选择（数据的噪声水平），不要代用户编一个"}})
 
+
+# ---- v0.4.39 (batch 10a): stats.describe.moments (mean, std/var), stats.describe.quantile (median, quantile/prctile)
+V439="0.4.0"
+NFV={"oneOf":[{"type":"number"},{"$ref":C+"NonFinite"},M],"description":"标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"}
+NUSED={"oneOf":[{"type":"integer","minimum":0},{"$ref":C+"Matrix"}],"description":"每个切片实际用到的观测个数（omitnan 之后）；标量为整数"}
+R_STATS=[{"type":"textbook","cite":"N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002, ch.4（补偿求和）","doi":"10.1137/1.9780898718027"},
+ {"type":"paper","cite":"T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIMAX 26(4), 2005","doi":"10.1137/030601818"},
+ {"type":"paper","cite":"R. J. Hyndman, Y. Fan, Sample quantiles in statistical packages, The American Statistician 50(4), 1996（type 5 = MATLAB quantile 缺省，numpy method=hazen）","doi":"10.1080/00031305.1996.10473566"}]
+STAT_ERR=MAT_ERR[:4]+["E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.VALIDATION.RANGE","E.VALIDATION.OPTION_CONFLICT"]+TAIL_ERR
+STAT_PRE=["x 为一维 [n] 或二维 [m, n] 的实数（f64）数组","dim 若给出则在合法范围内","nanflag 为 includenan（缺省）或 omitnan"]
+mom=man("stats.describe.moments","Mean, standard deviation and variance","均值、标准差与方差（= MATLAB mean / std / var）。一次调用同时给出三个量。求和用与 trapz 相同的补偿内核。nanflag 缺省 includenan：切片里有 NaN 则三个量都是 NaN；可选 omitnan。normalization 缺省 sample（除以 n−1，= MATLAB std(x)），可选 population（除以 n）。x 接受 NaN/Inf（3.3 R-2 的有意例外，见 10.59 SM-2）。","analysis",["statistics","mean","std","var","moments"],
+ STAT_PRE,["加权均值","三维及以上数组","复数组","协方差（stats.describe.cov，尚未实现）"],
+ "有限观测：Neumaier 求和得均值，再以 Dot2 累加 (x_i−mean)²。n_used=1 且 sample、观测有限时 std=var=0（MATLAB 对标量的约定）；观测非有限或 n_used=0 则为 NaN。方向 dim 从 1 起算，缺省第一个非单例维；一维当作向量。",
+ R_STATS[:2],"stats::moments (Neumaier mean + Dot2 second moment, kernels::sum)","T1",{"max_elements":10000000},
+ STAT_ERR,[],
+ sparse={"/x":{"policy":"densify","max_dense_elements":10000000}},ver=V439,det="bitwise",backend=BACK_NUM("stats::moments (kernels::stats + kernels::sum)"))
+mom_in=ins("stats.describe.moments",{"x":M,
+ "dim":{"type":"integer","minimum":1,"x-aeoi-provenance":"convention","description":"从 1 起算的维号；缺省为第一个长度大于 1 的维"},
+ "nanflag":{"enum":["includenan","omitnan"],"default":"includenan","x-aeoi-provenance":"convention"},
+ "normalization":{"enum":["sample","population"],"default":"sample","x-aeoi-provenance":"convention","description":"sample = 除以 n−1（MATLAB w=0）；population = 除以 n（MATLAB w=1）"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [n] 或 [m, n]"]},ver=V439)
+mom_out=outs("stats.describe.moments",{"mean":dict(NFV,description="均值"),
+ "std":dict(NFV,description="标准差"),
+ "var":dict(NFV,description="方差"),
+ "n_used":NUSED,
+ "nanflag":{"enum":["includenan","omitnan"]},
+ "normalization":{"enum":["sample","population"]},
+ "dim":{"type":"integer","minimum":1,"description":"实际使用的维号（一维向量为 1）"}},
+ ["mean","std","var","n_used","nanflag","normalization","dim"],ver=V439)
+qnt=man("stats.describe.quantile","Median, quantiles and percentiles","中位数、分位数与百分位（= MATLAB median / quantile / prctile）。定义固定为 MATLAB 缺省算法（Hyndman–Fan type 5 / Hazen）：次序统计量对应概率 (k−1/2)/n，中间线性插值，两端取最小或最大。中位数就是 p=1/2 的同一条公式。nanflag 与 dim 与 stats.describe.moments 完全相同（含对 R-2 的同一例外）。","analysis",["statistics","median","quantile","prctile","percentile"],
+ STAT_PRE+["probabilities 与 percentiles 至多给出一种","查询概率在 [0, 1]，百分位在 [0, 100]"],
+ ["其它分位数定义（Hyndman–Fan type 6–9 等）","三维及以上数组","加权分位数"],
+ "每个切片在 omitnan / includenan 之后排序，按 type 5 插值。未给查询时只返回 median，quantiles 为 null。百分位除以 100 后与概率走同一公式，输出里的 probabilities 总是 [0, 1]。",
+ [R_STATS[2]],"stats::quantile (type-5 / Hazen interpolation)","T1",{"max_elements":10000000},
+ STAT_ERR,[],
+ sparse={"/x":{"policy":"densify","max_dense_elements":10000000}},ver=V439,det="bitwise",backend=BACK_NUM("stats::quantile (kernels::stats)"))
+qnt_in=ins("stats.describe.quantile",{"x":M,
+ "dim":{"type":"integer","minimum":1,"x-aeoi-provenance":"convention","description":"从 1 起算的维号；缺省为第一个长度大于 1 的维"},
+ "nanflag":{"enum":["includenan","omitnan"],"default":"includenan","x-aeoi-provenance":"convention"},
+ "probabilities":{"type":"array","items":{"type":"number","minimum":0,"maximum":1},"minItems":1,"description":"分位概率 p ∈ [0, 1]（= MATLAB quantile）；与 percentiles 二选一"},
+ "percentiles":{"type":"array","items":{"type":"number","minimum":0,"maximum":100},"minItems":1,"description":"百分位 ∈ [0, 100]（= MATLAB prctile）；与 probabilities 二选一"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [n] 或 [m, n]"]},ver=V439)
+qnt_out=outs("stats.describe.quantile",{"median":dict(NFV,description="中位数，等于 p=1/2 的 type 5 分位数"),
+ "quantiles":{"oneOf":[{"type":"number"},{"$ref":C+"NonFinite"},M,{"type":"null"}],"description":"查询处的分位数；未给 probabilities/percentiles 时为 null。向量上 k 个查询为 [k]；矩阵沿 dim 1 为 [k, n]，沿 dim 2 为 [m, k]"},
+ "probabilities":{"oneOf":[{"type":"array","items":{"type":"number"}},{"type":"null"}],"description":"实际使用的 [0, 1] 概率；未给查询时为 null"},
+ "method":{"const":"matlab_type5"},
+ "n_used":NUSED,
+ "nanflag":{"enum":["includenan","omitnan"]},
+ "dim":{"type":"integer","minimum":1}},
+ ["median","quantiles","probabilities","method","n_used","nanflag","dim"],ver=V439)
+B3.update({"stats.describe.moments":(mom,mom_in,mom_out),"stats.describe.quantile":(qnt,qnt_in,qnt_out)})
+DESC.update({"stats.describe.moments":{"x":"实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（R-2 的有意例外）","dim":"可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1","nanflag":"includenan（缺省：切片有 NaN 则结果为 NaN）或 omitnan（丢掉 NaN 再算）","normalization":"sample（缺省，除以 n−1，= MATLAB std(x)）或 population（除以 n，= MATLAB std(x, 1)）"},
+ "stats.describe.quantile":{"x":"实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（与 moments 同一条 R-2 例外）","dim":"可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1","nanflag":"includenan（缺省）或 omitnan，规则与 stats.describe.moments 相同","probabilities":"可选：分位概率 [0, 1] 的数组（= MATLAB quantile）；与 percentiles 不能同时给","percentiles":"可选：百分位 [0, 100] 的数组（= MATLAB prctile）；与 probabilities 不能同时给"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1337,6 +1391,10 @@ RECEIPT["fit.poly.roots"]={"method_id":"aeoi:roots:companion-eig-newton-inclusio
    "exactness":{"class":"approximate","bound_kind":"rigorous"},"postconditions":["backward_stable","radii_finite"]}
 RECEIPT["calculus.quadrature.trapz"]={"method_id":"aeoi:trapz:compensated","assumptions":[A("spacing","采样位置（x 或 dx）由调用方显式给出","error:E.VALIDATION.OPTION_CONFLICT"),A("sampling","数据采样足以描述被积函数（梯形公式对数据精确，对真实函数的误差算子无法估计）","caller"),A("channels","y 每行一个通道","caller")],
    "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["all_finite"]}
+RECEIPT["stats.describe.moments"]={"method_id":"aeoi:moments:compensated-neumaier-dot2","assumptions":[A("shape","x 为一维或二维实数组","error:E.VALIDATION.SHAPE"),A("nan_policy","缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan","caller"),A("normalization","缺省 sample（除以 n−1）；总体标准差需显式给出 population","caller"),A("iid","调用方把观测当作要描述的那组样本（算子不做推断）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["moments_consistent","all_finite"]}
+RECEIPT["stats.describe.quantile"]={"method_id":"aeoi:quantile:matlab-type5-hazen","assumptions":[A("shape","x 为一维或二维实数组","error:E.VALIDATION.SHAPE"),A("nan_policy","缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan","caller"),A("definition","分位数按 MATLAB 缺省（Hyndman–Fan type 5），与 numpy 缺省 type 7 在小样本上不同","validation"),A("one_query","probabilities 与 percentiles 至多给出一种","error:E.VALIDATION.OPTION_CONFLICT")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["median_is_quantile_half","all_finite"]}
 RECEIPT["optim.linear.linprog"]={"method_id":"aeoi:linprog:two-phase-simplex-bland","assumptions":[A("finite","所有数据有限","error:E.VALIDATION.NON_FINITE"),A("feasible","约束有可行解","error:E.DOMAIN.INFEASIBLE"),A("bounded","目标在可行域上有下界","error:E.DOMAIN.UNBOUNDED"),A("default_bounds","变量缺省没有界（MATLAB 约定，与 scipy 不同）","validation"),A("unique","最优解可能不唯一；给出的是一个最优顶点","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumptions":[A("expression","目标与约束是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","SQP 从 x0 收敛到 KKT 点","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是局部最优（或满足一阶条件的点；二阶条件未检查），不一定是全局最优","caller"),A("smooth","目标与约束在解附近光滑","caller")],

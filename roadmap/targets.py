@@ -57,7 +57,7 @@ KERNELS = [
     ("stiff",    "new",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
     ("bvp",      "new",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
     ("window",   "new",     ["libm"],                 "窗函数、分段平均（Welch）"),
-    ("stats",    "new",     ["sum"],                  "补偿矩、排序与选择、分位数插值约定"),
+    ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数"),
     ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
 ]
 
@@ -182,10 +182,10 @@ add("非线性方程与优化", [
     ("lsqlin",    "optim.lsq.lsqlin",          "todo", ["qp", "dense"]),
 ])
 add("统计", [
-    ("mean",      "stats.describe.moments",    "todo", ["stats"]),
-    ("std/var",   "stats.describe.moments",    "todo", ["stats"]),
-    ("median",    "stats.describe.quantile",   "todo", ["stats"]),
-    ("quantile/prctile","stats.describe.quantile","todo", ["stats"]),
+    ("mean",      "stats.describe.moments",    "done", ["stats"]),
+    ("std/var",   "stats.describe.moments",    "done", ["stats"]),
+    ("median",    "stats.describe.quantile",   "done", ["stats"]),
+    ("quantile/prctile","stats.describe.quantile","done", ["stats"]),
     ("cov/corrcoef","stats.describe.cov",      "todo", ["stats", "dense"]),
     ("histcounts","stats.describe.histcounts", "todo", ["stats"]),
     ("regress",   "stats.regression.regress",  "todo", ["dense", "svd"]),

@@ -1,0 +1,55 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.describe.moments",
+ "operator_version": "0.4.0",
+ "case_family": "singleton_dim",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    3
+   ],
+   "data": [
+    1.0,
+    2.0,
+    3.0
+   ]
+  },
+  "dim": 1
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "dps": "exact-rational-on-stored-f64",
+  "numpy": "2.5.5",
+  "python": "3.13.5",
+  "seed": 20261201,
+  "method": "exact Fraction mean / variance and type-5 quantile of the stored f64 data; numpy used only as a cross-check (V-11, quantile method=hazen)",
+  "note": "exact truth on stored data; numpy recorded for comparison; NOT MATLAB output"
+ },
+ "expected": {
+  "mean": [
+   1.0,
+   2.0,
+   3.0
+  ],
+  "std": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "var": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "n_used": [
+   1,
+   1,
+   1
+  ],
+  "nanflag": "includenan",
+  "normalization": "sample",
+  "dim": 1
+ }
+}

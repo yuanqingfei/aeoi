@@ -1,0 +1,14 @@
+{
+  "x": {
+    "dtype": "f64",
+    "shape": [
+      3
+    ],
+    "data": [
+      1.0,
+      "NaN",
+      3.0
+    ]
+  },
+  "nanflag": "omitnan"
+}

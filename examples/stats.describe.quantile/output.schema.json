@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.quantile/0.4.0/output",
+  "type": "object",
+  "required": [
+    "median",
+    "quantiles",
+    "probabilities",
+    "method",
+    "n_used",
+    "nanflag",
+    "dim"
+  ],
+  "properties": {
+    "median": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "中位数，等于 p=1/2 的 type 5 分位数"
+    },
+    "quantiles": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "查询处的分位数；未给 probabilities/percentiles 时为 null。向量上 k 个查询为 [k]；矩阵沿 dim 1 为 [k, n]，沿 dim 2 为 [m, k]"
+    },
+    "probabilities": {
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "实际使用的 [0, 1] 概率；未给查询时为 null"
+    },
+    "method": {
+      "const": "matlab_type5"
+    },
+    "n_used": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "每个切片实际用到的观测个数（omitnan 之后）；标量为整数"
+    },
+    "nanflag": {
+      "enum": [
+        "includenan",
+        "omitnan"
+      ]
+    },
+    "dim": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

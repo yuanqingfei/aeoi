@@ -1,0 +1,149 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.describe.moments",
+  "version": "0.5.0",
+  "title": "Mean, standard deviation and variance",
+  "description": "均值、标准差与方差（= MATLAB mean / std / var）。一次调用同时给出三个量。求和用与 trapz 相同的补偿内核。nanflag 缺省 includenan：切片里有 NaN 则三个量都是 NaN；可选 omitnan。normalization 缺省 sample（除以 n−1，= MATLAB std(x)），可选 population（除以 n）。x 接受 NaN/Inf（3.3 R-2 的有意例外，见 10.59 SM-2）。",
+  "category": "analysis",
+  "tags": [
+    "statistics",
+    "mean",
+    "std",
+    "var",
+    "moments"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为一维 [n] 或二维 [m, n] 的实数（f64）数组",
+      "dim 若给出则在合法范围内",
+      "nanflag 为 includenan（缺省）或 omitnan"
+    ],
+    "not_for": [
+      "加权均值",
+      "三维及以上数组",
+      "复数组",
+      "协方差（stats.describe.cov，尚未实现）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "有限观测：Neumaier 求和得均值，再以 Dot2 累加 (x_i−mean)²。n_used=1 且 sample、观测有限时 std=var=0（MATLAB 对标量的约定）；观测非有限或 n_used=0 则为 NaN。方向 dim 从 1 起算，缺省第一个非单例维；一维当作向量。",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002, ch.4（补偿求和）",
+        "doi": "10.1137/1.9780898718027"
+      },
+      {
+        "type": "paper",
+        "cite": "T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIMAX 26(4), 2005",
+        "doi": "10.1137/030601818"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "stats::moments (kernels::stats + kernels::sum)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {
+    "/x": {
+      "policy": "densify",
+      "max_dense_elements": 10000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_elements": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.describe.moments/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "stats_describe_moments",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:moments:compensated-neumaier-dot2",
+    "assumptions": [
+      {
+        "id": "shape",
+        "statement": "x 为一维或二维实数组",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "normalization",
+        "statement": "缺省 sample（除以 n−1）；总体标准差需显式给出 population",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "iid",
+        "statement": "调用方把观测当作要描述的那组样本（算子不做推断）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "moments_consistent",
+      "all_finite"
+    ]
+  }
+}

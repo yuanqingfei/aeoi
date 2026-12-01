@@ -1,0 +1,14 @@
+# Parity test spec — stats.describe.quantile 0.4.0 (AEOI v0.4.39-draft)
+operator: stats.describe.quantile
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_stats.py,
+     golden_store: "golden/mpmath/stats.describe.quantile/0.4.0/*.json", note: "exact rational arithmetic / type-5 interpolation on the stored f64 data; NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.mean / numpy.std / numpy.quantile(method=hazen)", role: dev_reference, status: active, note: "V-11 cross-check only"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_stats"
+tolerance_class: T1
+compare:
+  median: "≤ 4 ulps of the type-5 quantile at p = 1/2"
+  quantiles: "≤ 4 ulps of the type-5 formula"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py
+  recomputed: "the runner recomputes the exact rational mean / second moment or the type-5 interpolant from the request and requires the documented ulp budget"

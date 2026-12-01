@@ -1,7 +1,7 @@
 """Numeric comparison rules (spec 9.4 CF-6) for operators outside control: signal.spectral.fft (v0.4.7),
 ode.ivp.solve (v0.4.8), linalg.system.solve and interp.grid.interp1 (v0.4.10), fit.poly.polyfit,
 linalg.decomp.eig and linalg.decomp.svd (v0.4.11), signal.design.butter and signal.filter.filter (v0.4.12), nonlinear.root.fzero and nonlinear.system.fsolve (v0.4.13), optim.linear.linprog, optim.local.fmincon and
-optim.local.fminsearch (v0.4.14), calculus.quadrature.integral and calculus.quadrature.trapz (v0.4.15), fit.poly.polyval and fit.poly.roots (v0.4.20).
+optim.local.fminsearch (v0.4.14), calculus.quadrature.integral and calculus.quadrature.trapz (v0.4.15), fit.poly.polyval and fit.poly.roots (v0.4.20), stats.describe.moments and stats.describe.quantile (v0.4.39).
 
 Same ground rules as rules_control.py: tolerances from the suite (parity.yaml), every scale computed here from
 the reference request or values, nothing the implementation reports is used.
@@ -1112,10 +1112,179 @@ def rule_lstsq(case, env, manifest, req=None, expected=None):
 
 
 
+# ---------------------------------------------------------------- v0.4.39: stats.describe.moments / quantile (profiles 10.59 – 10.60)
+def _stat_vals(o):
+    if o is None:
+        return np.array([])
+    if isinstance(o, dict) and "data" in o:
+        return np.ravel(arr(o))
+    if isinstance(o, list):
+        return np.array([num(x) for x in np.ravel(np.array(o, dtype=object))], dtype=float)
+    return np.array([num(o)], dtype=float)
+
+
+def _stat_slices(x, dim, omit_nan):
+    a = np.atleast_1d(np.asarray(x, dtype=float))
+    if a.ndim == 1:
+        raws = [a]
+    elif dim == 1:
+        raws = [a[:, j] for j in range(a.shape[1])]
+    else:
+        raws = [a[i, :] for i in range(a.shape[0])]
+    out = []
+    for s in raws:
+        if not omit_nan and np.any(np.isnan(s)):
+            out.append(None)  # includenan → all NaN
+        else:
+            out.append(s[~np.isnan(s)] if omit_nan else s)
+    return out
+
+
+def _stat_dim(req, a):
+    if "dim" in req:
+        return int(req["dim"])
+    if a.ndim == 1:
+        return 1
+    m, n = a.shape
+    return 1 if m > 1 else (2 if n > 1 else 1)
+
+
+def _mean_var_exact(used, sample):
+    n = len(used)
+    if n == 0:
+        return float("nan"), float("nan"), float("nan")
+    if any(not math.isfinite(float(v)) for v in used):
+        mu = sum(float(v) for v in used) / n
+        if n == 1 and sample:
+            st = 0.0 if math.isfinite(float(used[0])) else float("nan")
+            return mu, st, st * st if st == 0 else float("nan")
+        ssq = sum((float(v) - mu) ** 2 for v in used)
+        den = (n - 1) if sample else n
+        var = ssq / den
+        return mu, math.sqrt(var) if var >= 0 and math.isfinite(var) else var, var
+    xs = [Fraction(float(v)) for v in used]
+    mu = sum(xs, Fraction(0)) / n
+    if n == 1 and sample:
+        return float(mu), 0.0, 0.0
+    ssq = sum((v - mu) ** 2 for v in xs)
+    den = (n - 1) if sample else n
+    var = ssq / den
+    return float(mu), math.sqrt(float(var)), float(var)
+
+
+def _type5(xs, p):
+    xs = sorted(float(v) for v in xs)
+    n = len(xs)
+    if n == 0:
+        return float("nan")
+    if n == 1:
+        return xs[0]
+    nP = Fraction(n) * Fraction(float(p))
+    k = int(nP + Fraction(1, 2))
+    if k <= 0:
+        return xs[0]
+    if k >= n:
+        return xs[-1]
+    w = nP - (Fraction(k) - Fraction(1, 2))
+    return float(Fraction(xs[k - 1]) + w * (Fraction(xs[k]) - Fraction(xs[k - 1])))
+
+
+def _ulp_err(g, w, budget):
+    if math.isnan(g) and math.isnan(w):
+        return 0.0
+    if math.isinf(g) and math.isinf(w) and (g > 0) == (w > 0):
+        return 0.0
+    if not math.isfinite(g) or not math.isfinite(w):
+        return float("inf")
+    scale = max(abs(w), 1.0)
+    return abs(g - w) / max(budget * U * scale, np.finfo(float).tiny)
+
+
+def rule_moments(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    r = env["result"]
+    a = arr(req["x"]) if isinstance(req["x"], dict) else np.asarray(req["x"], dtype=float)
+    a = np.atleast_1d(np.asarray(a, dtype=float))
+    omit = req.get("nanflag", "includenan") == "omitnan"
+    sample = req.get("normalization", "sample") == "sample"
+    dim = _stat_dim(req, a)
+    means, stds, vars_ = [], [], []
+    for used in _stat_slices(a, dim, omit):
+        if used is None:
+            means.append(float("nan")); stds.append(float("nan")); vars_.append(float("nan"))
+        else:
+            mu, st, va = _mean_var_exact(used, sample)
+            means.append(mu); stds.append(st); vars_.append(va)
+    gm, gs, gv = _stat_vals(r["mean"]), _stat_vals(r["std"]), _stat_vals(r["var"])
+    if gm.size != len(means):
+        return [fail("mean: shape matches the reduction of x  [10.59 SM-3]", f"got {gm} vs {means}")]
+    em = max(_ulp_err(float(g), float(w), 8) for g, w in zip(gm, means))
+    ev = max(_ulp_err(float(g), float(w), 32) for g, w in zip(gv, vars_))
+    es = max(_ulp_err(float(g), float(w), 32) for g, w in zip(gs, stds))
+    out = [check("mean vs the exact rational mean of the stored data, recomputed by the runner: ≤ 8 ulps  [10.59 SM-7]", em, 1.0),
+           check("var vs the exact second moment, recomputed by the runner: ≤ 32 ulps · max(1, |truth|)  [10.59 SM-7]", ev, 1.0),
+           check("std vs sqrt of the exact second moment: ≤ 32 ulps · max(1, |truth|)  [10.59 SM-7]", es, 1.0),
+           ("nanflag and normalization echo the request (defaults includenan, sample)  [10.59 SM-2, SM-5]",
+            r.get("nanflag") == req.get("nanflag", "includenan") and r.get("normalization") == req.get("normalization", "sample"),
+            None, None, f"{r.get('nanflag')} {r.get('normalization')}")]
+    return out
+
+
+def rule_quantile(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    r = env["result"]
+    a = arr(req["x"]) if isinstance(req["x"], dict) else np.asarray(req["x"], dtype=float)
+    a = np.atleast_1d(np.asarray(a, dtype=float))
+    omit = req.get("nanflag", "includenan") == "omitnan"
+    dim = _stat_dim(req, a)
+    if "probabilities" in req:
+        probs = [float(p) for p in req["probabilities"]]
+    elif "percentiles" in req:
+        probs = [float(p) / 100.0 for p in req["percentiles"]]
+    else:
+        probs = None
+    meds, qrows = [], []
+    for used in _stat_slices(a, dim, omit):
+        if used is None or len(used) == 0:
+            meds.append(float("nan"))
+            qrows.append([float("nan")] * (len(probs) if probs else 0))
+        else:
+            meds.append(_type5(used, 0.5))
+            qrows.append([_type5(used, p) for p in (probs or [])])
+    gm = _stat_vals(r["median"])
+    if gm.size != len(meds):
+        return [fail("median: shape matches the reduction of x  [10.60 QQ-4]", f"got {gm} vs {meds}")]
+    em = max(_ulp_err(float(g), float(w), 4) for g, w in zip(gm, meds))
+    out = [check("median vs the type-5 quantile at p = 1/2, recomputed by the runner: ≤ 4 ulps  [10.60 QQ-7]", em, 1.0),
+           ("method is matlab_type5  [10.60 QQ-3]", r.get("method") == "matlab_type5", None, None, str(r.get("method"))),
+           ("nanflag echoes the request (default includenan)  [10.60 QQ-2]", r.get("nanflag") == req.get("nanflag", "includenan"), None, None, str(r.get("nanflag")))]
+    if probs is not None:
+        # operator layout: dim 1 → [k, n] (p major, then slice); dim 2 → [m, k]; vector → [k]
+        want = []
+        if a.ndim == 1 or (a.ndim == 2 and dim == 1):
+            # [k, n_slices]: want[t][j] wait qrows[j][t]
+            k, ns = len(probs), len(qrows)
+            want = [qrows[j][t] for t in range(k) for j in range(ns)]
+        else:
+            k, ns = len(probs), len(qrows)
+            want = [qrows[i][t] for i in range(ns) for t in range(k)]
+        gq = _stat_vals(r["quantiles"])
+        if gq.size != len(want):
+            return out + [fail("quantiles: shape matches the queries  [10.60 QQ-5]", f"got {gq} vs {want}")]
+        eq = max(_ulp_err(float(g), float(w), 4) for g, w in zip(gq, want))
+        out.insert(1, check("quantiles vs the type-5 formula, recomputed by the runner: ≤ 4 ulps  [10.60 QQ-7]", eq, 1.0))
+    else:
+        out.append(("quantiles is null when no query was given  [10.60 QQ-4]", r.get("quantiles") is None, None, None, str(r.get("quantiles"))))
+    return out
+
+
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
          "nonlinear.root.fzero": rule_fzero, "nonlinear.system.fsolve": rule_fsolve,
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
-         "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots}
+         "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
+         "stats.describe.moments": rule_moments, "stats.describe.quantile": rule_quantile}

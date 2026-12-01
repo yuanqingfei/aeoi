@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 66 个（65%），由 63 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 70 个（69%），由 65 个 AEOI 算子提供。共享内核 35 个：已有 28，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -14,7 +14,7 @@
 | 1 | `expr` | 已有 | `libm` | aeoi-numeric::expr：表达式求值与自动微分 |
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
 | 1 | `quad` | 已有 | `sum` | kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换 |
-| 1 | `stats` | 待新写 | `sum` | 补偿矩、排序与选择、分位数插值约定 |
+| 1 | `stats` | 已有 | `sum` | kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数 |
 | 1 | `window` | 待新写 | `libm` | 窗函数、分段平均（Welch） |
 | 2 | `cdense` | 已有 | `dense` | kernels::cdense：复数 LU、复数奇异值、复数 QR |
 | 2 | `expm` | 已有 | `dense` | linalg::expm：Padé 缩放平方 |
@@ -60,6 +60,10 @@
 | 2 | 线性代数 | chol | `linalg.decomp.chol` | 已有 | `dense` |
 | 2 | 线性代数 | inv | `linalg.matrix.inv` | 已有 | `dense` |
 | 2 | 线性代数 | det | `linalg.matrix.det` | 已有 | `dense` |
+| 2 | 统计 | mean | `stats.describe.moments` | 已有 | `stats` |
+| 2 | 统计 | std/var | `stats.describe.moments` | 已有 | `stats` |
+| 2 | 统计 | median | `stats.describe.quantile` | 已有 | `stats` |
+| 2 | 统计 | quantile/prctile | `stats.describe.quantile` | 已有 | `stats` |
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
@@ -71,10 +75,6 @@
 | 2 | 信号 | fir1 | `signal.design.fir1` | 待做 | `window` |
 | 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 待做 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral2 | `calculus.quadrature.integral2` | 待做 | `quad`, `expr` |
-| 2 | 统计 | mean | `stats.describe.moments` | 待做 | `stats` |
-| 2 | 统计 | std/var | `stats.describe.moments` | 待做 | `stats` |
-| 2 | 统计 | median | `stats.describe.quantile` | 待做 | `stats` |
-| 2 | 统计 | quantile/prctile | `stats.describe.quantile` | 待做 | `stats` |
 | 2 | 统计 | cov/corrcoef | `stats.describe.cov` | 待做 | `stats`, `dense` |
 | 2 | 统计 | histcounts | `stats.describe.histcounts` | 待做 | `stats` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `dense`, `svd` |
@@ -155,5 +155,5 @@
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
-| 统计 | 8 | 0 |
-| 合计 | 102 | 66（65%） |
+| 统计 | 8 | 4 |
+| 合计 | 102 | 70（69%） |

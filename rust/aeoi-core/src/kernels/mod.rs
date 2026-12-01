@@ -11,6 +11,7 @@ pub mod schur;
 pub mod nalg;
 pub mod svd;
 pub mod sum;
+pub mod stats;
 pub mod bracket;
 pub mod newton;
 pub mod quad;

@@ -535,6 +535,39 @@ def m_lstsq_rank_off_by_one(r):             # reports one more than the numerica
 
 
 
+
+def m_moments_mean_scaled(r):              # mean scaled by 1 + 1e-8 (well above 8 ulps on O(1) values)
+    v = r["mean"]
+    if isinstance(v, (int, float)):
+        r["mean"] = v * (1 + 1e-8)
+    elif isinstance(v, dict) and "data" in v:
+        v["data"] = [x * (1 + 1e-8) if isinstance(x, (int, float)) else x for x in v["data"]]
+
+
+def m_moments_var_zero(r):                 # reports var = 0 (breaks the exact second-moment check)
+    v = r["var"]
+    if isinstance(v, (int, float)):
+        r["var"] = 0.0
+    elif isinstance(v, dict) and "data" in v:
+        v["data"] = [0.0 for _ in v["data"]]
+
+
+def m_quantile_median_shifted(r):          # median moved by 1e-6
+    v = r["median"]
+    if isinstance(v, (int, float)):
+        r["median"] = v + 1e-6
+    elif isinstance(v, dict) and "data" in v:
+        v["data"] = [(x + 1e-6) if isinstance(x, (int, float)) else x for x in v["data"]]
+
+
+def m_quantile_type7(r):                   # overwrite p-quantiles with a 1e-3 shift (wrong definition)
+    q = r.get("quantiles")
+    if isinstance(q, (int, float)):
+        r["quantiles"] = q + 1e-3
+    elif isinstance(q, dict) and "data" in q:
+        q["data"] = [(x + 1e-3) if isinstance(x, (int, float)) else x for x in q["data"]]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -629,6 +662,10 @@ MUTANTS = {
     "schur_similar_signflip": ("linalg.decomp.schur", m_schur_similar_signflip),
     "lstsq_X_scaled": ("linalg.system.lstsq", m_lstsq_X_scaled),
     "lstsq_rank_off_by_one": ("linalg.system.lstsq", m_lstsq_rank_off_by_one),
+    "moments_mean_scaled": ("stats.describe.moments", m_moments_mean_scaled),
+    "moments_var_zero": ("stats.describe.moments", m_moments_var_zero),
+    "quantile_median_shifted": ("stats.describe.quantile", m_quantile_median_shifted),
+    "quantile_type7": ("stats.describe.quantile", m_quantile_type7),
 }
 
 

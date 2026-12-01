@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.quantile/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（与 moments 同一条 R-2 例外）"
+    },
+    "dim": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "convention",
+      "description": "可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1"
+    },
+    "nanflag": {
+      "enum": [
+        "includenan",
+        "omitnan"
+      ],
+      "default": "includenan",
+      "x-aeoi-provenance": "convention",
+      "description": "includenan（缺省）或 omitnan，规则与 stats.describe.moments 相同"
+    },
+    "probabilities": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 1,
+      "description": "可选：分位概率 [0, 1] 的数组（= MATLAB quantile）；与 percentiles 不能同时给"
+    },
+    "percentiles": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "minItems": 1,
+      "description": "可选：百分位 [0, 100] 的数组（= MATLAB prctile）；与 probabilities 不能同时给"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [m, n]"
+  ]
+}

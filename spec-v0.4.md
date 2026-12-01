@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.38-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.39-draft
 
-> 状态：Draft v0.4.38 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.39 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -142,7 +142,7 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 ### 3.3 取值范围与 NaN/Inf
 
 - R-1 范围约束（正数、区间、整数）MUST 写入 JSON Schema；跨字段约束（`min < max`、`w < π/ts`、频点严格递增）由 `validate()` 检查（`E.VALIDATION.RANGE` / `E.VALIDATION.GRID` / `E.DOMAIN.ABOVE_NYQUIST`）。
-- R-2 JSON 无法表示 NaN/Inf。规范编码为字符串 `"NaN"`、`"Inf"`、`"-Inf"`，且仅在 schema 显式允许的位置出现。**输入默认拒绝非有限值**（`E.VALIDATION.NON_FINITE`），二进制编码中的 NaN/Inf 同样拒绝。
+- R-2 JSON 无法表示 NaN/Inf。规范编码为字符串 `"NaN"`、`"Inf"`、`"-Inf"`，且仅在 schema 显式允许的位置出现。**输入默认拒绝非有限值**（`E.VALIDATION.NON_FINITE`），二进制编码中的 NaN/Inf 同样拒绝。例外见 10.59 SM-2、10.60 QQ-2：`stats.describe.moments` 与 `stats.describe.quantile` 的输入 `x` 接受这些字符串（统计里它们表示缺失或无穷观测）；缺省 `nanflag = "includenan"`，切片中有 NaN 时该切片的结果为 `"NaN"`。这条例外不改变其他算子的默认拒绝。
 - R-2a **校验顺序**（v0.4.25，第二实现 PY-66）：一个输入同时违反几条时，SHOULD 按 schema → 编码与 dtype → 非有限值 → 形状 → 语义约束（对称等）→ 数学上不可解（`DOMAIN`）的顺序报第一条。golden 的错误用例每个只违反一条，一致性套件不依赖这个顺序；以后要把它定为 MUST，需要先在全部算子上核实。
 - R-3 输出中出现非有限值 MUST 使用 R-2 编码，并 SHOULD 附一条 warning 说明含义（例：频点恰为传递函数零点时幅值为 `-Inf` dB，附 `W.NUMERICAL.ZERO_ON_GRID`）。
 - R-4 所有输入对象 MUST 设 `additionalProperties: false`：Agent 拼错参数名必须立刻得到错误，而不是被静默忽略。
@@ -839,6 +839,8 @@ v0.4.38 新增码：`E.NUMERICAL.OVERFLOW`（结果或必要的中间量不能�
 | 10.56 | `linalg.func.expm`：矩阵指数（Higham 缩放平方 Padé-13，交换残差，溢出报错） | [`profiles/10.56-expm.md`](profiles/10.56-expm.md) |
 | 10.57 | `linalg.decomp.schur`：Schur 分解（实/复形式，dlanv2 标准 2×2 块，比较不变量） | [`profiles/10.57-schur.md`](profiles/10.57-schur.md) |
 | 10.58 | `linalg.system.lstsq`：最小范数最小二乘（MATLAB `lsqminnorm`，与 rank/pinv 同一秩阈值） | [`profiles/10.58-lstsq.md`](profiles/10.58-lstsq.md) |
+| 10.59 | `stats.describe.moments`：均值、标准差与方差（补偿求和，NaN 缺省 includenan，样本标准差除以 N−1） | [`profiles/10.59-moments.md`](profiles/10.59-moments.md) |
+| 10.60 | `stats.describe.quantile`：中位数、分位数与百分位（MATLAB 缺省 / Hyndman–Fan type 5） | [`profiles/10.60-quantile.md`](profiles/10.60-quantile.md) |
 
 ## 11. 参考实现
 
@@ -896,18 +898,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 102 个 MATLAB 函数，已覆盖 63 个（62%），由 60 个 AEOI 算子提供。共享内核 35 个：已有 27，待从算子中抽出 0，待新写 8。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 70 个（69%），由 65 个 AEOI 算子提供。共享内核 35 个：已有 28，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 35 | 30 |
-| 线性代数 | 15 | 12 |
+| 线性代数 | 15 | 15 |
 | 信号 | 15 | 6 |
 | 多项式、插值、拟合 | 9 | 4 |
 | 微积分与 ODE | 10 | 4 |
 | 非线性方程与优化 | 10 | 7 |
-| 统计 | 8 | 0 |
-| 合计 | 102 | 63（62%） |
+| 统计 | 8 | 4 |
+| 合计 | 102 | 70（69%） |
 
 ## 13. Changelog
 

@@ -1,0 +1,18 @@
+{
+  "x": {
+    "dtype": "f64",
+    "shape": [
+      2
+    ],
+    "data": [
+      1.0,
+      2.0
+    ]
+  },
+  "probabilities": [
+    0.5
+  ],
+  "percentiles": [
+    50.0
+  ]
+}

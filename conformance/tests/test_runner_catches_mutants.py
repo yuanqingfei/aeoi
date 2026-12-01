@@ -111,6 +111,10 @@ PROXY_EXPECT = {
     "schur_similar_signflip": ("linalg.decomp.schur", None),
     "lstsq_X_scaled": ("linalg.system.lstsq", "X vs the true min-norm"),
     "lstsq_rank_off_by_one": ("linalg.system.lstsq", "rank equals the true rank"),
+    "moments_mean_scaled": ("stats.describe.moments", "exact rational mean"),
+    "moments_var_zero": ("stats.describe.moments", "exact second moment"),
+    "quantile_median_shifted": ("stats.describe.quantile", "type-5 quantile at p = 1/2"),
+    "quantile_type7": ("stats.describe.quantile", "type-5 formula"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

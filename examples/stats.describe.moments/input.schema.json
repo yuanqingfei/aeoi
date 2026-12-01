@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.moments/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（R-2 的有意例外）"
+    },
+    "dim": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "convention",
+      "description": "可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1"
+    },
+    "nanflag": {
+      "enum": [
+        "includenan",
+        "omitnan"
+      ],
+      "default": "includenan",
+      "x-aeoi-provenance": "convention",
+      "description": "includenan（缺省：切片有 NaN 则结果为 NaN）或 omitnan（丢掉 NaN 再算）"
+    },
+    "normalization": {
+      "enum": [
+        "sample",
+        "population"
+      ],
+      "default": "sample",
+      "x-aeoi-provenance": "convention",
+      "description": "sample（缺省，除以 n−1，= MATLAB std(x)）或 population（除以 n，= MATLAB std(x, 1)）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [m, n]"
+  ]
+}

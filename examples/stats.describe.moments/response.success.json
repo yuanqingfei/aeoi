@@ -1,0 +1,132 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.moments",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+  },
+  "request_id": null,
+  "result": {
+    "mean": 2.5,
+    "std": 1.2909944487358056,
+    "var": 1.6666666666666667,
+    "n_used": 4,
+    "nanflag": "includenan",
+    "normalization": "sample",
+    "dim": 1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "补偿均值对给定数据至多几次舍入；方差是两遍补偿二阶矩，不是推断的标准误"
+    },
+    "checks": {
+      "moments_consistent": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "rule": "mean = neumaier(x)/n；var = Dot2 Σ(x−mean)² / (n−1 或 n)",
+      "n_slices": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:moments:compensated-neumaier-dot2",
+      "routine": "stats::moments (kernels::stats + kernels::sum)",
+      "provenance": "aeoi://operators/stats.describe.moments/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "shape",
+        "statement": "x 为一维或二维实数组",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "normalization",
+        "statement": "缺省 sample（除以 n−1）；总体标准差需显式给出 population",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "iid",
+        "statement": "调用方把观测当作要描述的那组样本（算子不做推断）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "moments_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:297385561995704cdcef273a715067fbb8a01f62a71923bb21f55206a1450d7a",
+      "result": "sha256:1a76cf08bdc82f9b598bec5b64b520a4e90a61c237d79a9c816e9668360a26ad",
+      "output_hash": "sha256:583bc20a74efb4871d5b9e3163889362f90697e2563bdbdd6c29b09c7d7ee254",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.describe.moments@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:fd363330bf8a92900da6eba2655f8c1235752824996141d3bdd5282ea5996dc4",
+    "output_hash": "sha256:583bc20a74efb4871d5b9e3163889362f90697e2563bdbdd6c29b09c7d7ee254",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.138247
+  }
+}

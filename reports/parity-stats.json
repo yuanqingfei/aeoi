@@ -1,0 +1,154 @@
+{
+  "stats.describe.moments": {
+    "cases": 20,
+    "error_cases": 2,
+    "worst_error_over_tolerance": 0.015625,
+    "cases_detail": [
+      {
+        "family": "all_nan_omit",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "cancelling",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "col_vector",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "includenan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_dim1",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_dim2",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "mixed_inf",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "omitnan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "ones",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "plus_inf",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "random64",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "random_matrix",
+        "error_over_tolerance": 0.015625
+      },
+      {
+        "family": "row_vector",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "scalar",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "simple_1234",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "simple_1234_pop",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "singleton_dim",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "tiny",
+        "error_over_tolerance": 0.0
+      }
+    ]
+  },
+  "stats.describe.quantile": {
+    "cases": 19,
+    "error_cases": 4,
+    "worst_error_over_tolerance": 0.0,
+    "cases_detail": [
+      {
+        "family": "all_nan_omit",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "below_p1",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "duplicates",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "endpoints",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "includenan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_dim1",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_dim2",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "median_only",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "odd_five",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "omitnan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "quartiles_1234",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "quartiles_percentiles",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "random32",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "single",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "unsorted",
+        "error_over_tolerance": 0.0
+      }
+    ]
+  },
+  "reference": "exact rational arithmetic on the stored f64 data (type-5 / Hazen quantile). numpy used only as a V-11 cross-check in the generator. Not MATLAB.",
+  "tolerance": {
+    "mean": "8 ulps",
+    "std_var": "32 ulps · max(1, |truth|)",
+    "quantile": "4 ulps"
+  }
+}
