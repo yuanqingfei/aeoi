@@ -5,7 +5,7 @@ import aeoi_riccati as R
 from aeoi_common import Fail
 
 OP_ID = "control.math.care"
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 METHOD_ID = "pyscipy:care:hamiltonian-sign-newton-kleinman"
 
 

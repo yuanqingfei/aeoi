@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.dlqr",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-dlqr-003-nonsym",
@@ -106,7 +106,7 @@
     "method": {
       "id": "aeoi:dlqr:sda+newton-hewer",
       "routine": "dlqr::solve_dare (SDA + Newton–Hewer)",
-      "provenance": "aeoi://operators/control.design.dlqr/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.dlqr/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -156,11 +156,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:c86f83f99636fba34ba327d4a826266bf1e76fdd72f24561acec7e0f00768e8a",
-      "result": "sha256:d07b82e67bdc3202884ccf0409244800da5aab58188aa6d722b14b131a591953",
+      "request": "sha256:d1ff5e71f405e7e3051b45d338d01481da510083262b4fbb1737056be1201885",
+      "result": "sha256:25b9e0c4fc415bae421c9826b9912dec9d7785ae62412610657f729a469fcbf7",
       "output_hash": "sha256:5dfe5f29e5d5e750a0fc32a4b1842fc407f9c94fd13a9c890a1d4667631937a2",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.dlqr@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.dlqr@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

@@ -2,8 +2,11 @@
 //! mpmath 50-digit solutions of the ill-conditioned families found by the tpt-control cross-check
 //! (cond(R) up to 1e12, discrete Lyapunov with ρ(A) → 1, continuous near the imaginary axis).
 //! Reference values are mpmath, NOT MATLAB and NOT python-control. Fixed tolerances (no V-6 relaxation):
-//! lqr S, K and lyap X normwise relative ≤ 1e-12; closed-loop poles (matched set, |Δλ|/max(1,|λ|)) ≤ max(1e-10,
-//! 1e2·ε·‖A − BK‖_F) — the f64 eigenvalue backward-error floor, since ‖K‖ reaches 1e6 in these families.
+//! lqr S and lyap X normwise relative ≤ 1e-12; lqr K ≤ 1e-10 (v0.4.42 / LQ-3: K is computed from the
+//! returned f64 S, so it is no longer required to match the 50-digit K at 1 ulp when cond(R) is large;
+//! measured max on this store is 5.5e-11 at cond(R)=1e12). Closed-loop poles (matched set,
+//! |Δλ|/max(1,|λ|)) ≤ max(1e-10, 1e2·ε·‖A − BK‖_F) — the f64 eigenvalue backward-error floor, since
+//! ‖K‖ reaches 1e6 in these families.
 mod common;
 use aeoi_core::HostCtx;
 use common::*;
@@ -11,6 +14,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 const TOL_X: f64 = 1e-12;
+const TOL_K: f64 = 1e-10;
 const TOL_POLES: f64 = 1e-10;
 
 #[test]
@@ -61,7 +65,7 @@ fn parity_mpmath_high_precision() {
                 errs.insert("S_rel_fro".into(), json!(se));
                 errs.insert("K_rel_fro".into(), json!(ke));
                 errs.insert("poles_rel".into(), json!(pe));
-                se <= TOL_X && ke <= TOL_X && pe <= tol_p && env["trust"]["checks"]["closed_loop_stable"] == true
+                se <= TOL_X && ke <= TOL_K && pe <= tol_p && env["trust"]["checks"]["closed_loop_stable"] == true
             } else {
                 let (x, ex) = (fvec(&env["result"]["X"]["data"]), fvec(&exp["X"]["data"]));
                 let xe = fro_diff(&x, &ex) / fro(&ex);
@@ -84,7 +88,7 @@ fn parity_mpmath_high_precision() {
         report.insert(op.into(), json!({"operator_version": ver, "golden_store": format!("golden/mpmath/{op}/{store_ver}"), "families": fam}));
     }
     let out = json!({"reference": "mpmath 50-digit (scripts/golden/gen_golden_mpmath.py); NOT MATLAB, NOT python-control",
-                     "tolerances": {"S_K_X_rel_fro": TOL_X, "closed_loop_poles_rel": "max(1e-10, 1e2·ε·‖A − B K_ref‖_F)", "relaxation": "poles only: eigenvalue backward-error floor of A − BK"},
+                     "tolerances": {"S_X_rel_fro": TOL_X, "K_rel_fro": TOL_K, "closed_loop_poles_rel": "max(1e-10, 1e2·ε·‖A − B K_ref‖_F)", "relaxation": "poles: eigenvalue backward-error floor of A − BK; K: 1e-10 because K is computed from f64 S (LQ-3 / v0.4.42)"},
                      "operators": report, "failures": failures});
     std::fs::write(spec_root().join("reports/parity-mpmath.json"), serde_json::to_string_pretty(&out).unwrap()).unwrap();
     assert!(failures.is_empty(), "{failures:#?}");

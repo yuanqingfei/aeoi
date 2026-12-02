@@ -15,7 +15,7 @@ from aeoi_common import Fail
 OP_ID = "linalg.subspace.rank"
 VERSION = "0.5.0"
 METHOD_ID = "pyscipy:rank:hestenes-jacobi-svd"
-MAX_DIM = 500
+MAX_DIM = 1000
 
 SVD_ALGORITHM = ("单边 Jacobi（Hestenes）SVD，m < n 时作用在 Aᵀ 上；|g_pᵀg_q| > sqrt(行数)·ε·‖g_p‖‖g_q‖ 时旋转，至多 60 轮；"
                  "σ_k = ‖g_k‖₂（缩放后 fsum），降序（相等保持列序）；σ_k ≤ max(m, n)·ε·σ_max 的 u_k 由已得 u 的 Householder QR 正交补全给出")

@@ -2,7 +2,7 @@
 //! Points: the shared frequency-response pipeline (freq_pipeline, same grid rules and evaluation as bode).
 //! SISO stability count: Z (closed-loop roots outside the stable region, same closed-loop algebra as margin,
 //! X-4c), P (open-loop poles outside), N = Z − P clockwise encirclements of −1 (NQ-3); verified by an
-//! independent argument-principle winding of 1 + L along the indented Nyquist contour (NQ-5).
+//! independent argument-principle winding of 1 + L along the full indented D-contour (NQ-5).
 use crate::freq_pipeline::{closed_loop, evaluate, on_boundary, parse_grid, siso_tf, BOUNDARY_TOL};
 use crate::check_states;
 use aeoi_core::error::{OpError, Warning};
@@ -35,9 +35,9 @@ fn outside(r: &C64, disc: bool) -> bool {
     !on_boundary(r, disc) && boundary_dist(r, disc) > 0.0
 }
 
-/// One smooth piece of the upper half of the Nyquist contour, s(t), t ∈ [0, 1].
+/// One smooth piece of the indented D-contour, s(t), t ∈ [0, 1].
 enum Piece {
-    /// continuous axis segment s = jω, ω from a to b (b = ∞ allowed: ω = a + S·t/(1 − t))
+    /// continuous axis segment s = jω, ω from a to b (a = −∞ or b = +∞ allowed)
     Axis { a: f64, b: f64 },
     /// circular arc s = c + r·e^{jψ}, ψ from p0 to p1
     Arc { c: C64, r: f64, p0: f64, p1: f64 },
@@ -49,11 +49,26 @@ impl Piece {
     fn at(&self, t: f64) -> Option<C64> {
         match *self {
             Piece::Axis { a, b } => {
-                if b.is_infinite() {
-                    if t >= 1.0 {
-                        None // the point at infinity
+                if a.is_infinite() && b.is_infinite() {
+                    // whole axis: t=0 → −∞, t=0.5 → 0, t=1 → +∞
+                    if t <= 0.0 || t >= 1.0 {
+                        None
                     } else {
-                        let sc = a.max(1.0);
+                        let u = 2.0 * t - 1.0;
+                        Some(C64::new(0.0, u / (1.0 - u.abs())))
+                    }
+                } else if a.is_infinite() && a.is_sign_negative() {
+                    if t <= 0.0 {
+                        None // the point at −∞
+                    } else {
+                        let sc = b.abs().max(1.0);
+                        Some(C64::new(0.0, b - sc * (1.0 - t) / t))
+                    }
+                } else if b.is_infinite() {
+                    if t >= 1.0 {
+                        None // the point at +∞
+                    } else {
+                        let sc = a.abs().max(1.0);
                         Some(C64::new(0.0, a + sc * t / (1.0 - t)))
                     }
                 } else {
@@ -68,11 +83,29 @@ impl Piece {
     fn param_of(&self, x: f64) -> Option<f64> {
         match *self {
             Piece::Axis { a, b } => {
-                if x <= a || x >= b {
-                    None
+                if a.is_infinite() && b.is_infinite() {
+                    if !x.is_finite() {
+                        None
+                    } else {
+                        let u = x / (1.0 + x.abs()); // in (−1, 1)
+                        Some(0.5 * (u + 1.0))
+                    }
+                } else if a.is_infinite() && a.is_sign_negative() {
+                    if !x.is_finite() || x >= b {
+                        None
+                    } else {
+                        let sc = b.abs().max(1.0);
+                        Some(sc / (sc + (b - x)))
+                    }
                 } else if b.is_infinite() {
-                    let u = (x - a) / a.max(1.0);
-                    Some(u / (1.0 + u))
+                    if x <= a || !x.is_finite() {
+                        None
+                    } else {
+                        let u = (x - a) / a.abs().max(1.0);
+                        Some(u / (1.0 + u))
+                    }
+                } else if x <= a || x >= b {
+                    None
                 } else {
                     Some((x - a) / (b - a))
                 }
@@ -124,7 +157,7 @@ impl<'a> Winding<'a> {
     fn piece(&mut self, p: &Piece, features: &[f64], ctx: &ExecCtx) -> Option<f64> {
         let mut ts: Vec<f64> = (0..=MIN_PIECES).map(|k| k as f64 / MIN_PIECES as f64).collect();
         ts.extend(features.iter().filter_map(|x| p.param_of(*x)));
-        ts.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        ts.sort_by(|a, b| a.total_cmp(b));
         ts.dedup();
         let mut total = 0.0;
         let mut prev = self.f(p.at(ts[0]))?;
@@ -137,9 +170,14 @@ impl<'a> Winding<'a> {
     }
 }
 
-/// Boundary poles projected onto the boundary (frequency ω ≥ 0 or angle θ ∈ [0, π]) and clustered.
+fn wrap_arg(p: &C64) -> f64 {
+    let t = p.arg();
+    if t < 0.0 { t + 2.0 * PI } else { t }
+}
+
+/// Boundary poles projected onto the contour (signed ω, or θ ∈ [0, 2π)) and clustered.
 fn boundary_centres(poles: &[C64], disc: bool) -> Vec<f64> {
-    let mut x: Vec<f64> = poles.iter().filter(|p| on_boundary(p, disc) && p.im >= -BOUNDARY_TOL * p.norm().max(1.0)).map(|p| if disc { p.arg().abs() } else { p.im.abs() }).collect();
+    let mut x: Vec<f64> = poles.iter().filter(|p| on_boundary(p, disc)).map(|p| if disc { wrap_arg(p) } else { p.im }).collect();
     x.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let mut out: Vec<f64> = Vec::new();
     for v in x {
@@ -153,14 +191,15 @@ fn boundary_centres(poles: &[C64], disc: bool) -> Vec<f64> {
     out
 }
 
-/// NQ-5 winding of F = 1 + L along the upper half of the indented contour; returns (N_numeric, evaluations).
+/// NQ-5 winding of F = 1 + L along the full indented D-contour; returns (N_numeric, evaluations).
+/// N_num = −Δarg / (2π). Equivalent to the upper-half /π form when conjugate symmetry holds and
+/// no indent sits on the real axis (a pole at s = 0 or z = 1).
 fn winding(num: &[f64], den: &[f64], poles: &[C64], zeros: &[C64], clp: &[C64], disc: bool, ctx: &ExecCtx) -> (Option<f64>, usize) {
     let lead = if num.len() == den.len() { num[0] / den[0] } else { 0.0 };
     let mut wd = Winding { num, den, f_inf: C64::new(1.0 + lead, 0.0), evals: 0 };
     let centres = boundary_centres(poles, disc);
     let point = |x: f64| if disc { C64::from_polar(1.0, x) } else { C64::new(0.0, x) };
-    // radius: INDENT · min(distance to every other root, max(1, |centre|)), boundary poles of the same cluster excluded
-    let proj = |r: &C64| if disc { r.arg().abs() } else { r.im.abs() };
+    let proj = |r: &C64| if disc { wrap_arg(r) } else { r.im };
     let radius = |x: f64| {
         let c = point(x);
         let mut d = x.abs().max(1.0);
@@ -175,38 +214,60 @@ fn winding(num: &[f64], den: &[f64], poles: &[C64], zeros: &[C64], clp: &[C64], 
         }
         INDENT * d
     };
-    let mut features: Vec<f64> = poles.iter().chain(zeros).chain(clp).map(|r| if disc { r.arg().abs() } else { r.im.abs() }).collect();
-    features.extend(poles.iter().chain(zeros).chain(clp).filter(|_| !disc).map(|r| r.norm()));
+    let features: Vec<f64> = poles.iter().chain(zeros).chain(clp).map(|r| if disc { wrap_arg(r) } else { r.im }).collect();
     let mut pieces: Vec<Piece> = Vec::new();
-    let end = if disc { PI } else { f64::INFINITY };
-    let mut pos = 0.0;
-    for &x in &centres {
-        let r = radius(x);
-        if disc {
+    if disc {
+        let pole_at_one = centres.iter().any(|x| *x <= 1e-12 || (2.0 * PI - *x) <= 1e-12);
+        let mut pos = 0.0;
+        if pole_at_one {
+            let r = radius(0.0);
             let dl = 2.0 * (r / 2.0).asin();
-            if x == 0.0 {
-                pieces.push(Piece::Arc { c: point(0.0), r, p0: 0.0, p1: PI / 2.0 + dl / 2.0 });
-                pos = dl;
-            } else if (x - PI).abs() <= 1e-12 {
-                pieces.push(Piece::Circle { a: pos, b: PI - dl });
-                pieces.push(Piece::Arc { c: point(PI), r, p0: PI / 2.0 - dl / 2.0, p1: PI });
-                pos = PI;
-            } else {
-                pieces.push(Piece::Circle { a: pos, b: x - dl });
-                pieces.push(Piece::Arc { c: point(x), r, p0: x - PI / 2.0 - dl / 2.0, p1: x + PI / 2.0 + dl / 2.0 });
-                pos = x + dl;
+            pieces.push(Piece::Arc { c: point(0.0), r, p0: -PI / 2.0, p1: PI / 2.0 });
+            pos = dl;
+        }
+        for &x in &centres {
+            if x <= 1e-12 || (2.0 * PI - x) <= 1e-12 {
+                continue;
             }
-        } else if x == 0.0 {
-            pieces.push(Piece::Arc { c: C64::new(0.0, 0.0), r, p0: 0.0, p1: PI / 2.0 });
-            pos = r;
+            let r = radius(x);
+            let dl = 2.0 * (r / 2.0).asin();
+            if pos < x - dl {
+                pieces.push(Piece::Circle { a: pos, b: x - dl });
+            }
+            pieces.push(Piece::Arc { c: point(x), r, p0: x - PI / 2.0, p1: x + PI / 2.0 });
+            pos = x + dl;
+        }
+        let end = if pole_at_one {
+            let r = radius(0.0);
+            2.0 * PI - 2.0 * (r / 2.0).asin()
         } else {
+            2.0 * PI
+        };
+        if pos < end {
+            pieces.push(Piece::Circle { a: pos, b: end });
+        }
+    } else {
+        // Split the unbounded axis at 0 when there is no indent there, so a piece
+        // never has both ends at infinity (at() compactifies one infinite end).
+        let mut pos = f64::NEG_INFINITY;
+        let split_at_zero = !centres.iter().any(|x| x.abs() <= 1e-12);
+        for &x in &centres {
+            if split_at_zero && pos < 0.0 && x - radius(x) > 0.0 {
+                pieces.push(Piece::Axis { a: pos, b: 0.0 });
+                pos = 0.0;
+            }
+            let r = radius(x);
             pieces.push(Piece::Axis { a: pos, b: x - r });
             pieces.push(Piece::Arc { c: point(x), r, p0: -PI / 2.0, p1: PI / 2.0 });
             pos = x + r;
         }
-    }
-    if pos < end {
-        pieces.push(if disc { Piece::Circle { a: pos, b: PI } } else { Piece::Axis { a: pos, b: f64::INFINITY } });
+        if split_at_zero && pos < 0.0 {
+            pieces.push(Piece::Axis { a: pos, b: 0.0 });
+            pos = 0.0;
+        }
+        pieces.push(Piece::Axis { a: pos, b: f64::INFINITY });
+        // Large RHP arc at infinity contributes Δarg ≈ 0 for a strictly proper real system
+        // (1 + L(∞) ≈ 1). The ±∞ axis ends already evaluate as f_inf, so the arc is omitted.
     }
     let mut total = 0.0;
     for p in &pieces {
@@ -215,7 +276,7 @@ fn winding(num: &[f64], den: &[f64], poles: &[C64], zeros: &[C64], clp: &[C64], 
             None => return (None, wd.evals),
         }
     }
-    (Some(-total / PI), wd.evals)
+    (Some(-total / (2.0 * PI)), wd.evals)
 }
 
 impl Operator for Nyquist {

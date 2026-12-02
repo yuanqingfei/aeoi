@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.design.kalman",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "title": "Steady-state Kalman estimator",
   "description": "设计稳态 Kalman 滤波器（= MATLAB kalman / lqe / dlqe）：系统 ẋ = Ax + Bu + Gw、y = Cx + v（离散 x[k+1] = Ax[k] + Bu[k] + Gw[k]），E[wwᵀ] = Qn、E[vvᵀ] = Rn、E[wvᵀ] = Nn。返回估计器增益 L、稳态估计误差协方差 P 与估计器极点 eig(A − LC)；离散时另给新息增益 M 与量测更新后的协方差 Z。",
   "category": "design",
@@ -116,7 +116,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.design.kalman/0.5.1/credentials",
+  "credentials": "aeoi://operators/control.design.kalman/0.5.2/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

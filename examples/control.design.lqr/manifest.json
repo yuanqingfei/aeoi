@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.design.lqr",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Continuous-time LQR",
   "description": "求解连续时间代数 Riccati 方程 (CARE)，返回最优状态反馈增益 K（u=−Kx）、Riccati 解 S 与闭环极点，使 J=∫(xᵀQx+uᵀRu+2xᵀNu)dt 最小。",
   "category": "design",
@@ -128,7 +128,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.design.lqr/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.design.lqr/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

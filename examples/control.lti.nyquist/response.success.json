@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.nyquist",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-nyquist-001",
@@ -101,8 +101,8 @@
     "credentials": null,
     "derived": {
       "poles_source": "siso tf (zpk expanded, ss by ss2tf)",
-      "winding_numeric": -1.0000000000000002,
-      "winding_evaluations": 65,
+      "winding_numeric": -1.0,
+      "winding_evaluations": 130,
       "open_loop_poles": {
         "dtype": "c128",
         "shape": [
@@ -134,7 +134,7 @@
     "method": {
       "id": "aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle",
       "routine": "freq_pipeline::evaluate + nyquist::winding",
-      "provenance": "aeoi://operators/control.lti.nyquist/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.nyquist/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -200,11 +200,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:dd14f1ca6e72efa812a203a80a5160031d5f00c5476ba357c4b30352a8335695",
-      "result": "sha256:5b7b3f1dbae470f9dd907c661f751eb928518a7e5cad1c5a95bc5fd8bff3a8e2",
+      "request": "sha256:8b1c6977986261a3b253a45d2b442dc576fa7f852e4581c76e4141e4b9988883",
+      "result": "sha256:95d563b81ae9522615a3976a2931a3e042d71545d57737fa1140f5893b6adfa4",
       "output_hash": "sha256:605209375373cbec48e1d6a7bd1bfe107f386fb54ac32ddb2768354919560cb0",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.nyquist@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.nyquist@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

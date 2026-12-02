@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.lqr",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-lqr-001",
@@ -101,7 +101,7 @@
     "method": {
       "id": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
       "routine": "lqr::solve_care (matrix sign function + K-form Newton–Kleinman defect correction; balanced imaginary-axis test)",
-      "provenance": "aeoi://operators/control.design.lqr/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.lqr/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -156,11 +156,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:711e95c70ca107fa78adf9c79f81830a0b5c4240445c870e61b7fa0e5a64d3fa",
-      "result": "sha256:6d9d4c25a1c49b634e65936d63e9f93e5322907825f90baa51911588090b9510",
+      "request": "sha256:69eb88f5d872979fefdf4033da50afec8425b16bfb7730238801d7a5b7636de1",
+      "result": "sha256:403ea46fc68f8b34698826e4f038f8b81d1322a1e53a1df772143cbd99a6ccf1",
       "output_hash": "sha256:7c9bd47ea584368793a27a5f39e426f17b2e9492a3d575db3b0a5cb75b217c21",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.lqr@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.lqr@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "optim.quadratic.quadprog",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": null,
@@ -80,7 +80,7 @@
     "method": {
       "id": "aeoi:quadprog:active-set",
       "routine": "qp::solve",
-      "provenance": "aeoi://operators/optim.quadratic.quadprog/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.quadratic.quadprog/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -130,11 +130,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:d4758f3decbf4149cb92c97627c7aa2a116f8a1ecb419aa3ffc6b95e28333f4d",
-      "result": "sha256:c34fa41960c91243bf1178d7cb67b2238bd8df3178bc70d14995189ff0438737",
+      "request": "sha256:449f5d5c9ef65716e9b8fd6b2762676453f6fe69731096e3599928aec2da16bc",
+      "result": "sha256:43b2e3076bf762b25857a79c2bf07a83a84860e008466d0732103f01f664b332",
       "output_hash": "sha256:f7d940317d32197cff4e914452d5076331f2e028ce8c251e47779716436aaca5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.quadratic.quadprog@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.quadratic.quadprog@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

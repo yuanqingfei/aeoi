@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.nyquist",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-nyquist-003-pole-on-grid",

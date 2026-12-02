@@ -15,7 +15,7 @@ import op_bode
 from aeoi_common import Fail
 
 OP_ID = "control.lti.nyquist"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 METHOD_ID = "pyscipy:nyquist:shared-freqresp-winding"
 TAU = 1e-8
 MAX_WINDING_EVALS = 200000

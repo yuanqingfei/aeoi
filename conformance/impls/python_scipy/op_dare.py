@@ -4,7 +4,7 @@ import aeoi_riccati as R
 from aeoi_common import Fail
 
 OP_ID = "control.math.dare"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 METHOD_ID = "pyscipy:dare:sda-newton-hewer"
 
 

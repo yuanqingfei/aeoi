@@ -247,9 +247,12 @@ pub(crate) fn care_core(meta: &aeoi_core::OperatorMeta, inp: LqrInput, ctx: &Exe
     let max_ref = meta.manifest["limits"]["max_states_for_refinement"].as_u64().unwrap_or(200) as usize;
     let max_nk = meta.manifest["limits"]["max_newton_iterations"].as_u64().unwrap_or(20) as usize;
     let nk = care_newton_kleinman(&a, &b, &q, &r, &nm, &chol, s, nx <= max_ref, max_nk, &|| ctx.check())?;
-    let (s, s_lo, newton_steps, nk_change, res_dd) = (nk.s, nk.s_lo, nk.steps, nk.change, nk.res_dd);
+    let (s, newton_steps, nk_change, res_dd) = (nk.s, nk.steps, nk.change, nk.res_dd);
     let res = resid(&s);
-    let k = gain_refined(&chol, &r, &b, &nm, &s, &s_lo);
+    // K MUST be computed from the returned S (LQ-3 / v0.4.42): do not fold the unapplied Newton
+    // increment (nk.s_lo) into the gain. Iterative refinement of RK = BᵀS + Nᵀ still uses this S.
+    let zero = DMatrix::<f64>::zeros(s.nrows(), s.ncols());
+    let k = gain_refined(&chol, &r, &b, &nm, &s, &zero);
     let acl = &a - &b * &k;
     let mut cl = eigenvalues(&acl);
     sort_poles(&mut cl);

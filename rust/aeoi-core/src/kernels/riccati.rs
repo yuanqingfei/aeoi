@@ -83,7 +83,7 @@ pub fn care_sign(h: &DMatrix<f64>, nx: usize, max_it: usize, check: &dyn Fn() ->
 /// Result of `care_newton_kleinman`.
 pub struct NewtonKleinman {
     pub s: DMatrix<f64>,
-    /// low-order part of S (one more unapplied correction at the rounding floor), for an accurate K
+    /// last unapplied Newton increment (kept for diagnostics; v0.4.42: MUST NOT be folded into the returned K)
     pub s_lo: DMatrix<f64>,
     pub steps: usize,
     pub change: f64,

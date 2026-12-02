@@ -11,7 +11,7 @@ import aeoi_riccati as R
 from aeoi_common import Fail
 
 OP_ID = "control.design.kalman"
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 METHOD_ID = "pyscipy:kalman:dual-care-dare"
 
 

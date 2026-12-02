@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.nyquist",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Nyquist response and stability count",
   "description": "计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO，连续或离散）在给定频点上的 Nyquist 曲线点 G(jω) = Re + j·Im（= MATLAB nyquist 的 [re, im, w]），频点规则与求值同 control.lti.bode。SISO 时另给 Nyquist 稳定判据：开环不稳定极点数 P、闭环不稳定极点数 Z、L 对 −1 点的顺时针包围次数 N = Z − P，以及负单位反馈闭环是否稳定；虚轴（离散：单位圆）上的开环极点用缺口绕过、不计入 P。N 由一次与求根无关的辐角原理计算核对。",
   "category": "analysis",
@@ -106,7 +106,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.nyquist/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.lti.nyquist/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

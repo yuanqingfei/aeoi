@@ -14,7 +14,7 @@ import aeoi_kernels as K
 from aeoi_common import Fail
 
 OP_ID = "optim.quadratic.quadprog"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 METHOD_ID = "pyscipy:quadprog:primal-active-set"
 MAX_ITER_MULT = 20
 FEAS_TOL = 1e-9

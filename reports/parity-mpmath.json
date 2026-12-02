@@ -1,13 +1,14 @@
 {
   "reference": "mpmath 50-digit (scripts/golden/gen_golden_mpmath.py); NOT MATLAB, NOT python-control",
   "tolerances": {
-    "S_K_X_rel_fro": 1e-12,
+    "S_X_rel_fro": 1e-12,
+    "K_rel_fro": 1e-10,
     "closed_loop_poles_rel": "max(1e-10, 1e2·ε·‖A − B K_ref‖_F)",
-    "relaxation": "poles only: eigenvalue backward-error floor of A − BK"
+    "relaxation": "poles: eigenvalue backward-error floor of A − BK; K: 1e-10 because K is computed from f64 S (LQ-3 / v0.4.42)"
   },
   "operators": {
     "control.design.lqr": {
-      "operator_version": "0.5.0",
+      "operator_version": "0.5.1",
       "golden_store": "golden/mpmath/control.design.lqr/0.3.0",
       "families": {
         "condR_1e12_decoupled_repro": {
@@ -16,8 +17,8 @@
           "max": {
             "poles_tol": 2.2204460492514457e-8,
             "S_rel_fro": 0.0,
-            "K_rel_fro": 0.0,
-            "poles_rel": 0.0
+            "K_rel_fro": 1.1641543824230486e-16,
+            "poles_rel": 1.164153218268766e-16
           }
         },
         "ill_conditioned_R_cross_N": {
@@ -26,8 +27,8 @@
           "max": {
             "poles_tol": 9.384020145500553e-6,
             "S_rel_fro": 0.0,
-            "K_rel_fro": 0.0,
-            "poles_rel": 1.3733472572813116e-8
+            "K_rel_fro": 4.4014765961070314e-14,
+            "poles_rel": 4.370457945606475e-9
           }
         },
         "ill_conditioned_R_extreme": {
@@ -36,8 +37,8 @@
           "max": {
             "poles_tol": 2.0466930396527544e-7,
             "S_rel_fro": 0.0,
-            "K_rel_fro": 0.0,
-            "poles_rel": 6.416425233042667e-8
+            "K_rel_fro": 5.499648728739732e-11,
+            "poles_rel": 2.841489330215031e-8
           }
         },
         "ill_conditioned_R_hp": {
@@ -46,8 +47,8 @@
           "max": {
             "poles_tol": 9.805721482153515e-9,
             "S_rel_fro": 0.0,
-            "K_rel_fro": 0.0,
-            "poles_rel": 2.4020470189645647e-10
+            "K_rel_fro": 3.890358972822362e-12,
+            "poles_rel": 1.5714017365028802e-10
           }
         }
       }

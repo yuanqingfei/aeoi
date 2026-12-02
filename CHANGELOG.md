@@ -2,7 +2,44 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.42-draft（2026-12-02）
+
+起因：第二实现第五轮。一个只读规范（请求视图，不含期望结果体）的实现写了 `lstsq`、`care`、`dare`、`kalman`、`quadprog`、`nyquist`：自写实 Schur / Lyapunov / 矩阵符号函数与 Riccati（不用 `scipy.linalg.solve_*_are`），以及与 bode 共用的频响流水线。六个算子在修正实现缺陷后 204 / 204 通过。它报告的 10 条发现（PY-101 – PY-110）全部成立。详见 `conformance/impls/python_scipy/SPEC_FINDINGS.md` 第五轮与处理表。
+
+**规范改动**
+
+| # | 位置 | 改动 | 发现 |
+|---|---|---|---|
+| 1 | 10.3 LQ-2，10.12、10.47 AR-2、10.48、10.49 KF-3 | 把 `symmetry_tolerance` 的缺省 1e-10 写入 profile 正文（以前只在 input schema 里） | PY-102 |
+| 2 | 10.3 LQ-3 / LQ-4，10.12 DL-2，10.47 AR-1 / AR-6，10.48 DR-1 / DR-6，10.49 KF-8 | 输出的增益 MUST 由返回的解（S / X / P）按定义计算，废止把未施加的 Newton 增量只并入 K 的写法。`residual_small` 仍按 E-11b：Frobenius `care_rel_scaled` / `dare_rel_scaled` ≤ 1e-8，失败 > 1e-6。套件另用 2-范数残差与「K 与 X 一致」≤ 1e-12 做独立复核（CF-8）；1e-12 不是把 `residual_small` 改严 | PY-109 |
+| 3 | 10.54 NQ-5 | 辐角核对改为沿完整缩进 D 围线，N_num = −Δarg/(2π)。当缺口落在实轴上（s = 0 或 z = 1）时，「上半 /π」会得到半整数，必须以完整围线为准 | PY-106 |
+| 4 | 10.54 NQ-6 | MIMO 时 `contour` MUST 仍为对象，不得为 null；NQ-6 只把计数字段置空（与 output schema 一致） | PY-107 |
+| 5 | 4.1 E-4 | 写明 `trust.error_estimate` 没有估计时 MUST 显式为 JSON `null`；省略该键与设为 null 不同，会让信封不符合 schema（CF-8）。算子 profile 不必复述 | PY-108 |
+| 6 | 10.45 QP-3 | 第一阶段参考实现用 linprog 的零目标 LP / Bland 单纯形；实现 MAY 用任何能正确判定可行性的方法（例如交替投影），不相容时报 INFEASIBLE，相容时可行点须满足 QP-4 | PY-110 |
+| 7 | 12.1 第 33 条 (c)、第 36 条（新） | 第二实现已覆盖 care / dare / kalman。新开放问题 36：NQ-2 的 τ = 1e-8 与其它 LTI 路径（含第二实现 `asymptotically_stable` 的 100u）是否统一，会改变已有稳定判定，不在本版本决定 | PY-105；顺带更新 OQ33(c) |
+| — | （不改条款） | PY-101 是阅读范围的过程记录；PY-103 是已知的 V-3a（golden 目录 / 字段仍写 0.4.0）；PY-104 的 profile 上限本来就是 1000（与 pinv / rank 的 manifest 相同），第二实现的内部 500 改为 1000 | PY-101、PY-103、PY-104 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `kernels::riccati` / `riccati_pipeline` | 输出的 K 只由返回的 S 计算（`gain_refined(..., s_lo = 0)`）；未施加增量不再并入增益。迭代精化仍针对同一 S |
+| `nyquist.rs` | NQ-5 改为完整 D 围线，N_num = −Δarg/(2π)。无虚轴极点时把 ω：−∞→+∞ 在 0 处拆成两段（避免两端都是无穷的参数化产生 NaN） |
+| `parity_hp.rs` | S / lyap X 仍 ≤ 1e-12；K 容差改为 1e-10（LQ-3：K 由 f64 S 算出，不再要求与 50 位 K 逐位一致；本批最大相对误差 5.5e-11） |
+| manifest / 示例信封 | lqr、dlqr、dare、nyquist、quadprog 0.5.0 → 0.5.1；care、kalman 0.5.1 → 0.5.2（G-3）。`e2e` 的 lqr manifest URI 同步。用 `aeoi-call` 重签上述算子的示例信封；仅 `lqr/response.ill_conditioned_R.json` 的 output_hash 因 K 末位 1 ulp 而改变 |
+| 第二实现 | 上述算子 VERSION 同步；`op_rank` / `op_pinv` 的 `MAX_DIM` 500 → 1000（与 profile / 参考 manifest 一致）；nyquist 已按完整围线实现，care/dare/kalman 已按「K 由返回的 X 计算」实现 |
+| `SPEC_FINDINGS.md` | 第五轮处理表 |
+
+**结果**
+
+- `python3 scripts/build_spec.py`：`spec-v0.4.md` 942 行、68 份文档、0 个断链。`scripts/validate_examples.py` 退出码 0（999 OK / 0 FAIL，1550 条 golden 请求）。`cargo test --workspace --release`（不含 `aeoi-wasm` / `aeoi-web`，由 Pages 工作流编 wasm）全部通过。
+- 参考实现一致性：1980 通过 / 0 失败 / 198 跳过（2178 例）。Python 第二实现 25 个算子：937 通过 / 0 失败 / 1023 跳过（1960 例）。第五轮六个算子仍是 204 / 204。全库 golden 套件哈希 `sha256:18acc349bfd7836c8ba14b528a44b13d72a8aa45e1ffc0504c90714045d19033`（与 v0.4.41 相同，本版本未改 golden 文件）；六个算子子集 `sha256:744c3e72b07df44721d705c998a61d11cb52c08af62a8eba939646f8720f9489`。
+- 高精度 `parity_hp`：S 仍与 50 位真值的 f64 舍入相对误差 0；K 最大相对误差 5.5e-11（容差改为 1e-10）。用 `aeoi-call` 重签已升 PATCH 的示例信封后，仅 `lqr/response.ill_conditioned_R.json` 的 `output_hash` 改变（K 末位 1 ulp）。nyquist 的 `result` / `output_hash` 不变；`winding_numeric` 由 −1.0000000000000002 变为 −1.0（完整围线，求值次数约加倍）。
+- 变异测试全部通过：未改动的第二实现 1 次、第二实现缺陷 8 种、参考实现代理改写 107 种，全部按预期抓住或判定为等价。
+- 未打 tag（v0.4.41 仍在 `0cc43bb`）。Pages CI 见推送后的 run。
+
 ## v0.4.41-draft（2026-12-01）
+
 
 起因：第十批末（10c）目标函数 `fir1`、`pwelch`。设计问题沿用实现前已决定的 Q4 / Q6（窗内核同时提供 symmetric 与 periodic；fir1 缺省 symmetric，pwelch 缺省 periodic；黄金标准为闭式 / mpmath，scipy 只对照）。窗函数种类保持适度：rectangular、hann、hamming（MATLAB 缺省）、blackman、bartlett。本批不实现 `resample`；`spectrogram` 只在很小的时候才加（见结果）。
 

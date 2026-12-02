@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.41-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.42-draft
 
-> 状态：Draft v0.4.41 · 2026-12-01 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.42 · 2026-12-02 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -410,7 +410,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | `convergence` | MUST | `applicable`；迭代算法另需 `converged`、`iterations`、`criterion`、`final_value` |
 | `residual` | 若算法有自然残差则 MUST | 如 CARE 残差、阶跃响应终点一致性偏差 |
 | `condition` | SHOULD | 关键条件数或其估计，以及到奇异/不可控的距离 |
-| `error_estimate` | MUST（可为 null） | 误差估计值 + `basis` |
+| `error_estimate` | MUST（可为 null） | 误差估计值 + `basis`。没有估计时 MUST 显式给出 JSON `null`；省略该键（与设为 null 不同）会使信封不符合 schema，一致性套件按 CF-8 失败。算子 profile 不必复述这一条，它属于本款与信封 schema，对所有算子成立。 |
 | `checks` | SHOULD | 后置条件检查。每个值是 JSON 布尔，或（仅当该名列入 manifest `receipt.na_allowed`，且第 10 章 profile 写明何时不适用时）JSON `null` 表示“不适用”。不得用恒为 true 表示不适用（E-11）。数值诊断放入 `residual`/`condition` |
 | `accuracy_grade` | MUST | 当前版本的精度等级 A/B/C/U（第 7 章） |
 | `credentials` | L3 MUST，否则 MAY 为 `null` | 指向验证凭证的 URI |
@@ -878,8 +878,10 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 30. **（v0.4.19 新，PY-15）用估计常数写成的“先验界”**：FT-6 把 c = 10 的估计归为 `bound_kind = a_priori`，强于实际（对 Bluestein 与混合基没有证明）。可选：改为 `a_posteriori_heuristic`，或给出有证明的常数。
 31. **（v0.4.21 新，第二实现第二轮）尚未规定的细节**：bode、step、convert、roots 的 profile 与 3.1/3.10 已按第二轮发现改写（BD-1 – BD-8、ST-1 – ST-9、CV-1 – CV-8、T-5、R-6、R-8、R-9、CF-7，处理表见 `SPEC_FINDINGS.md`）。仍未处理的有：零 DC 增益与稳定性用算出的值、不设容差（ST-5，PY-39/40：确定但不与尺度无关，X-4a 要求的阈值留待以后）；R-7 的 `normalize = false` 对 ss→tf 无意义（PY-43 后半）；roots 的 golden 目录名不符合 V-3（PY-65，与 PY-30 同类，等统一迁移 golden 时处理）。
 32. **（v0.4.25 新，第二实现第三轮）尚未处理的细节**：校验顺序只定为 SHOULD（R-2a，PY-66）；秩不明确的判定依赖实现的舍入（RK-3 允许多报，PY-70），是否改用与实现无关的判据（例如按 SV-5 的残差放宽区间下沿）留待以后；第二实现内部有两份 QR（第一轮 linsolve 与本轮 qr），对第二实现而言不满足 RI-1，暂不处理。
-33. **（v0.4.31 新，care / dare / kalman；v0.4.34 原 (a) 已解决：lqr、dlqr、lyap 补上残差后置条件，见 E-11b）**：(a) 权重不定的 DARE 在辛矩阵束有单位圆特征值时，参考实现报 `E.NUMERICAL.NO_CONVERGENCE`（`retryable: false`）而不是 `E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG`（DR-3），直接检验需要广义特征值；CARE 的不定情形也只能部分区分“解不存在”与数值失败（AR-3）；(b) 广义（descriptor，E ≠ I）Riccati 方程、MATLAB `icare` 的 G 项（R 不定的 H∞ 形式）、量测含过程噪声直通的 Kalman（H ≠ 0）与时变 Kalman 不在本版本范围内；(c) 第二实现（`conformance/impls/python_scipy/`）尚未覆盖这三个算子；(d) X-4c 的跨算子一致性还没有机械检查（例如由 lqr 的 golden 请求派生 care 请求，比较两者的成败与解）。
+33. **（v0.4.31 新，care / dare / kalman；v0.4.34 原 (a) 已解决：lqr、dlqr、lyap 补上残差后置条件，见 E-11b）**：(a) 权重不定的 DARE 在辛矩阵束有单位圆特征值时，参考实现报 `E.NUMERICAL.NO_CONVERGENCE`（`retryable: false`）而不是 `E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG`（DR-3），直接检验需要广义特征值；CARE 的不定情形也只能部分区分“解不存在”与数值失败（AR-3）；(b) 广义（descriptor，E ≠ I）Riccati 方程、MATLAB `icare` 的 G 项（R 不定的 H∞ 形式）、量测含过程噪声直通的 Kalman（H ≠ 0）与时变 Kalman 不在本版本范围内；(c) 第二实现（`conformance/impls/python_scipy/`）在 v0.4.42 / 第五轮已覆盖 care、dare、kalman（及 lstsq、quadprog、nyquist）；(d) X-4c 的跨算子一致性还没有机械检查（例如由 lqr 的 golden 请求派生 care 请求，比较两者的成败与解）。
 34. **（v0.4.32 新）频率响应在零点附近的警告不统一**：`signal.design.freqz`（FZ-3、FZ-4）把分子、分母的误差界分开，分子的界 ≥ 1/2 就发 `W.NUMERICAL.ZERO_ON_GRID`；`control.lti.bode`（BD-4、BD-5）只有合并的界，ZERO_ON_GRID 只在响应恰为 0 时发，数值上为零（例如 e^{jπ} 不精确）的点得到的是 NEAR_POLE 或什么都没有。是否把 bode 改成 freqz 的做法（会改变已有的 golden 警告集合）留待以后。
+
+36. **（v0.4.42 新，PY-105）稳定边界带宽不统一**：`control.lti.nyquist` 的 NQ-2（以及 v0.4.36 起 margin / loopsens 经 `freq_pipeline::strictly_stable` 共用的）边界带是 τ = 1e-8；step 等其它 LTI 路径与第二实现里已有的 `aeoi_lti.asymptotically_stable` 用的是 100u ≈ 1.11e-14。落在 (100u, 1e-8] 内的根，两个算子会对「是否严格稳定 / 是否在边界上」给出不同结论。是否把所有 LTI 稳定判据统一到 NQ-2 的 τ（会改变已有 step / 其它 golden 的稳定判定），还是写明各算子使用各自条款的带宽，留待以后决定。
 
 ### 12.2 下一步
 

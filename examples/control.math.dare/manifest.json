@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.math.dare",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Discrete algebraic Riccati equation",
   "description": "求离散代数 Riccati 方程 AᵀXA − X − (AᵀXB + S)(BᵀXB + R)⁻¹(BᵀXA + Sᵀ) + Q = 0 的稳定化解 X（= MATLAB dare/idare 的基本形式），并给出增益 K = (BᵀXB + R)⁻¹(BᵀXA + Sᵀ) 与闭环特征值 L = eig(A − BK)。Q 可以不定（与 dlqr 不同）；R 必须对称正定。",
   "category": "utility",
@@ -109,7 +109,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.math.dare/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.math.dare/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

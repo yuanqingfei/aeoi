@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.math.dare",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
   },
   "request_id": "req-dare-001",
@@ -95,7 +95,7 @@
     "method": {
       "id": "aeoi:dare:sda+newton-hewer",
       "routine": "riccati::sda + newton_hewer (shared with dlqr)",
-      "provenance": "aeoi://operators/control.math.dare/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.math.dare/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -150,11 +150,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:fc346e27165c97c77e64aefacec6a382e31fb1486313098018157f8cfcaadb09",
-      "result": "sha256:da2c3278107300cd6d6c9f77ad0957a0a5ec8af647e7fe8d2fbaac3eec76aedd",
+      "request": "sha256:6e64db521197ed567d7145b30b14dcdb214298ef5019738db1117ebd762dc6ad",
+      "result": "sha256:33d2b5d5a94aa65d293f297f6cfdcdf30030f4dc85aac4a3c6328c4e81a16a93",
       "output_hash": "sha256:c0c011dd1a49b7b8daaa2c0d7451ebbac714d11fb3c1686f39325e46e00cf992",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.math.dare@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.math.dare@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",

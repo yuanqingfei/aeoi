@@ -167,17 +167,17 @@
     "control.design.lqr": {
       "cases": 72,
       "passed": 72,
-      "max_error_over_tolerance": 0.0008478511146980001,
+      "max_error_over_tolerance": 0.0008477365966582707,
       "kappa_scaled_cases": 0,
       "max_errors": {
-        "K_rel_fro": 1.0810493185470871e-8,
-        "K_rel_fro [max err/tol]": 0.0008478511146980001,
+        "K_rel_fro": 1.0809033027588612e-8,
+        "K_rel_fro [max err/tol]": 0.0008477365966582707,
         "S_rel_fro": 6.893782536350899e-10,
         "S_rel_fro [max err/tol]": 0.0006785321711436033,
         "care_rel_scaled (invariant, tol 1e-12)": 8.885549054087976e-17,
         "care_rel_scaled (invariant, tol 1e-12) [max err/tol]": 0.00008885549054087976,
-        "poles_rel": 2.558364355870325e-8,
-        "poles_rel [max err/tol]": 0.00008461363421063201
+        "poles_rel": 1.1145103341062804e-7,
+        "poles_rel [max err/tol]": 0.00008466909681961179
       },
       "tolerances": {
         "K_rel_fro": 1e-9,
