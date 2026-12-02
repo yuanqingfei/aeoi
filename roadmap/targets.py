@@ -144,7 +144,7 @@ add("信号", [
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
     ("resample",  "signal.rate.resample",      "todo", ["op:fir1", "filter"]),
     ("decimate",  "signal.rate.decimate",      "todo", ["iir", "op:filtfilt"]),
-    ("findpeaks", "signal.measure.findpeaks",  "todo", []),
+    ("findpeaks", "signal.measure.findpeaks",  "todo", []),  # 进行中：会话 0112VEKm（2026-12-02），与 gradient 同批
 ])
 add("多项式、插值、拟合", [
     ("polyfit",   "fit.poly.polyfit",          "done", ["dense", "svd"]),
@@ -165,7 +165,7 @@ add("微积分与 ODE", [
     ("integral2", "calculus.quadrature.integral2","todo", ["quad", "expr"]),
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
     ("cumtrapz",  "calculus.quadrature.trapz", "done", ["sum"]),
-    ("gradient",  "calculus.diff.gradient",    "todo", []),
+    ("gradient",  "calculus.diff.gradient",    "todo", []),  # 进行中：会话 0112VEKm（2026-12-02），与 findpeaks 同批
     ("bvp4c",     "ode.bvp.solve",             "todo", ["bvp", "expr"]),
     ("pdepe",     "pde.parabolic.pdepe",       "todo", ["stiff"]),
 ])
