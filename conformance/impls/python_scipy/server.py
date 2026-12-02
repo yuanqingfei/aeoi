@@ -21,11 +21,20 @@ Operators
   signal.design.cheby1           (10.52)  own cheb1ap + zpk transforms + prewarped bilinear (aeoi_iir.design), BW-4 sos
   signal.design.cheby2           (10.53)  own cheb2ap, same design path as cheby1
   optim.scalar.fminbnd           (10.46)  own Brent / FMM fmin on the 3.15 expression language (aeoi_expr) + grid probe
+  linalg.system.lstsq            (10.58)  same Jacobi SVD + rank_decision as rank/pinv (LM-1..6)
+  control.math.care              (10.47)  own Hamiltonian matrix sign (Byers) + Roberts SVD + Newton–Kleinman
+  control.math.dare              (10.48)  own SDA (Chu–Fan–Lin–Xu) + at most 3 Newton–Hewer steps
+  control.design.kalman          (10.49)  dual of care/dare (KF-6); discrete also returns M, Z
+  optim.quadratic.quadprog       (10.45)  own primal active-set QP; H must be PD (Cholesky); Phase I projections
+  control.lti.nyquist            (10.54)  bode's frequency grid + freqresp; NQ-2 band; full-contour winding NQ-5
 
   aeoi_lti.py      shared LtiSystem parsing / validation / conversion / frequency response (all control operators)
   aeoi_kernels.py  shared numerics: balance, Hessenberg, Francis QR (hqr), LU, batched complex LU, expm, polynomials
   aeoi_iir.py      shared digital-filter layer (round 4): b/a / sos parsing, the filter recursion, FL-4 residual,
                    Horner frequency response, Chebyshev prototypes, frequency transforms, bilinear, zpk -> sos
+  aeoi_schur.py    shared real Schur (eigvals + inverse iteration + Householder QR deflation), Bartels–Stewart
+                   Lyapunov (continuous and discrete), Byers matrix sign
+  aeoi_riccati.py  CARE / DARE solvers used by care, dare and kalman (no scipy.linalg.solve_*_are)
 
 What is independent and what is not
   * fft, linsolve, interp1, integral (round 1) and bode, step, convert, roots (round 2) were written only from
@@ -46,6 +55,13 @@ What is independent and what is not
   * Round 4 (filtfilt, freqz, cheby1, cheby2, fminbnd) under the same rules: no scipy.signal, no scipy.optimize,
     no numpy.linalg / LAPACK; Python math / cmath and numpy element-wise arithmetic only. cheby1 and cheby2 share
     one design module; filtfilt's poles use the polynomial-root code of fit.poly.roots (aeoi_lti._roots).
+  * Round 5 (lstsq, care, dare, kalman, quadprog, nyquist): written from the protocol spec, the relevant
+    profiles, schemas, conformance/README.md, aeoi_hash.py, existing python_scipy modules, and golden/example
+    REQUESTS only (shapes, defaults, error codes) — not expected result bodies, rust/, generators, rule
+    files, conformance/tests/, or docs/reference-impl.md (author Q3 B). No scipy.linalg.solve_*_are and no
+    numpy.linalg / LAPACK on the result path; Riccati uses the self-written Hamiltonian / Schur-vector
+    kernels in aeoi_schur.py and aeoi_riccati.py (author Q4 A). nyquist reuses bode's frequency grid and
+    aeoi_lti.freqresp so G is bitwise identical on a shared request.
   * Envelope, receipt, fingerprints, errors and method_policy live in aeoi_common.py; JCS and the
     json array digest are reused from conformance/aeoi_hash.py (itself an independent rewrite).
 """
@@ -79,11 +95,19 @@ import op_filtfilt  # noqa: E402
 import op_freqz  # noqa: E402
 import op_cheby  # noqa: E402
 import op_fminbnd  # noqa: E402
+import op_lstsq  # noqa: E402
+import op_care  # noqa: E402
+import op_dare  # noqa: E402
+import op_kalman  # noqa: E402
+import op_quadprog  # noqa: E402
+import op_nyquist  # noqa: E402
 
 OPERATORS = [op_lyap.Lyap(), op_fft.FFT(), op_linsolve.LinSolve(), op_interp1.Interp1(), op_integral.Integral(),
              op_bode.Bode(), op_step.Step(), op_convert.Convert(), op_roots.Roots(),
              op_rank.Rank(), op_pinv.Pinv(), op_qr.QR(), op_chol.Chol(), op_det.Det(),
-             op_filtfilt.FiltFilt(), op_freqz.Freqz(), op_cheby.Cheby1(), op_cheby.Cheby2(), op_fminbnd.Fminbnd()]
+             op_filtfilt.FiltFilt(), op_freqz.Freqz(), op_cheby.Cheby1(), op_cheby.Cheby2(), op_fminbnd.Fminbnd(),
+             op_lstsq.Lstsq(), op_care.Care(), op_dare.Dare(), op_kalman.Kalman(),
+             op_quadprog.Quadprog(), op_nyquist.Nyquist()]
 BY_TOOL = {op.tool_name: op for op in OPERATORS}
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 

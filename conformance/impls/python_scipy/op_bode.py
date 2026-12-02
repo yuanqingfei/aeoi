@@ -90,6 +90,57 @@ def _phase(raw, unwrap, c):
     return out
 
 
+
+def build_frequency_grid(s, fr):
+    """BD-1 / NQ-1 frequency grid (shared with nyquist so G is bitwise identical)."""
+    import math as _math
+    unit = fr["unit"]
+    scale = 2.0 * _math.pi if unit == "Hz" else 1.0
+    if fr["mode"] == "explicit":
+        vals = [float(v) for v in fr["values"]]
+        for i in range(1, len(vals)):
+            if not vals[i] > vals[i - 1]:
+                fixed = sorted(set(vals))
+                rem = []
+                if len(fixed) >= 1:
+                    rem.append(C.patch_remedy("sort_frequencies", "把频点排序并去掉重复值（数值不变）",
+                                              [{"op": "replace", "path": "/frequency/values", "value": fixed}],
+                                              confidence="high", confirm=False))
+                rem.append(C.ask_user("确认频点的顺序（相位展开依赖顺序）"))
+                raise Fail("E.VALIDATION.GRID", f"频点必须严格递增：values[{i}] = {vals[i]!r} ≤ values[{i - 1}] = {vals[i - 1]!r}",
+                           f"/frequency/values/{i}", {"index": i}, rem)
+        w = np.array([v * scale for v in vals]) if scale != 1.0 else np.array(vals)
+    else:
+        lo, hi, n = float(fr["min"]), float(fr["max"]), int(fr["n"])
+        if not lo < hi:
+            raise Fail("E.VALIDATION.RANGE", f"logspace 要求 min < max，这里 min = {lo!r}，max = {hi!r}", "/frequency/max",
+                       {"min": lo, "max": hi},
+                       [C.patch_remedy("swap_min_max", "交换 min 与 max", [{"op": "replace", "path": "/frequency/min", "value": hi},
+                                                                          {"op": "replace", "path": "/frequency/max", "value": lo}],
+                                       confidence="medium", confirm=True)] if lo > hi else [C.ask_user("给出不同的 min 与 max")])
+        a, b = _math.log10(lo), _math.log10(hi)
+        w = np.array([10.0 ** (a + (b - a) * k / (n - 1)) for k in range(n)]) * scale
+    if s.discrete:
+        nyq = _math.pi / s.ts
+        above = np.flatnonzero(w > nyq)
+        if above.size:
+            i0 = int(above[0])
+            rem = []
+            if fr["mode"] == "explicit" and i0 > 0:
+                rem.append(C.patch_remedy("drop_above_nyquist", "去掉高于 Nyquist 频率 π/ts 的频点",
+                                          [{"op": "replace", "path": "/frequency/values", "value": [float(v) for v in fr["values"][:i0]]}],
+                                          confidence="medium", confirm=True))
+            elif fr["mode"] == "logspace" and float(fr["min"]) * scale < nyq:
+                rem.append(C.patch_remedy("clip_max", "把 max 降到 Nyquist 频率 π/ts",
+                                          [{"op": "replace", "path": "/frequency/max", "value": nyq / scale}], confidence="medium", confirm=True))
+            rem.append(C.ask_user("确认采样周期 ts 与所需频段；离散系统只在 [0, π/ts] 上有定义"))
+            raise Fail("E.DOMAIN.ABOVE_NYQUIST",
+                       f"{above.size} 个频点高于 Nyquist 频率 π/ts = {nyq!r} rad/s（第一个 ω = {float(w[i0])!r} rad/s，D-1）",
+                       "/frequency", {"count": int(above.size), "nyquist_rad_s": nyq, "first_index": i0}, rem,
+                       retryable=True)
+    return w, unit == "Hz", fr["mode"] == "explicit", fr.get("values")
+
+
 class Bode(C.Operator):
     OP_ID = OP_ID
     VERSION = VERSION

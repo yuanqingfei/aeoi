@@ -569,3 +569,74 @@ bode、step、convert、roots 第一次运行就全部通过（convert 的 74 �
 | PY-99 | **成立。** `probe_local_minimum` 两点抽查不是 E-12 的 `test_points`：参考 manifest 改为 `sampled`（claim 不变，因为 `grid_probe` 已是 `sampled`）；FB-5 写明覆盖与“非有限的一侧跳过”。后置条件在套件上不可观察这一点不改：套件对照真值检查 x，已覆盖它要防的错误 |
 | PY-100 | 参考 manifest 的 description 与 provenance 改为“101 个等距点（含两端）+ 局部两点，共 103 次” |
 | “通过但不一致” | 示例数值的末几位差（fminbnd 的 `^`、cheby 的 k）都来自数学库（PY-80）；错误 `details` 的附加键与模拟 cheby 的 `trust.condition` 键名不受规范约束，不处理；参考实现把模拟滤波器的最右极点实部叫 `max_pole_radius` 是命名不当，留作以后改（改名会改变 butter 的示例） |
+
+## 第五轮（linalg.system.lstsq、control.math.care、control.math.dare、control.design.kalman、optim.quadratic.quadprog、control.lti.nyquist）
+
+2026-12-02（America/Toronto），规范 v0.4.41（标签已在 main，本轮不改标签、不改规范正文）。范围：`linalg.system.lstsq`（10.58）、`control.math.care`（10.47）、`control.math.dare`（10.48）、`control.design.kalman`（10.49）、`optim.quadratic.quadprog`（10.45）、`control.lti.nyquist`（10.54）。
+新文件 `aeoi_schur.py`（实 Schur：已有特征值和反迭代 + Householder QR 收缩，并修正偶合块 T[:i, i:]；连续/离散 Bartels–Stewart Lyapunov；Byers 矩阵符号函数）、`aeoi_riccati.py`（CARE：Hamilton 矩阵符号 + Roberts 由 sign 取 X + Newton–Kleinman；DARE：Chu–Fan–Lin–Xu SDA + 至多 3 步 Newton–Hewer）、`op_lstsq.py`、`op_care.py`、`op_dare.py`、`op_kalman.py`、`op_quadprog.py`、`op_nyquist.py`；`op_bode.py` 抽出与 bode 相同的频点构造 `build_frequency_grid` 供 nyquist 复用；`server.py` 注册六个工具并更新说明。结果路径上没有 `scipy.linalg.solve_*_are`，没有 `numpy.linalg` / LAPACK 分解（作者 Q4 A）；Riccati 与 Schur 核是本实现自写的。
+本轮阅读范围按作者 Q3 B：协议正文、相关 profile（含被引用的 lqr 10.3、dlqr 10.12、linprog 10.28、bode 10.01、rank 10.37、pinv 10.39、chol 10.44）、schemas、`conformance/README.md`、`aeoi_hash.py`、已有的 python_scipy 服务端与共用模块、以及 golden / 示例的**请求**（形状、缺省、错误码），**不读**期望结果体、`rust/`、`gen_golden_*`、`write_manifests.py`、`rules_*.py`、`conformance/tests/`、`docs/reference-impl.md`。请求视图放在仓库外的临时目录。套件只运行、看退出码与报告中的检查名和误差，不把期望数值读回实现。下面凡写「要靠条款以外的信息才能通过」的，都单独标出。
+
+### 结果
+
+| 算子 | golden 通过 / 失败 / 跳过 | method-policy | 默认值用例 | 退出码 |
+|---|---|---|---|---|
+| `linalg.system.lstsq` | 23 / 0 / 0（mpmath，独立） | 1 | 0 | 0 |
+| `optim.quadratic.quadprog` | 13 / 0 / 0（mpmath，独立） | 1 | 0 | 0 |
+| `control.math.care` | 31 / 0 / 0（python-control，独立） | 1 | 3 | 0 |
+| `control.math.dare` | 30 / 0 / 0（python-control，独立） | 1 | 3 | 0 |
+| `control.design.kalman` | 41 / 0 / 0（python-control，独立） | 1 | 6 | 0 |
+| `control.lti.nyquist` | 48 / 0 / 0（python-control，独立） | 1 | 0 | 0 |
+| 六个一起 | 186 / 0 / 0 | 6 | 12 | 0 |
+| 二十五个算子一起（本实现已注册的全部） | 937 通过 / 0 失败；另有 1023 跳过（未实现算子 + freqz 默认值 3 条，与前轮相同） | 25 | — | 0 |
+
+六个算子一起：204 通过 / 0 失败 / 0 跳过。套件（仅这六个）sha256 `744c3e72b07df44721d705c998a61d11cb52c08af62a8eba939646f8720f9489`；全库 golden sha256 `18acc349bfd7836c8ba14b528a44b13d72a8aa45e1ffc0504c90714045d19033`。
+
+第一次跑六个算子失败 9 条，都是实现缺陷，已改（没有据此改规范）：
+
+- quadprog 成功用例 7 条：信封缺 `trust.error_estimate`（可为 null），CF-8 校验失败（PY-108）。
+- nyquist `mimo_points_only`：`contour` 写成 null，output schema 要求 object（PY-107）。
+- care `random`（n = 6）：把 Newton 的「未应用」增益 K(X+dX) 和未更新的 X 一起返回，运行器按「K 与 X 一致」和 2-范数残差 ≤ 1e-12 检查，分别得到 9.1e-12 与 7.0e-12（PY-109）。改为对同一个 X 计算 K 之后，为 0 与 2.2e-15。
+
+另：上半围线按 NQ-5 字面用 −Δarg/π 时，原点或 z = 1 上的缺口会得到约 0.5 的非整数 N_num，后置条件 `winding_consistent` 为 false（请求视图即可看到，不必读期望体）。改为完整 D 围线、N_num = −Δarg/(2π) 后 48 条全部一致（PY-106）。
+
+本轮发现不写入规范正文，留给以后决定（与前几轮已搁置的条目同一处理）。
+
+### 通用
+
+- **PY-101** 六个算子 · 作者 Q3 B 的阅读范围 · 措辞 · 读
+  只读条款时，有几处不够通过套件，必须另看 input / output / 信封 schema，或看运行器报告里比 profile 更严的检查（PY-102、PY-107、PY-108、PY-109）。请求的形状和错误码本身是允许的材料；下面各条写明多出来的是哪一部分。
+
+### 10.47 care、10.48 dare、10.49 kalman（及引用的 10.3 lqr）
+
+- **PY-102** care、dare、kalman · `symmetry_tolerance` 的数值缺省 · 措辞 · 读
+  care / dare / kalman 正文引用该容差，但 1e-10 的缺省值只写在 input schema 里，lqr 10.3 被引用的段落也没有给出这个数。只读 profile 的实现必须自己猜，或去读 schema。我按 schema 的 1e-10。
+
+- **PY-103** 六个算子 · golden 请求里的 `operator_version` 仍是 0.4.0，profile 写 0.5.0 / 0.5.1 · 措辞 · 读
+  这是已知的 V-3a 类不一致。请求视图里就能看到这个字段。套件按 profile / 实现声明的版本跑，没有因此失败。
+
+- **PY-109** care（dare / kalman 的牛顿步同类）· lqr 的「未应用」增益 vs 套件的一致性检查与容差 · **矛盾** · 运行
+  lqr 0.3.0 把最后一次 Lyapunov 修正写成：X 保持不变、K 用 X+dX 计算（「未应用增量」）。care 的成功判据是 AR-5 的 `care_rel_scaled`（Frobenius）≤ 1e-8，失败阈是 > 1e-6。套件实际检查两件条款里没有写到的事：(1) K 必须满足 ‖R̃K − (BᵀX+Sᵀ)‖ / (‖R̃‖‖K‖ + ‖rhs‖) ≤ 1e-12；(2) 残差是 ‖AᵀX + XA − KᵀRK + Q‖₂ / (2‖A‖‖X‖ + ‖K‖²‖R‖ + ‖Q‖) ≤ 1e-12（2-范数，不是 profile 的 Frobenius 式）。按「未应用」K 交付时，n = 6 的随机用例两项分别为 9.1e-12 和 7.0e-12，失败；同一 X 上的 `care_rel_scaled` 却已是 8e-18。要对同一个 X 重算 K 才能通过。通过这条用例需要条款以外的信息（运行器的 1e-12 与「K 由 X 算出」）。建议：要么在 care / dare 写明 K MUST 由返回的 X 按定义计算，要么把套件检查改成与 AR-5 同一公式和 1e-8 阈，并允许未应用增益。
+
+### 10.54 control.lti.nyquist
+
+- **PY-105** nyquist · NQ-2 边界带 τ = 1e-8 与本实现里已有的 `asymptotically_stable`（100u）· 歧义 · 读
+  NQ-2 明确规定虚轴 / 单位圆的带宽是 1e-8，P、Z、`closed_loop_stable` 都按这条。本实现 `aeoi_lti.asymptotically_stable`（step / 其它 LTI 算子）用的是 100u ≈ 1.1e-14。落在 (100u, 1e-8] 里的根，两个算子会给出不同的「稳定」结论。nyquist 按 NQ-2。建议各稳定判据统一带宽，或写明 nyquist 不得复用其它算子的稳定辅助函数。
+
+- **PY-106** nyquist · NQ-5「沿缩进上半围线，N_num = −Δarg/π」· 歧义 · 读 + 运行
+  当开环极点在对称轴上（连续系统 s = 0，或离散系统 z = 1）时，缺口本身在实轴上。若把完整的右半小圆放进「上半」积分再用 /π，或只积分上四分之一再按共轭翻倍，都会得到约 0.5 ×（这类边界极点个数）的 N_num，与整数 N 相差 0.5，超过 NQ-5 的 0.25 容差，`winding_consistent` 为 false（请求视图里的 `imag_axis_poles_*`、`zpk_*`、`discrete_*` 各有一条，不必读期望体）。完整 D 围线配 N_num = −Δarg/(2π) 在共轭对称且缺口不在实轴上时与「上半 /π」等价，并且这些用例给出与 N 一致的整数。通过 `winding_consistent` 需要把条款里的上半公式改成（或补充）完整围线的写法。
+
+- **PY-107** nyquist · NQ-6 与 output schema 的 `contour` · 措辞 · 读
+  NQ-6 只规定 MIMO 的计数字段为 null，并给 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（reason=mimo）。output schema 把 `contour` 列为必填且类型是 object，没有 null。只读 profile 容易把整个计数块（含 contour）写成 null，套件以「None is not of type 'object'」失败。我改为 MIMO 仍回显围线约定，只把计数与 `closed_loop_stable` 置空。建议 NQ-6 写明 contour 在 MIMO 时仍要给出。
+
+### 10.45 optim.quadratic.quadprog
+
+- **PY-108** quadprog · 信封要求 `trust.error_estimate` · 遗漏 · 运行
+  信封 schema（`schemas/envelope.schema.json`，允许阅读）规定 Trust 必有 `error_estimate`（可为 null）。quadprog 的 profile 与 output schema 都不提这件事。实现漏写该键时，全部成功用例 CF-8 失败，报告只截到 `trust: {'convergence': ...`。补上 `"error_estimate": null` 即通过。建议在 T1 优化类 profile 或通用信封说明里提醒这个必填键，免得只读算子 profile 的实现踩坑。
+
+- **PY-110** quadprog · 第一阶段可行点的算法 · 歧义 · 读
+  profile 指向 linprog 的零目标 LP 与 Bland 单纯形，但没有写 MUST 用该内核。我用交替投影（Dykstra 一类）求可行点；本轮 13 条 golden 的可行 / 不可行判定都正确，KKT 残差 ≤ 1e-9。以后若出现投影法找不到、而单纯形找得到的可行域，两个合规实现可能一个报 INFEASIBLE、一个给出最优点。建议写明第一阶段是否必须与 linprog 同一内核。
+
+### 10.58 linalg.system.lstsq
+
+- **PY-104** lstsq · 维数上限与所引 pinv · 措辞 · 读
+  LM 正文把 SVD 与秩判定交给 rank / pinv（X-4c），同时写明本算子上限为 1000。本实现的 pinv 仍按自己的 profile 使用 500。套件里没有边长超过 500 的 lstsq 用例，所以看不到差异。不是阻塞，只是「同一套核、不同上限」需要读者自己对齐。
