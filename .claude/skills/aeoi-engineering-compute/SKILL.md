@@ -1,0 +1,198 @@
+---
+name: aeoi-engineering-compute
+description: 做工程数值计算（控制、信号处理、线性代数、优化、拟合、积分、ODE、统计，或任何 MATLAB 函数式的计算）时，用 AEOI MCP 工具来算，并按结果里的可信度信息作答。
+---
+
+# 用 AEOI 工具做工程计算
+
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 70 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+
+**原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
+
+## 工具名与调用
+
+- MCP 工具名就是算子 id 把点换成下划线，例如 `control.lti.bode` → `control_lti_bode`。工具名可能带服务器前缀，比如 `…AEOI_engineering_operators__control_lti_bode`。
+- 每个工具的 inputSchema 都很严格（`additionalProperties: false`）。拿不准时先看工具的 schema，不要猜字段名。
+- 工具列表里没有某个算子，说明装的版本较旧（v0.4.9 只有 19 个算子）。请用户从 https://github.com/yuanqingfei/aeoi/releases 安装最新的 `aeoi.mcpb`。
+- 另有 `aeoi_verify`：给它原调用的 `operator`、`arguments` 和返回的 `envelope`，它重新运行一次并比较。返回 `bitwise_match` / `tolerance_match` 表示一致，`mismatch` 表示不一致，`result_tampered` 表示信封里的结果被改过。
+
+## 数据怎么写
+
+- **数组与矩阵**：`{"dtype": "f64", "shape": [m, n], "data": [...]}`，data 按 **row-major** 展平。MATLAB 是列优先，抄 MATLAB 矩阵时要按行写。向量用 `shape: [n]`。
+- **复数**：`[re, im]`。**非有限值**：字符串 `"NaN"`、`"Inf"`、`"-Inf"`。
+- **LTI 系统**（`system`、`plant`、`controller`、`sensor`、`sys1`、`sys2` 都用这个格式）：
+  - `{"kind": "tf", "num": [...], "den": [...], "ts": 0}`：系数按降幂排列。
+  - `{"kind": "ss", "A": M, "B": M, "C": M, "D": M, "ts": 0}`
+  - `{"kind": "zpk", "z": [[re, im], …], "p": [...], "k": 1.0, "ts": 0}`：复数必须共轭成对。
+  - `ts = 0` 表示连续系统，`ts > 0` 表示采样周期为 ts 秒的离散系统。
+  - **上一个工具返回的 `result.system` 要原样传给下一个工具**，不要手抄或改写系数。
+- **多项式**：系数从最高次到常数项，与 MATLAB 相同。
+- **频率网格**（bode、nyquist）：`{"mode": "logspace", "min": 0.01, "max": 100, "n": 200, "unit": "rad/s"}` 或 `{"mode": "explicit", "values": [...], "unit": "Hz"}`。unit 必须与用户给的单位一致。
+- **时间网格**（step、impulse、stepinfo）：`{"mode": "uniform", "t_final": 10, "dt": 0.01, "unit": "s"}`。
+- **函数用表达式语言写成字符串**（ODE 右端、fzero、fsolve、integral、各类优化目标、拟合模型）：
+  - 运算 `+ - * / ^`。乘方只能写 `^`，不能写 `**` 或 `.^`。`-x^2` 的意思是 `-(x^2)`。
+  - 函数有 `sin cos tan asin acos atan sinh cosh tanh exp log log10 sqrt abs atan2(y,x) hypot min max sign`，常量只有 `pi`。`log` 是自然对数。
+  - 变量和参数要在请求里用名字声明（`states`、`unknowns`、`variable`、`params`），名字区分大小写，只能用 ASCII 字符。
+  - 例子：`{"states": ["x", "v"], "rhs": ["v", "-k*x - c*v"], "params": {"k": 4, "c": 0.4}, "initial": {"x": 1, "v": 0}, "t_span": [0, 15]}`
+
+## 读结果
+
+- `status` 有三种：`ok`、`ok_with_warnings`、`error`。**有警告时必须向用户说明。**
+- `trust`：
+  - `error_estimate`：要看它的 `basis`，写着“非严格上界”就只是估计。
+  - `condition`：条件数等。
+  - `residual`：残差。
+  - `checks`：后置条件检查的结果。
+- `receipt.evidence`：
+  - `claim` 有四档：`verified` > `spot_checked` > `unverified` / `unchecked`。
+  - `unreliable` 列出**不可依赖的结果字段**，以 JSON Pointer 给出（如 `/X`）。这些字段的数值不能当作可靠答案报给用户，只能说“算出来了但不可靠”，并解释原因。
+- 收到 `W.EVIDENCE.POSTCONDITION_FAILED` 时，说明结果没有通过验证。
+- 返回错误时：
+  - 读 `error.code`、`message`、`agent_hint`、`details.path`。
+  - `remediation` 里的 `modify_input` 带有 JSON Patch。补丁只要不改变物理含义（`requires_user_confirmation: false`），就可以直接应用后重试；要求用户确认的补丁先问用户。
+  - `E.DOMAIN.*` 表示问题本身不成立，比如无解、不稳定、不可控，调参数没有用，要向用户说明。
+  - `E.NUMERICAL.*` 表示换一种数值处理可能会成功。
+  - `E.VALIDATION.OPTION_CONFLICT` 表示请求里有互斥的选项，删掉其中一个即可。
+
+## 常见陷阱（与 MATLAB / numpy 的差别）
+
+- **缺省值与 MATLAB 不同的地方，结果里都会回显出来。** 回答时说明用了哪个约定。
+- 有些参数故意不给缺省值，必须显式写出：
+  - trapz 要给 `x` 或 `dx`（MATLAB 缺省步长是 1）；
+  - pade 的 `delay` 和 `order`；
+  - 滤波器的截止频率；
+  - interp1 超出数据范围时缺省报错，要显式选择 `nan`、`clamp` 或 `extrapolate`。
+- 求解精度：
+  - integral 缺省容差 rel 1e-10、abs 1e-12，比 MATLAB 严。
+  - fminsearch、fminbnd 的缺省容差与 MATLAB 相同（1e-4），结果只在这个分辨率下准确。
+- 线性代数：
+  - 解方程组用 `linalg_system_solve`，不要先求逆再相乘。
+  - 判断矩阵是否奇异要看条件数或 rcond，不要看 det 的大小。
+  - qr 的 R 对角元规定为非负，符号可能与 MATLAB 不同。
+  - eig、svd 的特征向量 / 奇异向量有符号约定，schur 分解不唯一。比较时比较不变量。
+- 控制：
+  - margin 要用**开环** L：用 `series`（controller + plant），或用 `loopsens` 一步算完。
+  - stepinfo 和 step 要用**闭环** T：用 `feedback`。
+- 滤波器设计：
+  - butter 的截止频率是 −3 dB 点；cheby1 的是通带边缘（−Rp dB）；**cheby2 的是阻带边缘**。
+  - 数字滤波器用 `cutoff_hz` 加 `sample_rate_hz`，或用 `cutoff_normalized`（= MATLAB 的 Wn，1 表示 Nyquist 频率）。
+  - 数字滤波推荐用 sos 形式。
+- linprog 与 MATLAB 一样，变量缺省没有界（scipy 缺省是 x ≥ 0）。
+- 局部优化（fmincon、fminsearch、fminbnd、lsqnonlin）只保证得到局部最优。fminbnd 探测到更低的点时会发警告。
+- lsqnonlin、lsqcurvefit 当前不支持 `lb` / `ub`；有界的线性最小二乘问题用 lsqlin。
+- std、var 缺省除以 n−1；分位数用 MATLAB 缺省的 type 5 定义。
+- 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
+
+## 算子目录（70 个）
+
+每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
+
+### 控制系统（26）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| control_lti_convert | tf / ss / zpk | system, to | 在三种表示之间互转，并给出转换残差 |
+| control_lti_poles_zeros | pole / zero / damp | system | 给出极点、不变零点、DC 增益、每个极点的 ωn 与 ζ |
+| control_lti_dcgain | dcgain | system | 有积分器的通道为 "Inf" / "-Inf"，0/0 为 "NaN" |
+| control_lti_bode | bode | system, frequency | 幅值单位 dB，相位单位 deg；支持 MIMO 和离散系统 |
+| control_lti_nyquist | nyquist | system, frequency | SISO 时另给 Nyquist 判据 P、Z、N 和闭环稳定性 |
+| control_lti_step | step | system, time | 可同时给出阶跃指标（step_info） |
+| control_lti_impulse | impulse | system, time | 每个输入通道分别施加脉冲 |
+| control_lti_lsim | lsim | system, u, time | 任意输入；采样之间按 foh（缺省）或 zoh 解释；可给初始状态 x0 |
+| control_lti_stepinfo | stepinfo | system, time | 不稳定的通道，依赖稳态值的指标为 null |
+| control_lti_c2d | c2d | system, ts | 方法有 zoh、foh、tustin，tustin 可预畸变 |
+| control_lti_pade | pade | delay, order | 时延的 [N/N] 近似，两个参数都没有缺省值 |
+| control_lti_series | series | controller+plant 或 sys1+sys2 | 用具名角色时结果是开环 L |
+| control_lti_parallel | parallel | sys1, sys2 | 结果是 sys1 + sys2 |
+| control_lti_feedback | feedback | plant（可再给 controller、sensor） | 结果是闭环 T，不要把它送给 margin |
+| control_analysis_margin | margin / allmargin | system | 输入是开环系统；给出 GM、PM、稳定裕度和各交越频率 |
+| control_analysis_loopsens | loopsens | plant | 一步给出 L、T、S、裕度、闭环极点和阶跃指标 |
+| control_analysis_ctrb_obsv | ctrb / obsv / gram | system | 用数值秩判断可控、可观，并用 PBH 交叉核对 |
+| control_design_pid | pid / pidstd | Kp | parallel 与 standard 形式的字段不能混用；不用的项直接省略，不要填 0 |
+| control_design_pidtune | pidtune | plant, type, wc_rad_s | 按给定的穿越频率和相位裕度整定 PI 或 PID |
+| control_design_place | place | A, B, poles | 多输入时用 KNV 鲁棒极点配置 |
+| control_design_lqr | lqr | A, B, Q, R | 连续 Riccati 方程；u = −Kx |
+| control_design_dlqr | dlqr | A, B, Q, R | 离散 Riccati 方程 |
+| control_design_kalman | kalman / lqe / dlqe | A, C, Qn, Rn | 连续或离散由 type 指定 |
+| control_math_care / control_math_dare | care / icare、dare / idare | A, B, Q, R | Q 可以不定 |
+| control_math_lyap | lyap / dlyap | A, Q | 离散方程用 type = "discrete" |
+
+### 信号处理（9）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| signal_spectral_fft | fft / ifft | x | 缺省 backward 归一化，可选单边谱，给出频率轴 |
+| signal_spectral_pwelch | pwelch | x | 缺省 periodic Hamming 窗；不去趋势 |
+| signal_design_butter | butter | order + 截止频率 | 截止频率是 −3 dB 点；同时给出 zpk、sos、b/a |
+| signal_design_cheby1 | cheby1 | order, passband_ripple_db + 截止频率 | 截止频率是通带边缘 |
+| signal_design_cheby2 | cheby2 | order, stopband_attenuation_db + 截止频率 | 截止频率是阻带边缘 |
+| signal_design_fir1 | fir1 | order + 截止频率 | 缺省对称 Hamming 窗；奇数阶的高通、带阻会自动把阶数加 1 |
+| signal_design_freqz | freqz | b/a 或 sos | 缺省在 [0, π) 上取 512 点；每点带误差界 |
+| signal_filter_filter | filter / sosfilt | x + 滤波器 | 可给初始状态 zi，返回末状态 zf；x 每行一个通道 |
+| signal_filter_filtfilt | filtfilt | x + 滤波器 | 零相位滤波；两端按 MATLAB 的方式奇延拓 |
+
+### 线性代数（16）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| linalg_system_solve | A\b / linsolve | A, b | 方阵用 LU 加迭代精化，超定用 QR；给出后向误差和条件数 |
+| linalg_system_lstsq | lsqminnorm | A, B | 最小范数最小二乘解，秩亏也可以 |
+| linalg_matrix_inv | inv | A | 接近奇异时发警告，并把 X 标为不可依赖 |
+| linalg_matrix_det | det | A | 另给 log\|det\| 和符号，不会溢出 |
+| linalg_matrix_pinv | pinv | A | 秩不明确时结果不可依赖 |
+| linalg_matrix_norm | norm | x | 支持 1、2、inf、fro 和任意 p |
+| linalg_matrix_cond | cond | A | p 缺省为 2 |
+| linalg_subspace_rank | rank | A | 阈值附近有奇异值时发 RANK_AMBIGUOUS |
+| linalg_subspace_basis | orth / null | A | 一次给出值域和零空间的基 |
+| linalg_decomp_lu | lu | A | perm 从 0 开始计 |
+| linalg_decomp_qr | qr | A | 缺省经济型；R 对角元非负 |
+| linalg_decomp_chol | chol | A | 缺省返回上三角 R；会检查对称性 |
+| linalg_decomp_eig | eig | A | 对称矩阵特征值升序；一般矩阵按实部升序 |
+| linalg_decomp_svd | svd | A | mode 可选 values、thin（缺省）、full |
+| linalg_decomp_schur | schur | A | form 可选 real 或 complex |
+| linalg_func_expm | expm | A | 用 Padé 13 阶缩放平方 |
+
+### 多项式、插值与拟合（5）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| fit_poly_polyval | polyval | p, x | 补偿 Horner；可带 polyfit 返回的 mu |
+| fit_poly_roots | roots | p | 每个根带包含半径；重根和密集根簇单独报告 |
+| fit_poly_polyfit | polyfit | x, y, degree | 病态时建议用 center_scale |
+| fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0 | LM 算法，无约束 |
+| interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、spline |
+
+### 方程求解、积分与 ODE（5）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| nonlinear_root_fzero | fzero | expression | 最好给出变号区间 bracket，也可以只给初值 x0 |
+| nonlinear_system_fsolve | fsolve | unknowns, equations, x0 | 用自动微分算雅可比；dogleg 信赖域 |
+| calculus_quadrature_integral | integral | expression, limits | 积分限可以是 ±Inf |
+| calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
+| ode_ivp_solve | ode45 | states, rhs, initial, t_span | Dormand–Prince 5(4)，并估计全局误差 |
+
+### 优化（7）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| optim_linear_linprog | linprog | c | 变量缺省没有界；给出全部乘子 |
+| optim_quadratic_quadprog | quadprog | H, f | H 必须正定 |
+| optim_lsq_lsqlin | lsqlin | C, d | C 必须列满秩 |
+| optim_lsq_lsqnonlin | lsqnonlin | unknowns, residuals, x0 | 无约束 |
+| optim_local_fmincon | fmincon | unknowns, objective, x0 | SQP；用 KKT 残差验证 |
+| optim_local_fminsearch | fminsearch | unknowns, objective, x0 | Nelder–Mead，不需要导数 |
+| optim_scalar_fminbnd | fminbnd | expression, interval | 求得极小后在 101 个点上探测更低的值 |
+
+### 统计（2）
+| 工具 | MATLAB | 必填 | 要点 |
+|---|---|---|---|
+| stats_describe_moments | mean / std / var | x | 缺省 includenan，样本方差除以 n−1 |
+| stats_describe_quantile | median / quantile / prctile | x | 用 Hazen（type 5）定义 |
+
+## 典型流程
+
+- **设计并校核 PID**：
+  1. `control_design_pidtune`（plant, type, wc_rad_s）；
+  2. `control_analysis_loopsens`（plant + 第 1 步返回的 controller，原样传入），读出裕度、闭环极点和阶跃指标；
+  3. 报告结果和警告。
+- **数据滤波**：
+  1. `signal_design_butter`（指定 sample_rate_hz）；
+  2. `signal_design_freqz`（sos）核对通带和阻带；
+  3. `signal_filter_filtfilt`（sos, x）。
+- **拟合并预测**：`fit_poly_polyfit` → `fit_poly_polyval`（同一个 p，有 mu 时一起传）。
+- **线性方程组**：`linalg_system_solve`，同时报告条件数和前向误差估计。

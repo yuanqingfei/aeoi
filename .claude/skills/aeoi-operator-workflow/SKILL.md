@@ -50,6 +50,7 @@ AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程
 7. **一致性规则**（`rules_*.py` 的 `RULES` 字典）：容差来自套件，绝不来自实现自报的值（CF-6）；尽量加一项由运行器从请求独立重算的检查（Parseval、L(jωc)、对真值核查 claim 是否属实）。再加 2–3 个代理变异（改错数值、标签错位、虚报 claim），并在 `test_runner_catches_mutants.py` 的 `PROXY_EXPECT` 里写明预期原因。等价答案要能通过。
 8. **规范**：新建 `profiles/10.NN-<op>.md`（规范性条款编号如 FT-1…、OD-1…；每条说明原因；示例与 parity.yaml 用链接），在 `spec-src.md` 第 10 章索引表加一行；跨算子的机制写进核心协议相应章节（如 3.15 表达式语言）；新码登记到 5.1；更新 12.2；在 `CHANGELOG.md` 顶部加一节（起因 / 规范改动表 / 已做的改动表 / 开发中发现的错误 / 结果数字），并更新规范文件头的版本号。
 9. 更新 `conformance/README.md` 的覆盖率和结果数字。
+10. **使用者技能**：在 `.claude/skills/aeoi-engineering-compute/SKILL.md` 的算子目录里加一行（工具名 = id 的点换成下划线、对应的 MATLAB 函数、必填字段、要点），更新总数和分组标题里的数量；新算子带来与 MATLAB / numpy 不同的约定或新陷阱时，写进“常见陷阱”。用户账户里也有这个技能的副本：提交后用 propose_skills（kind = improvement，target = aeoi-engineering-compute）把同样的改动提给作者保存。
 
 ## 验证（一律看退出码，不看最后一行）
 ```bash
