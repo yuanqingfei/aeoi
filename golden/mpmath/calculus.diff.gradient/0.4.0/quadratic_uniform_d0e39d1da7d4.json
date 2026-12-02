@@ -1,0 +1,57 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "calculus.diff.gradient",
+ "operator_version": "0.4.0",
+ "case_family": "quadratic_uniform",
+ "request": {
+  "f": {
+   "dtype": "f64",
+   "shape": [
+    6
+   ],
+   "data": [
+    0.0,
+    0.25,
+    1.0,
+    2.25,
+    4.0,
+    6.25
+   ]
+  },
+  "dx": 0.5
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "dps": "exact-rational-on-stored-f64",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261202,
+  "method": "exact Fraction evaluation of the 10.66 / 10.67 definitions on the stored f64 data; numpy.gradient and scipy.signal.find_peaks are cross-checks only (V-11)",
+  "note": "exact truth on stored data; NOT MATLAB output"
+ },
+ "expected": {
+  "g": {
+   "dtype": "f64",
+   "shape": [
+    6
+   ],
+   "data": [
+    0.5,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    4.5
+   ]
+  },
+  "gx": null,
+  "gy": null,
+  "spacing": {
+   "x": {
+    "dx": 0.5
+   }
+  },
+  "formula": "matlab_central"
+ }
+}

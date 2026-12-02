@@ -673,3 +673,48 @@ fn stats_examples() {
     assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
     assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
 }
+
+/// v0.4.43: gradient / findpeaks examples — bitwise on the same platform, plus the facts each
+/// example is there to show.
+#[test]
+fn measure_examples() {
+    let op = "calculus.diff.gradient";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "gradient request: bitwise example");
+    // positions 4.9 t² sampled every 0.1 s: interior central differences are exact for a quadratic (9.8 t)
+    let g: Vec<f64> = env["result"]["g"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    for (k, want) in [(1usize, 0.98), (2, 1.96), (4, 3.92)] {
+        assert!((g[k] - want).abs() < 1e-12, "g[{k}] = {}", g[k]);
+    }
+    assert_eq!(env["trust"]["error_estimate"]["truncation_order"], 2);
+    let nu = call(op, &read(&format!("{dir}/request.nonuniform.json")));
+    assert_hash_on_same_platform(&nu, &read(&format!("{dir}/response.nonuniform.json")), "gradient nonuniform: bitwise example");
+    assert_eq!(nu["trust"]["error_estimate"]["truncation_order"], 1, "non-uniform coordinates are first order (MATLAB formula)");
+    let mx = call(op, &read(&format!("{dir}/request.matrix.json")));
+    assert_hash_on_same_platform(&mx, &read(&format!("{dir}/response.matrix.json")), "gradient matrix: bitwise example");
+    assert_eq!(mx["result"]["gy"]["data"][0], 20.0, "f rows differ by 10 with dy = 0.5");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
+    assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
+
+    let op = "signal.measure.findpeaks";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "findpeaks request: bitwise example");
+    assert_eq!(env["result"]["indices"], serde_json::json!([12, 62]));
+    assert_eq!(env["result"]["location_unit"], "s");
+    let all = call(op, &read(&format!("{dir}/request.all.json")));
+    assert_hash_on_same_platform(&all, &read(&format!("{dir}/response.all.json")), "findpeaks all: bitwise example");
+    assert!(all["result"]["indices"].as_array().unwrap().len() > 2, "without a prominence limit the ripple peaks are reported too");
+    let c = call(op, &read(&format!("{dir}/request.clipped.json")));
+    assert_eq!(c["status"], "ok_with_warnings", "{c}");
+    assert_hash_on_same_platform(&c, &read(&format!("{dir}/response.clipped.json")), "findpeaks clipped: bitwise example");
+    assert_eq!(c["warnings"][0]["code"], "W.ACCURACY.WIDTH_CLIPPED");
+    assert_eq!(c["result"]["width_clipped"], serde_json::json!([true, false]), "peak 5 never drops to 2.5 before the higher peak 6");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
+    assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
+}

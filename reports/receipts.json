@@ -1,8 +1,11 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1511,
-  "golden_errors": 346,
+  "golden_successes": 1550,
+  "golden_errors": 362,
   "claims_by_operator": {
+    "calculus.diff.gradient": {
+      "verified": 13
+    },
     "calculus.quadrature.integral": {
       "verified": 13
     },
@@ -210,6 +213,9 @@
     },
     "signal.filter.filtfilt": {
       "verified": 8
+    },
+    "signal.measure.findpeaks": {
+      "verified": 26
     },
     "signal.spectral.fft": {
       "spot_checked": 36

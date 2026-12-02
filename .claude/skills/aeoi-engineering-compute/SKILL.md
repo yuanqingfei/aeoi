@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 70 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 72 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -58,7 +58,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 
 - **缺省值与 MATLAB 不同的地方，结果里都会回显出来。** 回答时说明用了哪个约定。
 - 有些参数故意不给缺省值，必须显式写出：
-  - trapz 要给 `x` 或 `dx`（MATLAB 缺省步长是 1）；
+  - trapz、gradient 要给 `x` 或 `dx`（MATLAB 缺省步长是 1）；
   - pade 的 `delay` 和 `order`；
   - 滤波器的截止频率；
   - interp1 超出数据范围时缺省报错，要显式选择 `nan`、`clamp` 或 `extrapolate`。
@@ -81,9 +81,10 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - 局部优化（fmincon、fminsearch、fminbnd、lsqnonlin）只保证得到局部最优。fminbnd 探测到更低的点时会发警告。
 - lsqnonlin、lsqcurvefit 当前不支持 `lb` / `ub`；有界的线性最小二乘问题用 lsqlin。
 - std、var 缺省除以 n−1；分位数用 MATLAB 缺省的 type 5 定义。
+- findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（70 个）
+## 算子目录（72 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -116,7 +117,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_math_care / control_math_dare | care / icare、dare / idare | A, B, Q, R | Q 可以不定 |
 | control_math_lyap | lyap / dlyap | A, Q | 离散方程用 type = "discrete" |
 
-### 信号处理（9）
+### 信号处理（10）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | signal_spectral_fft | fft / ifft | x | 缺省 backward 归一化，可选单边谱，给出频率轴 |
@@ -128,6 +129,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | signal_design_freqz | freqz | b/a 或 sos | 缺省在 [0, π) 上取 512 点；每点带误差界 |
 | signal_filter_filter | filter / sosfilt | x + 滤波器 | 可给初始状态 zi，返回末状态 zf；x 每行一个通道 |
 | signal_filter_filtfilt | filtfilt | x + 滤波器 | 零相位滤波；两端按 MATLAB 的方式奇延拓 |
+| signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
 
 ### 线性代数（16）
 | 工具 | MATLAB | 必填 | 要点 |
@@ -158,13 +160,14 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0 | LM 算法，无约束 |
 | interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、spline |
 
-### 方程求解、积分与 ODE（5）
+### 方程求解、积分与 ODE（6）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | nonlinear_root_fzero | fzero | expression | 最好给出变号区间 bracket，也可以只给初值 x0 |
 | nonlinear_system_fsolve | fsolve | unknowns, equations, x0 | 用自动微分算雅可比；dogleg 信赖域 |
 | calculus_quadrature_integral | integral | expression, limits | 积分限可以是 ±Inf |
 | calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
+| calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
 | ode_ivp_solve | ode45 | states, rhs, initial, t_span | Dormand–Prince 5(4)，并估计全局误差 |
 
 ### 优化（7）

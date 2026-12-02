@@ -124,6 +124,10 @@ PROXY_EXPECT = {
     "fir1_b_scaled": ("signal.design.fir1", "windowed-sinc truth"),
     "fir1_order_wrong": ("signal.design.fir1", "used order"),
     "pwelch_pxx_scaled": ("signal.spectral.pwelch", "Welch truth"),
+    "gradient_edge_central": ("calculus.diff.gradient", "GR-3 recomputation"),
+    "gradient_axes_swapped": ("calculus.diff.gradient", "GR-3 recomputation"),
+    "findpeaks_one_based": ("signal.measure.findpeaks", "FP-2 … FP-8 re-derivation"),
+    "findpeaks_prominence_low_base": ("signal.measure.findpeaks", "prominences"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

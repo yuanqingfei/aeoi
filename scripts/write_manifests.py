@@ -1415,6 +1415,66 @@ B3.update({"signal.design.fir1":(fir1,fir1_in,fir1_out),"signal.spectral.pwelch"
 DESC.update({"signal.design.fir1":{"order":"滤波器阶数 n（≥ 0），系数个数为 n+1（由用户决定，不要代填）","type":"low、high、bandpass、bandstop；省略时一个截止频率为 low、两个为 bandpass","cutoff_hz":"截止频率（Hz）：一个数，或带通/带阻的 [下限, 上限]；必须同时给 sample_rate_hz","cutoff_normalized":"归一化截止频率（= MATLAB 的 Wn）：0 < Wn < 1，1 = Nyquist（采样率的一半），不是 rad/sample，也不是相对采样率","cutoff_rad_s":"模拟频率（rad/s）；本算子只做数字 FIR，给出此字段会报 E.VALIDATION.OPTION_CONFLICT","sample_rate_hz":"采样率（Hz），与 cutoff_hz 一起用","window":"窗名字（rectangular / hann / hamming / blackman / bartlett，及别名 hanning、rectwin、boxcar；缺省 hamming），或长度等于系数个数的向量","window_symmetry":"symmetric（本算子缺省）或 periodic；给出窗向量时不得再写","scale":"是否把代表频率处的 |H| 归一为 1（缺省 true）"},
  "signal.spectral.pwelch":{"x":"要估计的序列：f64 或 c128，形状 [n] 或 [m, n]（m 个通道，沿最后一维估计，与 fft 相同）。长数据可用 b64 或 ref 编码","window":"窗名字（与 fir1 同一组，缺省 hamming）、正整数（该长度的缺省 Hamming 窗），或数值向量（段长等于向量长度）","window_symmetry":"periodic（本算子缺省）或 symmetric；给出窗向量时不得再写","noverlap":"重叠样点数，缺省 ⌊L/2⌋，必须 < 段长","nfft":"DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；本版本要求 ≥ 段长","sides":"one 或 two：实数缺省 one，复数缺省 two；复数不得 sides=one","scaling":"density（缺省，功率谱密度，MATLAB 'psd'）或 spectrum（功率谱，MATLAB 'power'）","sample_rate_hz":"采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位，公式里 fs = 1"}})
 
+# ---- v0.4.43 (batch 11): calculus.diff.gradient, signal.measure.findpeaks (layer 0)
+V443="0.4.0"
+R_GRAD=[{"type":"software","cite":"MATLAB gradient 的公开文档（两端单侧一阶差分，内部中心差分 (f[i+1]−f[i−1])/(x[i+1]−x[i−1])）；numpy.gradient 只在等间距时作对照（V-11，非等距时 numpy 用二阶公式，与本算子不同）"},
+ {"type":"textbook","cite":"R. J. LeVeque, Finite Difference Methods for Ordinary and Partial Differential Equations, SIAM 2007, ch.1（差商的截断误差）","doi":"10.1137/1.9780898717839"}]
+GR_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN"]+TAIL_ERR
+grd=man("calculus.diff.gradient","Numerical gradient of sampled data","离散数据的数值梯度（= MATLAB gradient）。一维向量给 g；二维矩阵 f[m, n] 给 gx（沿列方向、第二个下标，= MATLAB FX）与 gy（沿行方向、第一个下标，= MATLAB FY）。公式与 MATLAB 相同：两端单侧一阶差分，内部中心差分 (f[i+1] − f[i−1]) / (x[i+1] − x[i−1])；等间距时内部二阶精度，非等距坐标时只有一阶（numpy.gradient 在非等距时用二阶公式，结果不同）。采样位置必须显式给出：x（坐标）或 dx（步长），矩阵另需 y 或 dy——MATLAB 的 gradient(F) 缺省步长 1，常被误用（与 trapz 同一条规则）。f64 运算次序在 profile 中写死，两个实现逐位相同。","analysis",["calculus","derivative","gradient","finite-difference","data"],
+ ["f 为一维 [n] 或二维 [m, n] 的有限实数","每个方向的采样位置显式给出：坐标（严格单调）或非零步长"],["三维及以上数组（逐层调用）","非等距坐标上的二阶公式（numpy edge_order / 非等距二阶，本版本不提供）","函数表达式求导（用 fsolve 等算子内部的自动微分）","Laplacian（del2，不在本批）"],
+ "kernels::diff：两端 (f[1]−f[0])/h、(f[n−1]−f[n−2])/h；内部等间距 (f[i+1]−f[i−1])/(2·dx)，坐标 (f[i+1]−f[i−1])/(x[i+1]−x[i−1])；n = 1 时为 0（MATLAB）。每个元素至多三次舍入",
+ R_GRAD,"gradient (kernels::diff)","T1",{"max_elements":10000000},
+ GR_ERR,[],sparse={},ver=V443,det="bitwise",backend=BACK_NUM("gradient (kernels::diff)"))
+SPC_C={"$ref":C+"Matrix"}
+grd_in=ins("calculus.diff.gradient",{"f":M,
+ "x":dict(SPC_C,**{"x-aeoi-provenance":"user","description":"沿第二个下标（列方向）每个点的坐标 [n]，严格单调；与 dx 二选一"}),
+ "dx":{"type":"number","x-aeoi-provenance":"user","description":"沿第二个下标的等间距步长（非零；带单位意义，不要猜 1）；与 x 二选一"},
+ "y":dict(SPC_C,**{"x-aeoi-provenance":"user","description":"矩阵时：沿第一个下标（行方向）每个点的坐标 [m]，严格单调；与 dy 二选一。向量时不得给出"}),
+ "dy":{"type":"number","x-aeoi-provenance":"user","description":"矩阵时：沿第一个下标的等间距步长；与 y 二选一。向量时不得给出"}},
+ ["f"],{"x-aeoi-shape-constraints":["f: [n] 或 [m, n]","x: [n]（n 为 f 的最后一维）","y: [m]"]},ver=V443)
+grd_out=outs("calculus.diff.gradient",{"g":{"oneOf":[M,{"type":"null"}],"description":"向量输入时的导数 [n]；矩阵输入时为 null"},
+ "gx":{"oneOf":[M,{"type":"null"}],"description":"矩阵输入时沿第二个下标（x）的偏导数 [m, n]（= MATLAB FX）；向量输入时为 null"},
+ "gy":{"oneOf":[M,{"type":"null"}],"description":"矩阵输入时沿第一个下标（y）的偏导数 [m, n]（= MATLAB FY）；向量输入时为 null"},
+ "spacing":{"type":"object","description":"回显每个方向用的采样位置：\"x\" / \"y\"（坐标）或 {dx} / {dy}"},
+ "formula":{"const":"matlab_central"}},
+ ["g","gx","gy","spacing","formula"],ver=V443)
+R_PEAKS=[{"type":"software","cite":"MATLAB findpeaks 的公开文档（峰、prominence、width 的定义与 MinPeakHeight / Threshold / MinPeakProminence / MinPeakDistance / NPeaks / SortStr / WidthReference 选项）"},
+ {"type":"software","cite":"scipy.signal.find_peaks / peak_prominences / peak_widths（只作 V-11 对照：平顶峰取中点、distance 为严格不等式，与本算子不同）"}]
+FP_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.GRID","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN"]+TAIL_ERR
+fpk=man("signal.measure.findpeaks","Local maxima, prominence and width of a signal","信号的局部极大（峰）及每个峰的 prominence 与宽度（= MATLAB findpeaks）。峰的定义与 MATLAB 相同：合并相等的连续样点后严格大于两侧；平顶峰报告在平顶的第一个样点；首尾样点与紧邻 NaN 的样点不算峰；NaN 把信号分成几段（y 允许 \"NaN\"，不允许 ±Inf）。选项与 MATLAB 一一对应：min_peak_height（严格大于）、threshold（比两侧邻点中较高者高出至少这么多）、min_peak_prominence、min_peak_distance（以位置单位计，从最高的峰开始，删去距离 ≤ d 的其他峰）、npeaks、sort（none / ascend / descend）、width_reference（halfprom 缺省 / halfheight）。位置：给 x（严格递增）或 sample_rate_hz（t = k/fs）时以该单位报告；都不给时以样点下标计（indices 从 0 起算，MATLAB 从 1 起算）。","analysis",["signal","peaks","findpeaks","prominence","measurement"],
+ ["y 为一维实数向量，可含 NaN，不含 ±Inf","x（若给出）严格递增且与 y 等长；x 与 sample_rate_hz 至多给一种"],["多通道（逐通道调用）","MinPeakWidth / MaxPeakWidth 过滤（本版本不提供）","+Inf 峰（MATLAB 单独处理，本算子拒绝 Inf）","连续信号峰位置的插值估计（峰位置是样点）"],
+ "kernels::peaks：合并相等连续样点后找严格局部极大；prominence 用单调栈 O(n) 求每侧到第一个更高样点（或 NaN、端点）之间的最小值；宽度在参考线（半 prominence 或半高）与信号的交点处线性插值。过滤次序同 MATLAB：高度与阈值 → prominence → 宽度 → 最小距离 → 排序 → npeaks",
+ R_PEAKS,"findpeaks (kernels::peaks)","T1",{"max_points":1000000},
+ FP_ERR,["W.ACCURACY.WIDTH_CLIPPED"],sparse={},ver=V443,det="bitwise",backend=BACK_NUM("findpeaks (kernels::peaks)"))
+NNEG={"type":"number","minimum":0}
+fpk_in=ins("signal.measure.findpeaks",{"y":M,
+ "x":dict(M,**{"x-aeoi-provenance":"user","description":"每个样点的位置 [n]，严格递增（= MATLAB findpeaks(y, x)）；与 sample_rate_hz 二选一，都不给时以样点下标计"}),
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz","description":"采样率（= MATLAB findpeaks(y, Fs)），位置 t_k = k / fs 秒；与 x 二选一"},
+ "min_peak_height":{"type":"number","x-aeoi-provenance":"user","description":"只保留 y > 该值的峰（严格大于）；缺省不限"},
+ "threshold":dict(NNEG,**{"default":0,"x-aeoi-provenance":"user","description":"只保留比两侧邻点中较高者至少高出该值的峰（≥）"}),
+ "min_peak_prominence":dict(NNEG,**{"default":0,"x-aeoi-provenance":"user","description":"只保留 prominence ≥ 该值的峰"}),
+ "min_peak_distance":dict(NNEG,**{"default":0,"x-aeoi-provenance":"user","description":"峰之间的最小距离（位置单位：x、秒或样点数）；从最高的峰开始，删去距离 ≤ 该值的其他峰"}),
+ "npeaks":{"type":"integer","minimum":1,"x-aeoi-provenance":"user","description":"排序后最多保留的峰数；缺省不限"},
+ "sort":{"enum":["none","ascend","descend"],"default":"none","x-aeoi-provenance":"convention","description":"none = 按位置；ascend / descend = 按峰高（稳定排序）"},
+ "width_reference":{"enum":["halfprom","halfheight"],"default":"halfprom","x-aeoi-provenance":"convention","description":"宽度的参考线：半 prominence（缺省）或半高（以 0 为基线；此时 y ≤ 0 的峰被去掉）"}},
+ ["y"],{"x-aeoi-shape-constraints":["y: [n]","x: [n]"]},ver=V443)
+fpk_out=outs("signal.measure.findpeaks",{"peaks":dict(M,description="峰高 [k]"),
+ "indices":{"type":"array","items":{"type":"integer","minimum":0},"description":"峰的样点下标 [k]，从 0 起算（MATLAB 从 1 起算）"},
+ "locations":{"oneOf":[M,{"type":"null"}],"description":"峰的位置 [k]（x 或秒）；未给 x 与 sample_rate_hz 时为 null，用 indices"},
+ "location_unit":{"enum":["sample_index","x","s"]},
+ "prominences":dict(M,description="每个峰的 prominence [k]"),
+ "widths":dict(M,description="每个峰在参考线处的宽度 [k]（位置单位）"),
+ "width_bounds":dict(M,description="宽度线的左右端点 [k, 2]（位置单位）"),
+ "width_clipped":{"type":"array","items":{"type":"boolean"},"description":"该峰的宽度线在到达更高的峰或端点前没有与信号相交，端点取在基点（只可能出现在 halfheight）"},
+ "width_reference":{"enum":["halfprom","halfheight"]},
+ "sort":{"enum":["none","ascend","descend"]},
+ "min_peak_height_effective":{"oneOf":[{"type":"number"},{"$ref":C+"NonFinite"}],"description":"实际用的高度门限：缺省 \"-Inf\"；halfheight 时至少为 0"},
+ "n_local_maxima":{"type":"integer","minimum":0,"description":"过滤前的局部极大个数"}},
+ ["peaks","indices","locations","location_unit","prominences","widths","width_bounds","width_clipped","width_reference","sort","min_peak_height_effective","n_local_maxima"],ver=V443)
+B3.update({"calculus.diff.gradient":(grd,grd_in,grd_out),"signal.measure.findpeaks":(fpk,fpk_in,fpk_out)})
+DESC.update({"calculus.diff.gradient":{"f":"数据：向量 [n]，或矩阵 [m, n]（row-major；MATLAB 是 column-major，先转置再展平）。有限实数","x":"沿第二个下标（向量时就是唯一方向）每个点的坐标 [n]，严格单调；与 dx 二选一","dx":"沿第二个下标的等间距步长（非零），带单位意义，不要猜 1；与 x 二选一","y":"矩阵时沿第一个下标每个点的坐标 [m]；与 dy 二选一；向量时不得给出","dy":"矩阵时沿第一个下标的步长；与 y 二选一；向量时不得给出"},
+ "signal.measure.findpeaks":{"y":"信号 [n]，实数；可含 \"NaN\"（缺失，把信号分段），不可含 ±Inf","x":"每个样点的位置 [n]，严格递增；与 sample_rate_hz 二选一","sample_rate_hz":"采样率（Hz），位置为 k / fs 秒；与 x 二选一","min_peak_height":"只保留 y > 该值的峰（严格大于；= MATLAB MinPeakHeight）","threshold":"峰比两侧邻点中较高者至少高出该值（= MATLAB Threshold）","min_peak_prominence":"最小 prominence（= MATLAB MinPeakProminence）","min_peak_distance":"峰间最小距离，单位同位置（= MATLAB MinPeakDistance）；距离 ≤ 该值的较低峰被删去","npeaks":"最多返回的峰数（= MATLAB NPeaks），在排序之后截取","sort":"none（按位置）、ascend 或 descend（按峰高；= MATLAB SortStr）","width_reference":"halfprom（缺省，半 prominence）或 halfheight（半高，以 0 为基线；= MATLAB WidthReference）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1531,6 +1591,11 @@ RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumption
 RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
 
+RECEIPT["calculus.diff.gradient"]={"method_id":"aeoi:gradient:matlab-central-differences","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("spacing","每个方向的采样位置（坐标或步长）由调用方显式给出","error:E.VALIDATION.OPTION_CONFLICT"),A("monotone","坐标严格单调","error:E.VALIDATION.GRID"),A("sampling","数据采样足以描述背后的函数（差商对数据精确到舍入，对真实导数的截断误差算子无法估计）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite"]}
+RECEIPT["signal.measure.findpeaks"]={"method_id":"aeoi:findpeaks:matlab-definitions","assumptions":[A("no_inf","y 不含 ±Inf（NaN 表示缺失）","error:E.VALIDATION.NON_FINITE"),A("x_increasing","x 严格递增","error:E.VALIDATION.GRID"),A("one_position","x 与 sample_rate_hz 至多给一种","error:E.VALIDATION.OPTION_CONFLICT"),A("sampled_peaks","峰的位置与高度是样点；连续信号的真峰可能在样点之间","caller"),A("thresholds","高度、prominence、距离门限是建模选择，由调用方给出","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["peaks_are_local_maxima","filters_satisfied","widths_bracket_peaks"]}
+
 RECEIPT["optim.linear.linprog"]={"method_id":"aeoi:linprog:two-phase-simplex-bland","assumptions":[A("finite","所有数据有限","error:E.VALIDATION.NON_FINITE"),A("feasible","约束有可行解","error:E.DOMAIN.INFEASIBLE"),A("bounded","目标在可行域上有下界","error:E.DOMAIN.UNBOUNDED"),A("default_bounds","变量缺省没有界（MATLAB 约定，与 scipy 不同）","validation"),A("unique","最优解可能不唯一；给出的是一个最优顶点","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumptions":[A("expression","目标与约束是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","SQP 从 x0 收敛到 KKT 点","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是局部最优（或满足一阶条件的点；二阶条件未检查），不一定是全局最优","caller"),A("smooth","目标与约束在解附近光滑","caller")],
@@ -1642,6 +1707,8 @@ GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residu
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
+GUARDS["calculus.diff.gradient"]={"all_finite":["/g","/gx","/gy"]}
+GUARDS["signal.measure.findpeaks"]={"peaks_are_local_maxima":["/peaks","/indices","/locations","/prominences","/widths","/width_bounds"],"filters_satisfied":["/peaks","/indices","/locations","/prominences","/widths","/width_bounds"],"widths_bracket_peaks":["/widths","/width_bounds"]}
 GUARDS["signal.spectral.pwelch"]={"all_finite":["/pxx","/frequency"],"psd_nonnegative":["/pxx"],"power_matches":["/pxx"]}
 GUARDS["signal.filter.filter"]={"difference_equation":["/y","/zf"]}
 GUARDS["fit.poly.polyfit"]={"backward_stable":["/p","/std_errors"]}
@@ -1653,6 +1720,8 @@ COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
 GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
 COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passband_gain":"full"}
+COVERAGE["calculus.diff.gradient"]={"all_finite":"full"}
+COVERAGE["signal.measure.findpeaks"]={"peaks_are_local_maxima":"full","filters_satisfied":"full","widths_bracket_peaks":"full"}
 COVERAGE["signal.spectral.pwelch"]={"all_finite":"full","psd_nonnegative":"full","power_matches":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
@@ -1690,9 +1759,15 @@ def _bump_patch(v):
 EXTRA_BUMP={"control.design.lqr":_bump_minor,"control.design.dlqr":_bump_minor,"control.math.lyap":_bump_minor,
             "control.math.care":_bump_patch,"control.design.kalman":_bump_patch,
             "control.analysis.margin":_bump_patch,"control.analysis.loopsens":_bump_patch,"control.design.pidtune":_bump_patch}
+# v0.4.42 (second implementation round 5): gains from the returned solution (LQ-3/LQ-4, AR-1, DR-1, KF-8),
+# NQ-5 full D-contour, QP-3 wording. PATCH (G-3). The manifests were bumped by hand in v0.4.42; recorded here
+# (v0.4.43) so that this script stays the single source of the manifests.
+EXTRA_BUMP_42={op:_bump_patch for op in ("control.design.lqr","control.design.dlqr","control.math.dare","control.lti.nyquist",
+               "optim.quadratic.quadprog","control.math.care","control.design.kalman")}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])
+    if op in EXTRA_BUMP_42: m["version"]=EXTRA_BUMP_42[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

@@ -1,0 +1,112 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "calculus.diff.gradient",
+ "operator_version": "0.4.0",
+ "case_family": "matrix_coords",
+ "request": {
+  "f": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    4
+   ],
+   "data": [
+    0.0,
+    1.0,
+    4.0,
+    9.0,
+    10.0,
+    11.0,
+    14.0,
+    19.0,
+    20.0,
+    21.0,
+    24.0,
+    29.0
+   ]
+  },
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.0,
+    1.0,
+    3.0,
+    6.0
+   ]
+  },
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.0,
+    2.0,
+    5.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "dps": "exact-rational-on-stored-f64",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261202,
+  "method": "exact Fraction evaluation of the 10.66 / 10.67 definitions on the stored f64 data; numpy.gradient and scipy.signal.find_peaks are cross-checks only (V-11)",
+  "note": "exact truth on stored data; NOT MATLAB output"
+ },
+ "expected": {
+  "g": null,
+  "gx": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    4
+   ],
+   "data": [
+    1.0,
+    1.3333333333333333,
+    1.6,
+    1.6666666666666667,
+    1.0,
+    1.3333333333333333,
+    1.6,
+    1.6666666666666667,
+    1.0,
+    1.3333333333333333,
+    1.6,
+    1.6666666666666667
+   ]
+  },
+  "gy": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    4
+   ],
+   "data": [
+    5.0,
+    5.0,
+    5.0,
+    5.0,
+    4.0,
+    4.0,
+    4.0,
+    4.0,
+    3.3333333333333335,
+    3.3333333333333335,
+    3.3333333333333335,
+    3.3333333333333335
+   ]
+  },
+  "spacing": {
+   "x": "x",
+   "y": "y"
+  },
+  "formula": "matlab_central"
+ }
+}

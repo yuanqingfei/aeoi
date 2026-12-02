@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.measure.findpeaks/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "y"
+  ],
+  "properties": {
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "信号 [n]，实数；可含 \"NaN\"（缺失，把信号分段），不可含 ±Inf"
+    },
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "x-aeoi-provenance": "user",
+      "description": "每个样点的位置 [n]，严格递增；与 sample_rate_hz 二选一"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
+      "description": "采样率（Hz），位置为 k / fs 秒；与 x 二选一"
+    },
+    "min_peak_height": {
+      "type": "number",
+      "x-aeoi-provenance": "user",
+      "description": "只保留 y > 该值的峰（严格大于；= MATLAB MinPeakHeight）"
+    },
+    "threshold": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "x-aeoi-provenance": "user",
+      "description": "峰比两侧邻点中较高者至少高出该值（= MATLAB Threshold）"
+    },
+    "min_peak_prominence": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "x-aeoi-provenance": "user",
+      "description": "最小 prominence（= MATLAB MinPeakProminence）"
+    },
+    "min_peak_distance": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "x-aeoi-provenance": "user",
+      "description": "峰间最小距离，单位同位置（= MATLAB MinPeakDistance）；距离 ≤ 该值的较低峰被删去"
+    },
+    "npeaks": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "user",
+      "description": "最多返回的峰数（= MATLAB NPeaks），在排序之后截取"
+    },
+    "sort": {
+      "enum": [
+        "none",
+        "ascend",
+        "descend"
+      ],
+      "default": "none",
+      "x-aeoi-provenance": "convention",
+      "description": "none（按位置）、ascend 或 descend（按峰高；= MATLAB SortStr）"
+    },
+    "width_reference": {
+      "enum": [
+        "halfprom",
+        "halfheight"
+      ],
+      "default": "halfprom",
+      "x-aeoi-provenance": "convention",
+      "description": "halfprom（缺省，半 prominence）或 halfheight（半高，以 0 为基线；= MATLAB WidthReference）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "y: [n]",
+    "x: [n]"
+  ]
+}

@@ -1,0 +1,15 @@
+# Parity test spec — signal.measure.findpeaks 0.4.0 (AEOI v0.4.43-draft)
+operator: signal.measure.findpeaks
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_gradient_findpeaks.py,
+     golden_store: "golden/mpmath/signal.measure.findpeaks/0.4.0/*.json", note: "brute-force evaluation of FP-2 … FP-8 (plateau walk, walk-until-higher prominence, Fraction interpolation for widths); NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.signal.find_peaks / peak_prominences / peak_widths", role: dev_reference, status: active, note: "V-11 cross-check on signals without plateaus or equal-height ties; scipy reports plateaus at the middle and uses a strict distance"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_measure parity_findpeaks"
+tolerance_class: T1
+compare:
+  indices_peaks_prominences_locations: "exact"
+  widths_width_bounds: "≤ 16u·max(1, |position|)"
+  width_clipped_and_warning: "equal (W.ACCURACY.WIDTH_CLIPPED iff some width is clipped)"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_findpeaks
+  recomputed: "the runner re-derives the peaks from FP-2 … FP-8 with a brute-force implementation in the f64 operation order of FP-6 and requires bitwise equality of every returned field"

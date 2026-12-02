@@ -2,6 +2,44 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.43-draft（2026-12-02）
+
+起因：第 11 批，按依赖层自底向上做第 0 层的两个目标：`gradient`（10.66）与 `findpeaks`（10.67）。作者的决定（2026-12-02）：gradient 用 MATLAB 的差分公式（非等距坐标时内部只有一阶，不用 numpy 的二阶公式）；间距必须显式给出（与 trapz 同一条规则），支持一维与二维；findpeaks 按 MATLAB 的峰定义，第一版给出常用的全套选项，每个峰带 prominence 与宽度。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.66（新） | GR-1 … GR-6：输入与显式间距（OPTION_CONFLICT + ask_user）、MATLAB 公式、规范性的 f64 运算次序（两个实现逐位相同）、舍入界 3u·\|g\| 与截断阶数、输出与比较 |
+| 2 | 10.67（新） | FP-1 … FP-10：位置单位、MATLAB 的峰定义（平顶取第一个样点，首尾与紧邻 NaN 不算峰）、高度 / 阈值 / prominence / 宽度 / 最小距离 / 排序的定义与次序。prominence 按“走到第一个严格更高的样点”定义，FP-5 说明它与 MATLAB 的“更高的峰”等价。halfheight 的半高线不与信号相交时的端点规则 MATLAB 没有写清，这里定义为基点并发警告 |
+| 3 | 5.1 | 新警告 `W.ACCURACY.WIDTH_CLIPPED` |
+| 4 | 第 10 章索引、12.3 | 两行新 profile；roadmap 77 / 102，新内核 `diff`、`peaks` |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::diff`、`kernels::peaks`（新） | 差分公式；局部极大、单调栈 O(n) 的 prominence 基点、宽度插值、最小距离筛选（RI-1：算子只做校验、过滤次序与后置条件） |
+| `aeoi-numeric::gradient`、`findpeaks`（新） | 两个算子；后置条件从定义重新核对（`peaks_are_local_maxima`、`filters_satisfied`、`widths_bracket_peaks`、`all_finite`） |
+| `scripts/write_manifests.py` | 两个算子的 manifest / schema / receipt / guards / coverage。另外补记 v0.4.42 手工改的 7 个 PATCH 版本号（lqr、dlqr、dare、nyquist、quadprog 0.5.1；care、kalman 0.5.2）：此前脚本重新生成会把它们改回去，违反“manifest 唯一来源”的约定 |
+| `scripts/golden/gen_golden_gradient_findpeaks.py`（新） | 真值：按定义在存储数据上用有理数精确计算（findpeaks 是独立的暴力实现）；V-11：numpy.gradient（等间距）、scipy find_peaks / peak_prominences / peak_widths（无平顶、无等高的信号）。gradient 23 例（10 例错误），findpeaks 32 例（6 例错误） |
+| 一致性规则 | `rule_gradient`：按 GR-3 次序重算并要求逐位相等，再对照精确差商；`rule_findpeaks`：独立暴力实现按 FP-2 … FP-8 与 FP-6 的次序重算，每个字段逐位相等。代理改写 4 种（端点用中心差分、gx / gy 对调、下标从 1 起算、prominence 改大） |
+| 示例 | gradient：自由落体（等间距）、非等距、矩阵、缺间距的错误；findpeaks：带 prominence 门限、不加门限、半高宽被截断、x 与采样率冲突的错误 |
+| `.claude/skills/aeoi-engineering-compute` | 目录加两行（72 个算子） |
+
+**开发中发现的问题**
+
+- 内核单元测试里我把 `[0, 2, NaN, 3, 1]` 的峰写成了下标 3；按 MATLAB 的定义紧邻 NaN 的样点不是峰，内核是对的，测试的预期错了。
+- 示例测试里把 `[0, 5, 4, 6, 0]` 的 `width_clipped` 写成了一个元素；实际有两个峰（5 与 6），只有 5 被截断。
+
+**结果**
+
+- 两个算子的 parity：gradient 最大误差 / (3u·|g|) = 0.74；findpeaks 下标、峰高、prominence、位置全部精确相等，宽度最大误差 / 容差 = 0.25。
+- `python3 scripts/build_spec.py`：`{{` 剩 0 个。`scripts/validate_examples.py` 退出码 0。`cargo test --workspace --release` 全部通过。
+- 参考实现一致性：2052 通过 / 0 失败 / 198 跳过（2250 例；新增 golden 55 例，其中 16 例是错误用例，另有派生用例）。有数值规则的算子 61 / 72（85%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 111 种（新增 4 种）。
+- roadmap：77 / 102（75%），72 个算子，37 个内核。未打 tag（v0.4.41 仍在 `0cc43bb`）。
+
 ## v0.4.42-draft（2026-12-02）
 
 起因：第二实现第五轮。一个只读规范（请求视图，不含期望结果体）的实现写了 `lstsq`、`care`、`dare`、`kalman`、`quadprog`、`nyquist`：自写实 Schur / Lyapunov / 矩阵符号函数与 Riccati（不用 `scipy.linalg.solve_*_are`），以及与 bode 共用的频响流水线。六个算子在修正实现缺陷后 204 / 204 通过。它报告的 10 条发现（PY-101 – PY-110）全部成立。详见 `conformance/impls/python_scipy/SPEC_FINDINGS.md` 第五轮与处理表。

@@ -1,0 +1,14 @@
+# Parity test spec — calculus.diff.gradient 0.4.0 (AEOI v0.4.43-draft)
+operator: calculus.diff.gradient
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_gradient_findpeaks.py,
+     golden_store: "golden/mpmath/calculus.diff.gradient/0.4.0/*.json", note: "MATLAB's difference formulas (GR-2) in exact rational arithmetic on the stored f64 data; NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.gradient (uniform grids only)", role: dev_reference, status: active, note: "V-11 cross-check only; numpy's non-uniform formula is second order and differs by design"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_measure parity_gradient"
+tolerance_class: T1
+compare:
+  g_gx_gy: "≤ 3u·|exact| per element (GR-4)"
+  spacing: "echo equal"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_gradient
+  recomputed: "the runner recomputes every element in the f64 operation order of GR-3 and requires bitwise equality, and checks it against the exact difference quotient within 3u·|exact|"

@@ -1,0 +1,31 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "calculus.diff.gradient",
+ "operator_version": "0.4.0",
+ "case_family": "nan_in_f",
+ "request": {
+  "f": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    1.0,
+    "NaN",
+    3.0
+   ]
+  },
+  "dx": 1.0
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "dps": "exact-rational-on-stored-f64",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261202,
+  "method": "exact Fraction evaluation of the 10.66 / 10.67 definitions on the stored f64 data; numpy.gradient and scipy.signal.find_peaks are cross-checks only (V-11)",
+  "note": "exact truth on stored data; NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.NON_FINITE"
+}

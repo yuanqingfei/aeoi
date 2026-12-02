@@ -1,0 +1,108 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.measure.findpeaks",
+ "operator_version": "0.4.0",
+ "case_family": "nested_prominence",
+ "request": {
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    9
+   ],
+   "data": [
+    0.0,
+    1.0,
+    0.5,
+    4.0,
+    0.2,
+    2.0,
+    1.0,
+    3.0,
+    0.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "dps": "exact-rational-on-stored-f64",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261202,
+  "method": "exact Fraction evaluation of the 10.66 / 10.67 definitions on the stored f64 data; numpy.gradient and scipy.signal.find_peaks are cross-checks only (V-11)",
+  "note": "exact truth on stored data; NOT MATLAB output"
+ },
+ "expected": {
+  "peaks": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    1.0,
+    4.0,
+    2.0,
+    3.0
+   ]
+  },
+  "indices": [
+   1,
+   3,
+   5,
+   7
+  ],
+  "locations": null,
+  "location_unit": "sample_index",
+  "prominences": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.5,
+    4.0,
+    1.0,
+    2.8
+   ]
+  },
+  "widths": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.75,
+    1.0977443609022557,
+    0.7777777777777778,
+    1.1666666666666667
+   ]
+  },
+  "width_bounds": {
+   "dtype": "f64",
+   "shape": [
+    4,
+    2
+   ],
+   "data": [
+    0.75,
+    1.5,
+    2.4285714285714284,
+    3.526315789473684,
+    4.722222222222222,
+    5.5,
+    6.3,
+    7.466666666666667
+   ]
+  },
+  "width_clipped": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "width_reference": "halfprom",
+  "sort": "none",
+  "min_peak_height_effective": "-Inf",
+  "n_local_maxima": 4
+ }
+}

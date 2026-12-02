@@ -1,0 +1,48 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.measure.findpeaks",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.OPTION_CONFLICT",
+    "category": "validation",
+    "retryable": true,
+    "message": "同时给出了 x 和 sample_rate_hz；只给一种。",
+    "agent_hint": "用 x（每个点的位置）或 sample_rate_hz（等间距采样），不要同时给。",
+    "details": {
+      "path": "/sample_rate_hz",
+      "conflicting_fields": [
+        "x",
+        "sample_rate_hz"
+      ]
+    },
+    "remediation": [
+      {
+        "id": "drop_rate",
+        "kind": "modify_input",
+        "description": "删除 sample_rate_hz，只用 x",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "remove",
+            "path": "/sample_rate_hz"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.076694
+  }
+}

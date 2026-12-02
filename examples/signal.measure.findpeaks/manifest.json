@@ -1,0 +1,176 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.measure.findpeaks",
+  "version": "0.5.0",
+  "title": "Local maxima, prominence and width of a signal",
+  "description": "信号的局部极大（峰）及每个峰的 prominence 与宽度（= MATLAB findpeaks）。峰的定义与 MATLAB 相同：合并相等的连续样点后严格大于两侧；平顶峰报告在平顶的第一个样点；首尾样点与紧邻 NaN 的样点不算峰；NaN 把信号分成几段（y 允许 \"NaN\"，不允许 ±Inf）。选项与 MATLAB 一一对应：min_peak_height（严格大于）、threshold（比两侧邻点中较高者高出至少这么多）、min_peak_prominence、min_peak_distance（以位置单位计，从最高的峰开始，删去距离 ≤ d 的其他峰）、npeaks、sort（none / ascend / descend）、width_reference（halfprom 缺省 / halfheight）。位置：给 x（严格递增）或 sample_rate_hz（t = k/fs）时以该单位报告；都不给时以样点下标计（indices 从 0 起算，MATLAB 从 1 起算）。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "peaks",
+    "findpeaks",
+    "prominence",
+    "measurement"
+  ],
+  "applicability": {
+    "preconditions": [
+      "y 为一维实数向量，可含 NaN，不含 ±Inf",
+      "x（若给出）严格递增且与 y 等长；x 与 sample_rate_hz 至多给一种"
+    ],
+    "not_for": [
+      "多通道（逐通道调用）",
+      "MinPeakWidth / MaxPeakWidth 过滤（本版本不提供）",
+      "+Inf 峰（MATLAB 单独处理，本算子拒绝 Inf）",
+      "连续信号峰位置的插值估计（峰位置是样点）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::peaks：合并相等连续样点后找严格局部极大；prominence 用单调栈 O(n) 求每侧到第一个更高样点（或 NaN、端点）之间的最小值；宽度在参考线（半 prominence 或半高）与信号的交点处线性插值。过滤次序同 MATLAB：高度与阈值 → prominence → 宽度 → 最小距离 → 排序 → npeaks",
+    "references": [
+      {
+        "type": "software",
+        "cite": "MATLAB findpeaks 的公开文档（峰、prominence、width 的定义与 MinPeakHeight / Threshold / MinPeakProminence / MinPeakDistance / NPeaks / SortStr / WidthReference 选项）"
+      },
+      {
+        "type": "software",
+        "cite": "scipy.signal.find_peaks / peak_prominences / peak_widths（只作 V-11 对照：平顶峰取中点、distance 为严格不等式，与本算子不同）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "findpeaks (kernels::peaks)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_points": 1000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.measure.findpeaks/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.ACCURACY.WIDTH_CLIPPED"
+  ],
+  "mcp": {
+    "tool_name": "signal_measure_findpeaks",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:findpeaks:matlab-definitions",
+    "assumptions": [
+      {
+        "id": "no_inf",
+        "statement": "y 不含 ±Inf（NaN 表示缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "x_increasing",
+        "statement": "x 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "one_position",
+        "statement": "x 与 sample_rate_hz 至多给一种",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "sampled_peaks",
+        "statement": "峰的位置与高度是样点；连续信号的真峰可能在样点之间",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "thresholds",
+        "statement": "高度、prominence、距离门限是建模选择，由调用方给出",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "peaks_are_local_maxima",
+      "filters_satisfied",
+      "widths_bracket_peaks"
+    ],
+    "coverage": {
+      "peaks_are_local_maxima": "full",
+      "filters_satisfied": "full",
+      "widths_bracket_peaks": "full"
+    },
+    "guards": {
+      "peaks_are_local_maxima": [
+        "/peaks",
+        "/indices",
+        "/locations",
+        "/prominences",
+        "/widths",
+        "/width_bounds"
+      ],
+      "filters_satisfied": [
+        "/peaks",
+        "/indices",
+        "/locations",
+        "/prominences",
+        "/widths",
+        "/width_bounds"
+      ],
+      "widths_bracket_peaks": [
+        "/widths",
+        "/width_bounds"
+      ]
+    }
+  }
+}

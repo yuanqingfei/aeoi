@@ -1,0 +1,268 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.measure.findpeaks",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "peaks": {
+      "dtype": "f64",
+      "shape": [
+        10
+      ],
+      "data": [
+        0.748547,
+        1.378449,
+        0.748547,
+        -0.390091,
+        -0.390091,
+        0.748547,
+        1.378449,
+        0.748547,
+        -0.390091,
+        -0.390091
+      ]
+    },
+    "indices": [
+      3,
+      12,
+      22,
+      32,
+      43,
+      53,
+      62,
+      72,
+      82,
+      93
+    ],
+    "locations": {
+      "dtype": "f64",
+      "shape": [
+        10
+      ],
+      "data": [
+        0.06,
+        0.24,
+        0.44,
+        0.64,
+        0.86,
+        1.06,
+        1.24,
+        1.44,
+        1.64,
+        1.86
+      ]
+    },
+    "location_unit": "s",
+    "prominences": {
+      "dtype": "f64",
+      "shape": [
+        10
+      ],
+      "data": [
+        0.35845599999999994,
+        1.378449,
+        0.35845599999999994,
+        0.35845599999999994,
+        0.35845599999999994,
+        0.35845599999999994,
+        2.756898,
+        0.35845599999999994,
+        0.35845599999999994,
+        0.35845599999999994
+      ]
+    },
+    "widths": {
+      "dtype": "f64",
+      "shape": [
+        10
+      ],
+      "data": [
+        0.06712054234506214,
+        0.13722595825750683,
+        0.06712054234506215,
+        0.06757449373894386,
+        0.06757449373894386,
+        0.06712054234506204,
+        0.5,
+        0.06712054234506204,
+        0.06757449373894375,
+        0.06757449373894375
+      ]
+    },
+    "width_bounds": {
+      "dtype": "f64",
+      "shape": [
+        10,
+        2
+      ],
+      "data": [
+        0.03554888057618223,
+        0.10266942292124437,
+        0.18138702087124658,
+        0.3186129791287534,
+        0.39733057707875563,
+        0.4644511194238178,
+        0.6026694229212444,
+        0.6702439166601882,
+        0.8297560833398118,
+        0.8973305770787556,
+        1.0355488805761823,
+        1.1026694229212444,
+        1.0,
+        1.5,
+        1.3973305770787556,
+        1.4644511194238177,
+        1.6026694229212444,
+        1.6702439166601881,
+        1.8297560833398119,
+        1.8973305770787556
+      ]
+    },
+    "width_clipped": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "width_reference": "halfprom",
+    "sort": "none",
+    "min_peak_height_effective": "-Inf",
+    "n_local_maxima": 10
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "峰的位置与高度直接取自数据（精确）；prominence 是一次减法（至多一次舍入）；宽度端点由线性插值得到（FP-6，几次舍入，相对位置坐标的尺度）。它们与数据背后连续信号的峰之差取决于采样，算子无法估计"
+    },
+    "checks": {
+      "peaks_are_local_maxima": true,
+      "filters_satisfied": true,
+      "widths_bracket_peaks": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_after_height_threshold": 10,
+      "n_after_prominence": 10,
+      "n_after_distance": 10
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:findpeaks:matlab-definitions",
+      "routine": "findpeaks (kernels::peaks)",
+      "provenance": "aeoi://operators/signal.measure.findpeaks/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "no_inf",
+        "statement": "y 不含 ±Inf（NaN 表示缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "x_increasing",
+        "statement": "x 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "one_position",
+        "statement": "x 与 sample_rate_hz 至多给一种",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "sampled_peaks",
+        "statement": "峰的位置与高度是样点；连续信号的真峰可能在样点之间",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "thresholds",
+        "statement": "高度、prominence、距离门限是建模选择，由调用方给出",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "peaks_are_local_maxima": true,
+        "filters_satisfied": true,
+        "widths_bracket_peaks": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "peaks_are_local_maxima": "full",
+        "filters_satisfied": "full",
+        "widths_bracket_peaks": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:c6472acb7580d0ac42ad78a19d275da7e14786ec93e5b2a4487a7203806ac80c",
+      "result": "sha256:2f1263ce0cc3f94982f1a07adbf4ede3b8eb8157ec862d7a801406c3f8f9ffc4",
+      "output_hash": "sha256:f34cf8e42aec76e5b519cb02ee25405747ffaa42c9e6529e7336a09777e333b5",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.measure.findpeaks@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:1c13b35f48819e53d700a19961fa8b1ddd362faf6ef1182f6b829941a3a3e0d0",
+    "output_hash": "sha256:f34cf8e42aec76e5b519cb02ee25405747ffaa42c9e6529e7336a09777e333b5",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.255969
+  }
+}

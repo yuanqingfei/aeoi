@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 75 个（74%），由 70 个 AEOI 算子提供。共享内核 35 个：已有 30，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 77 个（75%），由 72 个 AEOI 算子提供。共享内核 37 个：已有 32，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -6,8 +6,10 @@
 |---|---|---|---|---|
 | 0 | `bracket` | 已有 | — | kernels::bracket：Brent zeroin（fminbnd 时加 Brent 极小） |
 | 0 | `delaunay` | 待新写 | — | 二维 Delaunay 三角剖分（稳健谓词） |
+| 0 | `diff` | 已有 | — | kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43） |
 | 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
+| 0 | `peaks` | 已有 | — | kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43） |
 | 0 | `rk` | 已有 | — | kernels::rk：Dormand–Prince 5(4)（同 scipy RK45）、稠密输出、刚性检测 |
 | 0 | `sum` | 已有 | — | kernels::sum：TwoSum、TwoProduct、Dot2、Neumaier 补偿求和 |
 | 1 | `dense` | 已有 | `sum` | kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差 |
@@ -44,12 +46,12 @@
 
 | 层 | 类别 | MATLAB | AEOI 算子 | 状态 | 依赖 |
 |---|---|---|---|---|---|
-| 0 | 信号 | findpeaks | `signal.measure.findpeaks` | 待做 | — |
-| 0 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 待做 | — |
 | 1 | 信号 | filter | `signal.filter.filter` | 已有 | `filter` |
 | 1 | 信号 | filtfilt | `signal.filter.filtfilt` | 已有 | `filter` |
+| 1 | 信号 | findpeaks | `signal.measure.findpeaks` | 已有 | `peaks` |
 | 1 | 微积分与 ODE | trapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 微积分与 ODE | cumtrapz | `calculus.quadrature.trapz` | 已有 | `sum` |
+| 1 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 已有 | `diff` |
 | 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | 待做 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
 | 2 | 信号 | pwelch | `signal.spectral.pwelch` | 已有 | `window`, `fft` |
@@ -151,9 +153,9 @@
 |---|---|---|
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
-| 信号 | 15 | 8 |
+| 信号 | 15 | 9 |
 | 多项式、插值、拟合 | 9 | 5 |
-| 微积分与 ODE | 10 | 4 |
+| 微积分与 ODE | 10 | 5 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 4 |
-| 合计 | 102 | 75（74%） |
+| 合计 | 102 | 77（75%） |

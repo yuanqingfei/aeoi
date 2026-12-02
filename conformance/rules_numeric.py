@@ -1433,6 +1433,201 @@ def rule_pwelch(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- v0.4.43: calculus.diff.gradient / signal.measure.findpeaks (profiles 10.66 – 10.67)
+def _grad_line_f64(v, coords=None, step=None):
+    """GR-3 in the prescribed f64 order (Python floats are IEEE binary64, so this is bitwise)."""
+    n = len(v)
+    g = [0.0] * n
+    if n < 2:
+        return g
+    if coords is None:
+        h = float(step)
+        g[0] = (v[1] - v[0]) / h
+        g[n - 1] = (v[n - 1] - v[n - 2]) / h
+        h2 = 2.0 * h
+        for i in range(1, n - 1):
+            g[i] = (v[i + 1] - v[i - 1]) / h2
+    else:
+        x = coords
+        g[0] = (v[1] - v[0]) / (x[1] - x[0])
+        g[n - 1] = (v[n - 1] - v[n - 2]) / (x[n - 1] - x[n - 2])
+        for i in range(1, n - 1):
+            g[i] = (v[i + 1] - v[i - 1]) / (x[i + 1] - x[i - 1])
+    return g
+
+
+def _grad_line_exact(v, coords=None, step=None):
+    n = len(v)
+    fv = [Fraction(t) for t in v]
+    if n < 2:
+        return [Fraction(0)] * n
+    if coords is None:
+        h = Fraction(float(step))
+        d = lambda i: (2 * h) if 0 < i < n - 1 else h
+        lo = lambda i: max(i - 1, 0) if 0 < i < n - 1 else (0 if i == 0 else n - 2)
+        hi = lambda i: min(i + 1, n - 1) if 0 < i < n - 1 else (1 if i == 0 else n - 1)
+        return [(fv[hi(i)] - fv[lo(i)]) / d(i) for i in range(n)]
+    x = [Fraction(t) for t in coords]
+    out = []
+    for i in range(n):
+        a, b = (0, 1) if i == 0 else ((n - 2, n - 1) if i == n - 1 else (i - 1, i + 1))
+        out.append((fv[b] - fv[a]) / (x[b] - x[a]))
+    return out
+
+
+def rule_gradient(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    r = env["result"]
+    f = arr(req["f"])
+    cx = [float(t) for t in arr(req["x"])] if "x" in req else None
+    cy = [float(t) for t in arr(req["y"])] if "y" in req else None
+    fields = []
+    if f.ndim == 1:
+        v = [float(t) for t in f]
+        fields.append(("g", np.array(_grad_line_f64(v, cx, req.get("dx"))), np.array([float(t) for t in _grad_line_exact(v, cx, req.get("dx"))])))
+    else:
+        m, n = f.shape
+        gx = np.array([_grad_line_f64([float(t) for t in f[i, :]], cx, req.get("dx")) for i in range(m)])
+        ex = np.array([[float(t) for t in _grad_line_exact([float(t) for t in f[i, :]], cx, req.get("dx"))] for i in range(m)])
+        gy = np.array([_grad_line_f64([float(t) for t in f[:, j]], cy, req.get("dy")) for j in range(n)]).T
+        ey = np.array([[float(t) for t in _grad_line_exact([float(t) for t in f[:, j]], cy, req.get("dy"))] for j in range(n)]).T
+        fields += [("gx", gx, ex), ("gy", gy, ey)]
+    out = []
+    for name, want, exact in fields:
+        if r.get(name) is None:
+            return [fail(f"{name} present  [10.66 GR-5]", "missing")]
+        got = arr(r[name])
+        if got.shape != want.shape:
+            return [fail(f"{name}: shape  [10.66 GR-5]", f"{got.shape} vs {want.shape}")]
+        out.append((f"{name} bitwise vs the runner's GR-3 recomputation (prescribed f64 order)  [10.66 GR-3]", bool(np.array_equal(got, want)), None, None,
+                    f"max |Δ| = {float(np.max(np.abs(got - want))) if got.size else 0.0:.3e}"))
+        tol = 3.0 * 2.0 ** -53 * np.abs(exact)
+        err = np.abs(got - exact)
+        ratio = float(np.max(np.where(tol > 0, err / np.where(tol > 0, tol, 1.0), np.where(err > 0, np.inf, 0.0)))) if got.size else 0.0
+        out.append(check(f"{name} vs the exact difference quotient of the stored data: ≤ 3u·|exact|  [10.66 GR-4]", ratio, 1.0))
+    other = {"g", "gx", "gy"} - {n_ for n_, _, _ in fields}
+    out.append((f"unused outputs are null ({', '.join(sorted(other))})  [10.66 GR-5]", all(r.get(k) is None for k in other), None, None, ""))
+    return out
+
+
+def _fp_is_peak(y, p):
+    n = len(y)
+    if p == 0 or p >= n - 1 or math.isnan(y[p]) or math.isnan(y[p - 1]) or not (y[p - 1] < y[p]):
+        return False
+    j = p + 1
+    while j < n and y[j] == y[p]:
+        j += 1
+    return j < n and not math.isnan(y[j]) and y[j] < y[p]
+
+
+def _fp_side(y, p, step):
+    out = [p]
+    k = p + step
+    while 0 <= k < len(y) and not math.isnan(y[k]) and not (y[k] > y[p]):
+        out.append(k)
+        k += step
+    return out
+
+
+def _fp_linterp(xa, xb, ya, yb, r):
+    return xa + ((xb - xa) * (r - ya)) / (yb - ya)
+
+
+def findpeaks_reference(y, pos, opts):
+    """10.67 FP-2 … FP-8, brute force, in the f64 order of FP-4 / FP-6 (bitwise)."""
+    n = len(y)
+    hh = opts.get("width_reference", "halfprom") == "halfheight"
+    mh = float(opts.get("min_peak_height", -math.inf))
+    mh = max(mh, 0.0) if hh else mh
+    cand = [p for p in range(n) if _fp_is_peak(y, p)]
+    pk = [p for p in cand if y[p] > mh and y[p] - max(y[p - 1], y[p + 1]) >= float(opts.get("threshold", 0.0))]
+    rows = []
+    for p in pk:
+        L, R = _fp_side(y, p, -1), _fp_side(y, p, +1)
+        lmin, rmin = min(y[k] for k in L), min(y[k] for k in R)
+        li = max(k for k in L if y[k] == lmin)
+        ri = min(k for k in R if y[k] == rmin)
+        base = max(lmin, rmin)
+        prom = y[p] - base
+        if prom < float(opts.get("min_peak_prominence", 0.0)):
+            continue
+        r = 0.5 * (y[p] + (0.0 if hh else base))
+        clipped = False
+        k = next((k for k in L if y[k] <= r), None)
+        if k is None:
+            xl, clipped = pos[li], True
+        else:
+            xl = pos[p] if k == p else _fp_linterp(pos[k], pos[k + 1], y[k], y[k + 1], r)
+        k = next((k for k in R if y[k] <= r), None)
+        if k is None:
+            xr, clipped = pos[ri], True
+        else:
+            xr = pos[p] if k == p else _fp_linterp(pos[k], pos[k - 1], y[k], y[k - 1], r)
+        rows.append(dict(p=p, prom=prom, xl=xl, xr=xr, clipped=clipped))
+    d = float(opts.get("min_peak_distance", 0.0))
+    if d > 0 and rows:
+        order = sorted(range(len(rows)), key=lambda i: -y[rows[i]["p"]])
+        dele = [False] * len(rows)
+        for a in order:
+            if dele[a]:
+                continue
+            xa = pos[rows[a]["p"]]
+            for b in order:
+                if b != a and xa - d <= pos[rows[b]["p"]] <= xa + d:
+                    dele[b] = True
+        rows = [rw for rw, dl in zip(rows, dele) if not dl]
+    srt = opts.get("sort", "none")
+    if srt == "descend":
+        rows = sorted(rows, key=lambda rw: -y[rw["p"]])
+    elif srt == "ascend":
+        rows = sorted(rows, key=lambda rw: y[rw["p"]])
+    if "npeaks" in opts:
+        rows = rows[: int(opts["npeaks"])]
+    return rows, cand, mh
+
+
+def rule_findpeaks(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    r = env["result"]
+    y = [float(t) for t in arr(req["y"])]
+    n = len(y)
+    if "x" in req:
+        pos, unit = [float(t) for t in arr(req["x"])], "x"
+    elif "sample_rate_hz" in req:
+        fs = float(req["sample_rate_hz"])
+        pos, unit = [k / fs for k in range(n)], "s"
+    else:
+        pos, unit = [float(k) for k in range(n)], "sample_index"
+    rows, cand, mh = findpeaks_reference(y, pos, req)
+    k = len(rows)
+    got_idx = r.get("indices")
+    out = [("indices equal the runner's FP-2 … FP-8 re-derivation  [10.67 FP-2 – FP-8]", got_idx == [rw["p"] for rw in rows], None, None,
+            f"impl={got_idx} runner={[rw['p'] for rw in rows]}")]
+    if got_idx != [rw["p"] for rw in rows]:
+        return out
+    def eq(name, got, want):
+        g = arr(got).ravel() if k else np.array([])
+        w = np.array(want, dtype=float)
+        return (f"{name} bitwise vs the runner's recomputation  [10.67 FP-4, FP-6]", g.shape == w.shape and bool(np.array_equal(g, w)), None, None,
+                f"impl={g[:6]} runner={w[:6]}")
+    out.append(eq("peaks", r["peaks"], [y[rw["p"]] for rw in rows]))
+    out.append(eq("prominences (y − max(bases))", r["prominences"], [rw["prom"] for rw in rows]))
+    out.append(eq("width_bounds (linear interpolation, FP-6 order)", r["width_bounds"], [v for rw in rows for v in (rw["xl"], rw["xr"])]))
+    out.append(eq("widths (right − left)", r["widths"], [rw["xr"] - rw["xl"] for rw in rows]))
+    if unit == "sample_index":
+        out.append(("locations is null when no x / sample_rate_hz is given  [10.67 FP-1]", r.get("locations") is None, None, None, ""))
+    else:
+        out.append(eq("locations (x, or k / fs)", r["locations"], [pos[rw["p"]] for rw in rows]))
+    clipped = [rw["clipped"] for rw in rows]
+    warned = any(w["code"] == "W.ACCURACY.WIDTH_CLIPPED" for w in env.get("warnings", []))
+    out.append(("width_clipped and W.ACCURACY.WIDTH_CLIPPED match the runner  [10.67 FP-6]", r.get("width_clipped") == clipped and warned == any(clipped), None, None,
+                f"impl={r.get('width_clipped')} warned={warned} runner={clipped}"))
+    out.append(("echo: location_unit, n_local_maxima, min_peak_height_effective  [10.67 FP-1, FP-3]",
+                r.get("location_unit") == unit and r.get("n_local_maxima") == len(cand) and num(r.get("min_peak_height_effective")) == mh, None, None,
+                f"{r.get('location_unit')} {r.get('n_local_maxima')} {r.get('min_peak_height_effective')} vs {unit} {len(cand)} {mh}"))
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -1440,4 +1635,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

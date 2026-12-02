@@ -1,0 +1,204 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.measure.findpeaks",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": "req-findpeaks-001",
+  "result": {
+    "peaks": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        1.378449,
+        1.378449
+      ]
+    },
+    "indices": [
+      12,
+      62
+    ],
+    "locations": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        0.24,
+        1.24
+      ]
+    },
+    "location_unit": "s",
+    "prominences": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        1.378449,
+        2.756898
+      ]
+    },
+    "widths": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        0.13722595825750683,
+        0.5
+      ]
+    },
+    "width_bounds": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.18138702087124658,
+        0.3186129791287534,
+        1.0,
+        1.5
+      ]
+    },
+    "width_clipped": [
+      false,
+      false
+    ],
+    "width_reference": "halfprom",
+    "sort": "none",
+    "min_peak_height_effective": "-Inf",
+    "n_local_maxima": 10
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "峰的位置与高度直接取自数据（精确）；prominence 是一次减法（至多一次舍入）；宽度端点由线性插值得到（FP-6，几次舍入，相对位置坐标的尺度）。它们与数据背后连续信号的峰之差取决于采样，算子无法估计"
+    },
+    "checks": {
+      "peaks_are_local_maxima": true,
+      "filters_satisfied": true,
+      "widths_bracket_peaks": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_after_height_threshold": 10,
+      "n_after_prominence": 2,
+      "n_after_distance": 2
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:findpeaks:matlab-definitions",
+      "routine": "findpeaks (kernels::peaks)",
+      "provenance": "aeoi://operators/signal.measure.findpeaks/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "no_inf",
+        "statement": "y 不含 ±Inf（NaN 表示缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "x_increasing",
+        "statement": "x 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "one_position",
+        "statement": "x 与 sample_rate_hz 至多给一种",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "sampled_peaks",
+        "statement": "峰的位置与高度是样点；连续信号的真峰可能在样点之间",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "thresholds",
+        "statement": "高度、prominence、距离门限是建模选择，由调用方给出",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "peaks_are_local_maxima": true,
+        "filters_satisfied": true,
+        "widths_bracket_peaks": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "peaks_are_local_maxima": "full",
+        "filters_satisfied": "full",
+        "widths_bracket_peaks": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:7cdff3b4cc57c2c29c2be60d64f0aa6a37cc9d61dbcabaae6cd0896d9bd83725",
+      "result": "sha256:6d87a22b5abbc2c7e678dc3faa5c312e596b194c8dd51a6cda0b09baa6df8671",
+      "output_hash": "sha256:bc5e4e54107fc90bfc77f7efbb40372b646830593c6518818185c345408f6d14",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.measure.findpeaks@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:3e26aa0fd96aa94abdc669c76b9cf543d1cb4d1d14a38186c9fa7114da52ad4b",
+    "output_hash": "sha256:bc5e4e54107fc90bfc77f7efbb40372b646830593c6518818185c345408f6d14",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.240115
+  }
+}

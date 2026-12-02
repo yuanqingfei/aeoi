@@ -59,6 +59,8 @@ KERNELS = [
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数"),
     ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
+    ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
+    ("peaks",    "done",    [],                       "kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43）"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -144,7 +146,7 @@ add("信号", [
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
     ("resample",  "signal.rate.resample",      "todo", ["op:fir1", "filter"]),
     ("decimate",  "signal.rate.decimate",      "todo", ["iir", "op:filtfilt"]),
-    ("findpeaks", "signal.measure.findpeaks",  "todo", []),  # 进行中：会话 0112VEKm（2026-12-02），与 gradient 同批
+    ("findpeaks", "signal.measure.findpeaks",  "done", ["peaks"]),
 ])
 add("多项式、插值、拟合", [
     ("polyfit",   "fit.poly.polyfit",          "done", ["dense", "svd"]),
@@ -165,7 +167,7 @@ add("微积分与 ODE", [
     ("integral2", "calculus.quadrature.integral2","todo", ["quad", "expr"]),
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
     ("cumtrapz",  "calculus.quadrature.trapz", "done", ["sum"]),
-    ("gradient",  "calculus.diff.gradient",    "todo", []),  # 进行中：会话 0112VEKm（2026-12-02），与 findpeaks 同批
+    ("gradient",  "calculus.diff.gradient",    "done", ["diff"]),
     ("bvp4c",     "ode.bvp.solve",             "todo", ["bvp", "expr"]),
     ("pdepe",     "pde.parabolic.pdepe",       "todo", ["stiff"]),
 ])

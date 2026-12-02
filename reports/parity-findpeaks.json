@@ -1,0 +1,115 @@
+{
+  "signal.measure.findpeaks": {
+    "cases": 32,
+    "error_cases": 6,
+    "worst_width_error_over_tolerance": 0.24755047899150057,
+    "cases_detail": [
+      {
+        "family": "distance_inclusive",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "distance_just_below",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "ends_not_peaks",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "equal_heights_distance",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "halfheight",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "halfheight_clipped",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "halfheight_negative_dropped",
+        "width_error_over_tolerance": 0.03571428571428571
+      },
+      {
+        "family": "height_strict",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "min_height",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "min_prominence",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "monotone_none",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "nan_segments",
+        "width_error_over_tolerance": 0.03409090909090909
+      },
+      {
+        "family": "nested_prominence",
+        "width_error_over_tolerance": 0.016741071428571428
+      },
+      {
+        "family": "next_to_nan",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "noisy_sines",
+        "width_error_over_tolerance": 0.24755047899150057
+      },
+      {
+        "family": "noisy_sines_fs_distance",
+        "width_error_over_tolerance": 0.04029141910668955
+      },
+      {
+        "family": "noisy_sines_prominence",
+        "width_error_over_tolerance": 0.046339518027536164
+      },
+      {
+        "family": "plateau_first_sample",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "plateau_into_higher",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "sample_rate",
+        "width_error_over_tolerance": 0.001953125
+      },
+      {
+        "family": "simple",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "single_sample",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "sort_ascend",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "sort_descend_npeaks",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "threshold",
+        "width_error_over_tolerance": 0.0
+      },
+      {
+        "family": "x_nonuniform",
+        "width_error_over_tolerance": 0.0
+      }
+    ]
+  },
+  "reference": "brute-force evaluation of the 10.67 definitions in exact rational arithmetic on the stored f64 data; scipy.signal find_peaks / peak_prominences / peak_widths are V-11 cross-checks where conventions coincide. Not MATLAB.",
+  "tolerance": "indices, peaks, prominences, locations: exact; widths and bounds: 16u·max(1, |position|)"
+}

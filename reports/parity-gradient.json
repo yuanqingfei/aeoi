@@ -1,0 +1,63 @@
+{
+  "calculus.diff.gradient": {
+    "cases": 23,
+    "error_cases": 10,
+    "worst_error_over_tolerance": 0.7347750873952487,
+    "cases_detail": [
+      {
+        "family": "cancelling_offset",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "decreasing_coords",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_coords",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_random",
+        "error_over_tolerance": 0.6538956602570246
+      },
+      {
+        "family": "matrix_single_row",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "matrix_steps",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "negative_step",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "quadratic_uniform",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "random_coords_30",
+        "error_over_tolerance": 0.6155193779172063
+      },
+      {
+        "family": "random_uniform_50",
+        "error_over_tolerance": 0.5960830037284248
+      },
+      {
+        "family": "sin_nonuniform",
+        "error_over_tolerance": 0.7347750873952487
+      },
+      {
+        "family": "single_point",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "two_points",
+        "error_over_tolerance": 0.0
+      }
+    ]
+  },
+  "reference": "exact rational evaluation of GR-2 on the stored f64 data; numpy.gradient is a V-11 cross-check on uniform grids. Not MATLAB.",
+  "tolerance": "3u·|exact| per element (GR-4)"
+}

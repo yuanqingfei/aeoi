@@ -1,0 +1,152 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "calculus.diff.gradient",
+  "version": "0.5.0",
+  "title": "Numerical gradient of sampled data",
+  "description": "离散数据的数值梯度（= MATLAB gradient）。一维向量给 g；二维矩阵 f[m, n] 给 gx（沿列方向、第二个下标，= MATLAB FX）与 gy（沿行方向、第一个下标，= MATLAB FY）。公式与 MATLAB 相同：两端单侧一阶差分，内部中心差分 (f[i+1] − f[i−1]) / (x[i+1] − x[i−1])；等间距时内部二阶精度，非等距坐标时只有一阶（numpy.gradient 在非等距时用二阶公式，结果不同）。采样位置必须显式给出：x（坐标）或 dx（步长），矩阵另需 y 或 dy——MATLAB 的 gradient(F) 缺省步长 1，常被误用（与 trapz 同一条规则）。f64 运算次序在 profile 中写死，两个实现逐位相同。",
+  "category": "analysis",
+  "tags": [
+    "calculus",
+    "derivative",
+    "gradient",
+    "finite-difference",
+    "data"
+  ],
+  "applicability": {
+    "preconditions": [
+      "f 为一维 [n] 或二维 [m, n] 的有限实数",
+      "每个方向的采样位置显式给出：坐标（严格单调）或非零步长"
+    ],
+    "not_for": [
+      "三维及以上数组（逐层调用）",
+      "非等距坐标上的二阶公式（numpy edge_order / 非等距二阶，本版本不提供）",
+      "函数表达式求导（用 fsolve 等算子内部的自动微分）",
+      "Laplacian（del2，不在本批）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::diff：两端 (f[1]−f[0])/h、(f[n−1]−f[n−2])/h；内部等间距 (f[i+1]−f[i−1])/(2·dx)，坐标 (f[i+1]−f[i−1])/(x[i+1]−x[i−1])；n = 1 时为 0（MATLAB）。每个元素至多三次舍入",
+    "references": [
+      {
+        "type": "software",
+        "cite": "MATLAB gradient 的公开文档（两端单侧一阶差分，内部中心差分 (f[i+1]−f[i−1])/(x[i+1]−x[i−1])）；numpy.gradient 只在等间距时作对照（V-11，非等距时 numpy 用二阶公式，与本算子不同）"
+      },
+      {
+        "type": "textbook",
+        "cite": "R. J. LeVeque, Finite Difference Methods for Ordinary and Partial Differential Equations, SIAM 2007, ch.1（差商的截断误差）",
+        "doi": "10.1137/1.9780898717839"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "gradient (kernels::diff)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_elements": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/calculus.diff.gradient/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "calculus_diff_gradient",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:gradient:matlab-central-differences",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "spacing",
+        "statement": "每个方向的采样位置（坐标或步长）由调用方显式给出",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "monotone",
+        "statement": "坐标严格单调",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "sampling",
+        "statement": "数据采样足以描述背后的函数（差商对数据精确到舍入，对真实导数的截断误差算子无法估计）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite"
+    ],
+    "coverage": {
+      "all_finite": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/g",
+        "/gx",
+        "/gy"
+      ]
+    }
+  }
+}

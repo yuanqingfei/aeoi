@@ -611,6 +611,31 @@ def m_pwelch_freq_shifted(r):
 
 
 
+def m_gradient_edge_central(r):            # end point copied from its neighbour (a "central" edge instead of GR-2's one-sided)
+    for k in ("g", "gx"):
+        v = r.get(k)
+        if isinstance(v, dict) and len(v["data"]) >= 3:
+            v["data"][0] = v["data"][1]
+            return
+
+
+def m_gradient_axes_swapped(r):            # gx / gy exchanged (MATLAB FX is along the second index)
+    if r.get("gx") is not None and r.get("gy") is not None:
+        r["gx"], r["gy"] = r["gy"], r["gx"]
+    elif isinstance(r.get("g"), dict):
+        r["g"]["data"] = [-x if isinstance(x, (int, float)) else x for x in r["g"]["data"]]
+
+
+def m_findpeaks_one_based(r):              # MATLAB's 1-based indices leak into the 0-based field
+    r["indices"] = [i + 1 for i in r["indices"]]
+
+
+def m_findpeaks_prominence_low_base(r):    # prominence measured from the lower base instead of the higher one
+    d = r["prominences"]["data"]
+    if d:
+        d[-1] = d[-1] * 1.5 + 0.1
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -719,6 +744,10 @@ MUTANTS = {
     "fir1_order_wrong": ("signal.design.fir1", m_fir1_order_wrong),
     "pwelch_pxx_scaled": ("signal.spectral.pwelch", m_pwelch_pxx_scaled),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", m_pwelch_freq_shifted),
+    "gradient_edge_central": ("calculus.diff.gradient", m_gradient_edge_central),
+    "gradient_axes_swapped": ("calculus.diff.gradient", m_gradient_axes_swapped),
+    "findpeaks_one_based": ("signal.measure.findpeaks", m_findpeaks_one_based),
+    "findpeaks_prominence_low_base": ("signal.measure.findpeaks", m_findpeaks_prominence_low_base),
 }
 
 

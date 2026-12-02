@@ -1,0 +1,182 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "calculus.diff.gradient",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "g": null,
+    "gx": {
+      "dtype": "f64",
+      "shape": [
+        3,
+        4
+      ],
+      "data": [
+        1.0,
+        2.0,
+        4.0,
+        5.0,
+        1.0,
+        2.0,
+        4.0,
+        5.0,
+        1.0,
+        2.0,
+        4.0,
+        5.0
+      ]
+    },
+    "gy": {
+      "dtype": "f64",
+      "shape": [
+        3,
+        4
+      ],
+      "data": [
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0
+      ]
+    },
+    "spacing": {
+      "x": {
+        "dx": 1.0
+      },
+      "y": {
+        "dy": 0.5
+      }
+    },
+    "formula": "matlab_central"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "rounding_rel": 3.3306690738754696e-16,
+      "basis": "相对“给定数据的差商”的舍入误差（GR-4）：每个元素至多三次舍入，|ĝ − g| ≤ 3u·|g|（上溢为 Inf 时不成立，见 all_finite）。差商与数据背后真实导数之差（截断误差）取决于采样，算子无法估计",
+      "truncation_order": 2,
+      "truncation_note": "等间距：内部点二阶、两端一阶"
+    },
+    "checks": {
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "max_abs_derivative": 20.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:gradient:matlab-central-differences",
+      "routine": "gradient (kernels::diff)",
+      "provenance": "aeoi://operators/calculus.diff.gradient/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "spacing",
+        "statement": "每个方向的采样位置（坐标或步长）由调用方显式给出",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "monotone",
+        "statement": "坐标严格单调",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "sampling",
+        "statement": "数据采样足以描述背后的函数（差商对数据精确到舍入，对真实导数的截断误差算子无法估计）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "rounding_rel": 3.3306690738754696e-16,
+        "truncation_order": 2
+      },
+      "basis": "相对“给定数据的差商”的舍入误差（GR-4）：每个元素至多三次舍入，|ĝ − g| ≤ 3u·|g|（上溢为 Inf 时不成立，见 all_finite）。差商与数据背后真实导数之差（截断误差）取决于采样，算子无法估计"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:76eaee9d6ff964603940e1d270b6e8220fc3dddb34c486451cc4db28ba49f1d6",
+      "result": "sha256:c96fcb0bfc8e76ed8554850ad90cedb9a32b4d56274bde6d8b8507612356b731",
+      "output_hash": "sha256:005a55db02d6a85d0bbdb3ad17c7758c9b185e1e5168e97c22cdb61bcb4ecce9",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of calculus.diff.gradient@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:58f63325ca6f9874c975ed7c63807d209e4869938343ffd3db48cf4d36b4d43c",
+    "output_hash": "sha256:005a55db02d6a85d0bbdb3ad17c7758c9b185e1e5168e97c22cdb61bcb4ecce9",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.229407
+  }
+}

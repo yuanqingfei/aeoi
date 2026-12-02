@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.measure.findpeaks/0.4.0/output",
+  "type": "object",
+  "required": [
+    "peaks",
+    "indices",
+    "locations",
+    "location_unit",
+    "prominences",
+    "widths",
+    "width_bounds",
+    "width_clipped",
+    "width_reference",
+    "sort",
+    "min_peak_height_effective",
+    "n_local_maxima"
+  ],
+  "properties": {
+    "peaks": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "峰高 [k]"
+    },
+    "indices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "峰的样点下标 [k]，从 0 起算（MATLAB 从 1 起算）"
+    },
+    "locations": {
+      "oneOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "峰的位置 [k]（x 或秒）；未给 x 与 sample_rate_hz 时为 null，用 indices"
+    },
+    "location_unit": {
+      "enum": [
+        "sample_index",
+        "x",
+        "s"
+      ]
+    },
+    "prominences": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "每个峰的 prominence [k]"
+    },
+    "widths": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "每个峰在参考线处的宽度 [k]（位置单位）"
+    },
+    "width_bounds": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "宽度线的左右端点 [k, 2]（位置单位）"
+    },
+    "width_clipped": {
+      "type": "array",
+      "items": {
+        "type": "boolean"
+      },
+      "description": "该峰的宽度线在到达更高的峰或端点前没有与信号相交，端点取在基点（只可能出现在 halfheight）"
+    },
+    "width_reference": {
+      "enum": [
+        "halfprom",
+        "halfheight"
+      ]
+    },
+    "sort": {
+      "enum": [
+        "none",
+        "ascend",
+        "descend"
+      ]
+    },
+    "min_peak_height_effective": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        }
+      ],
+      "description": "实际用的高度门限：缺省 \"-Inf\"；halfheight 时至少为 0"
+    },
+    "n_local_maxima": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "过滤前的局部极大个数"
+    }
+  }
+}

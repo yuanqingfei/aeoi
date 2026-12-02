@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/calculus.diff.gradient/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "f"
+  ],
+  "properties": {
+    "f": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "数据：向量 [n]，或矩阵 [m, n]（row-major；MATLAB 是 column-major，先转置再展平）。有限实数"
+    },
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "x-aeoi-provenance": "user",
+      "description": "沿第二个下标（向量时就是唯一方向）每个点的坐标 [n]，严格单调；与 dx 二选一"
+    },
+    "dx": {
+      "type": "number",
+      "x-aeoi-provenance": "user",
+      "description": "沿第二个下标的等间距步长（非零），带单位意义，不要猜 1；与 x 二选一"
+    },
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "x-aeoi-provenance": "user",
+      "description": "矩阵时沿第一个下标每个点的坐标 [m]；与 dy 二选一；向量时不得给出"
+    },
+    "dy": {
+      "type": "number",
+      "x-aeoi-provenance": "user",
+      "description": "矩阵时沿第一个下标的步长；与 y 二选一；向量时不得给出"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "f: [n] 或 [m, n]",
+    "x: [n]（n 为 f 的最后一维）",
+    "y: [m]"
+  ]
+}

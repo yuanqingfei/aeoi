@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/calculus.diff.gradient/0.4.0/output",
+  "type": "object",
+  "required": [
+    "g",
+    "gx",
+    "gy",
+    "spacing",
+    "formula"
+  ],
+  "properties": {
+    "g": {
+      "oneOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "向量输入时的导数 [n]；矩阵输入时为 null"
+    },
+    "gx": {
+      "oneOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "矩阵输入时沿第二个下标（x）的偏导数 [m, n]（= MATLAB FX）；向量输入时为 null"
+    },
+    "gy": {
+      "oneOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "矩阵输入时沿第一个下标（y）的偏导数 [m, n]（= MATLAB FY）；向量输入时为 null"
+    },
+    "spacing": {
+      "type": "object",
+      "description": "回显每个方向用的采样位置：\"x\" / \"y\"（坐标）或 {dx} / {dy}"
+    },
+    "formula": {
+      "const": "matlab_central"
+    }
+  }
+}
