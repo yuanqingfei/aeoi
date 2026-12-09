@@ -1,0 +1,141 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.filter.conv",
+  "version": "0.5.0",
+  "title": "Convolution of two real sequences",
+  "description": "两个实数序列的卷积（= MATLAB conv，也是多项式乘法）。shape：full（缺省，长度 n + m − 1）、same（长度 n，取 full 中从下标 ⌊m/2⌋ 起的一段，与 MATLAB 相同；numpy 的 same 长度为 max(n, m)，m 为偶数时起点也不同）、valid（长度 max(n − m + 1, 0)，不含补零边缘）。按作者决定用直接求和：每个元素是一次 Dot2 补偿点积，求和次序写死，结果逐位可复现、接近正确舍入，并给出严格误差界；不提供 FFT 卷积，计算量上限 n·m ≤ 1e8。只接受实数。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "convolution",
+    "polynomial-multiplication",
+    "fir"
+  ],
+  "applicability": {
+    "preconditions": [
+      "u、v 为非空一维有限实数向量",
+      "n·m ≤ 1e8"
+    ],
+    "not_for": [
+      "复数序列（本版本不支持）",
+      "FFT 卷积（长序列请分段重叠相加）",
+      "二维卷积 conv2",
+      "反卷积（deconv，另一个目标）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::conv：c[k] = Σ_j u[j]·v[k−j]，j 递增，Dot2 累加（kernels::sum）；每个元素给出 Ogita–Rump–Oishi 误差界",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIAM J. Sci. Comput. 26(6), 2005 (Dot2 与误差界，Thm 4.3)",
+        "doi": "10.1137/030601818"
+      },
+      {
+        "type": "software",
+        "cite": "MATLAB conv / xcorr 的公开文档（shape full/same/valid；R_xy(m) = Σ x(n+m)·conj(y(n))，scaleopt none/biased/unbiased/normalized）；numpy.convolve / numpy.correlate 只作 V-11 对照"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "conv (kernels::conv)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_work": 100000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.filter.conv/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "signal_filter_conv",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:conv:direct-dot2",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "size",
+        "statement": "n·m ≤ 1e8",
+        "enforced_by": "error:E.RESOURCE.INPUT_TOO_LARGE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous"
+    },
+    "postconditions": [
+      "all_finite"
+    ],
+    "coverage": {
+      "all_finite": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/c"
+      ]
+    }
+  }
+}

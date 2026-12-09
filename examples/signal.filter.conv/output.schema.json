@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.filter.conv/0.4.0/output",
+  "type": "object",
+  "required": [
+    "c",
+    "shape",
+    "full_length",
+    "offset"
+  ],
+  "properties": {
+    "c": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "卷积结果（按 shape 截取）"
+    },
+    "shape": {
+      "enum": [
+        "full",
+        "same",
+        "valid"
+      ]
+    },
+    "full_length": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "full 卷积的长度 n + m − 1"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "c[0] 在 full 卷积中的下标（full 0，same ⌊m/2⌋，valid m − 1）"
+    }
+  }
+}

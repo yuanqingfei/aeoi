@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.xcorr/0.4.0/output",
+  "type": "object",
+  "required": [
+    "r",
+    "lags",
+    "maxlag",
+    "scale",
+    "autocorrelation",
+    "length",
+    "zero_padded"
+  ],
+  "properties": {
+    "r": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "R_xy(m)，m = −maxlag … maxlag，共 2·maxlag + 1 个"
+    },
+    "lags": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "与 r 对应的滞后 m"
+    },
+    "maxlag": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "scale": {
+      "enum": [
+        "none",
+        "biased",
+        "unbiased",
+        "normalized"
+      ]
+    },
+    "autocorrelation": {
+      "type": "boolean",
+      "description": "y 省略时为 true"
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "补零后的序列长度 N"
+    },
+    "zero_padded": {
+      "oneOf": [
+        {
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "哪个序列被补零到等长；不补为 null"
+    }
+  }
+}

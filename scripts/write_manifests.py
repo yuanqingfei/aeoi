@@ -1475,6 +1475,47 @@ B3.update({"calculus.diff.gradient":(grd,grd_in,grd_out),"signal.measure.findpea
 DESC.update({"calculus.diff.gradient":{"f":"数据：向量 [n]，或矩阵 [m, n]（row-major；MATLAB 是 column-major，先转置再展平）。有限实数","x":"沿第二个下标（向量时就是唯一方向）每个点的坐标 [n]，严格单调；与 dx 二选一","dx":"沿第二个下标的等间距步长（非零），带单位意义，不要猜 1；与 x 二选一","y":"矩阵时沿第一个下标每个点的坐标 [m]；与 dy 二选一；向量时不得给出","dy":"矩阵时沿第一个下标的步长；与 y 二选一；向量时不得给出"},
  "signal.measure.findpeaks":{"y":"信号 [n]，实数；可含 \"NaN\"（缺失，把信号分段），不可含 ±Inf","x":"每个样点的位置 [n]，严格递增；与 sample_rate_hz 二选一","sample_rate_hz":"采样率（Hz），位置为 k / fs 秒；与 x 二选一","min_peak_height":"只保留 y > 该值的峰（严格大于；= MATLAB MinPeakHeight）","threshold":"峰比两侧邻点中较高者至少高出该值（= MATLAB Threshold）","min_peak_prominence":"最小 prominence（= MATLAB MinPeakProminence）","min_peak_distance":"峰间最小距离，单位同位置（= MATLAB MinPeakDistance）；距离 ≤ 该值的较低峰被删去","npeaks":"最多返回的峰数（= MATLAB NPeaks），在排序之后截取","sort":"none（按位置）、ascend 或 descend（按峰高；= MATLAB SortStr）","width_reference":"halfprom（缺省，半 prominence）或 halfheight（半高，以 0 为基线；= MATLAB WidthReference）"}})
 
+# ---- v0.4.44 (batch 12): signal.filter.conv, signal.spectral.xcorr (layer 2)
+V444="0.4.0"
+R_CONV=[{"type":"paper","cite":"T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIAM J. Sci. Comput. 26(6), 2005 (Dot2 与误差界，Thm 4.3)","doi":"10.1137/030601818"},
+ {"type":"software","cite":"MATLAB conv / xcorr 的公开文档（shape full/same/valid；R_xy(m) = Σ x(n+m)·conj(y(n))，scaleopt none/biased/unbiased/normalized）；numpy.convolve / numpy.correlate 只作 V-11 对照"}]
+CV_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN"]+TAIL_ERR
+cnv=man("signal.filter.conv","Convolution of two real sequences","两个实数序列的卷积（= MATLAB conv，也是多项式乘法）。shape：full（缺省，长度 n + m − 1）、same（长度 n，取 full 中从下标 ⌊m/2⌋ 起的一段，与 MATLAB 相同；numpy 的 same 长度为 max(n, m)，m 为偶数时起点也不同）、valid（长度 max(n − m + 1, 0)，不含补零边缘）。按作者决定用直接求和：每个元素是一次 Dot2 补偿点积，求和次序写死，结果逐位可复现、接近正确舍入，并给出严格误差界；不提供 FFT 卷积，计算量上限 n·m ≤ 1e8。只接受实数。","analysis",["signal","convolution","polynomial-multiplication","fir"],
+ ["u、v 为非空一维有限实数向量","n·m ≤ 1e8"],["复数序列（本版本不支持）","FFT 卷积（长序列请分段重叠相加）","二维卷积 conv2","反卷积（deconv，另一个目标）"],
+ "kernels::conv：c[k] = Σ_j u[j]·v[k−j]，j 递增，Dot2 累加（kernels::sum）；每个元素给出 Ogita–Rump–Oishi 误差界",
+ R_CONV,"conv (kernels::conv)","T1",{"max_work":100000000},
+ CV_ERR,[],sparse={},ver=V444,det="bitwise",backend=BACK_NUM("conv (kernels::conv)"))
+cnv_in=ins("signal.filter.conv",{"u":M,"v":M,
+ "shape":{"enum":["full","same","valid"],"default":"full","x-aeoi-provenance":"convention","description":"full（全部 n+m−1 个）、same（长度同 u，取 full 从下标 ⌊m/2⌋ 起的一段，= MATLAB）、valid（不含补零边缘）"}},
+ ["u","v"],{"x-aeoi-shape-constraints":["u: [n]","v: [m]"]},ver=V444)
+cnv_out=outs("signal.filter.conv",{"c":dict(M,description="卷积结果（按 shape 截取）"),
+ "shape":{"enum":["full","same","valid"]},
+ "full_length":{"type":"integer","minimum":1,"description":"full 卷积的长度 n + m − 1"},
+ "offset":{"type":"integer","minimum":0,"description":"c[0] 在 full 卷积中的下标（full 0，same ⌊m/2⌋，valid m − 1）"}},
+ ["c","shape","full_length","offset"],ver=V444)
+XC_ERR=CV_ERR[:]+["E.DOMAIN.ZERO_ENERGY"]
+xcr=man("signal.spectral.xcorr","Cross-correlation of real sequences","两个实数序列的互相关，或一个序列的自相关（= MATLAB xcorr）。R_xy(m) = Σ_n x[n+m]·y[n]（MATLAB 的约定；实数时没有共轭），滞后 m = −maxlag … maxlag，maxlag 缺省 N − 1；超过 N − 1 的滞后为 0。x、y 长度不同时较短的在末尾补零（只在 scale = none 时允许，与 MATLAB 相同）。scale：none（缺省）、biased（除以 N）、unbiased（除以 N − |m|）、normalized（除以 √(Σx²·Σy²)，零滞后的自相关为 1）。每个滞后是一次 Dot2 补偿点积，求和次序写死，结果逐位可复现，并给出严格误差界。只接受实数。","analysis",["signal","correlation","autocorrelation","xcorr"],
+ ["x（及 y）为非空一维有限实数向量","scale ≠ none 时 x、y 等长","normalized 时 x、y 都不全为零","N·(2·min(maxlag, N−1)+1) ≤ 1e8"],["复数序列（本版本不支持）","矩阵的多通道互相关（MATLAB xcorr(X)）","FFT 实现"],
+ "kernels::conv：每个滞后 R(m) 为一次 Dot2 点积（m ≥ 0 时按 y 的下标递增，m < 0 时按 x 的下标递增），再按 scale 做一次除法；normalized 的分母为 sqrt(Σx² · Σy²)，两个能量也用 Dot2",
+ R_CONV,"xcorr (kernels::conv)","T1",{"max_work":100000000,"max_maxlag":10000000},
+ XC_ERR,[],sparse={},ver=V444,det="bitwise",backend=BACK_NUM("xcorr (kernels::conv)"))
+xcr_in=ins("signal.spectral.xcorr",{"x":M,
+ "y":dict(M,**{"x-aeoi-provenance":"user","description":"第二个序列；省略时计算 x 的自相关"}),
+ "maxlag":{"type":"integer","minimum":0,"x-aeoi-provenance":"user","description":"最大滞后；缺省 N − 1（N 为补零后的长度）"},
+ "scale":{"enum":["none","biased","unbiased","normalized"],"default":"none","x-aeoi-provenance":"convention","description":"none、biased（/N）、unbiased（/(N−|m|)）、normalized（/√(Σx²Σy²)）；= MATLAB scaleopt"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [N]","y: [N]（scale = none 时可不等长，较短的补零）"]},ver=V444)
+xcr_out=outs("signal.spectral.xcorr",{"r":dict(M,description="R_xy(m)，m = −maxlag … maxlag，共 2·maxlag + 1 个"),
+ "lags":{"type":"array","items":{"type":"integer"},"description":"与 r 对应的滞后 m"},
+ "maxlag":{"type":"integer","minimum":0},
+ "scale":{"enum":["none","biased","unbiased","normalized"]},
+ "autocorrelation":{"type":"boolean","description":"y 省略时为 true"},
+ "length":{"type":"integer","minimum":1,"description":"补零后的序列长度 N"},
+ "zero_padded":{"oneOf":[{"enum":["x","y"]},{"type":"null"}],"description":"哪个序列被补零到等长；不补为 null"}},
+ ["r","lags","maxlag","scale","autocorrelation","length","zero_padded"],ver=V444)
+B3.update({"signal.filter.conv":(cnv,cnv_in,cnv_out),"signal.spectral.xcorr":(xcr,xcr_in,xcr_out)})
+DESC.update({"signal.filter.conv":{"u":"第一个序列 [n]（有限实数）；same 的输出长度跟随它","v":"第二个序列 [m]（有限实数），例如 FIR 系数或多项式系数","shape":"full / same / valid；same 是 MATLAB 的定义（起点 ⌊m/2⌋），与 numpy 不同"},
+ "signal.spectral.xcorr":{"x":"序列 [N]（有限实数）","y":"第二个序列（有限实数）；省略时算自相关。长度不同时只能用 scale = none，较短的在末尾补零","maxlag":"最大滞后（非负整数）；缺省 N − 1；更大的滞后输出 0","scale":"none / biased / unbiased / normalized（= MATLAB scaleopt：none / biased / unbiased / coeff）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1590,6 +1631,11 @@ RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumption
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","linear_phase","passband_gain"]}
 RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
+
+RECEIPT["signal.filter.conv"]={"method_id":"aeoi:conv:direct-dot2","assumptions":[A("finite","所有输入有限","error:E.VALIDATION.NON_FINITE"),A("real","输入为实数","error:E.VALIDATION.DTYPE"),A("size","n·m ≤ 1e8","error:E.RESOURCE.INPUT_TOO_LARGE")],
+   "exactness":{"class":"approximate","bound_kind":"rigorous"},"postconditions":["all_finite"]}
+RECEIPT["signal.spectral.xcorr"]={"method_id":"aeoi:xcorr:direct-dot2","assumptions":[A("finite","所有输入有限","error:E.VALIDATION.NON_FINITE"),A("real","输入为实数","error:E.VALIDATION.DTYPE"),A("equal_length","scale ≠ none 时 x、y 等长","error:E.VALIDATION.SHAPE"),A("nonzero_energy","normalized 时 x、y 都不全为零","error:E.DOMAIN.ZERO_ENERGY")],
+   "exactness":{"class":"approximate","bound_kind":"rigorous"},"postconditions":["all_finite","normalized_bounded"]}
 
 RECEIPT["calculus.diff.gradient"]={"method_id":"aeoi:gradient:matlab-central-differences","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("spacing","每个方向的采样位置（坐标或步长）由调用方显式给出","error:E.VALIDATION.OPTION_CONFLICT"),A("monotone","坐标严格单调","error:E.VALIDATION.GRID"),A("sampling","数据采样足以描述背后的函数（差商对数据精确到舍入，对真实导数的截断误差算子无法估计）","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite"]}
@@ -1707,6 +1753,8 @@ GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residu
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
+GUARDS["signal.filter.conv"]={"all_finite":["/c"]}
+GUARDS["signal.spectral.xcorr"]={"all_finite":["/r"],"normalized_bounded":["/r"]}
 GUARDS["calculus.diff.gradient"]={"all_finite":["/g","/gx","/gy"]}
 GUARDS["signal.measure.findpeaks"]={"peaks_are_local_maxima":["/peaks","/indices","/locations","/prominences","/widths","/width_bounds"],"filters_satisfied":["/peaks","/indices","/locations","/prominences","/widths","/width_bounds"],"widths_bracket_peaks":["/widths","/width_bounds"]}
 GUARDS["signal.spectral.pwelch"]={"all_finite":["/pxx","/frequency"],"psd_nonnegative":["/pxx"],"power_matches":["/pxx"]}
@@ -1720,6 +1768,8 @@ COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
 GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
 COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passband_gain":"full"}
+COVERAGE["signal.filter.conv"]={"all_finite":"full"}
+COVERAGE["signal.spectral.xcorr"]={"all_finite":"full","normalized_bounded":"full"}
 COVERAGE["calculus.diff.gradient"]={"all_finite":"full"}
 COVERAGE["signal.measure.findpeaks"]={"peaks_are_local_maxima":"full","filters_satisfied":"full","widths_bracket_peaks":"full"}
 COVERAGE["signal.spectral.pwelch"]={"all_finite":"full","psd_nonnegative":"full","power_matches":"full"}
@@ -1738,6 +1788,7 @@ NA_ALLOWED={
  "control.lti.dcgain":["residual_small","freqresp_agrees"],   # DG-3/DG-4: tf/zpk have no linear solve; no finite channel to compare
  "linalg.decomp.schur":["orthogonal","unitary"],  # v0.4.38: orthogonal only for form=real, unitary only for form=complex,
  "signal.design.fir1":["linear_phase","passband_gain"],  # FI-6: periodic window / scale=false / non-palindromic custom
+ "signal.spectral.xcorr":["normalized_bounded"],   # XC-5: only for scale = normalized
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names

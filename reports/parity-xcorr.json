@@ -1,0 +1,11 @@
+{
+  "signal.spectral.xcorr": {
+    "cases": 23,
+    "error_cases": 7,
+    "elements": 186,
+    "correctly_rounded": 157,
+    "worst_error_over_tolerance": 0.37469843829019833
+  },
+  "reference": "exact rational sums of the stored f64 data, one exact division (biased / unbiased) or a 60-digit square root (normalized); numpy.correlate is a V-11 cross-check. Not MATLAB.",
+  "tolerance": "5u·|exact| + 2γ_{k+1}²·Σ|terms|/divisor per element (XC-4)"
+}

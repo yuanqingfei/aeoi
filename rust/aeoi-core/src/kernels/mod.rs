@@ -25,3 +25,4 @@ pub mod iir;
 pub mod window;
 pub mod diff;
 pub mod peaks;
+pub mod conv;

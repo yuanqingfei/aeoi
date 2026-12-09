@@ -718,3 +718,39 @@ fn measure_examples() {
     assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
     assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
 }
+
+/// v0.4.44: conv / xcorr examples — bitwise on the same platform, plus what each example shows.
+#[test]
+fn conv_xcorr_examples() {
+    let op = "signal.filter.conv";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "conv request: bitwise example");
+    // (x² − 3x + 2)(2x³ − x + 5) = 2x⁵ − 6x⁴ + 3x³ + 8x² − 17x + 10
+    assert_eq!(env["result"]["c"]["data"], serde_json::json!([2.0, -6.0, 3.0, 8.0, -17.0, 10.0]));
+    let same = call(op, &read(&format!("{dir}/request.same.json")));
+    assert_hash_on_same_platform(&same, &read(&format!("{dir}/response.same.json")), "conv same: bitwise example");
+    assert_eq!(same["result"]["offset"], 2, "MATLAB same starts at ⌊m/2⌋ = 2 for m = 4 (numpy would start at 1)");
+    let cancel = call(op, &read(&format!("{dir}/request.cancel.json")));
+    assert_hash_on_same_platform(&cancel, &read(&format!("{dir}/response.cancel.json")), "conv cancel: bitwise example");
+    assert_eq!(cancel["result"]["c"]["data"][2], 1.0, "Dot2 keeps the 1 that plain summation loses");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+    assert_eq!(e["error"]["remediation"][0]["id"], "flatten");
+
+    let op = "signal.spectral.xcorr";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "xcorr request: bitwise example");
+    let r: Vec<f64> = env["result"]["r"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let imax = (0..r.len()).max_by(|&a, &b| r[a].partial_cmp(&r[b]).unwrap()).unwrap();
+    assert_eq!(env["result"]["lags"][imax], 7, "x is y delayed by 7 samples");
+    let auto = call(op, &read(&format!("{dir}/request.auto.json")));
+    assert_hash_on_same_platform(&auto, &read(&format!("{dir}/response.auto.json")), "xcorr auto: bitwise example");
+    assert_eq!(auto["result"]["autocorrelation"], true);
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+    assert_eq!(e["error"]["remediation"][0]["requires_user_confirmation"], true);
+}

@@ -1,0 +1,140 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.filter.conv",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "c": {
+      "dtype": "f64",
+      "shape": [
+        5
+      ],
+      "data": [
+        1e+16,
+        1e+16,
+        1.0,
+        -1e+16,
+        -1e+16
+      ]
+    },
+    "shape": "full",
+    "full_length": 5,
+    "offset": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "max_abs_error_bound": 1.1102230246251583,
+      "bound_kind": "rigorous",
+      "basis": "每个元素是一次 Dot2 点积（CO-4）：|ĉ − c| ≤ u·|c| + γ_k²·Σ|u_j·v_{k−j}|（Ogita–Rump–Oishi 2005，k 为该元素的项数），在 f64 中向外放大后取各元素的最大值；相对“给定数据的精确卷积”"
+    },
+    "checks": {
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_u": 3,
+      "n_v": 3
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:conv:direct-dot2",
+      "routine": "conv (kernels::conv)",
+      "provenance": "aeoi://operators/signal.filter.conv/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "size",
+        "statement": "n·m ≤ 1e8",
+        "enforced_by": "error:E.RESOURCE.INPUT_TOO_LARGE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous",
+      "bound": {
+        "max_abs_error_bound": 1.1102230246251583
+      },
+      "basis": "每个元素是一次 Dot2 点积（CO-4）：|ĉ − c| ≤ u·|c| + γ_k²·Σ|u_j·v_{k−j}|（Ogita–Rump–Oishi 2005，k 为该元素的项数），在 f64 中向外放大后取各元素的最大值；相对“给定数据的精确卷积”"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:829161e1e59cfbd23e3467ecc2185a396621b8f4bdcd93f798d29edd2efe4a15",
+      "result": "sha256:3cac760722521a4834a4f23b1b8db9a8817c3cc45ba25ff1596f022830ba0598",
+      "output_hash": "sha256:d173eaa5b34001f8463268858ec8c3c6a279fc0cd7a637864bd0a9d6918fca04",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.filter.conv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:4329d4d81f30d47b834633114a70172ec5b9b697c8e03bc463c916e73eb1ca21",
+    "output_hash": "sha256:d173eaa5b34001f8463268858ec8c3c6a279fc0cd7a637864bd0a9d6918fca04",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.26405999999999996
+  }
+}

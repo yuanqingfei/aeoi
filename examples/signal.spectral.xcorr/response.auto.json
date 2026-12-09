@@ -1,0 +1,164 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.spectral.xcorr",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "r": {
+      "dtype": "f64",
+      "shape": [
+        9
+      ],
+      "data": [
+        0.2,
+        0.8,
+        2.0,
+        3.2,
+        3.8,
+        3.2,
+        2.0,
+        0.8,
+        0.2
+      ]
+    },
+    "lags": [
+      -4,
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "maxlag": 4,
+    "scale": "biased",
+    "autocorrelation": true,
+    "length": 5,
+    "zero_padded": null
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "max_abs_error_bound": 8.437694987151211e-16,
+      "bound_kind": "rigorous",
+      "basis": "每个滞后是一次 Dot2 点积（XC-3）：|R̂ − R| ≤ u·|R| + γ_k²·Σ|项|，再计入缩放的舍入（XC-4）；向外放大后取最大值；相对“给定数据的精确互相关”"
+    },
+    "checks": {
+      "all_finite": true,
+      "normalized_bounded": null
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_lags": 9
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:xcorr:direct-dot2",
+      "routine": "xcorr (kernels::conv)",
+      "provenance": "aeoi://operators/signal.spectral.xcorr/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "equal_length",
+        "statement": "scale ≠ none 时 x、y 等长",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonzero_energy",
+        "statement": "normalized 时 x、y 都不全为零",
+        "enforced_by": "error:E.DOMAIN.ZERO_ENERGY"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous",
+      "bound": {
+        "max_abs_error_bound": 8.437694987151211e-16
+      },
+      "basis": "每个滞后是一次 Dot2 点积（XC-3）：|R̂ − R| ≤ u·|R| + γ_k²·Σ|项|，再计入缩放的舍入（XC-4）；向外放大后取最大值；相对“给定数据的精确互相关”"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "normalized_bounded": null
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "normalized_bounded": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:143fcbec4f3cca3e7de081418632d337d9b120bbed8a96cd3017300387ae4522",
+      "result": "sha256:86c139eac8a62c6c50de752686ec5932ebc69ac04c03abdf37a663297c80d0ff",
+      "output_hash": "sha256:fa8b9f37315ba27f3caed07b83536c9d60b7b503c3f54e52574d13e419421233",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.spectral.xcorr@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:f0a0224e726dde05f9c4eda1b06c213a75070782640d9f40b21cf8b3c17197a6",
+    "output_hash": "sha256:fa8b9f37315ba27f3caed07b83536c9d60b7b503c3f54e52574d13e419421233",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.19271300000000002
+  }
+}

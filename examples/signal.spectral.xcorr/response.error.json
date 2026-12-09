@@ -1,0 +1,45 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.spectral.xcorr",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.SHAPE",
+    "category": "validation",
+    "retryable": true,
+    "message": "x 有 3 个点，y 有 2 个；scale = \"unbiased\" 要求两者等长（与 MATLAB 相同）。",
+    "agent_hint": "截取或补零使两者等长，或用 scale = \"none\"（此时较短的一个自动补零）。",
+    "details": {
+      "path": "/y/shape"
+    },
+    "remediation": [
+      {
+        "id": "scale_none",
+        "kind": "modify_input",
+        "description": "改用 scale = \"none\"（较短的序列在末尾补零）",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/scale",
+            "value": "none"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.079152
+  }
+}

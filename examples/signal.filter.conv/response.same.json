@@ -1,0 +1,147 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.filter.conv",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "c": {
+      "dtype": "f64",
+      "shape": [
+        12
+      ],
+      "data": [
+        0.2766935,
+        0.58470325,
+        0.7220967500000001,
+        0.8520665000000001,
+        0.95409325,
+        0.6923305,
+        0.4278435,
+        0.20238925,
+        -0.268177,
+        -0.5898245,
+        -0.537731,
+        -0.502101
+      ]
+    },
+    "shape": "same",
+    "full_length": 15,
+    "offset": 2
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "max_abs_error_bound": 1.0592562937894492e-16,
+      "bound_kind": "rigorous",
+      "basis": "每个元素是一次 Dot2 点积（CO-4）：|ĉ − c| ≤ u·|c| + γ_k²·Σ|u_j·v_{k−j}|（Ogita–Rump–Oishi 2005，k 为该元素的项数），在 f64 中向外放大后取各元素的最大值；相对“给定数据的精确卷积”"
+    },
+    "checks": {
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_u": 12,
+      "n_v": 4
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:conv:direct-dot2",
+      "routine": "conv (kernels::conv)",
+      "provenance": "aeoi://operators/signal.filter.conv/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "size",
+        "statement": "n·m ≤ 1e8",
+        "enforced_by": "error:E.RESOURCE.INPUT_TOO_LARGE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous",
+      "bound": {
+        "max_abs_error_bound": 1.0592562937894492e-16
+      },
+      "basis": "每个元素是一次 Dot2 点积（CO-4）：|ĉ − c| ≤ u·|c| + γ_k²·Σ|u_j·v_{k−j}|（Ogita–Rump–Oishi 2005，k 为该元素的项数），在 f64 中向外放大后取各元素的最大值；相对“给定数据的精确卷积”"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:95a1c0cf21b3fae83d31d27931b038af3047baa25bed7a66be15dfe4f99dcd23",
+      "result": "sha256:457ccd0bc92b1cc082a9cf2854fc4892c207fcb1292a8be5dd52cb3f9022bfde",
+      "output_hash": "sha256:e6a74e325efca13da9be4439904bb8e08ddf7c1f23dd7c7c8b3f0e8015583c00",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.filter.conv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:b8945b17400e3c21d104cdeefb4247540ff8b730acb920f9619f6a026b81c7c6",
+    "output_hash": "sha256:e6a74e325efca13da9be4439904bb8e08ddf7c1f23dd7c7c8b3f0e8015583c00",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.20491199999999998
+  }
+}

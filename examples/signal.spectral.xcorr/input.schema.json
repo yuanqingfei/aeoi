@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.xcorr/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "序列 [N]（有限实数）"
+    },
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "x-aeoi-provenance": "user",
+      "description": "第二个序列（有限实数）；省略时算自相关。长度不同时只能用 scale = none，较短的在末尾补零"
+    },
+    "maxlag": {
+      "type": "integer",
+      "minimum": 0,
+      "x-aeoi-provenance": "user",
+      "description": "最大滞后（非负整数）；缺省 N − 1；更大的滞后输出 0"
+    },
+    "scale": {
+      "enum": [
+        "none",
+        "biased",
+        "unbiased",
+        "normalized"
+      ],
+      "default": "none",
+      "x-aeoi-provenance": "convention",
+      "description": "none / biased / unbiased / normalized（= MATLAB scaleopt：none / biased / unbiased / coeff）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [N]",
+    "y: [N]（scale = none 时可不等长，较短的补零）"
+  ]
+}

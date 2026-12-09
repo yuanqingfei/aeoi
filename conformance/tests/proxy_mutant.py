@@ -636,6 +636,36 @@ def m_findpeaks_prominence_low_base(r):    # prominence measured from the lower 
         d[-1] = d[-1] * 1.5 + 0.1
 
 
+def m_conv_numpy_same(r):                  # numpy's "same" (start ⌊(m−1)/2⌋) instead of MATLAB's ⌊m/2⌋: shift by one
+    d = r["c"]["data"]
+    if r.get("shape") == "same" and len(d) >= 2:
+        r["c"]["data"] = [0.0] + d[:-1]
+    elif len(d) >= 1:
+        d[-1] = d[-1] + 1e-9 * (abs(d[-1]) + 1.0)
+
+
+def m_conv_plain_sum(r):                   # plain summation loses the small term in cancellation
+    d = r["c"]["data"]
+    for i, x in enumerate(d):
+        if isinstance(x, float) and x != 0.0:
+            d[i] = x * (1 + 2.0 ** -50)
+            return
+
+
+def m_xcorr_lags_reversed(r):              # R_yx instead of R_xy (lag sign convention)
+    r["r"]["data"] = list(reversed(r["r"]["data"]))
+    if r["r"]["data"] == list(reversed(r["r"]["data"])) and r["r"]["data"]:
+        r["r"]["data"][0] = r["r"]["data"][0] + 1e-6 * (abs(r["r"]["data"][0]) + 1.0)
+
+
+def m_xcorr_unbiased_as_biased(r):         # wrong divisor
+    if r.get("scale") in ("unbiased", "biased"):
+        n = r["length"]
+        r["r"]["data"] = [x * n / (n + 1) if isinstance(x, float) else x for x in r["r"]["data"]]
+    else:
+        r["r"]["data"] = [x * 1.001 if isinstance(x, float) else x for x in r["r"]["data"]]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -748,6 +778,10 @@ MUTANTS = {
     "gradient_axes_swapped": ("calculus.diff.gradient", m_gradient_axes_swapped),
     "findpeaks_one_based": ("signal.measure.findpeaks", m_findpeaks_one_based),
     "findpeaks_prominence_low_base": ("signal.measure.findpeaks", m_findpeaks_prominence_low_base),
+    "conv_numpy_same": ("signal.filter.conv", m_conv_numpy_same),
+    "conv_plain_sum": ("signal.filter.conv", m_conv_plain_sum),
+    "xcorr_lags_reversed": ("signal.spectral.xcorr", m_xcorr_lags_reversed),
+    "xcorr_unbiased_as_biased": ("signal.spectral.xcorr", m_xcorr_unbiased_as_biased),
 }
 
 

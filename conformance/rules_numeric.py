@@ -1628,6 +1628,131 @@ def rule_findpeaks(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- v0.4.44: signal.filter.conv / signal.spectral.xcorr (profiles 10.68 – 10.69)
+def _two_sum(a, b):
+    s = a + b
+    bb = s - a
+    return s, (a - (s - bb)) + (b - bb)
+
+
+def _split(a):
+    c = 134217729.0 * a
+    h = c - (c - a)
+    return h, a - h
+
+
+def _two_prod(a, b):
+    p = a * b
+    ah, al = _split(a)
+    bh, bl = _split(b)
+    return p, al * bl - (((p - ah * bh) - al * bh) - ah * bl)
+
+
+def _dot2(pairs):
+    """Ogita–Rump–Oishi Dot2 exactly as kernels::sum::Dot2 (no FMA): returns fl(s + c)."""
+    s = c = 0.0
+    for x, y in pairs:
+        p, pe = _two_prod(x, y)
+        s, se = _two_sum(s, p)
+        c += pe + se
+    return s + c
+
+
+def _gamma(k):
+    ku = k * 2.0 ** -53
+    return ku / (1 - ku)
+
+
+def rule_conv(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    r = env["result"]
+    u = [float(t) for t in arr(req["u"])]
+    v = [float(t) for t in arr(req["v"])]
+    n, m = len(u), len(v)
+    sh = req.get("shape", "full")
+    k0, ln = {"full": (0, n + m - 1), "same": (m // 2, n), "valid": (m - 1, max(n - m + 1, 0))}[sh]
+    want, worst = [], 0.0
+    for k in range(k0, k0 + ln):
+        js = range(max(0, k - m + 1), min(k, n - 1) + 1)
+        want.append(_dot2((u[j], v[k - j]) for j in js))
+    got = arr(r["c"]).ravel() if ln else np.array([])
+    out = [("shape / offset / full_length  [10.68 CO-3]", r.get("shape") == sh and r.get("offset") == k0 and r.get("full_length") == n + m - 1, None, None,
+            f"{r.get('shape')} {r.get('offset')} {r.get('full_length')} vs {sh} {k0} {n + m - 1}")]
+    out.append(("c bitwise vs the runner's Dot2 recomputation in the CO-4 order  [10.68 CO-4]", got.shape == (ln,) and bool(np.array_equal(got, np.array(want))), None, None,
+                f"impl={got[:5]} runner={want[:5]}"))
+    if got.shape == (ln,):
+        for i, k in enumerate(range(k0, k0 + ln)):
+            js = range(max(0, k - m + 1), min(k, n - 1) + 1)
+            ex = sum((Fraction(u[j]) * Fraction(v[k - j]) for j in js), Fraction(0))
+            ab = float(sum((abs(Fraction(u[j]) * Fraction(v[k - j])) for j in js), Fraction(0)))
+            g = _gamma(len(js) + 1)
+            tol = 2.0 ** -53 * abs(float(ex)) * 1.0001 + g * g * ab
+            d = abs(float(Fraction(float(got[i])) - ex))
+            worst = max(worst, d / tol if tol > 0 else (0.0 if d == 0 else math.inf))
+        out.append(check("c vs the exact sum: ≤ u·|c| + γ_{k+1}²·Σ|terms|  [10.68 CO-4]", worst, 1.0))
+    return out
+
+
+def _xcorr_ref(x, y, m):
+    n = len(x)
+    if abs(m) >= n:
+        return 0.0, Fraction(0), 0.0, 0
+    if m >= 0:
+        pairs = [(x[j + m], y[j]) for j in range(n - m)]
+    else:
+        pairs = [(x[j], y[j - m]) for j in range(n + m)]
+    ex = sum((Fraction(a) * Fraction(b) for a, b in pairs), Fraction(0))
+    ab = float(sum((abs(Fraction(a) * Fraction(b)) for a, b in pairs), Fraction(0)))
+    return _dot2(pairs), ex, ab, len(pairs)
+
+
+def rule_xcorr(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    r = env["result"]
+    x = [float(t) for t in arr(req["x"])]
+    auto = "y" not in req
+    y = list(x) if auto else [float(t) for t in arr(req["y"])]
+    pad = None
+    n = max(len(x), len(y))
+    if len(x) < n:
+        x, pad = x + [0.0] * (n - len(x)), "x"
+    elif len(y) < n:
+        y, pad = y + [0.0] * (n - len(y)), "y"
+    ml = int(req.get("maxlag", n - 1))
+    sc = req.get("scale", "none")
+    lags = list(range(-ml, ml + 1))
+    out = [("echo: lags, maxlag, scale, autocorrelation, length, zero_padded  [10.69 XC-1, XC-2]",
+            r.get("lags") == lags and r.get("maxlag") == ml and r.get("scale") == sc and r.get("autocorrelation") == auto and r.get("length") == n and r.get("zero_padded") == pad,
+            None, None, f"{r.get('maxlag')} {r.get('scale')} {r.get('length')} {r.get('zero_padded')}")]
+    if sc == "normalized":
+        ex_ = _dot2((t, t) for t in x)
+        ey_ = _dot2((t, t) for t in y)
+        d = math.sqrt(ex_ * ey_)
+        dex = math.sqrt(float(sum((Fraction(t) ** 2 for t in x), Fraction(0))) * float(sum((Fraction(t) ** 2 for t in y), Fraction(0))))
+    want, worst = [], 0.0
+    got = arr(r["r"]).ravel()
+    for i, m in enumerate(lags):
+        raw, ex, ab, k = _xcorr_ref(x, y, m)
+        if sc == "biased":
+            w, div, exv = raw / n, n, float(ex / n)
+        elif sc == "unbiased":
+            w, div, exv = (0.0, 1, 0.0) if abs(m) >= n else (raw / (n - abs(m)), n - abs(m), float(ex / (n - abs(m))))
+        elif sc == "normalized":
+            w, div, exv = raw / d, dex, float(ex) / dex
+        else:
+            w, div, exv = raw, 1, float(ex)
+        want.append(w)
+        if i < got.size:
+            g = _gamma(k + 1)
+            tol = 5 * 2.0 ** -53 * abs(exv) + 2 * g * g * ab / div
+            dd = abs(float(got[i]) - exv)
+            worst = max(worst, dd / tol if tol > 0 else (0.0 if dd == 0 else math.inf))
+    out.append(("r bitwise vs the runner's Dot2 recomputation in the XC-3 order with the XC-4 scaling  [10.69 XC-3, XC-4]",
+                got.shape == (len(lags),) and bool(np.array_equal(got, np.array(want))), None, None, f"impl={got[:5]} runner={want[:5]}"))
+    out.append(check("r vs the exact value: ≤ 5u·|r| + 2γ_{k+1}²·Σ|terms|/divisor  [10.69 XC-4]", worst, 1.0))
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -1635,4 +1760,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

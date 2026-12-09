@@ -61,6 +61,7 @@ KERNELS = [
     ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
     ("peaks",    "done",    [],                       "kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43）"),
+    ("conv",     "done",    ["sum"],                  "kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44）"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -138,8 +139,8 @@ add("信号", [
     ("cheby1/cheby2", "signal.design.cheby1 / signal.design.cheby2", "done", ["iir"]),
     ("filtfilt",  "signal.filter.filtfilt",    "done", ["filter"]),
     ("freqz",     "signal.design.freqz",       "done", ["poly", "freqresp"]),
-    ("conv",      "signal.filter.conv",        "todo", ["fft", "sum"]),  # 进行中：会话 0112VEKm（2026-12-09），与 xcorr 同批
-    ("xcorr",     "signal.spectral.xcorr",     "todo", ["fft"]),  # 进行中：会话 0112VEKm（2026-12-09），与 conv 同批
+    ("conv",      "signal.filter.conv",        "done", ["conv", "sum"]),
+    ("xcorr",     "signal.spectral.xcorr",     "done", ["conv", "sum"]),
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
     ("spectrogram","signal.spectral.spectrogram","todo", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "todo", ["fft"]),

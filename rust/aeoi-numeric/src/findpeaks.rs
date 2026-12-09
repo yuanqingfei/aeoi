@@ -36,7 +36,7 @@ pub struct InP {
     halfheight: bool,
 }
 
-fn real_vec(v: &Value, path: &str, host: &HostCtx, allow_nan: bool) -> Result<(Vec<f64>, Vec<usize>), OpError> {
+pub(crate) fn real_vec(v: &Value, path: &str, host: &HostCtx, allow_nan: bool) -> Result<(Vec<f64>, Vec<usize>), OpError> {
     match parse_array(v, path, host, allow_nan)? {
         Array::Dense(d) => {
             let data = match &d.data {

@@ -1,0 +1,11 @@
+{
+  "signal.filter.conv": {
+    "cases": 19,
+    "error_cases": 6,
+    "elements": 300,
+    "correctly_rounded": 300,
+    "worst_error_over_tolerance": 0.0
+  },
+  "reference": "exact rational sums of products of the stored f64 data; numpy.convolve is a V-11 cross-check. Not MATLAB.",
+  "tolerance": "5u·|exact| + 2γ_{k+1}²·Σ|terms| per element (CO-4)"
+}

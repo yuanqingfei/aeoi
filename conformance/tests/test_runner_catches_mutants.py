@@ -128,6 +128,10 @@ PROXY_EXPECT = {
     "gradient_axes_swapped": ("calculus.diff.gradient", "GR-3 recomputation"),
     "findpeaks_one_based": ("signal.measure.findpeaks", "FP-2 … FP-8 re-derivation"),
     "findpeaks_prominence_low_base": ("signal.measure.findpeaks", "prominences"),
+    "conv_numpy_same": ("signal.filter.conv", "CO-4 order"),
+    "conv_plain_sum": ("signal.filter.conv", "CO-4 order"),
+    "xcorr_lags_reversed": ("signal.spectral.xcorr", "XC-3 order"),
+    "xcorr_unbiased_as_biased": ("signal.spectral.xcorr", "XC-3 order"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

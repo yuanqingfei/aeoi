@@ -1,0 +1,14 @@
+# Parity test spec — signal.spectral.xcorr 0.4.0 (AEOI v0.4.44-draft)
+operator: signal.spectral.xcorr
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_conv_xcorr.py,
+     golden_store: "golden/mpmath/signal.spectral.xcorr/0.4.0/*.json", note: "exact rational sums of the stored f64 data, one exact division (biased / unbiased) or a 60-digit square root (normalized); NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.correlate(x, y, 'full')", role: dev_reference, status: active, note: "V-11 cross-check of the unscaled R_xy(m) for maxlag = N − 1"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_conv parity_xcorr"
+tolerance_class: T1
+compare:
+  r: "≤ 5u·|exact| + 2γ_{k+1}²·Σ|terms|/divisor per element (XC-4); the reported max_abs_error_bound must cover the actual error"
+  lags_scale_echo: "equal"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_xcorr
+  recomputed: "the runner recomputes every lag with Dot2 in the XC-3 order and the XC-4 scaling (bitwise) and checks it against the exact value within 5u·|r| + 2γ_{k+1}²·Σ|terms|/divisor"

@@ -1,0 +1,32 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.spectral.xcorr",
+ "operator_version": "0.4.0",
+ "case_family": "matrix_input",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    1.0,
+    2.0,
+    3.0,
+    4.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "dps": "exact-rational-on-stored-f64 (sqrt at 60 digits)",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "seed": 20261209,
+  "method": "exact Fraction sums of products of the stored f64 data (10.68 CO-2/CO-3, 10.69 XC-2/XC-4); numpy.convolve / numpy.correlate are cross-checks only (V-11)",
+  "note": "exact truth on stored data; NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.SHAPE"
+}

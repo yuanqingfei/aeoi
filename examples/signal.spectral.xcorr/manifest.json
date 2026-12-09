@@ -1,0 +1,157 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.spectral.xcorr",
+  "version": "0.5.0",
+  "title": "Cross-correlation of real sequences",
+  "description": "两个实数序列的互相关，或一个序列的自相关（= MATLAB xcorr）。R_xy(m) = Σ_n x[n+m]·y[n]（MATLAB 的约定；实数时没有共轭），滞后 m = −maxlag … maxlag，maxlag 缺省 N − 1；超过 N − 1 的滞后为 0。x、y 长度不同时较短的在末尾补零（只在 scale = none 时允许，与 MATLAB 相同）。scale：none（缺省）、biased（除以 N）、unbiased（除以 N − |m|）、normalized（除以 √(Σx²·Σy²)，零滞后的自相关为 1）。每个滞后是一次 Dot2 补偿点积，求和次序写死，结果逐位可复现，并给出严格误差界。只接受实数。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "correlation",
+    "autocorrelation",
+    "xcorr"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x（及 y）为非空一维有限实数向量",
+      "scale ≠ none 时 x、y 等长",
+      "normalized 时 x、y 都不全为零",
+      "N·(2·min(maxlag, N−1)+1) ≤ 1e8"
+    ],
+    "not_for": [
+      "复数序列（本版本不支持）",
+      "矩阵的多通道互相关（MATLAB xcorr(X)）",
+      "FFT 实现"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::conv：每个滞后 R(m) 为一次 Dot2 点积（m ≥ 0 时按 y 的下标递增，m < 0 时按 x 的下标递增），再按 scale 做一次除法；normalized 的分母为 sqrt(Σx² · Σy²)，两个能量也用 Dot2",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIAM J. Sci. Comput. 26(6), 2005 (Dot2 与误差界，Thm 4.3)",
+        "doi": "10.1137/030601818"
+      },
+      {
+        "type": "software",
+        "cite": "MATLAB conv / xcorr 的公开文档（shape full/same/valid；R_xy(m) = Σ x(n+m)·conj(y(n))，scaleopt none/biased/unbiased/normalized）；numpy.convolve / numpy.correlate 只作 V-11 对照"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "xcorr (kernels::conv)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_work": 100000000,
+    "max_maxlag": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.spectral.xcorr/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.DOMAIN.ZERO_ENERGY",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "signal_spectral_xcorr",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:xcorr:direct-dot2",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "equal_length",
+        "statement": "scale ≠ none 时 x、y 等长",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonzero_energy",
+        "statement": "normalized 时 x、y 都不全为零",
+        "enforced_by": "error:E.DOMAIN.ZERO_ENERGY"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous"
+    },
+    "postconditions": [
+      "all_finite",
+      "normalized_bounded"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "normalized_bounded": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/r"
+      ],
+      "normalized_bounded": [
+        "/r"
+      ]
+    },
+    "na_allowed": [
+      "normalized_bounded"
+    ]
+  }
+}

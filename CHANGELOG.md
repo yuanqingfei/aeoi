@@ -2,6 +2,43 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.44-draft（2026-12-09）
+
+起因：第 12 批，第 2 层的 `conv`（10.68）与 `xcorr`（10.69）。作者的决定（2026-12-09）：本批只做这两个（hilbert、spectrogram 放下一批）；直接求和，不用 FFT；只接受实数；conv 的 same 按 MATLAB。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.68（新） | CO-1 … CO-6：输入、定义、三种 shape（same 起点 ⌊m/2⌋，与 numpy 不同）、规范性的 Dot2 求和次序与 Ogita–Rump–Oishi 误差界、输出与比较 |
+| 2 | 10.69（新） | XC-1 … XC-6：补零规则（只在 scale = none 时）、MATLAB 的滞后约定 R_xy(m) = Σ x[n+m]·y[n]、求和次序、四种 scale 与 normalized 的分母次序、`normalized_bounded` 后置条件 |
+| 3 | 5.1 | 新码 `E.DOMAIN.ZERO_ENERGY` |
+| 4 | 第 10 章索引、12.3 | 两行新 profile；roadmap 79 / 102，新内核 `conv` |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::conv`（新） | 直接卷积、单个滞后的互相关、能量；每个元素一次 Dot2（复用 `kernels::sum`，RI-1），并给出向外放大的严格误差界 |
+| `aeoi-numeric::conv`（新） | `Conv`、`Xcorr` 两个算子 |
+| `scripts/write_manifests.py` | 两个 manifest；xcorr 的 `normalized_bounded` 登记进 `na_allowed` |
+| `scripts/golden/gen_golden_conv_xcorr.py`（新） | 真值：存储数据上的精确有理和（normalized 的平方根用 mpmath 60 位）；V-11：numpy.convolve、numpy.correlate。conv 19 例（6 例错误），xcorr 23 例（7 例错误） |
+| 一致性规则 | `rule_conv`、`rule_xcorr`：运行器用 Python 复现 Dot2（TwoSum、Veltkamp 拆分的 TwoProduct），按条款次序重算并要求逐位相等，再对照精确值检查误差界。代理改写 4 种（numpy 的 same 起点、普通求和、滞后方向反了、除数错） |
+| 示例 | conv：多项式乘法、MATLAB 的 same、相消（numpy.convolve 得 0，这里得精确的 1）、行向量错误；xcorr：时延估计（峰在 +7）、自相关、长度不同又要 unbiased 的错误 |
+| `.claude/skills/aeoi-engineering-compute` | 目录加两行（74 个算子） |
+
+**开发中发现的问题**
+
+- 条款前缀 `CV-` 已被 10.04 convert 使用，conv 改用 `CO-`。
+
+**结果**
+
+- parity：conv 300 个元素全部等于正确舍入的精确值；xcorr 186 个元素中 157 个等于正确舍入值（其余差在缩放那一次舍入），最大误差 / 容差 = 0.38。报告的误差界都覆盖实际误差。
+- `python3 scripts/build_spec.py`：`{{` 剩 0 个。`scripts/validate_examples.py` 退出码 0。`cargo test --workspace --release` 全部通过。
+- 参考实现一致性：2102 通过 / 0 失败 / 198 跳过（2300 例）。有数值规则的算子 63 / 74（85%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 115 种（新增 4 种）。
+- roadmap：79 / 102（77%），74 个算子，38 个内核。
+
 ## v0.4.43-draft（2026-12-02）
 
 起因：第 11 批，按依赖层自底向上做第 0 层的两个目标：`gradient`（10.66）与 `findpeaks`（10.67）。作者的决定（2026-12-02）：gradient 用 MATLAB 的差分公式（非等距坐标时内部只有一阶，不用 numpy 的二阶公式）；间距必须显式给出（与 trapz 同一条规则），支持一维与二维；findpeaks 按 MATLAB 的峰定义，第一版给出常用的全套选项，每个峰带 prominence 与宽度。

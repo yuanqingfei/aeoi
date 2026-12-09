@@ -1,0 +1,141 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.filter.conv",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": "req-conv-001",
+  "result": {
+    "c": {
+      "dtype": "f64",
+      "shape": [
+        6
+      ],
+      "data": [
+        2.0,
+        -6.0,
+        3.0,
+        8.0,
+        -17.0,
+        10.0
+      ]
+    },
+    "shape": "full",
+    "full_length": 6,
+    "offset": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "max_abs_error_bound": 1.8873791418627693e-15,
+      "bound_kind": "rigorous",
+      "basis": "每个元素是一次 Dot2 点积（CO-4）：|ĉ − c| ≤ u·|c| + γ_k²·Σ|u_j·v_{k−j}|（Ogita–Rump–Oishi 2005，k 为该元素的项数），在 f64 中向外放大后取各元素的最大值；相对“给定数据的精确卷积”"
+    },
+    "checks": {
+      "all_finite": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_u": 3,
+      "n_v": 4
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:conv:direct-dot2",
+      "routine": "conv (kernels::conv)",
+      "provenance": "aeoi://operators/signal.filter.conv/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "size",
+        "statement": "n·m ≤ 1e8",
+        "enforced_by": "error:E.RESOURCE.INPUT_TOO_LARGE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous",
+      "bound": {
+        "max_abs_error_bound": 1.8873791418627693e-15
+      },
+      "basis": "每个元素是一次 Dot2 点积（CO-4）：|ĉ − c| ≤ u·|c| + γ_k²·Σ|u_j·v_{k−j}|（Ogita–Rump–Oishi 2005，k 为该元素的项数），在 f64 中向外放大后取各元素的最大值；相对“给定数据的精确卷积”"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:f744e3f2421a364cc760625dca365d985aebdb8b5e363189a2abc4773180ea41",
+      "result": "sha256:53f947bebfbce6c9b74e41a20e3523e5faa3d79485b534af7ab0831c219baec4",
+      "output_hash": "sha256:4a239ad3727b5f231042be8a8f86efdbf21bd8f6411eeb34796b57889dfba7a0",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.filter.conv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:6e9ebad4ca87ce8008a174a79418639f170728efc2e9abb1e89c20d523caf4f0",
+    "output_hash": "sha256:4a239ad3727b5f231042be8a8f86efdbf21bd8f6411eeb34796b57889dfba7a0",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.196878
+  }
+}

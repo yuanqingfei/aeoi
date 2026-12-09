@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 77 个（75%），由 72 个 AEOI 算子提供。共享内核 37 个：已有 32，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 79 个（77%），由 74 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -12,6 +12,7 @@
 | 0 | `peaks` | 已有 | — | kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43） |
 | 0 | `rk` | 已有 | — | kernels::rk：Dormand–Prince 5(4)（同 scipy RK45）、稠密输出、刚性检测 |
 | 0 | `sum` | 已有 | — | kernels::sum：TwoSum、TwoProduct、Dot2、Neumaier 补偿求和 |
+| 1 | `conv` | 已有 | `sum` | kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44） |
 | 1 | `dense` | 已有 | `sum` | kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差 |
 | 1 | `expr` | 已有 | `libm` | aeoi-numeric::expr：表达式求值与自动微分 |
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
@@ -54,6 +55,8 @@
 | 1 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 已有 | `diff` |
 | 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | 待做 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
+| 2 | 信号 | conv | `signal.filter.conv` | 已有 | `conv`, `sum` |
+| 2 | 信号 | xcorr | `signal.spectral.xcorr` | 已有 | `conv`, `sum` |
 | 2 | 信号 | pwelch | `signal.spectral.pwelch` | 已有 | `window`, `fft` |
 | 2 | 信号 | fir1 | `signal.design.fir1` | 已有 | `window` |
 | 2 | 微积分与 ODE | ode45 | `ode.ivp.solve` | 已有 | `rk`, `expr` |
@@ -71,8 +74,6 @@
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
-| 2 | 信号 | conv | `signal.filter.conv` | 待做 | `fft`, `sum` |
-| 2 | 信号 | xcorr | `signal.spectral.xcorr` | 待做 | `fft` |
 | 2 | 信号 | spectrogram | `signal.spectral.spectrogram` | 待做 | `window`, `fft` |
 | 2 | 信号 | hilbert | `signal.spectral.hilbert` | 待做 | `fft` |
 | 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 待做 | `rk`, `expr` |
@@ -153,9 +154,9 @@
 |---|---|---|
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
-| 信号 | 15 | 9 |
+| 信号 | 15 | 11 |
 | 多项式、插值、拟合 | 9 | 5 |
 | 微积分与 ODE | 10 | 5 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 4 |
-| 合计 | 102 | 77（75%） |
+| 合计 | 102 | 79（77%） |

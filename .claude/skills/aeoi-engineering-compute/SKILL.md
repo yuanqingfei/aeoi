@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 72 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 74 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -84,7 +84,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（72 个）
+## 算子目录（74 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -117,17 +117,19 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_math_care / control_math_dare | care / icare、dare / idare | A, B, Q, R | Q 可以不定 |
 | control_math_lyap | lyap / dlyap | A, Q | 离散方程用 type = "discrete" |
 
-### 信号处理（10）
+### 信号处理（12）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | signal_spectral_fft | fft / ifft | x | 缺省 backward 归一化，可选单边谱，给出频率轴 |
 | signal_spectral_pwelch | pwelch | x | 缺省 periodic Hamming 窗；不去趋势 |
+| signal_spectral_xcorr | xcorr | x（y 可省，省略即自相关） | R_xy(m) = Σ x[n+m]·y[n]，峰在 +延迟；scale none / biased / unbiased / normalized（= coeff）；只收实数 |
 | signal_design_butter | butter | order + 截止频率 | 截止频率是 −3 dB 点；同时给出 zpk、sos、b/a |
 | signal_design_cheby1 | cheby1 | order, passband_ripple_db + 截止频率 | 截止频率是通带边缘 |
 | signal_design_cheby2 | cheby2 | order, stopband_attenuation_db + 截止频率 | 截止频率是阻带边缘 |
 | signal_design_fir1 | fir1 | order + 截止频率 | 缺省对称 Hamming 窗；奇数阶的高通、带阻会自动把阶数加 1 |
 | signal_design_freqz | freqz | b/a 或 sos | 缺省在 [0, π) 上取 512 点；每点带误差界 |
 | signal_filter_filter | filter / sosfilt | x + 滤波器 | 可给初始状态 zi，返回末状态 zf；x 每行一个通道 |
+| signal_filter_conv | conv | u, v | 也是多项式乘法；shape full / same / valid，same 同 MATLAB（与 numpy 不同）；补偿求和，相消也准；只收实数 |
 | signal_filter_filtfilt | filtfilt | x + 滤波器 | 零相位滤波；两端按 MATLAB 的方式奇延拓 |
 | signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
 

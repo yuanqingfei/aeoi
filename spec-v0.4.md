@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.43-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.44-draft
 
-> 状态：Draft v0.4.43 · 2026-12-02 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.44 · 2026-12-09 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -497,7 +497,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | 类别 | 何时使用 | `retryable` 默认 | 已登记的码（v0.3 新增的加粗） |
 |---|---|---|---|
 | `VALIDATION` | 输入不符合 schema 或语义约束 | true（改输入） | `SCHEMA`、`SHAPE`、`DTYPE`、`RANGE`、`NON_FINITE`、`NOT_SYMMETRIC`、`NOT_CONJUGATE`、`ZERO_DENOMINATOR`、`GRID`、`SPARSE_STRUCTURE`、`DIGEST_MISMATCH`、`REF_UNSUPPORTED`、`REF_FORBIDDEN`、**`OPTION_CONFLICT`**、**`RANK_DEFICIENT`**、**`UNGROUNDED_INPUT`**（v0.3.1，绑定层）、**`METHOD_UNAVAILABLE`**、`EXPRESSION`（v0.4.8，3.15） |
-| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE` |
+| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、**`ZERO_ENERGY`**、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE` |
 | `NUMERICAL` | 问题理论上可解，但数值上失败或不可信 | true（正则化/放宽/换算法） | `SINGULAR`、`NO_CONVERGENCE`、`OVERFLOW`、`POLE_ON_GRID`、`NON_FINITE_EVALUATION`、`STEP_SIZE_TOO_SMALL`、`LOCAL_MINIMUM` |
 | `RESOURCE` | 超时、超规模、被取消 | true | `TIMEOUT`、`INPUT_TOO_LARGE`、`COMPUTE_LIMIT`、`OUTPUT_TOO_LARGE` |
 | `INTERNAL` | 实现缺陷或后端异常 | false（可原样重试一次） | `PANIC`（`BACKEND`、`INVARIANT_VIOLATED` 为保留码，v0.2 算子未使用） |
@@ -521,6 +521,8 @@ v0.4.36 新增码：警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（Nyquist 包围
 v0.4.38 新增码：`E.NUMERICAL.OVERFLOW`（结果或必要的中间量不能表示为有限 f64，例如 `expm` 的谱在正半平面上太大；`retryable: false`，缩小问题尺度是换了一个问题。不得把溢出写成结果里的 `"Inf"`。10.56 EM-4）。
 
 v0.4.43 新增码：警告 `W.ACCURACY.WIDTH_CLIPPED`（`findpeaks` 的半高宽线在到达更高的峰或端点之前没有与信号相交，宽度量到基点为止、偏小；`details.count` 给出受影响的峰数，`width_clipped` 逐峰标出。10.67 FP-6）。
+
+v0.4.44 新增码：`E.DOMAIN.ZERO_ENERGY`（`xcorr` 的 normalized 缩放要除以 √(Σx²·Σy²)，某个序列全为零时没有定义；补丁改用 scale = "none"，需用户确认。10.69 XC-4）。
 
 规则：
 - X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent"别再调参了，问题本身不成立"，后者告诉 Agent"换个数值处理可能成功"。这是本规范对 Agent 最重要的区分。
@@ -850,6 +852,8 @@ v0.4.43 新增码：警告 `W.ACCURACY.WIDTH_CLIPPED`（`findpeaks` 的半高宽
 | 10.65 | `signal.spectral.pwelch`：Welch 功率谱密度（缺省 Hamming 周期窗，FFT 走已有内核） | [`profiles/10.65-pwelch.md`](profiles/10.65-pwelch.md) |
 | 10.66 | `calculus.diff.gradient`：离散数据的数值梯度（MATLAB 的差分公式，间距必须显式给出） | [`profiles/10.66-gradient.md`](profiles/10.66-gradient.md) |
 | 10.67 | `signal.measure.findpeaks`：信号的峰、prominence 与宽度（MATLAB 的定义与过滤次序） | [`profiles/10.67-findpeaks.md`](profiles/10.67-findpeaks.md) |
+| 10.68 | `signal.filter.conv`：实数序列的卷积（直接求和、Dot2、逐位可复现；same 同 MATLAB） | [`profiles/10.68-conv.md`](profiles/10.68-conv.md) |
+| 10.69 | `signal.spectral.xcorr`：互相关与自相关（MATLAB 约定，scale none / biased / unbiased / normalized） | [`profiles/10.69-xcorr.md`](profiles/10.69-xcorr.md) |
 
 ## 11. 参考实现
 
@@ -909,18 +913,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 102 个 MATLAB 函数，已覆盖 77 个（75%），由 72 个 AEOI 算子提供。共享内核 37 个：已有 32，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 79 个（77%），由 74 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
-| 信号 | 15 | 9 |
+| 信号 | 15 | 11 |
 | 多项式、插值、拟合 | 9 | 5 |
 | 微积分与 ODE | 10 | 5 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 4 |
-| 合计 | 102 | 77（75%） |
+| 合计 | 102 | 79（77%） |
 
 ## 13. Changelog
 

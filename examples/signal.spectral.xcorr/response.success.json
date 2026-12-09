@@ -1,0 +1,196 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.spectral.xcorr",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": "req-xcorr-001",
+  "result": {
+    "r": {
+      "dtype": "f64",
+      "shape": [
+        25
+      ],
+      "data": [
+        0.31603735732695676,
+        0.26606129704227144,
+        0.2676721127924469,
+        0.09117924932052296,
+        -0.3026727674896824,
+        -0.3377138977078161,
+        -0.40057323254304567,
+        -0.28071119268893074,
+        0.21625381310407013,
+        0.3667034198875315,
+        0.5218888101061044,
+        0.51739873826722,
+        -0.042692818973958775,
+        -0.3249638783800438,
+        -0.5948597325206261,
+        -0.7560159623678405,
+        -0.22759069153867556,
+        0.18735301419802022,
+        0.5980873006924067,
+        0.9765846707707165,
+        0.5981656973383191,
+        0.1790072472190287,
+        -0.23207767105805366,
+        -0.7283199169719995,
+        -0.5884311308148236
+      ]
+    },
+    "lags": [
+      -12,
+      -11,
+      -10,
+      -9,
+      -8,
+      -7,
+      -6,
+      -5,
+      -4,
+      -3,
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "maxlag": 12,
+    "scale": "normalized",
+    "autocorrelation": false,
+    "length": 40,
+    "zero_padded": null
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "max_abs_error_bound": 4.87902054143567e-16,
+      "bound_kind": "rigorous",
+      "basis": "每个滞后是一次 Dot2 点积（XC-3）：|R̂ − R| ≤ u·|R| + γ_k²·Σ|项|，再计入缩放的舍入（XC-4）；向外放大后取最大值；相对“给定数据的精确互相关”"
+    },
+    "checks": {
+      "all_finite": true,
+      "normalized_bounded": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_lags": 25
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:xcorr:direct-dot2",
+      "routine": "xcorr (kernels::conv)",
+      "provenance": "aeoi://operators/signal.spectral.xcorr/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "equal_length",
+        "statement": "scale ≠ none 时 x、y 等长",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonzero_energy",
+        "statement": "normalized 时 x、y 都不全为零",
+        "enforced_by": "error:E.DOMAIN.ZERO_ENERGY"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous",
+      "bound": {
+        "max_abs_error_bound": 4.87902054143567e-16
+      },
+      "basis": "每个滞后是一次 Dot2 点积（XC-3）：|R̂ − R| ≤ u·|R| + γ_k²·Σ|项|，再计入缩放的舍入（XC-4）；向外放大后取最大值；相对“给定数据的精确互相关”"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "normalized_bounded": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "normalized_bounded": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:230105b89e07cf93dd457eb9178ff46466c90bb230174e3b5385610384ebe763",
+      "result": "sha256:9434fa4ad69e36b7e338972611c4253a2552ce0185bdedf7ec55b6edb2e844aa",
+      "output_hash": "sha256:1bc4a2df349805b850796216705435cf66b83be77f3823acc2dae2503ada8cd4",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.spectral.xcorr@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:94d7f2d83f314e0a6c6e2e63ea0d4eeb236e91a2bd1fe01a85dfb2df8fa3d6f3",
+    "output_hash": "sha256:1bc4a2df349805b850796216705435cf66b83be77f3823acc2dae2503ada8cd4",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.218303
+  }
+}
