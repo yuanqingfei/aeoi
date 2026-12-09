@@ -138,8 +138,8 @@ add("信号", [
     ("cheby1/cheby2", "signal.design.cheby1 / signal.design.cheby2", "done", ["iir"]),
     ("filtfilt",  "signal.filter.filtfilt",    "done", ["filter"]),
     ("freqz",     "signal.design.freqz",       "done", ["poly", "freqresp"]),
-    ("conv",      "signal.filter.conv",        "todo", ["fft", "sum"]),
-    ("xcorr",     "signal.spectral.xcorr",     "todo", ["fft"]),
+    ("conv",      "signal.filter.conv",        "todo", ["fft", "sum"]),  # 进行中：会话 0112VEKm（2026-12-09），与 xcorr 同批
+    ("xcorr",     "signal.spectral.xcorr",     "todo", ["fft"]),  # 进行中：会话 0112VEKm（2026-12-09），与 conv 同批
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
     ("spectrogram","signal.spectral.spectrogram","todo", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "todo", ["fft"]),
