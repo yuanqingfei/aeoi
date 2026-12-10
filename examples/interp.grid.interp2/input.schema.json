@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/interp.grid.interp2/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "y",
+    "v",
+    "xq",
+    "yq"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "x 方向网格坐标 [nx]，严格递增"
+    },
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "y 方向网格坐标 [ny]，严格递增"
+    },
+    "v": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "网格值 [ny, nx]：v[j][i] 是 (x_i, y_j) 处的值（同 MATLAB meshgrid 的 V；scipy / ndgrid 的 [nx, ny] 要先转置）"
+    },
+    "xq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "查询点的 x 坐标"
+    },
+    "yq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "查询点的 y 坐标"
+    },
+    "method": {
+      "enum": [
+        "linear",
+        "nearest",
+        "cubic",
+        "spline"
+      ],
+      "default": "linear",
+      "x-aeoi-provenance": "convention",
+      "description": "linear（缺省）、nearest、cubic（三次卷积，等距网格）、spline（张量积样条）"
+    },
+    "query": {
+      "enum": [
+        "points",
+        "grid"
+      ],
+      "default": "points",
+      "x-aeoi-provenance": "convention",
+      "description": "points（缺省，xq、yq 等长，逐点配对）或 grid（xq × yq 网格，结果 [len(yq), len(xq)]）"
+    },
+    "extrapolation": {
+      "enum": [
+        "error",
+        "nan",
+        "clamp",
+        "extrapolate"
+      ],
+      "default": "error",
+      "x-aeoi-provenance": "convention",
+      "description": "查询点超出网格时：error（缺省）、nan、clamp（坐标截到网格边界）、extrapolate（延长边上那一段）。不确定时问用户"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [nx] 严格递增",
+    "y: [ny] 严格递增",
+    "v: [ny, nx]",
+    "points：xq、yq 等长 [q]；grid：xq [mx]、yq [my]"
+  ]
+}

@@ -863,3 +863,41 @@ fn integral2_example() {
     assert_eq!(e["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
     assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "remediation");
 }
+
+/// v0.4.48: spline — request.json (positions of a cart: velocity and acceleration from the not-a-knot spline),
+/// request.pchip.json (step data: pchip stays within [0, 1]), request.error.json (pchip + end_slopes → OPTION_CONFLICT).
+#[test]
+fn spline_example() {
+    let op = "interp.grid.spline";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.pchip.json", "response.pchip.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+    }
+    let p = call(op, &read(&format!("{dir}/request.pchip.json")));
+    assert!(p["result"]["yq"]["data"].as_array().unwrap().iter().all(|v| (0.0..=1.0).contains(&v.as_f64().unwrap())), "pchip does not overshoot");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
+    assert_eq!(e["error"]["details"]["conflicting_fields"], serde_json::json!(["method", "end_slopes"]));
+    assert_eq!(e["error"]["remediation"].as_array().unwrap().len(), 3, "two patches and ask_user (F-8 (b))");
+}
+
+/// v0.4.48: interp2 — request.json (peaks on a 7 × 7 grid, linear, scattered points), request.grid.json (spline,
+/// query = grid → [len(yq), len(xq)]), request.error.json (v given as [nx, ny] → SHAPE with details.transposed).
+#[test]
+fn interp2_example() {
+    let op = "interp.grid.interp2";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.grid.json", "response.grid.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+    }
+    let g = call(op, &read(&format!("{dir}/request.grid.json")));
+    assert_eq!(g["result"]["vq"]["shape"], serde_json::json!([2, 3]));
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+    assert_eq!(e["error"]["details"]["transposed"], true);
+}

@@ -1,0 +1,27 @@
+# Parity test spec — interp.grid.spline 0.4.0 (AEOI v0.4.48-draft)
+operator: interp.grid.spline
+references:
+  - {engine: scipy, version: "scipy 1.18.1 CubicSpline (bc_type not-a-knot / ((1, s0), (1, sn))), PchipInterpolator", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_spline.py, golden_store: "golden/python-control/interp.grid.spline/0.4.0/*.json",
+     note: "coefficients from .c (highest power first = MATLAB mkpp order), slopes and derivatives from .derivative(); NOT MATLAB output"}
+  - {engine: exact, role: truth, status: active, note: "cubic data under not-a-knot (n ≥ 4) and under clamped with the true end slopes, a straight line under pchip: values and derivatives of the polynomial itself (V-11)"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "spline(x, y) / spline(x, [s0 y sn]) / pchip(x, y); compare pp.coefs with unmkpp"}
+runner: "cargo test --release -p aeoi-numeric --test parity_spline"
+tolerance_class: T1
+compare:
+  coefs: "|Δ| ≤ 1e-10 · max |coefs| (relative to the largest coefficient of the case)"
+  slopes: "≤ 1e-11 · max |slopes|"
+  yq: "≤ 1e-12 · max(1, max |yq|)"
+  dyq: "≤ 1e-11 · max(1, max |dyq|)"
+  d2yq: "≤ 1e-10 · max(1, max |d2yq|)"
+  exact: "≤ 1e-11 relative"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_spline)
+  coefs: "relative 1e-10 against the golden; pp.breaks = x exactly; end_conditions echoed"
+  values: "yq / dyq / d2yq as above; NaN exactly where extrapolation = nan puts it; clamp gives derivatives 0"
+  independent: "the runner rebuilds each piece's values at both ends from the returned coefs and checks them against y (SP-2)"
+case_families:
+  - {name: "spline_random / spline_pp_only / spline_two_points_line / spline_three_points_parabola / spline_wide_spacing / spline_cubic_exact", n: 6}
+  - {name: "clamped_random / clamped_cubic_exact / clamped_two_points_hermite / clamped_multichannel", n: 4}
+  - {name: "pchip_monotone / pchip_shape / pchip_line_exact / pchip_two_points / pchip_multichannel", n: 5}
+  - {name: "extrap_nan / extrap_clamp / extrap_extrapolate / extrap_pchip_extrapolate", n: 4}
+  - {name: errors, n: 7, expect: "E.VALIDATION.OPTION_CONFLICT ×2, SHAPE ×2, GRID, SCHEMA, E.DOMAIN.EXTRAPOLATION_REQUIRED"}

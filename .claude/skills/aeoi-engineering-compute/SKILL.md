@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 79 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 81 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -61,7 +61,9 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - trapz、gradient 要给 `x` 或 `dx`（MATLAB 缺省步长是 1）；
   - pade 的 `delay` 和 `order`；
   - 滤波器的截止频率；
-  - interp1 超出数据范围时缺省报错，要显式选择 `nan`、`clamp` 或 `extrapolate`。
+  - interp1、spline、interp2 超出数据范围时缺省报错，要显式选择 `nan`、`clamp` 或 `extrapolate`（MATLAB interp2 缺省给 NaN）。
+  - interp2 的 v 是 meshgrid 布局 [len(y), len(x)]（行对应 y）；scipy / ndgrid 的 [nx, ny] 要先转置。
+  - spline 的端点斜率写成 `end_slopes = [s0, sn]`，不要像 MATLAB 那样把它们拼进 y。
 - 求解精度：
   - integral 缺省容差 rel 1e-10、abs 1e-12，比 MATLAB 严；integral2 缺省同 MATLAB（rel 1e-6、abs 1e-10）。
   - ode23 在同样的 rtol 下全局误差比 ode45 大得多；看 `trust.checks.tolerance_consistent`，为 false 时收紧容差或改用 ode45。
@@ -85,7 +87,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（79 个）
+## 算子目录（81 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -156,7 +158,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | linalg_decomp_schur | schur | A | form 可选 real 或 complex |
 | linalg_func_expm | expm | A | 用 Padé 13 阶缩放平方 |
 
-### 多项式、插值与拟合（5）
+### 多项式、插值与拟合（7）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | fit_poly_polyval | polyval | p, x | 补偿 Horner；可带 polyfit 返回的 mu |
@@ -164,6 +166,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | fit_poly_polyfit | polyfit | x, y, degree | 病态时建议用 center_scale |
 | fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0 | LM 算法，无约束 |
 | interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、spline |
+| interp_grid_spline | spline / pchip | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
+| interp_grid_interp2 | interp2 | x, y, v, xq, yq | v 为 [len(y), len(x)]；方法 linear / nearest / cubic（要求等距）/ spline；query = grid 时结果为 [len(yq), len(xq)] |
 
 ### 方程求解、积分与 ODE（6）
 | 工具 | MATLAB | 必填 | 要点 |

@@ -1,0 +1,87 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "interp.grid.interp2",
+ "operator_version": "0.4.0",
+ "case_family": "spline_two_by_three",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.0,
+    1.0
+   ]
+  },
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.0,
+    1.0,
+    3.0
+   ]
+  },
+  "v": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    2
+   ],
+   "data": [
+    0.0,
+    0.0,
+    1.0,
+    2.0,
+    9.0,
+    12.0
+   ]
+  },
+  "xq": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.5,
+    0.9
+   ]
+  },
+  "yq": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.5,
+    2.0
+   ]
+  },
+  "method": "spline"
+ },
+ "reference_env": {
+  "engine": "scipy RegularGridInterpolator (linear), nested CubicSpline not-a-knot (spline), numpy (nearest-up, Keys cubic convolution)",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261211,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "vq": [
+   0.5,
+   5.800000000000001
+  ],
+  "shape": [
+   2
+  ],
+  "v_scale": 12.0,
+  "vq_exact": [
+   0.5,
+   5.8
+  ]
+ }
+}

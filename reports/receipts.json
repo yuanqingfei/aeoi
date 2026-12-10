@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1638,
-  "golden_errors": 403,
+  "golden_successes": 1678,
+  "golden_errors": 417,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -107,6 +107,12 @@
     },
     "interp.grid.interp1": {
       "verified": 44
+    },
+    "interp.grid.interp2": {
+      "verified": 21
+    },
+    "interp.grid.spline": {
+      "verified": 19
     },
     "linalg.decomp.chol": {
       "verified": 7

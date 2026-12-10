@@ -1,0 +1,177 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "interp.grid.interp2",
+  "version": "0.5.0",
+  "title": "2-D gridded interpolation (meshgrid layout)",
+  "description": "二维网格插值（= MATLAB interp2(X, Y, V, Xq, Yq, method)）：x [nx]、y [ny] 严格递增，v 为 [ny, nx]（同 MATLAB meshgrid：行对应 y、列对应 x）。方法 linear（缺省）、nearest、cubic（三次卷积，要求等距网格）、spline（张量积 not-a-knot 样条）。查询可以是散点 (xq[k], yq[k])，也可以是网格 xq × yq（query = grid，结果 [len(yq), len(xq)]）。查询点超出网格时缺省报错，由调用方选择 nan、clamp 或 extrapolate（同 interp1）。",
+  "category": "analysis",
+  "tags": [
+    "interpolation",
+    "interp2",
+    "bilinear",
+    "bicubic",
+    "spline",
+    "grid"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x、y 为严格递增的坐标向量",
+      "v 为 [len(y), len(x)]（meshgrid 布局）",
+      "cubic：每个方向等距、至少 3 个点"
+    ],
+    "not_for": [
+      "散乱数据（griddata）",
+      "三维及更高维（interp3、interpn）",
+      "makima",
+      "图像缩放（imresize 的抗混叠）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "先沿 x、后沿 y：对需要的每一行沿 x 做一维插值，再沿 y 对这些行值做一维插值；坐标恰为网格节点时直接取该行 / 列。linear：slope·(v − a_i) + f_i（同 interp1）。nearest：每个方向中点归右。cubic：Keys 三次卷积（a = −1/2），端点外的邻点取 3f_0 − 3f_1 + f_2（对二次函数精确）。spline：每行沿 x 的 not-a-knot 样条，再对 x 处的行值沿 y 做 not-a-knot 样条（与 interp1 同一内核）。范围外：error（缺省，E.DOMAIN.EXTRAPOLATION_REQUIRED）/ nan / clamp（坐标截到网格边界）/ extrapolate（延长边上那一段；nearest 取边界值）",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "R. G. Keys, Cubic convolution interpolation for digital image processing, IEEE Trans. ASSP 29(6), 1981",
+        "doi": "10.1109/TASSP.1981.1163711"
+      },
+      {
+        "type": "textbook",
+        "cite": "C. de Boor, A Practical Guide to Splines, rev. ed., Springer 2001, Ch. XVII（张量积样条）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "interp2::eval",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_points": 10000000,
+    "max_output_values": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/interp.grid.interp2/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.EXTRAPOLATION_REQUIRED",
+    "E.NUMERICAL.SINGULAR",
+    "E.RESOURCE.OUTPUT_TOO_LARGE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.ACCURACY.EXTRAPOLATED"
+  ],
+  "mcp": {
+    "tool_name": "interp_grid_interp2",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:interp2:row-then-column",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "strictly_increasing",
+        "statement": "x、y 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "layout",
+        "statement": "v 为 meshgrid 布局 [len(y), len(x)]",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "uniform_for_cubic",
+        "statement": "cubic 要求等距网格",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "in_range",
+        "statement": "查询点在网格内，或调用方显式选择了范围外的处理",
+        "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
+      },
+      {
+        "id": "model",
+        "statement": "插值曲面是方法决定的一种约定曲面，不是真实函数",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite",
+      "local_bounds",
+      "pieces_interpolate"
+    ],
+    "coverage": {
+      "local_bounds": "full",
+      "pieces_interpolate": "full"
+    },
+    "guards": {
+      "local_bounds": [
+        "/vq"
+      ],
+      "pieces_interpolate": [
+        "/vq"
+      ]
+    },
+    "na_allowed": [
+      "local_bounds",
+      "pieces_interpolate"
+    ]
+  }
+}

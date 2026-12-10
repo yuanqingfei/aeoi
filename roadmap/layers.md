@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 85 个（83%），由 79 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 87 个（85%），由 81 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -25,7 +25,7 @@
 | 2 | `newton` | 已有 | `dense` | kernels::newton：Powell dogleg 信赖域、后验 Newton 修正与 κ₁(J) |
 | 2 | `quasi` | 待新写 | `dense` | 拟 Newton（BFGS）与线搜索 |
 | 2 | `schur` | 已有 | `dense` | kernels::schur：Hessenberg + Francis 双位移 QR |
-| 2 | `spline` | 已有 | `dense` | kernels::spline：pchip / not-a-knot 斜率、dgtsv、PPoly 系数 |
+| 2 | `spline` | 已有 | `dense` | kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48） |
 | 2 | `svd` | 已有 | `dense` | kernels::svd：单边 Jacobi SVD |
 | 3 | `bvp` | 待新写 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、复 Schur、一般特征向量 |
@@ -80,6 +80,8 @@
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `dense`, `svd` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
+| 3 | 多项式、插值、拟合 | spline/pchip | `interp.grid.spline` | 已有 | `spline` |
+| 3 | 多项式、插值、拟合 | interp2 | `interp.grid.interp2` | 已有 | `spline` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
 | 3 | 线性代数 | svd | `linalg.decomp.svd` | 已有 | `svd` |
 | 3 | 线性代数 | schur | `linalg.decomp.schur` | 已有 | `schur` |
@@ -92,8 +94,6 @@
 | 3 | 非线性方程与优化 | fsolve | `nonlinear.system.fsolve` | 已有 | `newton`, `expr` |
 | 3 | 非线性方程与优化 | linprog | `optim.linear.linprog` | 已有 | `lp` |
 | 3 | 信号 | resample | `signal.rate.resample` | 待做 | **fir1**, `filter` |
-| 3 | 多项式、插值、拟合 | spline/pchip | `interp.grid.spline` | 待做 | `spline` |
-| 3 | 多项式、插值、拟合 | interp2 | `interp.grid.interp2` | 待做 | `spline` |
 | 3 | 统计 | regress | `stats.regression.regress` | 待做 | `dense`, `svd` |
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 待做 | `quasi`, `expr` |
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
@@ -155,8 +155,8 @@
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
 | 信号 | 15 | 13 |
-| 多项式、插值、拟合 | 9 | 5 |
+| 多项式、插值、拟合 | 9 | 7 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 6 |
-| 合计 | 102 | 85（83%） |
+| 合计 | 102 | 87（85%） |

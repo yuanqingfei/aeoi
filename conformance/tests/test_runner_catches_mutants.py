@@ -144,6 +144,10 @@ PROXY_EXPECT = {
     "integral2_estimate_hidden": ("calculus.quadrature.integral2", "IG-5"),
     "integral2_inner_tol_not_tightened": ("calculus.quadrature.integral2", "IG-3"),
     "ode23_labelled_ode45": ("ode.ivp.solve", "OD-2a"),
+    "spline_coefs_lowest_first": ("interp.grid.spline", "SP-2"),
+    "spline_derivative_scaled": ("interp.grid.spline", "SP-3"),
+    "interp2_grid_transposed": ("interp.grid.interp2", "IT-2"),
+    "interp2_off_node": ("interp.grid.interp2", "IT-3"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

@@ -1,0 +1,89 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "interp.grid.spline",
+ "operator_version": "0.4.0",
+ "case_family": "clamped_two_points_hermite",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.0,
+    2.0
+   ]
+  },
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    1.0,
+    3.0
+   ]
+  },
+  "end_slopes": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.0,
+    0.0
+   ]
+  },
+  "xq": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.5,
+    1.0,
+    1.5
+   ]
+  },
+  "derivatives": 1
+ },
+ "reference_env": {
+  "engine": "scipy.interpolate CubicSpline (not-a-knot / clamped) and PchipInterpolator",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261210,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "coefs": [
+   -0.5,
+   1.5,
+   0.0,
+   1.0
+  ],
+  "coefs_shape": [
+   1,
+   4
+  ],
+  "slopes": [
+   0.0,
+   0.0
+  ],
+  "y_scale": 3.0,
+  "end_conditions": "clamped",
+  "yq": [
+   1.3125,
+   2.0,
+   2.6875
+  ],
+  "dyq": [
+   1.125,
+   1.5,
+   1.125
+  ],
+  "shape": [
+   3
+  ]
+ }
+}

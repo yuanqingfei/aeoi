@@ -1,0 +1,163 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "interp.grid.interp2",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "vq": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        3
+      ],
+      "data": [
+        0.15702376700072884,
+        0.3397277937015434,
+        1.5874995016803775,
+        -1.3208719046638806,
+        2.1234622783198405,
+        2.9550637194345337
+      ]
+    },
+    "method": "spline",
+    "query": "grid",
+    "extrapolation": "error",
+    "out_of_range_count": 0,
+    "layout": "meshgrid"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "piece_end_rel": 8.824200986631119e-17,
+      "definition": "x 方向各行样条与 y 方向样条在每段右端点处与数据之差（同 interp1 IP-5）"
+    },
+    "condition": {
+      "nx": 7,
+      "ny": 7
+    },
+    "error_estimate": {
+      "kind": "rounding_only",
+      "note": "只含舍入误差；插值曲面相对未知函数的误差取决于数据，算子无法估计"
+    },
+    "checks": {
+      "all_finite": true,
+      "local_bounds": null,
+      "pieces_interpolate": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "local_bounds_violations": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:interp2:row-then-column",
+      "routine": "interp2::eval",
+      "provenance": "aeoi://operators/interp.grid.interp2/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "strictly_increasing",
+        "statement": "x、y 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "layout",
+        "statement": "v 为 meshgrid 布局 [len(y), len(x)]",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "uniform_for_cubic",
+        "statement": "cubic 要求等距网格",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "in_range",
+        "statement": "查询点在网格内，或调用方显式选择了范围外的处理",
+        "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
+      },
+      {
+        "id": "model",
+        "statement": "插值曲面是方法决定的一种约定曲面，不是真实函数",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "local_bounds": null,
+        "pieces_interpolate": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "local_bounds": "full",
+        "pieces_interpolate": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:3016b481d6b25fc4449eaca5b64f7721037169fd351e4a9d8ee7b46014eb9fdf",
+      "result": "sha256:583ca7120607def36f021d1f32a19cccee54fe5fa62b51f96330a111b88c22dc",
+      "output_hash": "sha256:cdbfb2ed067a9355e276894629b64effd662782fe269290197f7721c9839baef",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of interp.grid.interp2@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:d116572a1edaae9b7e880d63ce97f95ab50a29673740ad0f3ada1f8cfe782db9",
+    "output_hash": "sha256:cdbfb2ed067a9355e276894629b64effd662782fe269290197f7721c9839baef",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.260988
+  }
+}

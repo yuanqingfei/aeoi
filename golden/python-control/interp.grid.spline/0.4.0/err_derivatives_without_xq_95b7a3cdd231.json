@@ -1,0 +1,40 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "interp.grid.spline",
+ "operator_version": "0.4.0",
+ "case_family": "err_derivatives_without_xq",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.0,
+    1.0,
+    2.0
+   ]
+  },
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "derivatives": 1
+ },
+ "reference_env": {
+  "engine": "scipy.interpolate CubicSpline (not-a-knot / clamped) and PchipInterpolator",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261210,
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.OPTION_CONFLICT"
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/interp.grid.spline/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "y"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "采样点 [n]，严格递增"
+    },
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "采样值：[n]，或 [k, n]（k 个通道，每行一个）"
+    },
+    "method": {
+      "enum": [
+        "spline",
+        "pchip"
+      ],
+      "default": "spline",
+      "x-aeoi-provenance": "convention",
+      "description": "spline（缺省，not-a-knot 三次样条，= MATLAB spline）或 pchip（保形，不过冲，= MATLAB pchip）"
+    },
+    "end_slopes": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "固定端点斜率 [s0, sn]（多通道 [k, 2]）：= MATLAB spline(x, [s0 y sn])；只用于 spline"
+    },
+    "xq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "可选的查询点 [q]；不给则只返回 pp 形式"
+    },
+    "derivatives": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "default": 0,
+      "x-aeoi-provenance": "convention",
+      "description": "在 xq 上另给几阶导数：0（缺省，只给值）、1、2"
+    },
+    "extrapolation": {
+      "enum": [
+        "error",
+        "nan",
+        "clamp",
+        "extrapolate"
+      ],
+      "default": "error",
+      "x-aeoi-provenance": "convention",
+      "description": "查询点超出 [x 的最小值, 最大值] 时：error（缺省）、nan、clamp（值取端点、导数为 0）、extrapolate（延长端点那一段）。不确定时问用户"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 严格递增",
+    "y: [n] 或 [k, n]",
+    "end_slopes: [2] 或 [k, 2]",
+    "xq: [q]"
+  ]
+}

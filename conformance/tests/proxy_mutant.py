@@ -745,6 +745,28 @@ def m_ode23_labelled_ode45(r):               # method echo lost: always reports 
         r["method"] = "ode45"
 
 
+def m_spline_coefs_lowest_first(r):        # pp coefficients in numpy.polyval-reversed order (lowest power first)
+    c = r["pp"]["coefs"]
+    d = c["data"]
+    c["data"] = [v for k in range(0, len(d), 4) for v in reversed(d[k:k + 4])]
+
+
+def m_spline_derivative_scaled(r):         # first derivative off by 1 %
+    if "dyq" in r:
+        r["dyq"]["data"] = [v * 1.01 if isinstance(v, (int, float)) else v for v in r["dyq"]["data"]]
+
+
+def m_interp2_grid_transposed(r):          # grid result laid out xq-major instead of meshgrid (rows = yq)
+    if r.get("query") == "grid":
+        ny, nx = r["vq"]["shape"]
+        d = r["vq"]["data"]
+        r["vq"]["data"] = [d[(k % ny) * nx + k // ny] for k in range(ny * nx)]
+
+
+def m_interp2_off_node(r):                 # values perturbed by 1e-9 relative (as if nodes were not hit exactly)
+    r["vq"]["data"] = [v * (1 + 1e-9) + 1e-12 if isinstance(v, (int, float)) else v for v in r["vq"]["data"]]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -873,6 +895,10 @@ MUTANTS = {
     "integral2_estimate_hidden": ("calculus.quadrature.integral2", m_integral2_estimate_hidden),
     "integral2_inner_tol_not_tightened": ("calculus.quadrature.integral2", m_integral2_inner_tol_not_tightened),
     "ode23_labelled_ode45": ("ode.ivp.solve", m_ode23_labelled_ode45),
+    "spline_coefs_lowest_first": ("interp.grid.spline", m_spline_coefs_lowest_first),
+    "spline_derivative_scaled": ("interp.grid.spline", m_spline_derivative_scaled),
+    "interp2_grid_transposed": ("interp.grid.interp2", m_interp2_grid_transposed),
+    "interp2_off_node": ("interp.grid.interp2", m_interp2_off_node),
 }
 
 

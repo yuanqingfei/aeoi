@@ -1,0 +1,249 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "interp.grid.spline",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "pp": {
+      "form": "pp",
+      "breaks": {
+        "dtype": "f64",
+        "shape": [
+          7
+        ],
+        "data": [
+          0.0,
+          0.5,
+          1.0,
+          1.5,
+          2.0,
+          2.5,
+          3.0
+        ]
+      },
+      "coefs": {
+        "dtype": "f64",
+        "shape": [
+          6,
+          4
+        ],
+        "data": [
+          -0.04190476190476122,
+          0.5228571428571418,
+          -0.010952380952380603,
+          0.0,
+          -0.04190476190476122,
+          0.45999999999999996,
+          0.4804761904761903,
+          0.12,
+          -0.030476190476189657,
+          0.39714285714285635,
+          0.9090476190476193,
+          0.47,
+          -0.15619047619047777,
+          0.35142857142857187,
+          1.2833333333333334,
+          1.02,
+          -0.06476190476190524,
+          0.11714285714285744,
+          1.5176190476190472,
+          1.73,
+          -0.06476190476190169,
+          0.020000000000000018,
+          1.5861904761904755,
+          2.51
+        ]
+      },
+      "pieces": 6,
+      "order": 4,
+      "dim": 1
+    },
+    "slopes": {
+      "dtype": "f64",
+      "shape": [
+        7
+      ],
+      "data": [
+        -0.010952380952380603,
+        0.4804761904761903,
+        0.9090476190476193,
+        1.2833333333333334,
+        1.5176190476190472,
+        1.5861904761904755,
+        1.5576190476190495
+      ]
+    },
+    "method": "spline",
+    "end_conditions": "not-a-knot",
+    "yq": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.029285714285714318,
+        0.7216071428571429,
+        2.906785714285714
+      ]
+    },
+    "dyq": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.24261904761904757,
+        1.101904761904762,
+        1.584047619047619
+      ]
+    },
+    "d2yq": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.9828571428571418,
+        0.7485714285714282,
+        -0.0571428571428525
+      ]
+    },
+    "derivatives": 2,
+    "extrapolation": "error",
+    "out_of_range_count": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "piece_end_rel": 0.0,
+      "spline_c2_rel": 3.3643121958338077e-16,
+      "definition": "同 interp1 IP-5：每段在右端点处与数据之差 / (|y_k| + |y_{k+1}| + (|s_k| + |s_{k+1}|)·h)；样条：内部节点两侧二阶导之差 / 全局尺度"
+    },
+    "condition": {
+      "n": 7,
+      "min_spacing": 0.5
+    },
+    "error_estimate": {
+      "kind": "rounding_only",
+      "note": "只含舍入误差；插值曲线相对未知函数的误差取决于数据，算子无法估计"
+    },
+    "checks": {
+      "all_finite": true,
+      "pieces_interpolate": true,
+      "spline_c2": true,
+      "local_bounds": null
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "local_bounds_violations": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:spline:pp-not-a-knot-clamped-pchip",
+      "routine": "pp::spline",
+      "provenance": "aeoi://operators/interp.grid.spline/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "strictly_increasing",
+        "statement": "x 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "in_range",
+        "statement": "查询点在数据范围内，或调用方显式选择了范围外的处理",
+        "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
+      },
+      {
+        "id": "model",
+        "statement": "插值曲线是方法决定的一种约定曲线，不是真实函数；导数尤其依赖端点条件",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "channels",
+        "statement": "y 每行一个通道",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "pieces_interpolate": true,
+        "spline_c2": true,
+        "local_bounds": null
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "pieces_interpolate": "full",
+        "spline_c2": "full",
+        "local_bounds": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:fce0d04a8f3f9ba790ee19b7b9600b3fb63188371211fbf7003b329b1ad4a203",
+      "result": "sha256:662a989aba8235160e81d3a89b1ae91ebff441c309f334631e9615f35a605d8f",
+      "output_hash": "sha256:a1f0a86340fc8ad1486a7d6b6df35cef1cbccbdb3a8767a5b9636d03ed2fa6ae",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of interp.grid.spline@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:1cf339d0744f2c40b2387f259170e1f1153dcaeec3e7dc61e732d02973092dcb",
+    "output_hash": "sha256:a1f0a86340fc8ad1486a7d6b6df35cef1cbccbdb3a8767a5b9636d03ed2fa6ae",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.27666
+  }
+}

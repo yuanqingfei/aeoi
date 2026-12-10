@@ -1,7 +1,8 @@
 //! Piecewise-cubic interpolation kernel: pchip slopes (Fritsch–Butland, scipy PchipInterpolator = MATLAB
 //! pchip), not-a-knot cubic spline slopes (scipy CubicSpline = MATLAB spline) with a LAPACK dgtsv
-//! tridiagonal solve, Hermite coefficients in scipy PPoly order, and interval search. Shared by interp1
-//! and later spline / interp2 (spec 11.5 RI-1).
+//! tridiagonal solve, Hermite coefficients in scipy PPoly order, and interval search. Shared by interp1,
+//! spline and interp2 (spec 11.5 RI-1). v0.4.48: clamped (complete) spline slopes, derivatives of a piece,
+//! the residual checks of interp1 (moved here unchanged), and Keys cubic convolution (MATLAB interp2 'cubic').
 
 /// LAPACK dgtsv (tridiagonal, partial pivoting), single right-hand side. dl, d, du are overwritten.
 pub fn gtsv(mut dl: Vec<f64>, mut d: Vec<f64>, mut du: Vec<f64>, mut b: Vec<f64>) -> Option<Vec<f64>> {
@@ -122,6 +123,30 @@ pub fn spline_slopes(x: &[f64], y: &[f64]) -> Option<Vec<f64>> {
     gtsv(lower, diag, upper, b)
 }
 
+/// Slopes of the clamped ("complete") cubic spline with prescribed end slopes s0, sn (scipy CubicSpline
+/// bc_type = ((1, s0), (1, sn)); MATLAB spline with y of length n + 2). Interior rows as for not-a-knot; the
+/// first and last rows are identities. Works for every n ≥ 2 (n = 2: the Hermite cubic).
+pub fn clamped_slopes(x: &[f64], y: &[f64], s0: f64, sn: f64) -> Option<Vec<f64>> {
+    let n = x.len();
+    let dx: Vec<f64> = (0..n - 1).map(|i| x[i + 1] - x[i]).collect();
+    let slope: Vec<f64> = (0..n - 1).map(|i| (y[i + 1] - y[i]) / dx[i]).collect();
+    let mut diag = vec![0.0; n];
+    let mut upper = vec![0.0; n - 1];
+    let mut lower = vec![0.0; n - 1];
+    let mut b = vec![0.0; n];
+    for i in 1..n - 1 {
+        diag[i] = 2.0 * (dx[i - 1] + dx[i]);
+        upper[i] = dx[i - 1];
+        lower[i - 1] = dx[i];
+        b[i] = 3.0 * (dx[i] * slope[i - 1] + dx[i - 1] * slope[i]);
+    }
+    diag[0] = 1.0;
+    b[0] = s0;
+    diag[n - 1] = 1.0;
+    b[n - 1] = sn;
+    gtsv(lower, diag, upper, b)
+}
+
 /// Cubic Hermite coefficients of piece i (scipy CubicHermiteSpline / PPoly order).
 pub fn coeffs(x: &[f64], y: &[f64], s: &[f64], i: usize) -> [f64; 4] {
     let h = x[i + 1] - x[i];
@@ -131,6 +156,90 @@ pub fn coeffs(x: &[f64], y: &[f64], s: &[f64], i: usize) -> [f64; 4] {
 }
 pub fn horner(c: &[f64; 4], d: f64) -> f64 {
     ((c[0] * d + c[1]) * d + c[2]) * d + c[3]
+}
+
+/// First derivative of a piece: (3c0·d + 2c1)·d + c2.
+pub fn horner_d1(c: &[f64; 4], d: f64) -> f64 {
+    (3.0 * c[0] * d + 2.0 * c[1]) * d + c[2]
+}
+/// Second derivative of a piece: 6c0·d + 2c1.
+pub fn horner_d2(c: &[f64; 4], d: f64) -> f64 {
+    6.0 * c[0] * d + 2.0 * c[1]
+}
+
+/// Largest relative mismatch of a piece at its right end (interp1 IP-5 `pieces_interpolate`):
+/// |p_k(h_k) − y_{k+1}| / (|y_k| + |y_{k+1}| + (|s_k| + |s_{k+1}|)·h_k).
+pub fn piece_end_rel(x: &[f64], y: &[f64], s: &[f64]) -> f64 {
+    let n = x.len();
+    let mut e = 0.0f64;
+    for k in 0..n - 1 {
+        let c = coeffs(x, y, s, k);
+        let h = x[k + 1] - x[k];
+        let scale = y[k].abs() + y[k + 1].abs() + (s[k].abs() + s[k + 1].abs()) * h;
+        e = e.max((horner(&c, h) - y[k + 1]).abs() / scale.max(f64::MIN_POSITIVE));
+    }
+    e
+}
+
+/// Largest jump of the second derivative at interior knots relative to a global scale (interp1 IP-5
+/// `spline_c2`): g = max(max|y|/max(h)², |6c0·h| + |2c1| of the left piece, |2c1| of the right piece).
+pub fn c2_rel(x: &[f64], y: &[f64], s: &[f64]) -> f64 {
+    let n = x.len();
+    if n < 3 {
+        return 0.0;
+    }
+    let hmax = (0..n - 1).map(|k| x[k + 1] - x[k]).fold(0.0, f64::max);
+    let ymax = y.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+    let mut g = ymax / (hmax * hmax);
+    let mut diffs = Vec::with_capacity(n - 2);
+    for k in 1..n - 1 {
+        let a = coeffs(x, y, s, k - 1);
+        let b = coeffs(x, y, s, k);
+        let h = x[k] - x[k - 1];
+        let lhs = 6.0 * a[0] * h + 2.0 * a[1];
+        let rhs = 2.0 * b[1];
+        g = g.max((6.0 * a[0] * h).abs() + (2.0 * a[1]).abs()).max(rhs.abs());
+        diffs.push((lhs - rhs).abs());
+    }
+    diffs.into_iter().fold(0.0f64, |m, d| m.max(d / g.max(f64::MIN_POSITIVE)))
+}
+
+/// Keys (1981) cubic convolution weights, a = −1/2, for the samples i−1, i, i+1, i+2 at t = (v − x_i)/h_i.
+pub fn keys_weights(t: f64) -> [f64; 4] {
+    let t2 = t * t;
+    let t3 = t2 * t;
+    [(-t3 + 2.0 * t2 - t) / 2.0, (3.0 * t3 - 5.0 * t2 + 2.0) / 2.0, (-3.0 * t3 + 4.0 * t2 + t) / 2.0, (t3 - t2) / 2.0]
+}
+
+/// Keys cubic convolution of n ≥ 3 samples f(0..n) in interval i at t. Missing neighbours at the ends are Keys'
+/// boundary values f_{−1} = 3f_0 − 3f_1 + f_2 and f_n = 3f_{n−1} − 3f_{n−2} + f_{n−3} (exact for quadratics),
+/// computed in that order. Sum order: ((w0·f_{i−1} + w1·f_i) + w2·f_{i+1}) + w3·f_{i+2}. The samples are read
+/// through `f` so that a caller (interp2) evaluates only the rows it needs.
+pub fn keys_eval_with(n: usize, i: usize, t: f64, f: impl Fn(usize) -> f64) -> f64 {
+    let at = |j: isize| -> f64 {
+        if j < 0 {
+            3.0 * f(0) - 3.0 * f(1) + f(2)
+        } else if j as usize >= n {
+            3.0 * f(n - 1) - 3.0 * f(n - 2) + f(n - 3)
+        } else {
+            f(j as usize)
+        }
+    };
+    let w = keys_weights(t);
+    let i = i as isize;
+    ((w[0] * at(i - 1) + w[1] * at(i)) + w[2] * at(i + 1)) + w[3] * at(i + 2)
+}
+pub fn keys_eval(f: &[f64], i: usize, t: f64) -> f64 {
+    keys_eval_with(f.len(), i, t, |j| f[j])
+}
+
+/// Uniform spacing test for Keys cubic convolution: max |h_i − h̄| ≤ 64u·max(|x_0|, |x_{n−1}|, h̄),
+/// h̄ = (x_{n−1} − x_0)/(n − 1). Returns the first offending interval, if any.
+pub fn nonuniform_at(x: &[f64]) -> Option<usize> {
+    let n = x.len();
+    let hbar = (x[n - 1] - x[0]) / (n - 1) as f64;
+    let tol = 64.0 * (f64::EPSILON / 2.0) * x[0].abs().max(x[n - 1].abs()).max(hbar);
+    (0..n - 1).find(|&i| ((x[i + 1] - x[i]) - hbar).abs() > tol)
 }
 
 /// Index i with x[i] ≤ v < x[i+1], clamped to [0, n−2].

@@ -1660,6 +1660,53 @@ i2_out=outs("calculus.quadrature.integral2",{"value":{"type":["number","string"]
 B3.update({"calculus.quadrature.integral2":(i2,i2_in,i2_out)})
 DESC.update({"calculus.quadrature.integral2":{"expression":"被积函数 f(x, y)，3.15 表达式","variables":"[外层变量, 内层变量]，缺省 [\"x\", \"y\"]","params":"参数名 → 数值","x_limits":"外层积分限 [xa, xb]（数或 \"Inf\" / \"-Inf\"）","y_limits":"内层积分限 [ya, yb]：数、\"Inf\" / \"-Inf\"，或外层变量的表达式，如 [0, \"x\"]、[\"-sqrt(1 - x^2)\", \"sqrt(1 - x^2)\"]","rel_tol":"相对容差（缺省 1e-6）","abs_tol":"绝对容差（缺省 1e-10）"}})
 
+# ---- v0.4.48 (batch 16, layer 3): interp.grid.spline (MATLAB spline / pchip), interp.grid.interp2
+V448="0.4.0"
+EXTRAP={"enum":["error","nan","clamp","extrapolate"],"default":"error","x-aeoi-provenance":"convention"}
+ITP_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.GRID","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.DOMAIN.EXTRAPOLATION_REQUIRED","E.NUMERICAL.SINGULAR","E.RESOURCE.OUTPUT_TOO_LARGE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"]
+spl=man("interp.grid.spline","Piecewise-cubic interpolant (pp form)","分段三次插值多项式（= MATLAB spline 与 pchip）：给定严格递增的 x 与数据 y，返回 pp 形式（breaks 与每段系数，MATLAB mkpp 的次序）和节点斜率。method = spline（缺省，not-a-knot；给 end_slopes 则为固定端点斜率的样条，= MATLAB spline(x, [s0 y sn])）或 pchip（保形）。可选在 xq 上求值及 1、2 阶导数；范围外规则同 interp1（缺省报错）。","analysis",["interpolation","spline","pchip","pp","derivative"],
+ ["x 为 [n] 严格递增，n ≥ 2","y 为 [n] 或 [k, n]（每行一个通道）","end_slopes 为 [2] 或 [k, 2]，只用于 spline"],
+ ["平滑样条与拟合（csaps、有噪声数据）","周期样条与二阶导端点条件","makima、B 样条形式（spapi）","pp 的积分（ppint）"],
+ "斜率：spline 为 not-a-knot 或 clamped 端点条件的三对角方程组（LAPACK dgtsv 部分选主元；not-a-knot 在 n = 3 时为抛物线、n = 2 时为直线；clamped 首末行为恒等式），pchip 为 Fritsch–Butland 加权调和平均与保形端点公式；与 interp1 同一内核。系数 c = [t/h, (m − s_i)/h − t, s_i, y_i]，t = (s_i + s_{i+1} − 2m)/h。求值 ((c0·d + c1)·d + c2)·d + c3，导数 (3c0·d + 2c1)·d + c2 与 6c0·d + 2c1；xq 恰为节点时值取该点的 y，导数取所在段（最后一个节点取最后一段）",
+ [{"type":"textbook","cite":"C. de Boor, A Practical Guide to Splines, rev. ed., Springer 2001, Ch. IV（not-a-knot、complete 端点条件）"},
+  {"type":"paper","cite":"F. N. Fritsch, J. Butland, A method for constructing local monotone piecewise cubic interpolants, SIAM J. Sci. Stat. Comput. 5(2), 1984","doi":"10.1137/0905021"},
+  {"type":"textbook","cite":"C. Moler, Numerical Computing with MATLAB, SIAM 2004, §3（pchip、spline）"}],
+ "spline::pp (piecewise cubic Hermite, not-a-knot / clamped / pchip slopes)","T1",{"max_points":10000000,"max_output_values":10000000},
+ ITP_ERR,["W.ACCURACY.EXTRAPOLATED"],sparse={},ver=V448,backend=BACK_NUM("pp::spline"))
+spl_in=ins("interp.grid.spline",{"x":M,"y":M,
+ "method":{"enum":["spline","pchip"],"default":"spline","x-aeoi-provenance":"convention"},
+ "end_slopes":M,"xq":M,
+ "derivatives":{"type":"integer","minimum":0,"maximum":2,"default":0,"x-aeoi-provenance":"convention"},
+ "extrapolation":EXTRAP},["x","y"],
+ {"x-aeoi-shape-constraints":["x: [n] 严格递增","y: [n] 或 [k, n]","end_slopes: [2] 或 [k, 2]","xq: [q]"]},ver=V448)
+spl_out=outs("interp.grid.spline",{"pp":{"type":"object","description":"form = \"pp\"；breaks [n]；coefs：y 为 [n] 时 [n−1, 4]，为 [k, n] 时 [k, n−1, 4]，每段 [c0, c1, c2, c3] 对应 c0·d³ + c1·d² + c2·d + c3，d = x − breaks[i]；pieces、order = 4、dim = k"},
+ "slopes":dict(M,description="节点处的一阶导：[n] 或 [k, n]"),
+ "method":{"enum":["spline","pchip"]},"end_conditions":{"enum":["not-a-knot","clamped","pchip"]},
+ "yq":dict(M,description="xq 上的值：[q] 或 [k, q]（给了 xq 才有）"),"dyq":dict(M,description="一阶导（derivatives ≥ 1）"),"d2yq":dict(M,description="二阶导（derivatives = 2）"),
+ "derivatives":{"type":"integer"},"extrapolation":{"enum":["error","nan","clamp","extrapolate"]},
+ "out_of_range_count":{"type":"integer","description":"落在 [x_0, x_{n−1}] 之外的查询点个数"}},
+ ["pp","slopes","method","end_conditions"],ver=V448)
+it2=man("interp.grid.interp2","2-D gridded interpolation (meshgrid layout)","二维网格插值（= MATLAB interp2(X, Y, V, Xq, Yq, method)）：x [nx]、y [ny] 严格递增，v 为 [ny, nx]（同 MATLAB meshgrid：行对应 y、列对应 x）。方法 linear（缺省）、nearest、cubic（三次卷积，要求等距网格）、spline（张量积 not-a-knot 样条）。查询可以是散点 (xq[k], yq[k])，也可以是网格 xq × yq（query = grid，结果 [len(yq), len(xq)]）。查询点超出网格时缺省报错，由调用方选择 nan、clamp 或 extrapolate（同 interp1）。","analysis",["interpolation","interp2","bilinear","bicubic","spline","grid"],
+ ["x、y 为严格递增的坐标向量","v 为 [len(y), len(x)]（meshgrid 布局）","cubic：每个方向等距、至少 3 个点"],
+ ["散乱数据（griddata）","三维及更高维（interp3、interpn）","makima","图像缩放（imresize 的抗混叠）"],
+ "先沿 x、后沿 y：对需要的每一行沿 x 做一维插值，再沿 y 对这些行值做一维插值；坐标恰为网格节点时直接取该行 / 列。linear：slope·(v − a_i) + f_i（同 interp1）。nearest：每个方向中点归右。cubic：Keys 三次卷积（a = −1/2），端点外的邻点取 3f_0 − 3f_1 + f_2（对二次函数精确）。spline：每行沿 x 的 not-a-knot 样条，再对 x 处的行值沿 y 做 not-a-knot 样条（与 interp1 同一内核）。范围外：error（缺省，E.DOMAIN.EXTRAPOLATION_REQUIRED）/ nan / clamp（坐标截到网格边界）/ extrapolate（延长边上那一段；nearest 取边界值）",
+ [{"type":"paper","cite":"R. G. Keys, Cubic convolution interpolation for digital image processing, IEEE Trans. ASSP 29(6), 1981","doi":"10.1109/TASSP.1981.1163711"},
+  {"type":"textbook","cite":"C. de Boor, A Practical Guide to Splines, rev. ed., Springer 2001, Ch. XVII（张量积样条）"}],
+ "interp2::eval (row-then-column 1-D kernels: linear / nearest / Keys cubic convolution / not-a-knot spline)","T1",{"max_points":10000000,"max_output_values":10000000},
+ ITP_ERR,["W.ACCURACY.EXTRAPOLATED"],sparse={},ver=V448,backend=BACK_NUM("interp2::eval"))
+it2_in=ins("interp.grid.interp2",{"x":M,"y":M,"v":M,"xq":M,"yq":M,
+ "method":{"enum":["linear","nearest","cubic","spline"],"default":"linear","x-aeoi-provenance":"convention"},
+ "query":{"enum":["points","grid"],"default":"points","x-aeoi-provenance":"convention"},
+ "extrapolation":EXTRAP},["x","y","v","xq","yq"],
+ {"x-aeoi-shape-constraints":["x: [nx] 严格递增","y: [ny] 严格递增","v: [ny, nx]","points：xq、yq 等长 [q]；grid：xq [mx]、yq [my]"]},ver=V448)
+it2_out=outs("interp.grid.interp2",{"vq":dict(M,description="插值结果：points 为 [q]；grid 为 [len(yq), len(xq)]（行对应 yq）；extrapolation = nan 时范围外为 NaN"),
+ "method":{"enum":["linear","nearest","cubic","spline"]},"query":{"enum":["points","grid"]},"extrapolation":{"enum":["error","nan","clamp","extrapolate"]},
+ "out_of_range_count":{"type":"integer","description":"落在网格之外的查询点个数"},"layout":{"const":"meshgrid"}},
+ ["vq","method","query","extrapolation","out_of_range_count","layout"],ver=V448)
+B3.update({"interp.grid.spline":(spl,spl_in,spl_out),"interp.grid.interp2":(it2,it2_in,it2_out)})
+DESC.update({"interp.grid.spline":{"x":"采样点 [n]，严格递增","y":"采样值：[n]，或 [k, n]（k 个通道，每行一个）","method":"spline（缺省，not-a-knot 三次样条，= MATLAB spline）或 pchip（保形，不过冲，= MATLAB pchip）","end_slopes":"固定端点斜率 [s0, sn]（多通道 [k, 2]）：= MATLAB spline(x, [s0 y sn])；只用于 spline","xq":"可选的查询点 [q]；不给则只返回 pp 形式","derivatives":"在 xq 上另给几阶导数：0（缺省，只给值）、1、2","extrapolation":"查询点超出 [x 的最小值, 最大值] 时：error（缺省）、nan、clamp（值取端点、导数为 0）、extrapolate（延长端点那一段）。不确定时问用户"},
+ "interp.grid.interp2":{"x":"x 方向网格坐标 [nx]，严格递增","y":"y 方向网格坐标 [ny]，严格递增","v":"网格值 [ny, nx]：v[j][i] 是 (x_i, y_j) 处的值（同 MATLAB meshgrid 的 V；scipy / ndgrid 的 [nx, ny] 要先转置）","xq":"查询点的 x 坐标","yq":"查询点的 y 坐标","method":"linear（缺省）、nearest、cubic（三次卷积，等距网格）、spline（张量积样条）","query":"points（缺省，xq、yq 等长，逐点配对）或 grid（xq × yq 网格，结果 [len(yq), len(xq)]）","extrapolation":"查询点超出网格时：error（缺省）、nan、clamp（坐标截到网格边界）、extrapolate（延长边上那一段）。不确定时问用户"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1776,6 +1823,10 @@ RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumption
 RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
 
+RECEIPT["interp.grid.spline"]={"method_id":"aeoi:spline:pp-not-a-knot-clamped-pchip","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("strictly_increasing","x 严格递增","error:E.VALIDATION.GRID"),A("in_range","查询点在数据范围内，或调用方显式选择了范围外的处理","error:E.DOMAIN.EXTRAPOLATION_REQUIRED"),A("model","插值曲线是方法决定的一种约定曲线，不是真实函数；导数尤其依赖端点条件","caller"),A("channels","y 每行一个通道","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","pieces_interpolate","spline_c2","local_bounds"]}
+RECEIPT["interp.grid.interp2"]={"method_id":"aeoi:interp2:row-then-column","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("strictly_increasing","x、y 严格递增","error:E.VALIDATION.GRID"),A("layout","v 为 meshgrid 布局 [len(y), len(x)]","error:E.VALIDATION.SHAPE"),A("uniform_for_cubic","cubic 要求等距网格","error:E.VALIDATION.GRID"),A("in_range","查询点在网格内，或调用方显式选择了范围外的处理","error:E.DOMAIN.EXTRAPOLATION_REQUIRED"),A("model","插值曲面是方法决定的一种约定曲面，不是真实函数","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","local_bounds","pieces_interpolate"]}
 RECEIPT["calculus.quadrature.integral2"]={"method_id":"aeoi:integral2:iterated-adaptive-gauss-kronrod-7-15","assumptions":[A("expression","被积函数与 y 积分限是合法的 3.15 表达式（y 积分限不得引用内层变量）","error:E.VALIDATION.EXPRESSION"),A("integrable","二重积分收敛，区域内没有不可积奇点","error:E.NUMERICAL.NO_CONVERGENCE"),A("finite_values","被积函数与 y 积分限在求值点上有限","error:E.NUMERICAL.NON_FINITE_EVALUATION"),A("error_estimate_heuristic","误差估计是启发式的；可能漏掉窄的尖峰","check:refinement_consistent")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["tolerance_met","refinement_consistent"]}
 
@@ -1911,6 +1962,8 @@ GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/re
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
 GUARDS["calculus.quadrature.integral2"]={"tolerance_met":["/value","/error_estimate"],"refinement_consistent":["/value","/error_estimate"]}
+GUARDS["interp.grid.spline"]={"pieces_interpolate":["/pp","/slopes","/yq","/dyq","/d2yq"],"spline_c2":["/pp","/slopes","/yq","/dyq","/d2yq"],"local_bounds":["/yq"]}
+GUARDS["interp.grid.interp2"]={"local_bounds":["/vq"],"pieces_interpolate":["/vq"]}
 GUARDS["stats.describe.cov"]={"symmetric":["/matrix"],"positive_semidefinite":["/matrix"],"correlation_bounded":["/matrix"]}
 GUARDS["stats.describe.histcounts"]={"counts_conserved":["/values","/counts","/bin"]}
 GUARDS["signal.spectral.spectrogram"]={"all_finite":["/s","/p"],"psd_nonnegative":["/p"],"segment_power_matches":["/s","/p"]}
@@ -1933,6 +1986,8 @@ COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passb
 COVERAGE["calculus.quadrature.integral2"]={"tolerance_met":"full","refinement_consistent":"full"}
 COVERAGE["stats.describe.cov"]={"symmetric":"full","positive_semidefinite":"full","correlation_bounded":"full"}
 COVERAGE["stats.describe.histcounts"]={"counts_conserved":"full"}
+COVERAGE["interp.grid.spline"]={"pieces_interpolate":"full","spline_c2":"full","local_bounds":"full"}
+COVERAGE["interp.grid.interp2"]={"local_bounds":"full","pieces_interpolate":"full"}
 COVERAGE["signal.spectral.spectrogram"]={"all_finite":"full","psd_nonnegative":"full","segment_power_matches":"full"}
 COVERAGE["signal.spectral.hilbert"]={"all_finite":"full","real_part_matches":"full","one_sided_spectrum":"full"}
 COVERAGE["signal.filter.conv"]={"all_finite":"full"}
@@ -1945,6 +2000,8 @@ for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
 NA_ALLOWED={
  "interp.grid.interp1":["spline_c2","local_bounds"],
+ "interp.grid.spline":["spline_c2","local_bounds"],
+ "interp.grid.interp2":["local_bounds","pieces_interpolate"],
  "linalg.decomp.eig":["orthonormal"],
  "signal.design.butter":["sos_consistent"],
  "signal.design.cheby1":["sos_consistent"],

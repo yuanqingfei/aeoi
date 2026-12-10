@@ -1,0 +1,113 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "interp.grid.interp2",
+ "operator_version": "0.4.0",
+ "case_family": "nearest_ties_go_right",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    5
+   ],
+   "data": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0
+   ]
+  },
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    5
+   ],
+   "data": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+   ]
+  },
+  "v": {
+   "dtype": "f64",
+   "shape": [
+    5,
+    5
+   ],
+   "data": [
+    -10.0,
+    -9.0,
+    -8.0,
+    -7.0,
+    -6.0,
+    -5.0,
+    -4.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0
+   ]
+  },
+  "xq": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.5,
+    1.5,
+    2.0,
+    3.5
+   ]
+  },
+  "yq": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    -0.75,
+    0.25,
+    -0.25,
+    0.75
+   ]
+  },
+  "method": "nearest"
+ },
+ "reference_env": {
+  "engine": "scipy RegularGridInterpolator (linear), nested CubicSpline not-a-knot (spline), numpy (nearest-up, Keys cubic convolution)",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261211,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "vq": [
+   -4.0,
+   7.0,
+   2.0,
+   14.0
+  ],
+  "shape": [
+   4
+  ],
+  "v_scale": 14.0
+ }
+}

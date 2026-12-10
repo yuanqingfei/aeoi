@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.47-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.48-draft
 
-> 状态：Draft v0.4.47 · 2026-12-10 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.48 · 2026-12-10 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -861,6 +861,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.72 | `stats.describe.cov`：协方差矩阵与相关系数矩阵（cov、corrcoef；行是观测） | [`profiles/10.72-cov.md`](profiles/10.72-cov.md) |
 | 10.73 | `stats.describe.histcounts`：直方图计数（nbins 或 edges，六种归一化） | [`profiles/10.73-histcounts.md`](profiles/10.73-histcounts.md) |
 | 10.74 | `calculus.quadrature.integral2`：二重积分（嵌套一维自适应；y 的积分限可以是 x 的表达式） | [`profiles/10.74-integral2.md`](profiles/10.74-integral2.md) |
+| 10.75 | `interp.grid.spline`：分段三次插值多项式（MATLAB spline / pchip 的 pp 形式、端点斜率、导数） | [`profiles/10.75-spline.md`](profiles/10.75-spline.md) |
+| 10.76 | `interp.grid.interp2`：二维网格插值（meshgrid 布局；linear / nearest / cubic / spline） | [`profiles/10.76-interp2.md`](profiles/10.76-interp2.md) |
 
 ## 11. 参考实现
 

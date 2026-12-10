@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/interp.grid.interp2/0.4.0/output",
+  "type": "object",
+  "required": [
+    "vq",
+    "method",
+    "query",
+    "extrapolation",
+    "out_of_range_count",
+    "layout"
+  ],
+  "properties": {
+    "vq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "插值结果：points 为 [q]；grid 为 [len(yq), len(xq)]（行对应 yq）；extrapolation = nan 时范围外为 NaN"
+    },
+    "method": {
+      "enum": [
+        "linear",
+        "nearest",
+        "cubic",
+        "spline"
+      ]
+    },
+    "query": {
+      "enum": [
+        "points",
+        "grid"
+      ]
+    },
+    "extrapolation": {
+      "enum": [
+        "error",
+        "nan",
+        "clamp",
+        "extrapolate"
+      ]
+    },
+    "out_of_range_count": {
+      "type": "integer",
+      "description": "落在网格之外的查询点个数"
+    },
+    "layout": {
+      "const": "meshgrid"
+    }
+  }
+}

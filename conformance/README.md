@@ -1,18 +1,18 @@
 # AEOI 跨实现一致性套件（v0.3）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.47-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.48-draft。
 
-**状态（2026-12-10，规范 v0.4.47-draft）**
+**状态（2026-12-10，规范 v0.4.48-draft）**
 
-- 68 / 79 个算子（86%）有数值规则：
+- 70 / 81 个算子（86%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`lsim`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`
   - 信号：`fft`、`butter`、`cheby1`、`cheby2`、`filter`、`filtfilt`、`freqz`
   - 线性代数：`linalg.system.{solve, lstsq}`、`linalg.func.expm`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur}`
-  - 插值、拟合与多项式：`interp1`、`polyfit`、`polyval`、`roots`
+  - 插值、拟合与多项式：`interp1`、`spline`、`interp2`、`polyfit`、`polyval`、`roots`
   - 微积分与 ODE：`ode.ivp.solve`（含 ode23）、`integral`、`integral2`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`quadprog`、`fmincon`、`fminsearch`、`fminbnd`
-- 参考实现（Rust）：2222 通过 / 0 失败 / 198 跳过。
-- 变异测试：第二实现 8 种缺陷、参考实现 127 种改写，全部按预期抓住或判定为等价。
+- 参考实现（Rust）：2295 通过 / 0 失败 / 199 跳过。
+- 变异测试：第二实现 8 种缺陷、参考实现 131 种改写，全部按预期抓住或判定为等价。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，733 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
@@ -25,7 +25,7 @@
 | `rules_control.py` | `poles_zeros`、`bode`、`step`、`lqr`、`c2d` 的数值规则（v0.2），`lsim`（规范 v0.4.5）、`pidtune`（规范 v0.4.6，含运行器用返回的控制器重算 L(jωc)）、`convert`（规范 v0.4.21，运行器由请求重算被测结果与输入系统的响应差）；`lyap` 的规则在运行器里；`care`、`dare`、`kalman`（规范 v0.4.31：运行器由请求重算方程残差，核对增益与 X/P 一致、闭环或估计器稳定、`weight_psd`，以及离散 Kalman 的 M、Z）；`dlqr`（规范 v0.4.34，与 `dare` 同一组不变量）；E-11b：`lqr`、`dlqr`、`lyap`、`care`、`dare`、`kalman` 都检查 `residual_small` 已声明并报告，且报 true 时与运行器重算的残差（≤ 1e-8）一致 |
 | `aeoi_grounding.py`、`tests/test_grounding.py` | F-5(c) 来源核对的 Python 第二实现（SI 词头与数组按元素引用；含 AV_03 用例）。不属于算子实现（CF-12） |
 | `impls/python_scipy/` | 第二实现：Python + numpy/scipy，线级（MCP stdio）。`server.py` 提供 19 个工具；共享层 `aeoi_common.py`（信封、收据、指纹、method_policy、数组编码）、表达式语言 `aeoi_expr.py`、LTI 表示 `aeoi_lti.py`、自写数值内核 `aeoi_kernels.py`、数字滤波层 `aeoi_iir.py`、每个算子一个 `op_*.py`；`SPEC_FINDINGS.md` 是只读规范时发现的问题及处理结果 |
-| `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 127 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
+| `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 131 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
 | `tests/proxy_mutant.py` | 包住参考实现的 MCP 代理，按 `$AEOI_MUTANT` 改写一个算子的结果并重算 `output_hash` |
 
 ## 运行
@@ -59,15 +59,15 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.47-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 2222 通过 / 0 失败 / 198 跳过，共 2420 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.48-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 2295 通过 / 0 失败 / 199 跳过，共 2494 个用例：
 
-- 1331 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
+- 1385 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
 - 710 个来自 `golden/mpmath`（高精度或精确有理数真值）；
-- 379 个由运行器派生，其中 300 个默认值用例、79 个方法选择用例（每个算子 1 个）。
+- 399 个由运行器派生，其中 318 个默认值用例、81 个方法选择用例（每个算子 1 个）。
 
 参考实现在 5 个平台上逐位相同（发布流水线比较 `output_hash`），在 wasm 上也与原生版逐位相同，所以这个结果不随平台变化。
 
-有数值规则的 68 个算子，golden 用例通过数（含错误用例；v0.4.39 之后加入的算子见下表之后的一行）：
+有数值规则的 70 个算子，golden 用例通过数（含错误用例；v0.4.39 之后加入的算子见下表之后的一行）：
 
 | 算子 | 通过 | 算子 | 通过 |
 |---|---|---|---|
@@ -101,7 +101,8 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | `signal.filter.conv` | 19（mpmath，v0.4.44） | `signal.spectral.xcorr` | 23（mpmath，v0.4.44） |
 | `signal.spectral.spectrogram` | 12（mpmath，v0.4.45） | `signal.spectral.hilbert` | 12（mpmath，v0.4.45） |
 | `stats.describe.cov` | 18（mpmath，v0.4.46） | `stats.describe.histcounts` | 19（mpmath，v0.4.46） |
-| `calculus.quadrature.integral2` | 17（mpmath，v0.4.47） | | |
+| `calculus.quadrature.integral2` | 17（mpmath，v0.4.47） | `interp.grid.spline` | 26（v0.4.48） |
+| `interp.grid.interp2` | 28（v0.4.48） | | |
 
 跳过的 198 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
 

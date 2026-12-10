@@ -1,0 +1,139 @@
+{
+  "interp.grid.interp2": {
+    "cases": 28,
+    "error_cases": 7,
+    "bitwise_equal": 8,
+    "worst_rel": 1.1743363293989335e-15,
+    "worst_rel_exact": 5.224578939412502e-16,
+    "cases_detail": [
+      {
+        "family": "cubic_grid",
+        "method": "cubic",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "cubic_points",
+        "method": "cubic",
+        "worst_rel": 3.12104016162489e-17,
+        "bitwise": false
+      },
+      {
+        "family": "cubic_quadratic_exact",
+        "method": "cubic",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "cubic_three_by_three",
+        "method": "cubic",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "extrap_clamp_grid_spline",
+        "method": "spline",
+        "worst_rel": 7.339602058743334e-17,
+        "bitwise": false
+      },
+      {
+        "family": "extrap_clamp_linear",
+        "method": "linear",
+        "worst_rel": 3.669801029371667e-17,
+        "bitwise": false
+      },
+      {
+        "family": "extrap_extrapolate_cubic",
+        "method": "cubic",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "extrap_extrapolate_linear",
+        "method": "linear",
+        "worst_rel": 1.4679204117486669e-16,
+        "bitwise": false
+      },
+      {
+        "family": "extrap_extrapolate_nearest",
+        "method": "nearest",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "extrap_extrapolate_spline",
+        "method": "spline",
+        "worst_rel": 1.1743363293989335e-15,
+        "bitwise": false
+      },
+      {
+        "family": "extrap_nan_linear",
+        "method": "linear",
+        "worst_rel": 3.669801029371667e-17,
+        "bitwise": false
+      },
+      {
+        "family": "linear_bilinear_exact",
+        "method": "linear",
+        "worst_rel": 7.894919286223336e-17,
+        "bitwise": false
+      },
+      {
+        "family": "linear_grid",
+        "method": "linear",
+        "worst_rel": 7.339602058743334e-17,
+        "bitwise": false
+      },
+      {
+        "family": "linear_points",
+        "method": "linear",
+        "worst_rel": 1.4679204117486669e-16,
+        "bitwise": false
+      },
+      {
+        "family": "linear_two_by_two",
+        "method": "linear",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "nearest_points",
+        "method": "nearest",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "nearest_ties_go_right",
+        "method": "nearest",
+        "worst_rel": 0.0,
+        "bitwise": true
+      },
+      {
+        "family": "spline_cubic_exact",
+        "method": "spline",
+        "worst_rel": 2.0898315757650005e-16,
+        "bitwise": false
+      },
+      {
+        "family": "spline_grid",
+        "method": "spline",
+        "worst_rel": 5.871681646994667e-16,
+        "bitwise": false
+      },
+      {
+        "family": "spline_points",
+        "method": "spline",
+        "worst_rel": 3.3028209264345005e-16,
+        "bitwise": false
+      },
+      {
+        "family": "spline_two_by_three",
+        "method": "spline",
+        "worst_rel": 7.401486830834377e-17,
+        "bitwise": false
+      }
+    ]
+  },
+  "reference": "linear: scipy RegularGridInterpolator; spline: nested scipy CubicSpline not-a-knot (= RectBivariateSpline s = 0); nearest-up and Keys cubic convolution: numpy. Not MATLAB.",
+  "tolerance": "T1: |Δ| ≤ 1e-12 · max(1, max|v|)"
+}

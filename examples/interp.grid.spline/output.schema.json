@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/interp.grid.spline/0.4.0/output",
+  "type": "object",
+  "required": [
+    "pp",
+    "slopes",
+    "method",
+    "end_conditions"
+  ],
+  "properties": {
+    "pp": {
+      "type": "object",
+      "description": "form = \"pp\"；breaks [n]；coefs：y 为 [n] 时 [n−1, 4]，为 [k, n] 时 [k, n−1, 4]，每段 [c0, c1, c2, c3] 对应 c0·d³ + c1·d² + c2·d + c3，d = x − breaks[i]；pieces、order = 4、dim = k"
+    },
+    "slopes": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "节点处的一阶导：[n] 或 [k, n]"
+    },
+    "method": {
+      "enum": [
+        "spline",
+        "pchip"
+      ]
+    },
+    "end_conditions": {
+      "enum": [
+        "not-a-knot",
+        "clamped",
+        "pchip"
+      ]
+    },
+    "yq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "xq 上的值：[q] 或 [k, q]（给了 xq 才有）"
+    },
+    "dyq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "一阶导（derivatives ≥ 1）"
+    },
+    "d2yq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "二阶导（derivatives = 2）"
+    },
+    "derivatives": {
+      "type": "integer"
+    },
+    "extrapolation": {
+      "enum": [
+        "error",
+        "nan",
+        "clamp",
+        "extrapolate"
+      ]
+    },
+    "out_of_range_count": {
+      "type": "integer",
+      "description": "落在 [x_0, x_{n−1}] 之外的查询点个数"
+    }
+  }
+}

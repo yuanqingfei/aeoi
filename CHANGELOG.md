@@ -2,6 +2,44 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.48-draft（2026-12-10）
+
+起因：第 16 批，第 3 层开始：`spline` / `pchip`（10.75，`interp.grid.spline`）与 `interp2`（10.76）。作者的决定（2026-12-10）：spline 返回 pp 形式 + 端点斜率 + 导数；interp2 用 MATLAB meshgrid 布局，查询支持散点与网格两种，方法 linear / nearest / cubic / spline，范围外同 interp1（缺省报错）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.75（新） | SP-1 … SP-7：显式 `end_slopes` 代替 MATLAB 多给两个 y 值的写法；clamped 样条；pp 系数次序（最高次在前，同 mkpp）；节点处值取 y、导数取所在段；clamp 时导数为 0 |
+| 2 | 10.76（新） | IT-1 … IT-7：meshgrid 布局与转置检测；一律先沿 x 后沿 y；Keys 三次卷积（a = −1/2，Keys 端点条件）及等距判据；张量积 not-a-knot 样条；网格查询与逐点查询逐位相同；范围外同 IP-3 |
+| 3 | 第 10 章索引、12.3 | 两个新 profile；roadmap 87 / 102 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::spline` | 新增 `clamped_slopes`、`horner_d1` / `horner_d2`、`keys_weights` / `keys_eval_with`、`nonuniform_at`；interp1 的两个残差检查移入内核（`piece_end_rel`、`c2_rel`），interp1 的结果逐位不变 |
+| `aeoi-numeric::interp1` | x、y 的校验与范围外错误抽成 `parse_xy`、`out_of_range`、`extrapolation_required`，供 spline 复用 |
+| `aeoi-numeric::pp`、`interp2`（新） | `interp.grid.spline`、`interp.grid.interp2` |
+| golden | `gen_golden_spline.py`：scipy CubicSpline（not-a-knot、clamped）与 PchipInterpolator，26 例（7 例错误）；`gen_golden_interp2.py`：RegularGridInterpolator（linear）、嵌套 CubicSpline（spline，与 RectBivariateSpline 交叉核对）、numpy 的 nearest-up 与 Keys，28 例（7 例错误）；都另有多项式数据的精确值 |
+| 一致性规则 | `rule_spline`（系数、斜率、值与导数对参考；由返回的系数独立重建每段两端；节点取值）、`rule_interp2`（对参考；回显；网格节点处取 v；linear / nearest 落在四角之间）。代理改写 4 种（系数次序倒置、导数偏 1%、网格结果转置、节点值偏 1e-9） |
+| 示例 | spline：小车位置求速度与加速度、台阶数据上的 pchip、pchip + end_slopes 冲突；interp2：peaks 散点（linear）、网格查询（spline）、v 转置 |
+| `.claude/skills/aeoi-engineering-compute` | 目录加两个算子（81 个）与三条使用提示 |
+
+**开发中发现的问题**
+
+- scipy `RegularGridInterpolator(method = "cubic")` 不是 not-a-knot 张量积样条（与嵌套 CubicSpline 差 4e-5）；`RectBivariateSpline(s = 0)` 才是。参考改用嵌套 CubicSpline，并与 RectBivariateSpline 交叉核对（V-11）。
+- 一致性运行器的默认值用例抓到 spline 的冲突错误缺 F-8 (a) 要求的 `details.conflicting_fields`：没有 xq 时写出 `derivatives: 0` 按 F-8 / H-1 应报冲突，运行器需要靠这个字段把它记为跳过。补上 `conflicting_fields`、`mode`、`mode_given`，并按 F-8 (b) 给两个补丁时另加 `ask_user`。
+- 双三次方法要求的最少点数与等距性：MATLAB 文档说明 cubic 要求每个方向等距、至少 3 个点，spline 在 2、3 个点时退化为直线、抛物线；规范照此执行，不等距的 cubic 报 GRID 并给“改用 spline”的补丁。
+
+**结果**
+
+- parity：spline 的系数与 scipy 逐位相同，值、导数最大相对差 3.6e-16，对精确值 5.4e-14；interp2 最大差 1.2e-15·max|v|，21 个成功用例中 8 个与参考逐位相同。
+- `cargo test --workspace --release` 全部通过；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2295 通过 / 0 失败 / 199 跳过（2494 例）。有数值规则的算子 70 / 81（86%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 131 种（新增 4 种）。
+- roadmap：87 / 102（85%），81 个算子，38 个内核。
+
 ## v0.4.47-draft（2026-12-10）
 
 起因：第 15 批，`ode23`（作为 `ode.ivp.solve` 的 `method` 选项）与 `integral2`（10.74）。作者的决定（2026-12-10）：integral2 用嵌套一维自适应（MATLAB 的 'iterated'），y 的积分限可以是 x 的表达式；缺省容差同 MATLAB（rel 1e-6、abs 1e-10）。

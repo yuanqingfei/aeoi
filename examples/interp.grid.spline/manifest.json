@@ -1,0 +1,188 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "interp.grid.spline",
+  "version": "0.5.0",
+  "title": "Piecewise-cubic interpolant (pp form)",
+  "description": "分段三次插值多项式（= MATLAB spline 与 pchip）：给定严格递增的 x 与数据 y，返回 pp 形式（breaks 与每段系数，MATLAB mkpp 的次序）和节点斜率。method = spline（缺省，not-a-knot；给 end_slopes 则为固定端点斜率的样条，= MATLAB spline(x, [s0 y sn])）或 pchip（保形）。可选在 xq 上求值及 1、2 阶导数；范围外规则同 interp1（缺省报错）。",
+  "category": "analysis",
+  "tags": [
+    "interpolation",
+    "spline",
+    "pchip",
+    "pp",
+    "derivative"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为 [n] 严格递增，n ≥ 2",
+      "y 为 [n] 或 [k, n]（每行一个通道）",
+      "end_slopes 为 [2] 或 [k, 2]，只用于 spline"
+    ],
+    "not_for": [
+      "平滑样条与拟合（csaps、有噪声数据）",
+      "周期样条与二阶导端点条件",
+      "makima、B 样条形式（spapi）",
+      "pp 的积分（ppint）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "斜率：spline 为 not-a-knot 或 clamped 端点条件的三对角方程组（LAPACK dgtsv 部分选主元；not-a-knot 在 n = 3 时为抛物线、n = 2 时为直线；clamped 首末行为恒等式），pchip 为 Fritsch–Butland 加权调和平均与保形端点公式；与 interp1 同一内核。系数 c = [t/h, (m − s_i)/h − t, s_i, y_i]，t = (s_i + s_{i+1} − 2m)/h。求值 ((c0·d + c1)·d + c2)·d + c3，导数 (3c0·d + 2c1)·d + c2 与 6c0·d + 2c1；xq 恰为节点时值取该点的 y，导数取所在段（最后一个节点取最后一段）",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "C. de Boor, A Practical Guide to Splines, rev. ed., Springer 2001, Ch. IV（not-a-knot、complete 端点条件）"
+      },
+      {
+        "type": "paper",
+        "cite": "F. N. Fritsch, J. Butland, A method for constructing local monotone piecewise cubic interpolants, SIAM J. Sci. Stat. Comput. 5(2), 1984",
+        "doi": "10.1137/0905021"
+      },
+      {
+        "type": "textbook",
+        "cite": "C. Moler, Numerical Computing with MATLAB, SIAM 2004, §3（pchip、spline）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "pp::spline",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_points": 10000000,
+    "max_output_values": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/interp.grid.spline/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.EXTRAPOLATION_REQUIRED",
+    "E.NUMERICAL.SINGULAR",
+    "E.RESOURCE.OUTPUT_TOO_LARGE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.ACCURACY.EXTRAPOLATED"
+  ],
+  "mcp": {
+    "tool_name": "interp_grid_spline",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:spline:pp-not-a-knot-clamped-pchip",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "strictly_increasing",
+        "statement": "x 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "in_range",
+        "statement": "查询点在数据范围内，或调用方显式选择了范围外的处理",
+        "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
+      },
+      {
+        "id": "model",
+        "statement": "插值曲线是方法决定的一种约定曲线，不是真实函数；导数尤其依赖端点条件",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "channels",
+        "statement": "y 每行一个通道",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite",
+      "pieces_interpolate",
+      "spline_c2",
+      "local_bounds"
+    ],
+    "coverage": {
+      "pieces_interpolate": "full",
+      "spline_c2": "full",
+      "local_bounds": "full"
+    },
+    "guards": {
+      "pieces_interpolate": [
+        "/pp",
+        "/slopes",
+        "/yq",
+        "/dyq",
+        "/d2yq"
+      ],
+      "spline_c2": [
+        "/pp",
+        "/slopes",
+        "/yq",
+        "/dyq",
+        "/d2yq"
+      ],
+      "local_bounds": [
+        "/yq"
+      ]
+    },
+    "na_allowed": [
+      "spline_c2",
+      "local_bounds"
+    ]
+  }
+}

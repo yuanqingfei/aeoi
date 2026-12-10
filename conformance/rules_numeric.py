@@ -182,6 +182,87 @@ def rule_interp1(case, env, manifest, req=None, expected=None):
             check("node hits exact, values within the interval's end values (not spline), clamp outside — recomputed from the request", float(viol), 0.0)]
 
 
+# ---------------------------------------------------------------- interp.grid.spline (v0.4.48, 10.75)
+def _nanarr(v):
+    return np.array([np.nan if t == "NaN" else t for t in v], dtype=float)
+
+
+def rule_spline(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    pp = r.get("pp", {})
+    c = arr(pp["coefs"]); want_c = _nanarr(e["coefs"]).reshape(e["coefs_shape"])
+    if list(c.shape) != list(e["coefs_shape"]):
+        return [fail("pp.coefs: shape [n−1, 4] or [k, n−1, 4]  [SP-2]", f"got {list(c.shape)}, reference {e['coefs_shape']}")]
+    x = arr(req["x"]).ravel(); Y = np.atleast_2d(arr(req["y"]))
+    cs = float(np.max(np.abs(want_c))) or 1.0
+    out = [check("pp.coefs vs reference: |Δ| ≤ 1e-10·max|coefs|  [SP-2, T1]", float(np.max(np.abs(c - want_c))) / cs, 1e-10),
+           ("pp.breaks = x exactly; pieces, order = 4, dim  [SP-5]", bool(np.array_equal(arr(pp["breaks"]).ravel(), x)) and pp.get("pieces") == len(x) - 1 and pp.get("order") == 4 and pp.get("dim") == len(Y), None, None, ""),
+           ("end_conditions and method echo the request  [SP-5, O-1]", r.get("end_conditions") == e["end_conditions"] and r.get("method") == req.get("method", "spline"), None, None, f"got {r.get('method')}, {r.get('end_conditions')}")]
+    sl = arr(r["slopes"]).ravel(); ws = _nanarr(e["slopes"])
+    out.append(check("slopes vs reference: |Δ| ≤ 1e-11·max|slopes|  [SP-2]", float(np.max(np.abs(sl - ws))) / max(1.0, float(np.max(np.abs(ws)))), 1e-11))
+    # independent: each piece rebuilt from the returned coefficients reproduces y at both ends
+    C = c.reshape(len(Y), len(x) - 1, 4)
+    worst = 0.0
+    for yy, cc in zip(Y, C):
+        h = np.diff(x)
+        right = ((cc[:, 0] * h + cc[:, 1]) * h + cc[:, 2]) * h + cc[:, 3]
+        sr = (3 * cc[:, 0] * h + 2 * cc[:, 1]) * h + cc[:, 2]
+        sc = np.abs(yy[:-1]) + np.abs(yy[1:]) + (np.abs(cc[:, 2]) + np.abs(sr)) * h + 1e-300
+        worst = max(worst, float(np.max(np.abs(cc[:, 3] - yy[:-1]) / sc)), float(np.max(np.abs(right - yy[1:]) / sc)))
+    out.append(check("pieces rebuilt from pp.coefs pass through the data at both ends (recomputed)  [SP-2]", worst, 256 * U))
+    if "yq" in e:
+        tols = {"yq": 1e-12, "dyq": 1e-11, "d2yq": 1e-10}
+        for name, tol in tols.items():
+            if name not in e:
+                out.append((f"{name} absent (derivatives = {req.get('derivatives', 0)})  [SP-5]", name not in r, None, None, ""))
+                continue
+            g = arr(r[name]).ravel(); w = _nanarr(e[name])
+            same = bool(np.array_equal(np.isnan(g), np.isnan(w)))
+            d = float(np.nanmax(np.abs(g - w))) / max(1.0, float(np.nanmax(np.abs(w)))) if np.any(~np.isnan(w)) else 0.0
+            out += [(f"{name}: NaN at the same places as the reference  [SP-4]", same, None, None, ""),
+                    check(f"{name} vs reference: |Δ| ≤ {tol:g}·max(1, max|{name}|)  [SP-3, T1]", d, tol)]
+        xq = arr(req["xq"]).ravel(); G = np.atleast_2d(arr(r["yq"]))
+        miss = sum(1 for yy, gg in zip(Y, G) for t, v in enumerate(xq) if np.any(x == v) and gg[t] != yy[np.nonzero(x == v)[0][0]])
+        out.append(check("a query on a node returns that node's y exactly (recomputed)  [SP-3]", float(miss), 0.0))
+    return out
+
+
+# ---------------------------------------------------------------- interp.grid.interp2 (v0.4.48, 10.76)
+def rule_interp2(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    g = arr(r["vq"]); shape = tuple(e["shape"])
+    if g.shape != shape:
+        return [fail("vq: shape [q] (points) or [len(yq), len(xq)] (grid)  [IT-4]", f"got {g.shape}, reference {shape}")]
+    w = _nanarr(e["vq"]).reshape(shape)
+    scale = max(1.0, float(e["v_scale"]))
+    d = float(np.nanmax(np.abs(g - w))) / scale if np.any(~np.isnan(w)) else 0.0
+    x = arr(req["x"]).ravel(); y = arr(req["y"]).ravel(); V = arr(req["v"]); xq = arr(req["xq"]).ravel(); yq = arr(req["yq"]).ravel()
+    grid = req.get("query", "points") == "grid"; method = req.get("method", "linear"); extrap = req.get("extrapolation", "error")
+    pts = [(a, b) for b in yq for a in xq] if grid else list(zip(xq, yq))
+    G = g.ravel()
+    inside = [x[0] <= a <= x[-1] and y[0] <= b <= y[-1] for a, b in pts]
+    node_miss = bound_viol = 0
+    for k, (a, b) in enumerate(pts):
+        if not inside[k]:
+            continue
+        hx = np.nonzero(x == a)[0]; hy = np.nonzero(y == b)[0]
+        if hx.size and hy.size and G[k] != V[hy[0], hx[0]]:
+            node_miss += 1
+        if method in ("linear", "nearest"):
+            i = min(max(int(np.searchsorted(x, a, side="right")) - 1, 0), len(x) - 2)
+            j = min(max(int(np.searchsorted(y, b, side="right")) - 1, 0), len(y) - 2)
+            cs = V[j:j + 2, i:i + 2]; lo, hi = float(cs.min()), float(cs.max())
+            if not (lo - 4 * U * max(abs(lo), abs(hi)) <= G[k] <= hi + 4 * U * max(abs(lo), abs(hi))):
+                bound_viol += 1
+    n_out = sum(1 for t in inside if not t)
+    return [("vq: NaN at the same places as the reference  [IT-5]", bool(np.array_equal(np.isnan(g), np.isnan(w))), None, None, ""),
+            check("vq vs reference: |Δ| ≤ 1e-12·max(1, max|v|)  [IT-2, T1]", d, 1e-12),
+            ("method, query, extrapolation echo the request; layout = meshgrid  [IT-1, O-1]", r.get("method") == method and r.get("query") == req.get("query", "points") and r.get("extrapolation") == extrap and r.get("layout") == "meshgrid", None, None, f"got {r.get('method')}, {r.get('query')}, {r.get('extrapolation')}, {r.get('layout')}"),
+            ("out_of_range_count recomputed from the grid and the queries  [IT-5]", r.get("out_of_range_count") == n_out, None, None, f"got {r.get('out_of_range_count')}, want {n_out}"),
+            check("a query on a grid node returns v there exactly (recomputed)  [IT-3]", float(node_miss), 0.0),
+            check("linear / nearest values lie between the four surrounding corners (recomputed)  [IT-6]", float(bound_viol), 0.0)]
+
+
 # ---------------------------------------------------------------- fit.poly.polyfit (parity.yaml: T1)
 def rule_polyfit(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
@@ -1956,4 +2037,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

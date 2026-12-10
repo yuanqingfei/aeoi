@@ -1,0 +1,26 @@
+# Parity test spec — interp.grid.interp2 0.4.0 (AEOI v0.4.48-draft)
+operator: interp.grid.interp2
+references:
+  - {engine: scipy, version: "scipy 1.18.1 RegularGridInterpolator((y, x), v, 'linear')", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_interp2.py, golden_store: "golden/python-control/interp.grid.interp2/0.4.0/*.json", note: "linear; NOT MATLAB output"}
+  - {engine: scipy, version: "nested CubicSpline(not-a-knot), x then y", role: dev_reference, status: active,
+     note: "spline; cross-checked against RectBivariateSpline(s = 0) in the generator (V-11). RegularGridInterpolator 'cubic' is a different spline and is not used"}
+  - {engine: numpy, role: dev_reference, status: active, note: "nearest-up per axis (cross-checked against RegularGridInterpolator 'nearest' off ties); Keys cubic convolution written independently of the Rust code"}
+  - {engine: exact, role: truth, status: active, note: "bilinear data (linear), quadratic data (cubic, incl. Keys' boundary values), cubic data (spline)"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "interp2(X, Y, V, Xq, Yq, method); MATLAB's default out-of-range answer is NaN (here: an error by default)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_interp2"
+tolerance_class: T1
+compare:
+  vq: "|Δ| ≤ 1e-12 · max(1, max|v|); NaN exactly where extrapolation = nan puts it"
+  exact: "same bound against the polynomial"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_interp2)
+  vq: "as above against the golden"
+  echoed: "method, query, extrapolation, layout = meshgrid; shape [len(yq), len(xq)] for query = grid"
+  independent: "at query points that are grid nodes the runner reads v directly (IT-3); linear/nearest values lie between the four surrounding corners"
+case_families:
+  - {name: "linear_points / linear_grid / linear_bilinear_exact / linear_two_by_two", n: 4}
+  - {name: "nearest_points / nearest_ties_go_right", n: 2}
+  - {name: "cubic_points / cubic_grid / cubic_quadratic_exact / cubic_three_by_three", n: 4}
+  - {name: "spline_points / spline_grid / spline_cubic_exact / spline_two_by_three", n: 4}
+  - {name: "extrap_* (nan, clamp, extrapolate for linear / spline / cubic / nearest, clamp on a spline grid)", n: 7}
+  - {name: errors, n: 7, expect: "SHAPE ×3 (transposed v, xq/yq lengths, cubic with 2 points), GRID ×2 (non-uniform cubic, decreasing y), SCHEMA, E.DOMAIN.EXTRAPOLATION_REQUIRED"}

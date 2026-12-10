@@ -1,0 +1,70 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "interp.grid.spline",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.OPTION_CONFLICT",
+    "category": "validation",
+    "retryable": true,
+    "message": "end_slopes 只用于 method = spline（固定端点斜率的样条）；pchip 的端点斜率由保形公式决定。",
+    "agent_hint": "二选一：删掉 end_slopes 用 pchip，或删掉 method 用带端点斜率的样条。",
+    "details": {
+      "path": "/end_slopes",
+      "conflicting_fields": [
+        "method",
+        "end_slopes"
+      ],
+      "mode": "pchip",
+      "mode_given": true
+    },
+    "remediation": [
+      {
+        "id": "which_curve",
+        "kind": "ask_user",
+        "description": "问用户要保形的 pchip，还是端点斜率固定的三次样条",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      },
+      {
+        "id": "remove_end_slopes",
+        "kind": "modify_input",
+        "description": "删除 end_slopes，用 pchip",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "remove",
+            "path": "/end_slopes"
+          }
+        ]
+      },
+      {
+        "id": "remove_method",
+        "kind": "modify_input",
+        "description": "删除 method（缺省 spline），保留端点斜率",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "remove",
+            "path": "/method"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.105894
+  }
+}

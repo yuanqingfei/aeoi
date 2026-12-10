@@ -8,7 +8,7 @@
 //! Outside [x_0, x_{n−1}]: extrapolation = error (default, author's decision 2026-11-25) | nan | clamp |
 //! extrapolate (linear/cubic: the end piece continued; nearest/previous/next: the end value).
 use aeoi_core::error::{modify_input, OpError, Warning};
-use aeoi_core::kernels::spline::{coeffs, horner, interval, pchip_slopes, spline_slopes};
+use aeoi_core::kernels::spline::{c2_rel, coeffs, horner, interval, pchip_slopes, piece_end_rel, spline_slopes};
 use aeoi_core::matrix::{parse_array, Array, Elems};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Value};
@@ -43,14 +43,14 @@ impl Method {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Extrap {
+pub(crate) enum Extrap {
     Error,
     Nan,
     Clamp,
     Extrapolate,
 }
 impl Extrap {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Extrap::Error => "error",
             Extrap::Nan => "nan",
@@ -82,6 +82,53 @@ pub(crate) fn vec1(v: &Value, path: &str, host: &HostCtx) -> Result<(Vec<f64>, V
         }
         Array::Sparse(_) => Err(OpError::new("E.VALIDATION.SHAPE", format!("{path} 不接受稀疏编码。"), "用稠密向量。").path(path)),
     }
+}
+
+/// x [n] strictly increasing (n ≥ 2) and y [n] or [k, n] (one channel per row): IP-1, shared with spline (SP-1).
+pub(crate) fn parse_xy(args: &Value, host: &HostCtx) -> Result<(Vec<f64>, Vec<Vec<f64>>, bool), OpError> {
+    let (x, xs) = vec1(&args["x"], "/x", host)?;
+    if xs.len() != 1 {
+        return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 的 shape 是 {xs:?}；采样点要是一维 [n]。"), "把 x 写成 shape [n]。").path("/x/shape"));
+    }
+    let n = x.len();
+    if n < 2 {
+        return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 只有 {n} 个点；插值至少要 2 个。"), "至少给出两个采样点。").path("/x"));
+    }
+    if let Some(j) = (0..n - 1).find(|&j| x[j + 1] <= x[j]) {
+        let decreasing = (0..n - 1).all(|t| x[t + 1] < x[t]);
+        let hint = if decreasing { "x 是严格递减的：把 x 与 y（沿采样那一维）一起倒序后再调用。" } else { "x 必须严格递增：排序（y 跟着同样重排），并合并重复的 x。" };
+        return Err(OpError::new("E.VALIDATION.GRID", format!("x 不是严格递增：x[{}] = {} ≥ x[{}] = {}。", j, x[j], j + 1, x[j + 1]), hint).path(&format!("/x/data/{}", j + 1)).detail("index", json!(j + 1)).detail("decreasing", json!(decreasing)));
+    }
+    let (yv, ysh) = vec1(&args["y"], "/y", host)?;
+    let (ys, y_1d): (Vec<Vec<f64>>, bool) = match ysh.as_slice() {
+        [len] if *len == n => (vec![yv], true),
+        [k, len] if *len == n && *k >= 1 => ((0..*k).map(|r| yv[r * n..(r + 1) * n].to_vec()).collect(), false),
+        _ => {
+        return Err(OpError::new("E.VALIDATION.SHAPE", format!("y 的 shape 是 {ysh:?}；要求 [n] 或 [k, n]（n = len(x) = {n}，每行一个通道）。"), "MATLAB 习惯按列存通道；这里按行存：[k, n]。若 y 是 [n, k]，先转置。").path("/y/shape").detail("n", json!(n)));
+        }
+    };
+    Ok((x, ys, y_1d))
+}
+
+pub(crate) fn out_of_range(x: &[f64], xq: &[f64]) -> Vec<usize> {
+    let (lo, hi) = (x[0], x[x.len() - 1]);
+    (0..xq.len()).filter(|&t| xq[t] < lo || xq[t] > hi).collect()
+}
+
+/// IP-3: E.DOMAIN.EXTRAPOLATION_REQUIRED with the three confirmation-required patches (shared with spline SP-4).
+pub(crate) fn extrapolation_required(x: &[f64], xq: &[f64], outside: &[usize]) -> OpError {
+    let (lo, hi) = (x[0], x[x.len() - 1]);
+    let first = outside[0];
+    let (qmin, qmax) = xq.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &v| (a.min(v), b.max(v)));
+    let patch = |v: &str| json!([{"op": "add", "path": "/extrapolation", "value": v}]);
+    OpError::new("E.DOMAIN.EXTRAPOLATION_REQUIRED", format!("{} 个查询点在数据范围 [{lo}, {hi}] 之外（第一个是 xq[{first}] = {}；xq 范围 [{qmin}, {qmax}]）。插值只在数据范围内有依据；范围外要不要给值、怎么给，需要调用方决定。", outside.len(), xq[first]), "问用户范围外要哪种处理，再加上 extrapolation：nan（标成缺失）、clamp（取端点值）或 extrapolate（把端点那一段延长）。")
+        .path(&format!("/xq/data/{first}"))
+        .detail("count", json!(outside.len()))
+        .detail("x_range", json!([num(lo), num(hi)]))
+        .detail("xq_range", json!([num(qmin), num(qmax)]))
+        .remedy(modify_input("extrapolation_nan", "范围外给 NaN（标成缺失）", "medium", true, patch("nan")))
+        .remedy(modify_input("extrapolation_clamp", "范围外取最近端点的值", "medium", true, patch("clamp")))
+        .remedy(modify_input("extrapolation_extrapolate", "把端点那一段（直线或三次多项式）延长", "low", true, patch("extrapolate")))
 }
 
 fn eval_one(x: &[f64], y: &[f64], s: Option<&[f64]>, method: Method, extrap: Extrap, v: f64) -> f64 {
@@ -131,27 +178,7 @@ impl Operator for Interp1 {
         &self.meta
     }
     fn validate(&self, args: &Value, host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
-        let (x, xs) = vec1(&args["x"], "/x", host)?;
-        if xs.len() != 1 {
-            return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 的 shape 是 {xs:?}；采样点要是一维 [n]。"), "把 x 写成 shape [n]。").path("/x/shape"));
-        }
-        let n = x.len();
-        if n < 2 {
-            return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 只有 {n} 个点；插值至少要 2 个。"), "至少给出两个采样点。").path("/x"));
-        }
-        if let Some(j) = (0..n - 1).find(|&j| x[j + 1] <= x[j]) {
-            let decreasing = (0..n - 1).all(|t| x[t + 1] < x[t]);
-            let hint = if decreasing { "x 是严格递减的：把 x 与 y（沿采样那一维）一起倒序后再调用。" } else { "x 必须严格递增：排序（y 跟着同样重排），并合并重复的 x。" };
-            return Err(OpError::new("E.VALIDATION.GRID", format!("x 不是严格递增：x[{}] = {} ≥ x[{}] = {}。", j, x[j], j + 1, x[j + 1]), hint).path(&format!("/x/data/{}", j + 1)).detail("index", json!(j + 1)).detail("decreasing", json!(decreasing)));
-        }
-        let (yv, ysh) = vec1(&args["y"], "/y", host)?;
-        let (ys, y_1d): (Vec<Vec<f64>>, bool) = match ysh.as_slice() {
-            [len] if *len == n => (vec![yv], true),
-            [k, len] if *len == n && *k >= 1 => ((0..*k).map(|r| yv[r * n..(r + 1) * n].to_vec()).collect(), false),
-            _ => {
-                return Err(OpError::new("E.VALIDATION.SHAPE", format!("y 的 shape 是 {ysh:?}；要求 [n] 或 [k, n]（n = len(x) = {n}，每行一个通道）。"), "MATLAB 习惯按列存通道；这里按行存：[k, n]。若 y 是 [n, k]，先转置。").path("/y/shape").detail("n", json!(n)));
-            }
-        };
+        let (x, ys, y_1d) = parse_xy(args, host)?;
         let (xq, qsh) = vec1(&args["xq"], "/xq", host)?;
         if qsh.len() != 1 {
             return Err(OpError::new("E.VALIDATION.SHAPE", format!("xq 的 shape 是 {qsh:?}；查询点要是一维 [q]。"), "把 xq 展成 shape [q]。").path("/xq/shape"));
@@ -174,20 +201,9 @@ impl Operator for Interp1 {
         if ys.len().saturating_mul(xq.len()) > lim {
             return Err(OpError::new("E.RESOURCE.OUTPUT_TOO_LARGE", format!("输出 {} × {} 个值超过上限 {lim}。", ys.len(), xq.len()), "分批查询。").path("/xq"));
         }
-        let (lo, hi) = (x[0], x[n - 1]);
-        let outside: Vec<usize> = (0..xq.len()).filter(|&t| xq[t] < lo || xq[t] > hi).collect();
+        let outside = out_of_range(&x, &xq);
         if extrap == Extrap::Error && !outside.is_empty() {
-            let first = outside[0];
-            let (qmin, qmax) = xq.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &v| (a.min(v), b.max(v)));
-            let patch = |v: &str| json!([{"op": "add", "path": "/extrapolation", "value": v}]);
-            return Err(OpError::new("E.DOMAIN.EXTRAPOLATION_REQUIRED", format!("{} 个查询点在数据范围 [{lo}, {hi}] 之外（第一个是 xq[{first}] = {}；xq 范围 [{qmin}, {qmax}]）。插值只在数据范围内有依据；范围外要不要给值、怎么给，需要调用方决定。", outside.len(), xq[first]), "问用户范围外要哪种处理，再加上 extrapolation：nan（标成缺失）、clamp（取端点值）或 extrapolate（把端点那一段延长）。")
-                .path(&format!("/xq/data/{first}"))
-                .detail("count", json!(outside.len()))
-                .detail("x_range", json!([num(lo), num(hi)]))
-                .detail("xq_range", json!([num(qmin), num(qmax)]))
-                .remedy(modify_input("extrapolation_nan", "范围外给 NaN（标成缺失）", "medium", true, patch("nan")))
-                .remedy(modify_input("extrapolation_clamp", "范围外取最近端点的值", "medium", true, patch("clamp")))
-                .remedy(modify_input("extrapolation_extrapolate", "把端点那一段（直线或三次多项式）延长", "low", true, patch("extrapolate"))));
+            return Err(extrapolation_required(&x, &xq, &outside));
         }
         Ok((In { x, ys, y_1d, xq, method, extrap, n_out: outside.len() }, Vec::new()))
     }
@@ -205,34 +221,9 @@ impl Operator for Interp1 {
                 _ => None,
             };
             if let Some(s) = &s {
-                // each piece reproduces its right end (left end is exact by construction)
-                for k in 0..n - 1 {
-                    let c = coeffs(&i.x, y, s, k);
-                    let h = i.x[k + 1] - i.x[k];
-                    let scale = y[k].abs() + y[k + 1].abs() + (s[k].abs() + s[k + 1].abs()) * h;
-                    let e = (horner(&c, h) - y[k + 1]).abs() / scale.max(f64::MIN_POSITIVE);
-                    node_err = node_err.max(e);
-                }
+                node_err = node_err.max(piece_end_rel(&i.x, y, s));
                 if i.method == Method::Spline && n >= 3 {
-                    // C² at interior knots: p''_{k-1}(h_{k-1}) = 6c0·h + 2c1 vs p''_k(0) = 2c1, relative to a
-                    // global scale (largest second-derivative term, plus max|y|/max(h)²) so that data with a
-                    // vanishing second derivative (a straight line) is not measured against rounding noise.
-                    let hmax = (0..n - 1).map(|k| i.x[k + 1] - i.x[k]).fold(0.0, f64::max);
-                    let ymax = y.iter().fold(0.0f64, |m, v| m.max(v.abs()));
-                    let mut g = ymax / (hmax * hmax);
-                    let mut diffs = Vec::with_capacity(n - 2);
-                    for k in 1..n - 1 {
-                        let a = coeffs(&i.x, y, s, k - 1);
-                        let b = coeffs(&i.x, y, s, k);
-                        let h = i.x[k] - i.x[k - 1];
-                        let lhs = 6.0 * a[0] * h + 2.0 * a[1];
-                        let rhs = 2.0 * b[1];
-                        g = g.max((6.0 * a[0] * h).abs() + (2.0 * a[1]).abs()).max(rhs.abs());
-                        diffs.push((lhs - rhs).abs());
-                    }
-                    for d in diffs {
-                        c2_err = c2_err.max(d / g.max(f64::MIN_POSITIVE));
-                    }
+                    c2_err = c2_err.max(c2_rel(&i.x, y, s));
                 }
             }
             for &v in &i.xq {
