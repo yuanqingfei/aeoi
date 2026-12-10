@@ -156,8 +156,8 @@ add("多项式、插值、拟合", [
     ("roots",     "fit.poly.roots",            "done", ["poly"]),
     ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),
     ("interp1",   "interp.grid.interp1",       "done", ["spline"]),
-    ("spline/pchip","interp.grid.spline",      "todo", ["spline"]),
-    ("interp2",   "interp.grid.interp2",       "todo", ["spline"]),
+    ("spline/pchip","interp.grid.spline",      "todo", ["spline"]),  # 进行中：会话 0112VEKm（2026-12-10），与 interp2 同批
+    ("interp2",   "interp.grid.interp2",       "todo", ["spline"]),  # 进行中：会话 0112VEKm（2026-12-10），与 spline/pchip 同批
     ("griddata",  "interp.scattered.griddata", "todo", ["delaunay"]),
     ("lsqcurvefit","fit.nonlinear.lsqcurvefit","done", ["lsq", "expr"]),
 ])
