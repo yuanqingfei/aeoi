@@ -17,7 +17,7 @@
 | 1 | `expr` | 已有 | `libm` | aeoi-numeric::expr：表达式求值与自动微分 |
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
 | 1 | `quad` | 已有 | `sum` | kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换 |
-| 1 | `stats` | 已有 | `sum` | kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数 |
+| 1 | `stats` | 已有 | `sum` | kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46） |
 | 1 | `window` | 已有 | `libm` | kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C） |
 | 2 | `cdense` | 已有 | `dense` | kernels::cdense：复数 LU、复数奇异值、复数 QR |
 | 2 | `expm` | 已有 | `dense` | linalg::expm：Padé 缩放平方 |
