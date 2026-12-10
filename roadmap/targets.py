@@ -189,8 +189,8 @@ add("统计", [
     ("std/var",   "stats.describe.moments",    "done", ["stats"]),
     ("median",    "stats.describe.quantile",   "done", ["stats"]),
     ("quantile/prctile","stats.describe.quantile","done", ["stats"]),
-    ("cov/corrcoef","stats.describe.cov",      "todo", ["stats", "dense"]),
-    ("histcounts","stats.describe.histcounts", "todo", ["stats"]),
+    ("cov/corrcoef","stats.describe.cov",      "todo", ["stats", "dense"]),  # 进行中：会话 0112VEKm（2026-12-10），与 histcounts 同批
+    ("histcounts","stats.describe.histcounts", "todo", ["stats"]),  # 进行中：会话 0112VEKm（2026-12-10），与 cov 同批
     ("regress",   "stats.regression.regress",  "todo", ["dense", "svd"]),
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])
