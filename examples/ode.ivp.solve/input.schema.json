@@ -102,6 +102,15 @@
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "method": {
+      "enum": [
+        "ode45",
+        "ode23"
+      ],
+      "default": "ode45",
+      "x-aeoi-provenance": "convention",
+      "description": "ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）"
     }
   },
   "x-aeoi-shape-constraints": [

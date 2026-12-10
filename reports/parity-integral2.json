@@ -1,0 +1,78 @@
+{
+  "calculus.quadrature.integral2": {
+    "cases": 17,
+    "error_cases": 6,
+    "worst_error_over_tolerance": 0.000012548357501076859,
+    "worst_actual_over_10x_estimate": 0.0005651277816596151,
+    "cases_detail": [
+      {
+        "family": "corner_singularity",
+        "error_over_tolerance": 2.0102366124816986e-10,
+        "actual_over_10x_estimate": 2.38941205186203e-7,
+        "evaluations": 68970
+      },
+      {
+        "family": "exp_quadrant",
+        "error_over_tolerance": 7.549516567451064e-8,
+        "actual_over_10x_estimate": 9.034668309506831e-8,
+        "evaluations": 67500
+      },
+      {
+        "family": "gaussian_plane",
+        "error_over_tolerance": 1.4135798584282297e-10,
+        "actual_over_10x_estimate": 5.4155247114241445e-9,
+        "evaluations": 112020
+      },
+      {
+        "family": "named_variables",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      },
+      {
+        "family": "oscillatory",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      },
+      {
+        "family": "polynomial_params_variable_limit",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      },
+      {
+        "family": "rectangle_xy",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      },
+      {
+        "family": "reversed_x",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      },
+      {
+        "family": "tight_tolerance",
+        "error_over_tolerance": 0.000012548357501076859,
+        "actual_over_10x_estimate": 0.0005651277816596151,
+        "evaluations": 67500
+      },
+      {
+        "family": "triangle_area",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      },
+      {
+        "family": "unit_disk_area",
+        "error_over_tolerance": 0.0,
+        "actual_over_10x_estimate": 0.0,
+        "evaluations": 67500
+      }
+    ]
+  },
+  "reference": "analytic values cross-checked by nested mpmath.quad at 30 digits, or nested mpmath.quad alone; scipy dblquad cross-check in the generator. Not MATLAB.",
+  "tolerance": "|I − I*| ≤ max(abs_tol, rel_tol·|I*|, 8ε|I*|), and the reported error estimate ≥ the actual error / 10"
+}

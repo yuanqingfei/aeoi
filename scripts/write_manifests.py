@@ -1625,6 +1625,41 @@ B3.update({"stats.describe.cov":(cvm,cvm_in,cvm_out),"stats.describe.histcounts"
 DESC.update({"stats.describe.cov":{"x":"数据：[n, p]（行是观测、列是变量）或一维 [n]（一个变量）；允许 NaN / Inf","y":"可选：第二个变量，与 x 等长的一维向量（= MATLAB cov(x, y)）","kind":"covariance（缺省）或 correlation（corrcoef）","normalization":"sample（除以 n−1，缺省）或 population（除以 n）","nanflag":"includenan（缺省）或 omitrows（删去含 NaN 的行）"},
  "stats.describe.histcounts":{"x":"要计数的数据，任意形状（展平）；NaN 不计入","nbins":"等宽箱数（与 edges 二选一）","edges":"箱边界（与 nbins 二选一），严格递增","bin_limits":"与 nbins 一起：箱的范围 [lo, hi]","normalization":"count（缺省）、probability、pdf、cdf、countdensity、cumcount"}})
 
+# ---- v0.4.47 (batch 15): ode.ivp.solve method = "ode23" (TG-1), calculus.quadrature.integral2 (layer 2)
+V447="0.4.0"
+ode_in["properties"]["method"]={"enum":["ode45","ode23"],"default":"ode45","x-aeoi-provenance":"convention","description":"ode45（缺省）：Dormand–Prince 5(4)；ode23：Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23），三阶 Hermite 稠密输出，不做刚性检测"}
+ode_out["properties"]["method"]={"enum":["ode45","ode23"],"description":"实际使用的方法（回显）"}
+ode_out["required"]=ode_out["required"]+["method"]
+ode["description"]=ode["description"]+" method = \"ode23\"（v0.4.47）改用 Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23）：同一个显式 Runge–Kutta 内核与步长控制，误差指数 −1/3，三阶 Hermite 稠密输出；适合宽松容差，不做刚性检测。"
+ode["provenance"]["references"]=ode["provenance"]["references"]+[{"type":"paper","cite":"P. Bogacki, L. F. Shampine, A 3(2) pair of Runge-Kutta formulas, Appl. Math. Lett. 2(4), 1989","doi":"10.1016/0893-9659(89)90079-7"}]
+ode["provenance"]["algorithm"]=ode["provenance"]["algorithm"]+" method = ode23：Bogacki–Shampine 3(2)，系数与 scipy.integrate.RK23 相同（10.18 OD-2a），同一内核与步长控制，误差指数 −1/3、初始步长幂 1/3，稠密输出 y_old + h·Q·[x, x², x³]，不做刚性检测。"
+DESC["ode.ivp.solve"]["method"]="ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）"
+EXPR_X={"type":"string","minLength":1,"maxLength":10000}
+YLIM={"anyOf":[{"type":"number"},{"enum":["Inf","-Inf"]},dict(EXPR_X,description="外层变量的表达式（3.15），如 \"x^2\"、\"sqrt(1 - x^2)\"")]}
+i2=man("calculus.quadrature.integral2","Double integral over a planar region","二重积分 ∫_{xa}^{xb} ∫_{ya(x)}^{yb(x)} f(x, y) dy dx（= MATLAB integral2 的 'iterated' 方法）。f 用 3.15 表达式写；x 的积分限是数或 ±Inf，y 的积分限可以是数、±Inf 或外层变量的表达式（非矩形区域）。外层与内层都用 integral 的全局自适应 Gauss–Kronrod (7, 15) 与变量替换（同一内核）；内层容差为外层的 1/10，内层误差估计积分后计入报告的误差。缺省 rel_tol = 1e-6、abs_tol = 1e-10（同 MATLAB integral2，比本规范 integral 的缺省宽）。达不到容差时报错并给出当前估计。","analysis",["integral","double-integral","quadrature","calculus"],
+ ["f 在区域上可积","x_limits 为数或 ±Inf；y_limits 为数、±Inf 或只含外层变量与参数的表达式"],["MATLAB 'tiled'（二维分块）方法","三重积分 integral3","区域内部的奇点（需在奇点处分块）","极坐标等变量替换（调用方自己换）"],
+ "外层：对 x 做 integral 的自适应 GK(7,15)（变量替换、初始 10 段、二分最差子区间、补偿求和、子区间上限 650）；被积函数 F(x) = 内层自适应 GK(7,15) 对 y 在 [ya(x), yb(x)] 上的积分（rel_tol/10、abs_tol/10），按 x 的位模式缓存。误差 = max(外层 Σ 误差估计, |外层再二分一次后的变化|) + ∫ 内层误差估计 dx",
+ [{"type":"textbook","cite":"R. Piessens, E. de Doncker-Kapenga, C. W. Überhuber, D. K. Kahaner, QUADPACK, Springer 1983（qk15、qag）"},
+  {"type":"paper","cite":"L. F. Shampine, MATLAB program for quadrature in 2D, Appl. Math. Comput. 202(1), 2008（integral2 的 tiled 与 iterated）","doi":"10.1016/j.amc.2008.02.012"}],
+ "quad::integral2 (iterated adaptive Gauss–Kronrod 7–15)","T1",{"max_intervals":650,"max_evaluations":20000000,"max_expression_length":4096},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.RANGE","E.VALIDATION.EXPRESSION","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.COMPUTE_LIMIT","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ [],sparse={},ver=V447,backend=BACK_NUM("quad::integral2"))
+i2_in=ins("calculus.quadrature.integral2",{"expression":EXPR,
+ "variables":{"type":"array","items":NAME,"minItems":2,"maxItems":2,"default":["x","y"],"x-aeoi-provenance":"convention","description":"[外层变量, 内层变量]，缺省 [\"x\", \"y\"]"},
+ "params":PARAMS,
+ "x_limits":{"type":"array","items":LIM,"minItems":2,"maxItems":2,"x-aeoi-provenance":"supplied","description":"外层积分限 [xa, xb]，可以是 \"Inf\" / \"-Inf\"；xa > xb 时结果取负"},
+ "y_limits":{"type":"array","items":YLIM,"minItems":2,"maxItems":2,"x-aeoi-provenance":"supplied","description":"内层积分限 [ya, yb]：数、\"Inf\" / \"-Inf\"，或外层变量的表达式"},
+ "rel_tol":{"type":"number","minimum":0,"default":1e-6,"x-aeoi-provenance":"convention","description":"相对容差（缺省 1e-6，同 MATLAB integral2）"},
+ "abs_tol":{"type":"number","minimum":0,"default":1e-10,"x-aeoi-provenance":"convention","description":"绝对容差（缺省 1e-10，同 MATLAB integral2）"}},["expression","x_limits","y_limits"],ver=V447)
+i2_out=outs("calculus.quadrature.integral2",{"value":{"type":["number","string"]},"error_estimate":{"type":["number","string"]},
+ "tolerances":{"type":"object","description":"rel_tol、abs_tol 与内层用的 inner_rel_tol、inner_abs_tol（回显）"},
+ "limits":{"type":"object","description":"x、y 积分限（按请求回显）"},"variables":{"type":"array","items":{"type":"string"}},
+ "method":{"const":"iterated"},"outer_intervals":{"type":"integer"},"inner_integrals":{"type":"integer","description":"算过的内层积分个数（缓存后）"},
+ "evaluations":{"type":"integer","description":"被积函数 f 的求值次数"}},
+ ["value","error_estimate","tolerances","limits","variables","method","outer_intervals","inner_integrals","evaluations"],ver=V447)
+B3.update({"calculus.quadrature.integral2":(i2,i2_in,i2_out)})
+DESC.update({"calculus.quadrature.integral2":{"expression":"被积函数 f(x, y)，3.15 表达式","variables":"[外层变量, 内层变量]，缺省 [\"x\", \"y\"]","params":"参数名 → 数值","x_limits":"外层积分限 [xa, xb]（数或 \"Inf\" / \"-Inf\"）","y_limits":"内层积分限 [ya, yb]：数、\"Inf\" / \"-Inf\"，或外层变量的表达式，如 [0, \"x\"]、[\"-sqrt(1 - x^2)\", \"sqrt(1 - x^2)\"]","rel_tol":"相对容差（缺省 1e-6）","abs_tol":"绝对容差（缺省 1e-10）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1740,6 +1775,9 @@ RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumption
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","linear_phase","passband_gain"]}
 RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
+
+RECEIPT["calculus.quadrature.integral2"]={"method_id":"aeoi:integral2:iterated-adaptive-gauss-kronrod-7-15","assumptions":[A("expression","被积函数与 y 积分限是合法的 3.15 表达式（y 积分限不得引用内层变量）","error:E.VALIDATION.EXPRESSION"),A("integrable","二重积分收敛，区域内没有不可积奇点","error:E.NUMERICAL.NO_CONVERGENCE"),A("finite_values","被积函数与 y 积分限在求值点上有限","error:E.NUMERICAL.NON_FINITE_EVALUATION"),A("error_estimate_heuristic","误差估计是启发式的；可能漏掉窄的尖峰","check:refinement_consistent")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["tolerance_met","refinement_consistent"]}
 
 RECEIPT["stats.describe.cov"]={"method_id":"aeoi:cov:two-pass-dot2","assumptions":[A("rows_are_observations","x 的行是观测、列是变量（MATLAB 约定）","caller"),A("nan_policy","缺省 includenan；删去缺失观测需显式给出 omitrows","caller"),A("normalization","缺省 sample（除以 n−1）","caller"),A("no_inference","只描述样本，不给 p 值","validation")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["symmetric","positive_semidefinite","correlation_bounded"]}
@@ -1872,6 +1910,7 @@ GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residu
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
+GUARDS["calculus.quadrature.integral2"]={"tolerance_met":["/value","/error_estimate"],"refinement_consistent":["/value","/error_estimate"]}
 GUARDS["stats.describe.cov"]={"symmetric":["/matrix"],"positive_semidefinite":["/matrix"],"correlation_bounded":["/matrix"]}
 GUARDS["stats.describe.histcounts"]={"counts_conserved":["/values","/counts","/bin"]}
 GUARDS["signal.spectral.spectrogram"]={"all_finite":["/s","/p"],"psd_nonnegative":["/p"],"segment_power_matches":["/s","/p"]}
@@ -1891,6 +1930,7 @@ COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
 GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
 COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passband_gain":"full"}
+COVERAGE["calculus.quadrature.integral2"]={"tolerance_met":"full","refinement_consistent":"full"}
 COVERAGE["stats.describe.cov"]={"symmetric":"full","positive_semidefinite":"full","correlation_bounded":"full"}
 COVERAGE["stats.describe.histcounts"]={"counts_conserved":"full"}
 COVERAGE["signal.spectral.spectrogram"]={"all_finite":"full","psd_nonnegative":"full","segment_power_matches":"full"}
@@ -1943,10 +1983,13 @@ EXTRA_BUMP={"control.design.lqr":_bump_minor,"control.design.dlqr":_bump_minor,"
 # (v0.4.43) so that this script stays the single source of the manifests.
 EXTRA_BUMP_42={op:_bump_patch for op in ("control.design.lqr","control.design.dlqr","control.math.dare","control.lti.nyquist",
                "optim.quadratic.quadprog","control.math.care","control.design.kalman")}
+# v0.4.47: ode.ivp.solve gains the optional input `method` and the output echo `method` — MINOR (G-2).
+EXTRA_BUMP_47={"ode.ivp.solve":_bump_minor}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])
     if op in EXTRA_BUMP_42: m["version"]=EXTRA_BUMP_42[op](m["version"])
+    if op in EXTRA_BUMP_47: m["version"]=EXTRA_BUMP_47[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

@@ -62,7 +62,7 @@ fn ode_example() {
     let op = "ode.ivp.solve";
     let dir = format!("examples/{op}");
     let rf = read(&format!("{dir}/reference.python-control.json"));
-    for (rq, rs, rtol, atol) in [("request.json", "response.success.json", 1e-8, 1e-6), ("request.vdp.json", "response.vdp.json", 1e-3, 1e-6)] {
+    for (rq, rs, rtol, atol) in [("request.json", "response.success.json", 1e-8, 1e-6), ("request.ode23.json", "response.ode23.json", 1e-6, 1e-9), ("request.vdp.json", "response.vdp.json", 1e-3, 1e-6)] {
         let req = read(&format!("{dir}/{rq}"));
         let env = call(op, &req);
         assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{rq}: {}", env["error"]);
@@ -74,8 +74,13 @@ fn ode_example() {
         let rtol = req.get("rtol").and_then(|v| v.as_f64()).unwrap_or(rtol);
         let atol = req.get("atol").and_then(|v| v.as_f64()).unwrap_or(atol);
         let d = got.iter().zip(&want).map(|(a, b)| (a - b).abs() / (atol + rtol * b.abs())).fold(0.0, f64::max);
-        assert!(d <= 10.0, "{rq}: vs scipy RK45 {d:.3e} × tol");
+        assert!(d <= 10.0, "{rq}: vs scipy RK45/RK23 {d:.3e} × tol");
+        assert_eq!(env["result"]["method"], if rq == "request.ode23.json" { "ode23" } else { "ode45" }, "{rq}: method echo");
     }
+    // v0.4.47: ode23 at rtol 1e-6 over 15 s: the actual global error (3.2e-6) is ~300× the tolerance; the a-posteriori
+    // estimate (2.9e-6) sees it and the result is flagged, exactly like the reference RK23 would be
+    let o23 = call(op, &read(&format!("{dir}/request.ode23.json")));
+    assert_eq!(o23["trust"]["checks"]["tolerance_consistent"], false, "ode23 example is flagged");
     let vdp = call(op, &read(&format!("{dir}/request.vdp.json")));
     assert_eq!(vdp["trust"]["checks"]["tolerance_consistent"], false, "default tolerances on Van der Pol are flagged");
     assert!(vdp["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.EVIDENCE.POSTCONDITION_FAILED"));
@@ -837,4 +842,24 @@ fn cov_histcounts_examples() {
     assert!((integral - 1.0).abs() < 1e-14, "pdf integrates to 1: {integral}");
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
+}
+
+/// v0.4.47: integral2 — request.json (exp(−x² − y²) over the plane = π), request.region.json (x² + y² over the
+/// unit disk with y-limits ±sqrt(1 − x²) = π/2), request.error.json (a y-limit that refers to y → EXPRESSION).
+#[test]
+fn integral2_example() {
+    let op = "calculus.quadrature.integral2";
+    let dir = format!("examples/{op}");
+    for (rq, rs, want) in [("request.json", "response.success.json", std::f64::consts::PI), ("request.region.json", "response.region.json", std::f64::consts::FRAC_PI_2)] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        let v = env["result"]["value"].as_f64().unwrap();
+        assert!((v - want).abs() <= 1e-6 * want, "{rq}: {v} vs {want}");
+        assert!((v - want).abs() <= 10.0 * env["result"]["error_estimate"].as_f64().unwrap(), "{rq}: error estimate");
+    }
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.EXPRESSION");
+    assert_eq!(e["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+    assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "remediation");
 }

@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.46-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.47-draft
 
-> 状态：Draft v0.4.46 · 2026-12-10 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.47 · 2026-12-10 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -804,7 +804,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.15 | `control.lti.lsim`：任意输入的响应 | [`profiles/10.15-lsim.md`](profiles/10.15-lsim.md) |
 | 10.16 | `control.design.pidtune`：按穿越频率与相位裕度整定 PI/PID | [`profiles/10.16-pidtune.md`](profiles/10.16-pidtune.md) |
 | 10.17 | `signal.spectral.fft`：离散傅里叶变换 | [`profiles/10.17-fft.md`](profiles/10.17-fft.md) |
-| 10.18 | `ode.ivp.solve`：常微分方程初值问题 | [`profiles/10.18-ode.md`](profiles/10.18-ode.md) |
+| 10.18 | `ode.ivp.solve`：常微分方程初值问题（ode45；v0.4.47 起 `method = ode23`） | [`profiles/10.18-ode.md`](profiles/10.18-ode.md) |
 | 10.19 | `linalg.system.solve`：线性方程组 | [`profiles/10.19-linsolve.md`](profiles/10.19-linsolve.md) |
 | 10.20 | `interp.grid.interp1`：一维插值 | [`profiles/10.20-interp1.md`](profiles/10.20-interp1.md) |
 | 10.21 | `fit.poly.polyfit`：多项式拟合 | [`profiles/10.21-polyfit.md`](profiles/10.21-polyfit.md) |
@@ -860,6 +860,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.71 | `signal.spectral.hilbert`：解析信号、包络与瞬时相位 / 频率 | [`profiles/10.71-hilbert.md`](profiles/10.71-hilbert.md) |
 | 10.72 | `stats.describe.cov`：协方差矩阵与相关系数矩阵（cov、corrcoef；行是观测） | [`profiles/10.72-cov.md`](profiles/10.72-cov.md) |
 | 10.73 | `stats.describe.histcounts`：直方图计数（nbins 或 edges，六种归一化） | [`profiles/10.73-histcounts.md`](profiles/10.73-histcounts.md) |
+| 10.74 | `calculus.quadrature.integral2`：二重积分（嵌套一维自适应；y 的积分限可以是 x 的表达式） | [`profiles/10.74-integral2.md`](profiles/10.74-integral2.md) |
 
 ## 11. 参考实现
 
@@ -920,7 +921,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 102 个 MATLAB 函数，已覆盖 83 个（81%），由 78 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 85 个（83%），由 79 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
@@ -928,10 +929,10 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 | 线性代数 | 15 | 15 |
 | 信号 | 15 | 13 |
 | 多项式、插值、拟合 | 9 | 5 |
-| 微积分与 ODE | 10 | 5 |
+| 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 6 |
-| 合计 | 102 | 83（81%） |
+| 合计 | 102 | 85（83%） |
 
 ## 13. Changelog
 

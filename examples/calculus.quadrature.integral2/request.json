@@ -1,0 +1,5 @@
+{
+  "expression": "exp(-x^2 - y^2)",
+  "x_limits": ["-Inf", "Inf"],
+  "y_limits": ["-Inf", "Inf"]
+}

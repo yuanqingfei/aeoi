@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.46-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.47-draft
 
-> 状态：Draft v0.4.46 · 2026-12-10 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.47 · 2026-12-10 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -804,7 +804,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.15 | `control.lti.lsim`：任意输入的响应 | [`profiles/10.15-lsim.md`](profiles/10.15-lsim.md) |
 | 10.16 | `control.design.pidtune`：按穿越频率与相位裕度整定 PI/PID | [`profiles/10.16-pidtune.md`](profiles/10.16-pidtune.md) |
 | 10.17 | `signal.spectral.fft`：离散傅里叶变换 | [`profiles/10.17-fft.md`](profiles/10.17-fft.md) |
-| 10.18 | `ode.ivp.solve`：常微分方程初值问题 | [`profiles/10.18-ode.md`](profiles/10.18-ode.md) |
+| 10.18 | `ode.ivp.solve`：常微分方程初值问题（ode45；v0.4.47 起 `method = ode23`） | [`profiles/10.18-ode.md`](profiles/10.18-ode.md) |
 | 10.19 | `linalg.system.solve`：线性方程组 | [`profiles/10.19-linsolve.md`](profiles/10.19-linsolve.md) |
 | 10.20 | `interp.grid.interp1`：一维插值 | [`profiles/10.20-interp1.md`](profiles/10.20-interp1.md) |
 | 10.21 | `fit.poly.polyfit`：多项式拟合 | [`profiles/10.21-polyfit.md`](profiles/10.21-polyfit.md) |
@@ -860,6 +860,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.71 | `signal.spectral.hilbert`：解析信号、包络与瞬时相位 / 频率 | [`profiles/10.71-hilbert.md`](profiles/10.71-hilbert.md) |
 | 10.72 | `stats.describe.cov`：协方差矩阵与相关系数矩阵（cov、corrcoef；行是观测） | [`profiles/10.72-cov.md`](profiles/10.72-cov.md) |
 | 10.73 | `stats.describe.histcounts`：直方图计数（nbins 或 edges，六种归一化） | [`profiles/10.73-histcounts.md`](profiles/10.73-histcounts.md) |
+| 10.74 | `calculus.quadrature.integral2`：二重积分（嵌套一维自适应；y 的积分限可以是 x 的表达式） | [`profiles/10.74-integral2.md`](profiles/10.74-integral2.md) |
 
 ## 11. 参考实现
 

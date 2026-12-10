@@ -1,13 +1,13 @@
 {
   "reference": "scipy.integrate.solve_ivp RK45 (same settings) and the truth (analytic or DOP853 rtol 1e-13); rhs by an independent Python parser of 3.15. Not MATLAB.",
   "summary": {
-    "cases": 34,
-    "error_cases": 17,
+    "cases": 43,
+    "error_cases": 18,
     "worst_vs_scipy_scaled_recorded": 20.954670783082012,
     "worst_error_over_T4_bound": 0.5042669759951307,
     "estimate_over_actual": {
       "min": 0.3874154425447142,
-      "median": 0.9415418263200829,
+      "median": 0.9224386351257254,
       "max": 1.0257756307442902
     }
   },
@@ -141,6 +141,86 @@
       "tolerance_consistent": true,
       "max_scaled_vs_fine": 8.118846692414971,
       "n_steps": 114
+    },
+    {
+      "family": "ode23_backward",
+      "vs_scipy_scaled": 9.798674085600037e-9,
+      "global_error": 3.8708920380159384e-7,
+      "scipy_global_error": 3.870892064661291e-7,
+      "estimate_over_actual": 0.8987088525659878,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 1.2793103681609614,
+      "n_steps": 68
+    },
+    {
+      "family": "ode23_damped_oscillator",
+      "vs_scipy_scaled": 9.130406459258442e-8,
+      "global_error": 6.541818001304378e-6,
+      "scipy_global_error": 6.541818002414601e-6,
+      "estimate_over_actual": 0.9013510255676893,
+      "tolerance_consistent": false,
+      "max_scaled_vs_fine": 300.9334874730951,
+      "n_steps": 1246
+    },
+    {
+      "family": "ode23_decay_default_tol",
+      "vs_scipy_scaled": 2.9001201083829017e-13,
+      "global_error": 0.0018233646715228868,
+      "scipy_global_error": 0.0018233646715228868,
+      "estimate_over_actual": 0.9285673814435886,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 8.9974353861268,
+      "n_steps": 11
+    },
+    {
+      "family": "ode23_decay",
+      "vs_scipy_scaled": 1.0197941917982029e-9,
+      "global_error": 1.1183847030693528e-6,
+      "scipy_global_error": 1.1183847029583305e-6,
+      "estimate_over_actual": 0.9019849512960376,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 4.807384131490137,
+      "n_steps": 108
+    },
+    {
+      "family": "ode23_first_and_max_step",
+      "vs_scipy_scaled": 2.345386463308544e-11,
+      "global_error": 1.9842823409388366e-6,
+      "scipy_global_error": 1.9842823408833254e-6,
+      "estimate_over_actual": 0.7183520413893283,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 1.1251860207608786,
+      "n_steps": 61
+    },
+    {
+      "family": "ode23_harmonic",
+      "vs_scipy_scaled": 5.828311769042085e-7,
+      "global_error": 7.827723027542532e-7,
+      "scipy_global_error": 7.827723027542532e-7,
+      "estimate_over_actual": 0.900688763051716,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 9.918239592370078,
+      "n_steps": 939
+    },
+    {
+      "family": "ode23_lotka_volterra",
+      "vs_scipy_scaled": 8.378170633386044e-9,
+      "global_error": 0.00005316039378655546,
+      "scipy_global_error": 0.00005316039383806981,
+      "estimate_over_actual": 0.901380581646821,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 9.755781608195964,
+      "n_steps": 394
+    },
+    {
+      "family": "ode23_van_der_pol_default_tol",
+      "vs_scipy_scaled": 2.3775199065103985e-10,
+      "global_error": 0.014333514528772628,
+      "scipy_global_error": 0.014333514528753089,
+      "estimate_over_actual": 0.9247715522329149,
+      "tolerance_consistent": false,
+      "max_scaled_vs_fine": 147.02985004028866,
+      "n_steps": 130
     },
     {
       "family": "pendulum",

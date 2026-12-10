@@ -4,6 +4,8 @@ references:
   - {engine: scipy, version: "scipy 1.18.1 solve_ivp(method = RK45)", role: dev_reference, status: active,
      generator: scripts/golden/gen_golden_ode.py, golden_store: "golden/python-control/ode.ivp.solve/0.4.0/*.json",
      note: "NOT MATLAB output. Same Dormand–Prince 5(4) pair, error norm and step-size controller as the operator (spec 10.18 OD-2); the right-hand sides are evaluated by an independent Python parser of spec 3.15"}
+  - {engine: scipy, version: "scipy 1.18.1 solve_ivp(method = RK23)", role: dev_reference, status: active, generator: scripts/golden/gen_golden_ode.py,
+     note: "v0.4.47, method = ode23 (spec 10.18 OD-2a): the same Bogacki–Shampine 3(2) tableau, error norm and controller as scipy RK23. NOT MATLAB output"}
   - {engine: truth, role: high_precision_reference, status: active,
      note: "analytic solution where one exists (cross-checked against DOP853 rtol 1e-13 by the generator), otherwise scipy DOP853 at rtol 1e-13, atol 1e-14"}
   - {engine: MATLAB, role: ground_truth, status: planned,
@@ -26,5 +28,7 @@ case_families:
   - {name: "constant_rhs_precedence / functions", n: 2, note: "3.15 precedence (2^3^2 = 512, -2^2 = -4) and the whole function table"}
   - {name: "explicit_t_eval / explicit_defaults / first_and_max_step", n: 3}
   - {name: "van_der_pol_mu1 / van_der_pol_mu1_default_tol / lotka_volterra / pendulum / lorenz_short", n: 5, note: "truth by DOP853; default tolerances and pendulum are flagged tolerance_consistent = false"}
+  - {name: "ode23_decay / ode23_decay_default_tol / ode23_harmonic / ode23_damped_oscillator / ode23_backward / ode23_first_and_max_step / ode23_lotka_volterra / ode23_van_der_pol_default_tol", n: 8,
+     note: "method = ode23 (v0.4.47); same truth and bound; the two default-tolerance oscillatory cases are flagged tolerance_consistent = false, as the reference RK23 itself predicts"}
   - {name: stiff_van_der_pol_mu100, n: 1, expect: "W.NUMERICAL.STIFF_PROBLEM"}
-  - {name: errors, n: 17, expect: "E.VALIDATION.EXPRESSION ×7 (syntax, unknown name/function, arity, non-ASCII, reserved name, param shadows state), SHAPE, RANGE, GRID, OPTION_CONFLICT, SCHEMA, E.NUMERICAL.NON_FINITE_EVALUATION, E.NUMERICAL.STEP_SIZE_TOO_SMALL, ..."}
+  - {name: errors, n: 18, expect: "E.VALIDATION.EXPRESSION ×7 (syntax, unknown name/function, arity, non-ASCII, reserved name, param shadows state), SHAPE, RANGE, GRID, OPTION_CONFLICT, SCHEMA ×2 (incl. unknown method), E.NUMERICAL.NON_FINITE_EVALUATION, E.NUMERICAL.STEP_SIZE_TOO_SMALL, ..."}

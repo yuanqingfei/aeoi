@@ -49,7 +49,7 @@ KERNELS = [
     ("bracket",  "done",    [],                       "kernels::bracket：Brent zeroin（fminbnd 时加 Brent 极小）"),
     ("newton",   "done",    ["dense"],                "kernels::newton：Powell dogleg 信赖域、后验 Newton 修正与 κ₁(J)"),
     ("quad",     "done",    ["sum"],                  "kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换"),
-    ("rk",       "done",    [],                       "kernels::rk：Dormand–Prince 5(4)（同 scipy RK45）、稠密输出、刚性检测"),
+    ("rk",       "done",    [],                       "kernels::rk：通用显式 Runge–Kutta 驱动（Butcher 表参数化）；Dormand–Prince 5(4)（同 scipy RK45）与 Bogacki–Shampine 3(2)（同 scipy RK23，v0.4.47）、稠密输出、刚性检测"),
     ("spline",   "done",    ["dense"],                "kernels::spline：pchip / not-a-knot 斜率、dgtsv、PPoly 系数"),
     ("iir",      "done",    ["poly"],                 "kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程"),
     ("lsq",      "done",    ["dense", "svd"], "kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供"),
@@ -162,10 +162,10 @@ add("多项式、插值、拟合", [
 ])
 add("微积分与 ODE", [
     ("ode45",     "ode.ivp.solve",             "done", ["rk", "expr"]),
-    ("ode23",     "ode.ivp.solve（method）",   "todo", ["rk", "expr"]),  # 进行中：会话 0112VEKm（2026-12-10），与 integral2 同批
+    ("ode23",     "ode.ivp.solve（method）",   "done", ["rk", "expr"]),
     ("ode15s",    "ode.ivp.solve（stiff）",    "todo", ["stiff", "expr"]),
     ("integral",  "calculus.quadrature.integral","done", ["quad", "expr"]),
-    ("integral2", "calculus.quadrature.integral2","todo", ["quad", "expr"]),  # 进行中：会话 0112VEKm（2026-12-10），与 ode23 同批
+    ("integral2", "calculus.quadrature.integral2","done", ["quad", "expr"]),
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
     ("cumtrapz",  "calculus.quadrature.trapz", "done", ["sum"]),
     ("gradient",  "calculus.diff.gradient",    "done", ["diff"]),

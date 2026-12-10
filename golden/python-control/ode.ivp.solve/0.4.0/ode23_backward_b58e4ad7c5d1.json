@@ -1,0 +1,74 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "ode.ivp.solve",
+ "operator_version": "0.4.0",
+ "case_family": "ode23_backward",
+ "request": {
+  "states": [
+   "y"
+  ],
+  "rhs": [
+   "-k*y"
+  ],
+  "initial": {
+   "y": 1.0
+  },
+  "t_span": [
+   2.0,
+   0.0
+  ],
+  "method": "ode23",
+  "params": {
+   "k": 0.5
+  },
+  "t_eval": [
+   2.0,
+   1.5,
+   1.0,
+   0.25,
+   0.0
+  ],
+  "rtol": 1e-07,
+  "atol": 1e-10
+ },
+ "reference_env": {
+  "engine": "scipy.integrate.solve_ivp RK45 (truth: analytic or DOP853 rtol 1e-13)",
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "expression_evaluator": "independent Python recursive-descent parser of spec 3.15",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "t": [
+   2.0,
+   1.5,
+   1.0,
+   0.25,
+   0.0
+  ],
+  "y": [
+   1.0,
+   1.284025371617644,
+   1.648721153216681,
+   2.39887499400946,
+   2.7182814413698386
+  ],
+  "shape": [
+   1,
+   5
+  ],
+  "truth": [
+   1.0,
+   1.2840254166877414,
+   1.6487212707001282,
+   2.398875293967098,
+   2.718281828459045
+  ],
+  "truth_kind": "analytic",
+  "scipy_nfev": 206,
+  "scipy_global_error_max_abs": 3.870892064661291e-07,
+  "scipy_max_scaled_vs_fine": 1.2793103763265246,
+  "tolerance_consistent": true
+ }
+}

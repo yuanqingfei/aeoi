@@ -1,0 +1,37 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "calculus.quadrature.integral2",
+ "operator_version": "0.4.0",
+ "case_family": "polynomial_params_variable_limit",
+ "request": {
+  "expression": "a*x^2 + b*y",
+  "x_limits": [
+   0,
+   2
+  ],
+  "y_limits": [
+   -1,
+   "x"
+  ],
+  "params": {
+   "a": 3,
+   "b": 0.5
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 30,
+  "scipy": "1.18.1",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "method": "analytic (cross-checked by nested mpmath.quad) or nested mpmath.quad at 30 digits; scipy dblquad is a V-11 cross-check only",
+  "note": "high-precision truth; NOT MATLAB output"
+ },
+ "expected": {
+  "value_true": 20.166666666666668,
+  "truth_kind": "analytic",
+  "rel_tol": 1e-06,
+  "abs_tol": 1e-10
+ }
+}

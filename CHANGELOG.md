@@ -2,6 +2,46 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.47-draft（2026-12-10）
+
+起因：第 15 批，`ode23`（作为 `ode.ivp.solve` 的 `method` 选项）与 `integral2`（10.74）。作者的决定（2026-12-10）：integral2 用嵌套一维自适应（MATLAB 的 'iterated'），y 的积分限可以是 x 的表达式；缺省容差同 MATLAB（rel 1e-6、abs 1e-10）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.18 OD-2a（新） | `method` ∈ {ode45, ode23}：Bogacki–Shampine 3(2)（同 scipy RK23），步长指数 −1/3、三次 Hermite 稠密输出、不做刚性检测；回显 `method`；算子版本 0.5.0 → 0.6.0（MINOR） |
+| 2 | 10.74（新） | IG-1 … IG-7：变量与积分限（y 限只能用 x 与参数）、iterated 算法复用 integral 的内核、内层容差 = 外层 / 10、再二分一次的精度要求、两层误差相加的误差估计、非有限值优先于由它引起的不收敛 |
+| 3 | 第 10 章索引、12.3 | 新 profile 一行、10.18 一行注明 ode23；roadmap 85 / 102 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::rk` | 改为 Butcher 表参数化的通用显式 RK 驱动 `explicit_rk`（`Tableau`：c、A、b、e、稠密输出矩阵 P、误差估计阶数、是否检测刚性）；`DOPRI54` 与新的 `BS32`；`dopri5` 成为它的包装，ode45 的全部示例与 golden 结果逐位不变（RI-1） |
+| `aeoi-numeric::ode` | `method` 参数与回显；全局误差估计的说明按方法区分 |
+| `aeoi-numeric::quad2`（新） | `Integral2`：两层都调用 `kernels::quad`（`adaptive`、`gk15`、`Map`），内层结果按 x 缓存 |
+| golden | ode：8 个 ode23 用例与 1 个非法 method（scipy RK23；真值同前），共 43 例；integral2：`scripts/golden/gen_golden_integral2.py`（新），闭式真值与 30 位嵌套 mpmath 交叉核对，scipy dblquad 对照（V-11），17 例（6 例错误） |
+| 一致性规则 | `rule_ode` 加 method 回显检查；`rule_integral2`（新）：对真值、容差与内层容差回显、变量与积分限回显、误差估计覆盖实际误差。代理改写 4 种（丢符号、隐藏误差、内层容差未收紧、ode23 标成 ode45） |
+| 示例 | ode：`request.ode23.json`（同一个阻尼振子，rtol 1e-6，结果如实被标为不可依赖）；integral2：平面上的高斯积分、单位圆盘（y 限是表达式）、y 限里用了 y 的错误 |
+| `.claude/skills/aeoi-engineering-compute` | 目录加 integral2、ode_ivp_solve 注明 ode23；两条使用提示（79 个算子） |
+
+**开发中发现的问题**
+
+- integral2 的 `y_limits` 元素最初用 `oneOf`：字符串 "Inf" 既匹配常量分支又匹配表达式分支，请求被判为 `E.VALIDATION.SCHEMA`。改为 `anyOf`。
+- `log(x)·y` 在 x < 0 上：内层积分先因 NaN 达不到容差，报出的是内层 `NO_CONVERGENCE`，根本原因（非有限值）被掩盖。改为先检查非有限值，写进 IG-6。
+- 1/(x·y) 在 [0, 1]² 上：二分到极小的子区间后，节点因舍入落在 y = 0 上，如实报 `NON_FINITE_EVALUATION`，而不是原先预期的 `NO_CONVERGENCE`。这是正确行为（IG-6 记了这种情况）；golden 的发散用例改为 1/(1 + x) 在 [0, ∞) × [0, 1] 上。
+- y 限的表达式用一个占位名挡住内层变量，错误信息的“可用名字”里最初会露出这个占位符；已从信息中去掉，并在 `agent_hint` 里说明 y 限只能用外层变量。
+- ode23 在 rtol 1e-6 下积阻尼振子 15 s，全局误差 3.2e-6，是容差的约 300 倍（scaled）；后验估计 2.9e-6 看到了这一点，结果被标为不可依赖。scipy RK23 同样设置下误差相同。这正是 OD-2a 要讲的：同一个 rtol 对两种方法意义不同。
+
+**结果**
+
+- parity：ode23 与 scipy RK23 的差别不超过容差的 6e-7 倍，对真值最坏用掉 T4 界的 0.50；integral2 最坏用掉容差的 1.25e-5，实际误差最多是报告误差估计的 5.7e-3 倍。
+- `python3 scripts/build_spec.py`：`{{` 剩 0 个。`scripts/validate_examples.py` 退出码 0。`cargo test --workspace --release` 全部通过。
+- 参考实现一致性：2222 通过 / 0 失败 / 198 跳过（2420 例）。有数值规则的算子 68 / 79（86%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 127 种（新增 4 种）。
+- roadmap：85 / 102（83%），79 个算子，38 个内核。
+
 ## v0.4.46-draft（2026-12-10）
 
 起因：第 14 批，第 2 层的 `cov/corrcoef`（10.72）与 `histcounts`（10.73）。作者的决定（2026-12-10）：cov 与 corrcoef 是一个算子（TG-1，`kind`），行是观测；NaN 处理 includenan + omitrows；不给 p 值（留到 regress / fitlm 与 t 分布一起）；histcounts 必须给 nbins 或 edges，不做 auto 分箱。

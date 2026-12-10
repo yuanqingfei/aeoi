@@ -1,0 +1,153 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "calculus.quadrature.integral2",
+  "version": "0.5.0",
+  "title": "Double integral over a planar region",
+  "description": "二重积分 ∫_{xa}^{xb} ∫_{ya(x)}^{yb(x)} f(x, y) dy dx（= MATLAB integral2 的 'iterated' 方法）。f 用 3.15 表达式写；x 的积分限是数或 ±Inf，y 的积分限可以是数、±Inf 或外层变量的表达式（非矩形区域）。外层与内层都用 integral 的全局自适应 Gauss–Kronrod (7, 15) 与变量替换（同一内核）；内层容差为外层的 1/10，内层误差估计积分后计入报告的误差。缺省 rel_tol = 1e-6、abs_tol = 1e-10（同 MATLAB integral2，比本规范 integral 的缺省宽）。达不到容差时报错并给出当前估计。",
+  "category": "analysis",
+  "tags": [
+    "integral",
+    "double-integral",
+    "quadrature",
+    "calculus"
+  ],
+  "applicability": {
+    "preconditions": [
+      "f 在区域上可积",
+      "x_limits 为数或 ±Inf；y_limits 为数、±Inf 或只含外层变量与参数的表达式"
+    ],
+    "not_for": [
+      "MATLAB 'tiled'（二维分块）方法",
+      "三重积分 integral3",
+      "区域内部的奇点（需在奇点处分块）",
+      "极坐标等变量替换（调用方自己换）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "外层：对 x 做 integral 的自适应 GK(7,15)（变量替换、初始 10 段、二分最差子区间、补偿求和、子区间上限 650）；被积函数 F(x) = 内层自适应 GK(7,15) 对 y 在 [ya(x), yb(x)] 上的积分（rel_tol/10、abs_tol/10），按 x 的位模式缓存。误差 = max(外层 Σ 误差估计, |外层再二分一次后的变化|) + ∫ 内层误差估计 dx",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "R. Piessens, E. de Doncker-Kapenga, C. W. Überhuber, D. K. Kahaner, QUADPACK, Springer 1983（qk15、qag）"
+      },
+      {
+        "type": "paper",
+        "cite": "L. F. Shampine, MATLAB program for quadrature in 2D, Appl. Math. Comput. 202(1), 2008（integral2 的 tiled 与 iterated）",
+        "doi": "10.1016/j.amc.2008.02.012"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "quad::integral2",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_intervals": 650,
+    "max_evaluations": 20000000,
+    "max_expression_length": 4096
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/calculus.quadrature.integral2/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.EXPRESSION",
+    "E.NUMERICAL.NON_FINITE_EVALUATION",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.COMPUTE_LIMIT",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "calculus_quadrature_integral2",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:integral2:iterated-adaptive-gauss-kronrod-7-15",
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "被积函数与 y 积分限是合法的 3.15 表达式（y 积分限不得引用内层变量）",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "integrable",
+        "statement": "二重积分收敛，区域内没有不可积奇点",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "finite_values",
+        "statement": "被积函数与 y 积分限在求值点上有限",
+        "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
+      },
+      {
+        "id": "error_estimate_heuristic",
+        "statement": "误差估计是启发式的；可能漏掉窄的尖峰",
+        "enforced_by": "check:refinement_consistent"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "tolerance_met",
+      "refinement_consistent"
+    ],
+    "coverage": {
+      "tolerance_met": "full",
+      "refinement_consistent": "full"
+    },
+    "guards": {
+      "tolerance_met": [
+        "/value",
+        "/error_estimate"
+      ],
+      "refinement_consistent": [
+        "/value",
+        "/error_estimate"
+      ]
+    }
+  }
+}

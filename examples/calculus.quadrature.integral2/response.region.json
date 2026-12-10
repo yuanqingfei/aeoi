@@ -1,0 +1,172 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "calculus.quadrature.integral2",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "value": 1.5707963267948968,
+    "error_estimate": 3.4878684980086326e-14,
+    "tolerances": {
+      "rel_tol": 1e-06,
+      "abs_tol": 1e-10,
+      "inner_rel_tol": 1e-07,
+      "inner_abs_tol": 1.0000000000000001e-11
+    },
+    "limits": {
+      "x": [
+        -1,
+        1
+      ],
+      "y": [
+        "-sqrt(1 - x^2)",
+        "sqrt(1 - x^2)"
+      ]
+    },
+    "variables": [
+      "x",
+      "y"
+    ],
+    "method": "iterated",
+    "outer_intervals": 10,
+    "inner_integrals": 450,
+    "evaluations": 67500
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "criterion": "外层 Σ 子区间误差估计 ≤ max(abs_tol, rel_tol·|I|)；每个内层积分以 rel_tol/10、abs_tol/10 收敛"
+    },
+    "residual": {
+      "refined_value": 1.5707963267948968,
+      "refined_difference": 0.0,
+      "definition": "外层每个子区间再二分一次（新节点上重算内层积分）后的积分值与返回值之差"
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "value_abs": 3.4878684980086326e-14,
+      "outer_kronrod_sum": 1.7439342490043163e-14,
+      "inner_error_integral": 1.743934249004316e-14,
+      "basis": "max(外层 Σ Gauss–Kronrod (7, 15) 误差估计, |外层再二分一次后的变化|) + ∫ 内层误差估计 dx（启发式，非严格上界）"
+    },
+    "checks": {
+      "tolerance_met": true,
+      "refinement_consistent": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "outer_transform": "x = (a+b)/2 + (b−a)/4·t(3 − t²)",
+      "x_range": [
+        -1.0,
+        1.0
+      ]
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:integral2:iterated-adaptive-gauss-kronrod-7-15",
+      "routine": "quad::integral2",
+      "provenance": "aeoi://operators/calculus.quadrature.integral2/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "被积函数与 y 积分限是合法的 3.15 表达式（y 积分限不得引用内层变量）",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "integrable",
+        "statement": "二重积分收敛，区域内没有不可积奇点",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "finite_values",
+        "statement": "被积函数与 y 积分限在求值点上有限",
+        "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
+      },
+      {
+        "id": "error_estimate_heuristic",
+        "statement": "误差估计是启发式的；可能漏掉窄的尖峰",
+        "enforced_by": "check:refinement_consistent"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "value_abs": 3.4878684980086326e-14,
+        "outer_kronrod_sum": 1.7439342490043163e-14,
+        "inner_error_integral": 1.743934249004316e-14
+      },
+      "basis": "max(外层 Σ Gauss–Kronrod (7, 15) 误差估计, |外层再二分一次后的变化|) + ∫ 内层误差估计 dx（启发式，非严格上界）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "tolerance_met": true,
+        "refinement_consistent": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": null
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "tolerance_met": "full",
+        "refinement_consistent": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:8b7ccaa18c973c7329857bf83b5e2ff79ac1dfcd00b3f447d39d7349de05009d",
+      "result": "sha256:a02ed8494df77b0ecece93c02b0c76e1dd9e8962f8557941989b4317066f5195",
+      "output_hash": "sha256:03917114ab3ca0144029f08aa9da98c2e807682d958f40fa156fbe26f3b61c5a",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of calculus.quadrature.integral2@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:31aa5fb08a73ea61c9bf4d2c20ee4187872f7ae8fa557ab3cb80c287244d3b7f",
+    "output_hash": "sha256:03917114ab3ca0144029f08aa9da98c2e807682d958f40fa156fbe26f3b61c5a",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 4.469275
+  }
+}

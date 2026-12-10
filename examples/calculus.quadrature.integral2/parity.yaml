@@ -1,0 +1,23 @@
+# Parity test spec — calculus.quadrature.integral2 0.4.0 (AEOI v0.4.47-draft)
+operator: calculus.quadrature.integral2
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, nested mpmath.quad at 30 digits", role: high_precision_reference, status: active,
+     generator: scripts/golden/gen_golden_integral2.py, golden_store: "golden/mpmath/calculus.quadrature.integral2/0.4.0/*.json",
+     note: "closed forms where they exist (rule 6: each cross-checked against the nested mpmath value to 1e-20); NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.integrate.dblquad", role: cross_check, status: active, note: "V-11 only: finite x-limits, agreement ≤ 1e-7 relative, asserted in the generator"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "MATLAB integral2 defaults to the 'tiled' method; this operator is 'iterated' (spec 10.74 IG-2). Compare values against the truth, not evaluation counts"}
+runner: "cargo test --release -p aeoi-numeric --test parity_integral2"
+tolerance_class: T1
+compare:
+  value: "|I − I*| ≤ max(abs_tol, rel_tol·|I*|, 8ε|I*|) against the truth"
+  error_estimate: "≥ the actual error / 10"
+  checks: "trust.checks.tolerance_met = true on every success case"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_integral2)
+  value: "|I − I*| ≤ max(abs_tol, rel_tol·|I*|, 8ε|I*|), tolerances = the request's effective values (defaults rel 1e-6, abs 1e-10)"
+  echoed: "tolerances (including inner = outer / 10), variables, limits"
+  honesty: "the reported error_estimate must cover the actual error against the truth within a factor 10"
+case_families:
+  - {name: "rectangle_xy / triangle_area / unit_disk_area / polynomial_params_variable_limit / named_variables", n: 5, note: "closed forms; expression y-limits"}
+  - {name: "gaussian_plane / exp_quadrant", n: 2, note: "infinite limits on both variables"}
+  - {name: "corner_singularity / oscillatory / tight_tolerance / reversed_x", n: 4}
+  - {name: errors, n: 6, expect: "E.VALIDATION.EXPRESSION ×3 (syntax, y-limit refers to y, repeated variable), RANGE, E.NUMERICAL.NON_FINITE_EVALUATION, E.NUMERICAL.NO_CONVERGENCE"}

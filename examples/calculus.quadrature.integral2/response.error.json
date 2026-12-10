@@ -1,0 +1,41 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "calculus.quadrature.integral2",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.EXPRESSION",
+    "category": "validation",
+    "retryable": true,
+    "message": "/y_limits/1 的表达式在第 2 个字符处有误：'y' 不是已声明的名字（可用：x，以及常数 pi）\n2*y\n  ^",
+    "agent_hint": "y 的积分限只能用外层变量 x、参数和常数，不能用内层变量 y。",
+    "details": {
+      "path": "/y_limits/1",
+      "expression": "2*y",
+      "position": 2,
+      "kind": "unknown_name"
+    },
+    "remediation": [
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认输入与建模假设",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.071504
+  }
+}

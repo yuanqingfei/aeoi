@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 78 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 79 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -63,7 +63,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - 滤波器的截止频率；
   - interp1 超出数据范围时缺省报错，要显式选择 `nan`、`clamp` 或 `extrapolate`。
 - 求解精度：
-  - integral 缺省容差 rel 1e-10、abs 1e-12，比 MATLAB 严。
+  - integral 缺省容差 rel 1e-10、abs 1e-12，比 MATLAB 严；integral2 缺省同 MATLAB（rel 1e-6、abs 1e-10）。
+  - ode23 在同样的 rtol 下全局误差比 ode45 大得多；看 `trust.checks.tolerance_consistent`，为 false 时收紧容差或改用 ode45。
   - fminsearch、fminbnd 的缺省容差与 MATLAB 相同（1e-4），结果只在这个分辨率下准确。
 - 线性代数：
   - 解方程组用 `linalg_system_solve`，不要先求逆再相乘。
@@ -84,7 +85,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（78 个）
+## 算子目录（79 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -170,9 +171,10 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | nonlinear_root_fzero | fzero | expression | 最好给出变号区间 bracket，也可以只给初值 x0 |
 | nonlinear_system_fsolve | fsolve | unknowns, equations, x0 | 用自动微分算雅可比；dogleg 信赖域 |
 | calculus_quadrature_integral | integral | expression, limits | 积分限可以是 ±Inf |
+| calculus_quadrature_integral2 | integral2 | expression, x_limits, y_limits | 嵌套一维自适应（MATLAB 的 'iterated'）；y 的积分限可以是 x 的表达式（如 "sqrt(1 - x^2)"），不能用 y；积分限可以是 ±Inf |
 | calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
-| ode_ivp_solve | ode45 | states, rhs, initial, t_span | Dormand–Prince 5(4)，并估计全局误差 |
+| ode_ivp_solve | ode45 / ode23 | states, rhs, initial, t_span | 缺省 Dormand–Prince 5(4)；`method = "ode23"` 用 Bogacki–Shampine 3(2)；都估计全局误差 |
 
 ### 优化（7）
 | 工具 | MATLAB | 必填 | 要点 |

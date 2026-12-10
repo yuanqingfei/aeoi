@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 83 个（81%），由 78 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 85 个（83%），由 79 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -10,7 +10,7 @@
 | 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
 | 0 | `peaks` | 已有 | — | kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43） |
-| 0 | `rk` | 已有 | — | kernels::rk：Dormand–Prince 5(4)（同 scipy RK45）、稠密输出、刚性检测 |
+| 0 | `rk` | 已有 | — | kernels::rk：通用显式 Runge–Kutta 驱动（Butcher 表参数化）；Dormand–Prince 5(4)（同 scipy RK45）与 Bogacki–Shampine 3(2)（同 scipy RK23，v0.4.47）、稠密输出、刚性检测 |
 | 0 | `sum` | 已有 | — | kernels::sum：TwoSum、TwoProduct、Dot2、Neumaier 补偿求和 |
 | 1 | `conv` | 已有 | `sum` | kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44） |
 | 1 | `dense` | 已有 | `sum` | kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差 |
@@ -61,7 +61,9 @@
 | 2 | 信号 | spectrogram | `signal.spectral.spectrogram` | 已有 | `window`, `fft` |
 | 2 | 信号 | fir1 | `signal.design.fir1` | 已有 | `window` |
 | 2 | 微积分与 ODE | ode45 | `ode.ivp.solve` | 已有 | `rk`, `expr` |
+| 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 已有 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral | `calculus.quadrature.integral` | 已有 | `quad`, `expr` |
+| 2 | 微积分与 ODE | integral2 | `calculus.quadrature.integral2` | 已有 | `quad`, `expr` |
 | 2 | 线性代数 | mldivide/linsolve | `linalg.system.solve` | 已有 | `dense` |
 | 2 | 线性代数 | lu | `linalg.decomp.lu` | 已有 | `dense` |
 | 2 | 线性代数 | qr | `linalg.decomp.qr` | 已有 | `dense` |
@@ -76,8 +78,6 @@
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
-| 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 待做 | `rk`, `expr` |
-| 2 | 微积分与 ODE | integral2 | `calculus.quadrature.integral2` | 待做 | `quad`, `expr` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `dense`, `svd` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
@@ -156,7 +156,7 @@
 | 线性代数 | 15 | 15 |
 | 信号 | 15 | 13 |
 | 多项式、插值、拟合 | 9 | 5 |
-| 微积分与 ODE | 10 | 5 |
+| 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 6 |
-| 合计 | 102 | 83（81%） |
+| 合计 | 102 | 85（83%） |

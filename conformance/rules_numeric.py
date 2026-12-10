@@ -83,6 +83,9 @@ def rule_ode(case, env, manifest, req=None, expected=None):
            check("t: |Δ| ≤ 4ε·max(1, |t|)", float(np.max(np.abs(gt - wt))) / tscale, 4 * np.finfo(float).eps),
            ("states echo the request, in order  [O-1]", r.get("states") == list(req["states"]), None, None, f"got {r.get('states')}"),
            ("tolerance echoes the effective rtol / atol  [O-1]", (r.get("tolerance") or {}).get("rtol") == rtol and (r.get("tolerance") or {}).get("atol") == atol, None, None, f"got {r.get('tolerance')}, effective rtol={rtol}, atol={atol}")]
+    if "method" in r or "method" in req:   # v0.4.47 (OD-2a): the method actually used is echoed
+        want = req.get("method", "ode45")
+        out.append(("method echoes the request (default ode45)  [10.18 OD-2a, O-1]", r.get("method") == want, None, None, f"got {r.get('method')}, requested {want}"))
     # evidence honesty, measured by the runner against the truth: a tolerance_consistent claim must not hide an
     # error far beyond what the claim allows (claim: |y − y_fine| ≤ 100·tol; ×10 margin for the estimate's own error)
     claim = ((env.get("trust") or {}).get("checks") or {}).get("tolerance_consistent")
@@ -475,6 +478,22 @@ def rule_integral(case, env, manifest, req=None, expected=None):
     return [check("value vs the 50-digit truth: |Δ| ≤ max(abs_tol, rel_tol·|I*|)  [T1]", abs(v - t) / tol, 1.0),
             ("tolerances echo the request or the defaults (1e-10, 1e-12)  [10.31 IN-2]", tl.get("rel_tol") == req.get("rel_tol", 1e-10) and tl.get("abs_tol") == req.get("abs_tol", 1e-12), None, None, str(tl)),
             check("the reported error estimate covers the actual error (within ×10)  [10.31 IN-4]", abs(v - t) / max(10 * est, 4 * np.finfo(float).eps * abs(t), 1e-300), 1.0)]
+
+
+def rule_integral2(case, env, manifest, req=None, expected=None):
+    """calculus.quadrature.integral2 (v0.4.47, 10.74). Truth from the golden (closed form or nested mpmath, 30 digits)."""
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    v = float(num(r["value"])); t = e["value_true"]; est = float(num(r["error_estimate"]))
+    eps = np.finfo(float).eps
+    tol = max(e["abs_tol"], e["rel_tol"] * abs(t), 8 * eps * abs(t))
+    tl = r.get("tolerances", {}); rt, at = req.get("rel_tol", 1e-6), req.get("abs_tol", 1e-10)
+    lim = r.get("limits", {})
+    return [check("value vs the high-precision truth: |Δ| ≤ max(abs_tol, rel_tol·|I*|, 8ε|I*|)  [T1, 10.74 IG-4]", abs(v - t) / tol, 1.0),
+            ("tolerances echo the request or the defaults (1e-6, 1e-10); inner = outer / 10  [10.74 IG-3]",
+             tl.get("rel_tol") == rt and tl.get("abs_tol") == at and tl.get("inner_rel_tol") == rt / 10 and tl.get("inner_abs_tol") == at / 10, None, None, str(tl)),
+            ("variables and limits echo the request  [10.74 IG-1]",
+             r.get("variables") == req.get("variables", ["x", "y"]) and lim.get("x") == req["x_limits"] and lim.get("y") == req["y_limits"], None, None, f"{r.get('variables')} {lim}"),
+            check("the reported error estimate covers the actual error (within ×10)  [10.74 IG-5]", abs(v - t) / max(10 * est, 8 * eps * abs(t), 1e-300), 1.0)]
 
 
 def rule_trapz(case, env, manifest, req=None, expected=None):
@@ -1937,4 +1956,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

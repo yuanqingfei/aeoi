@@ -28,7 +28,34 @@ const P: [[f64; 4]; 7] = [
 const SAFETY: f64 = 0.9;
 const MIN_FACTOR: f64 = 0.2;
 const MAX_FACTOR: f64 = 10.0;
-const ERR_EXP: f64 = -1.0 / 5.0;
+
+/// An explicit embedded Runge–Kutta pair in scipy's layout: `c`, `a` (rows 0..s), `b` (s weights), `e` (s + 1
+/// error weights, the last on the FSAL stage f(t+h, y_new)), `p` (dense-output matrix, s + 1 rows), and the
+/// order of the error estimator (step-size exponent −1/(q+1), initial-step power 1/(q+1)).
+pub struct Tableau {
+    pub c: &'static [f64],
+    pub a: &'static [&'static [f64]],
+    pub b: &'static [f64],
+    pub e: &'static [f64],
+    pub p: &'static [&'static [f64]],
+    pub error_estimator_order: u32,
+    /// Hairer DOPRI5 stiffness detection (spec 10.18 OD-7) — Dormand–Prince only.
+    pub stiffness: bool,
+}
+
+const A_ROWS: [&[f64]; 6] = [&A[0], &A[1], &A[2], &A[3], &A[4], &A[5]];
+const P_ROWS: [&[f64]; 7] = [&P[0], &P[1], &P[2], &P[3], &P[4], &P[5], &P[6]];
+/// Dormand–Prince 5(4) (MATLAB ode45, scipy RK45).
+pub const DOPRI54: Tableau = Tableau { c: &C, a: &A_ROWS, b: &B, e: &E, p: &P_ROWS, error_estimator_order: 4, stiffness: true };
+
+// Bogacki–Shampine 3(2): the coefficients of scipy.integrate.RK23 (Bogacki & Shampine 1989; MATLAB ode23).
+const C23: [f64; 3] = [0.0, 1.0 / 2.0, 3.0 / 4.0];
+const A23: [&[f64]; 3] = [&[0.0, 0.0], &[1.0 / 2.0, 0.0], &[0.0, 3.0 / 4.0]];
+const B23: [f64; 3] = [2.0 / 9.0, 1.0 / 3.0, 4.0 / 9.0];
+const E23: [f64; 4] = [5.0 / 72.0, -1.0 / 12.0, -1.0 / 9.0, 1.0 / 8.0];
+const P23: [&[f64]; 4] = [&[1.0, -4.0 / 3.0, 5.0 / 9.0], &[0.0, 1.0, -2.0 / 3.0], &[0.0, 4.0 / 3.0, -8.0 / 9.0], &[0.0, -1.0, 1.0]];
+/// Bogacki–Shampine 3(2) (MATLAB ode23, scipy RK23); third-order Hermite dense output.
+pub const BS32: Tableau = Tableau { c: &C23, a: &A23, b: &B23, e: &E23, p: &P23, error_estimator_order: 2, stiffness: false };
 
 /// Python's max(a, b) / min of a list: NaN comparisons are false, so the earlier operand wins.
 fn pymax(a: f64, b: f64) -> f64 {
@@ -60,6 +87,17 @@ pub struct Solution {
 /// Dormand–Prince 5(4) for dy/dt = f(t, y); `f_rhs(t, y, out)` returns false if any component is not finite.
 #[allow(clippy::too_many_arguments)]
 pub fn dopri5(f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, y0: &[f64], t0: f64, tf: f64, t_eval: &[f64], rtol: f64, atol: f64, max_step: f64, first_step: Option<f64>, max_steps: usize, check: &dyn Fn() -> Result<(), OpError>) -> Result<Solution, Fail> {
+    explicit_rk(&DOPRI54, f_rhs, n, y0, t0, tf, t_eval, rtol, atol, max_step, first_step, max_steps, check)
+}
+
+/// Any `Tableau` with scipy's step control (spec 10.18 OD-2, OD-2a): RMS error norm, factors 0.9 / 0.2 / 10,
+/// Hairer's initial step, dense output from the step's interpolant.
+#[allow(clippy::too_many_arguments)]
+pub fn explicit_rk(tb: &Tableau, f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, y0: &[f64], t0: f64, tf: f64, t_eval: &[f64], rtol: f64, atol: f64, max_step: f64, first_step: Option<f64>, max_steps: usize, check: &dyn Fn() -> Result<(), OpError>) -> Result<Solution, Fail> {
+    let ns = tb.b.len(); // stages; k has ns + 1 rows (the last is f(t + h, y_new), FSAL)
+    let q1 = (tb.error_estimator_order + 1) as f64;
+    let err_exp = -1.0 / q1;
+    let ncol = tb.p[0].len();
     let dir = if tf > t0 { 1.0 } else { -1.0 };
     let mut nfev = 0usize;
     let mut f = vec![0.0; n];
@@ -82,13 +120,13 @@ pub fn dopri5(f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, 
             f_rhs(t0 + h0 * dir, &y1, &mut f1);
             nfev += 1;
             let d2 = rms(&f1.iter().zip(&f).zip(&scale).map(|((a, b), s)| (a - b) / s).collect::<Vec<_>>()) / h0;
-            let h1 = if d1 <= 1e-15 && d2 <= 1e-15 { pymax(1e-6, h0 * 1e-3) } else { (0.01 / pymax(d1, d2)).powf(1.0 / 5.0) };
+            let h1 = if d1 <= 1e-15 && d2 <= 1e-15 { pymax(1e-6, h0 * 1e-3) } else { (0.01 / pymax(d1, d2)).powf(1.0 / q1) };
             pymin(&[100.0 * h0, h1, interval, max_step])
         }
     };
     let mut t = t0;
     let mut y = y0.to_vec();
-    let mut k = vec![vec![0.0; n]; 7];
+    let mut k = vec![vec![0.0; n]; ns + 1];
     let mut out: Vec<Vec<f64>> = Vec::with_capacity(t_eval.len());
     let mut ie = 0usize;
     let (mut n_steps, mut n_rej) = (0usize, 0usize);
@@ -115,32 +153,32 @@ pub fn dopri5(f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, 
             // stages
             k[0].copy_from_slice(&f);
             let mut finite = true;
-            for s in 1..6 {
+            for s in 1..ns {
                 for i in 0..n {
                     let mut dot = 0.0;
                     for j in 0..s {
-                        dot += k[j][i] * A[s][j];
+                        dot += k[j][i] * tb.a[s][j];
                     }
                     ystage[i] = y[i] + dot * h;
                 }
-                finite &= f_rhs(t + C[s] * h, &ystage, &mut k[s]);
+                finite &= f_rhs(t + tb.c[s] * h, &ystage, &mut k[s]);
                 nfev += 1;
             }
             for i in 0..n {
                 let mut dot = 0.0;
-                for j in 0..6 {
-                    dot += k[j][i] * B[j];
+                for j in 0..ns {
+                    dot += k[j][i] * tb.b[j];
                 }
                 ynew[i] = y[i] + h * dot;
             }
-            finite &= f_rhs(t + h, &ynew, &mut k[6]);
+            finite &= f_rhs(t + h, &ynew, &mut k[ns]);
             nfev += 1;
             let err = if finite {
                 let e: Vec<f64> = (0..n)
                     .map(|i| {
                         let mut dot = 0.0;
-                        for j in 0..7 {
-                            dot += k[j][i] * E[j];
+                        for j in 0..=ns {
+                            dot += k[j][i] * tb.e[j];
                         }
                         dot * h / (atol + pymax(y[i].abs(), ynew[i].abs()) * rtol)
                     })
@@ -151,14 +189,14 @@ pub fn dopri5(f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, 
             };
             last_non_finite = !finite;
             if err < 1.0 {
-                let mut factor = if err == 0.0 { MAX_FACTOR } else { pymin(&[MAX_FACTOR, SAFETY * err.powf(ERR_EXP)]) };
+                let mut factor = if err == 0.0 { MAX_FACTOR } else { pymin(&[MAX_FACTOR, SAFETY * err.powf(err_exp)]) };
                 if rejected {
                     factor = pymin(&[1.0, factor]);
                 }
                 h_abs *= factor;
                 accepted = true;
             } else {
-                h_abs *= pymax(MIN_FACTOR, SAFETY * err.powf(ERR_EXP));
+                h_abs *= pymax(MIN_FACTOR, SAFETY * err.powf(err_exp));
                 rejected = true;
                 n_rej += 1;
             }
@@ -168,8 +206,8 @@ pub fn dopri5(f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, 
         }
         n_steps += 1;
         // stiffness detection (Hairer DOPRI5): every 1000 accepted steps, or while suspicious
-        if n_steps % 1000 == 0 || iasti > 0 {
-            let stnum: f64 = (0..n).map(|i| (k[6][i] - k[5][i]).powi(2)).sum();
+        if tb.stiffness && (n_steps % 1000 == 0 || iasti > 0) {
+            let stnum: f64 = (0..n).map(|i| (k[ns][i] - k[ns - 1][i]).powi(2)).sum();
             let stden: f64 = (0..n).map(|i| (ynew[i] - ystage[i]).powi(2)).sum();
             if stden > 0.0 {
                 let hlamb = h.abs() * (stnum / stden).sqrt();
@@ -189,32 +227,43 @@ pub fn dopri5(f_rhs: &mut dyn FnMut(f64, &[f64], &mut [f64]) -> bool, n: usize, 
         }
         // output points in (t_old, t_new] (and t0 itself on the first step): this step's dense output
         if ie < t_eval.len() && dir * (t_eval[ie] - t_new) <= 0.0 {
-            let q: Vec<[f64; 4]> = (0..n)
+            let q: Vec<Vec<f64>> = (0..n)
                 .map(|i| {
-                    let mut r = [0.0; 4];
-                    for (c, rc) in r.iter_mut().enumerate() {
-                        let mut dot = 0.0;
-                        for j in 0..7 {
-                            dot += k[j][i] * P[j][c];
-                        }
-                        *rc = dot;
-                    }
-                    r
+                    (0..ncol)
+                        .map(|c| {
+                            let mut dot = 0.0;
+                            for j in 0..=ns {
+                                dot += k[j][i] * tb.p[j][c];
+                            }
+                            dot
+                        })
+                        .collect()
                 })
                 .collect();
             while ie < t_eval.len() && dir * (t_eval[ie] - t_new) <= 0.0 {
-                // p = cumprod([x, x, x, x]) = [x, x², x³, x⁴], each power from the previous one
+                // p = cumprod([x; ncol]) = [x, x², …], each power from the previous one
                 let x = (t_eval[ie] - t) / h;
-                let p2 = x * x;
-                let p3 = p2 * x;
-                let p = [x, p2, p3, p3 * x];
-                out.push((0..n).map(|i| h * (q[i][0] * p[0] + q[i][1] * p[1] + q[i][2] * p[2] + q[i][3] * p[3]) + y[i]).collect());
+                let mut p = vec![x; ncol];
+                for c in 1..ncol {
+                    p[c] = p[c - 1] * x;
+                }
+                out.push(
+                    (0..n)
+                        .map(|i| {
+                            let mut acc = q[i][0] * p[0];
+                            for c in 1..ncol {
+                                acc += q[i][c] * p[c];
+                            }
+                            h * acc + y[i]
+                        })
+                        .collect(),
+                );
                 ie += 1;
             }
         }
         t = t_new;
         std::mem::swap(&mut y, &mut ynew);
-        f.copy_from_slice(&k[6]);
+        f.copy_from_slice(&k[ns]);
         if n_steps % 256 == 0 {
             check().map_err(Fail::Cancelled)?;
         }

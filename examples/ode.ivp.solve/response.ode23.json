@@ -1,0 +1,296 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "ode.ivp.solve",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "t": {
+      "dtype": "f64",
+      "shape": [
+        31
+      ],
+      "data": [
+        0.0,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        3.0,
+        3.5,
+        4.0,
+        4.5,
+        5.0,
+        5.5,
+        6.0,
+        6.5,
+        7.0,
+        7.5,
+        8.0,
+        8.5,
+        9.0,
+        9.5,
+        10.0,
+        10.5,
+        11.0,
+        11.5,
+        12.0,
+        12.5,
+        13.0,
+        13.5,
+        14.0,
+        14.5,
+        15.0
+      ]
+    },
+    "y": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        31
+      ],
+      "data": [
+        1.0,
+        0.5689716021570538,
+        -0.25806936645880735,
+        -0.720133195290477,
+        -0.4983245364712991,
+        0.09854929324162785,
+        0.5051025651565652,
+        0.4170388865340044,
+        -0.002595638587323576,
+        -0.34399966693960865,
+        -0.33684945552347045,
+        -0.05028601811587913,
+        0.22623707400411494,
+        0.26410288551185557,
+        0.07501784703589393,
+        -0.14230678368244304,
+        -0.20164730219068486,
+        -0.08219084076556882,
+        0.08410436320884582,
+        0.15016782531022543,
+        0.07911543731431707,
+        -0.04498709234614082,
+        -0.10910404503249299,
+        -0.07067799703066281,
+        0.019681163976629345,
+        0.07725980417115841,
+        0.06001765286404852,
+        -0.004113969564176511,
+        -0.0531920796934311,
+        -0.049046830706230775,
+        -0.004780422652544882,
+        0.0,
+        -1.525513442649608,
+        -1.503229047084483,
+        -0.23228673075486178,
+        1.0018442482861833,
+        1.1773892919563822,
+        0.3399504801641902,
+        -0.6289788279628413,
+        -0.8981179898721818,
+        -0.37003485505425004,
+        0.37068639080516735,
+        0.6682295933421795,
+        0.3549763812491734,
+        -0.1973085172276002,
+        -0.48505564514341976,
+        -0.3164278059186853,
+        0.08532404452707086,
+        0.343146251427498,
+        0.268276369193022,
+        -0.016586647230066115,
+        -0.2359900319108501,
+        -0.21896276744043405,
+        -0.02255211507273544,
+        0.15704855424879477,
+        0.17321848128252829,
+        0.04210780453958324,
+        -0.10032637003147599,
+        -0.13333568190187559,
+        -0.04924776364256846,
+        0.06063750702869488,
+        0.1000722734042713
+      ]
+    },
+    "states": [
+      "x",
+      "v"
+    ],
+    "method": "ode23",
+    "stats": {
+      "n_steps": 1246,
+      "n_rejected": 53,
+      "n_rhs_evals": 3899
+    },
+    "tolerance": {
+      "rtol": 1e-06,
+      "atol": 1e-09
+    },
+    "global_error": {
+      "max_abs": [
+        2.919223698882867e-06,
+        5.655687022154687e-06
+      ],
+      "max_scaled": 300.9334874730951,
+      "method": "同一方法以 rtol/10、atol/10 重解，在输出点上比较"
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "global_error_max_scaled": 300.9334874730951,
+      "definition": "max_{i,k} |y − y_fine| / (atol + rtol·|y|)，y_fine 以 rtol/10、atol/10 重解；≤ 100 记为 tolerance_consistent"
+    },
+    "condition": {
+      "stiffness_detected_at": null
+    },
+    "error_estimate": {
+      "y_abs_max": 5.655687022154687e-06,
+      "basis": "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（Bogacki–Shampine 3(2)：更严的解本身误差约小 10^(2/3) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差"
+    },
+    "checks": {
+      "all_finite": true,
+      "tolerance_consistent": false
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement_solve": {
+        "n_steps": 2705,
+        "n_rejected": 39,
+        "n_rhs_evals": 8234
+      },
+      "tolerance_consistency_factor": 100.0,
+      "direction": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:ode:dopri54",
+      "routine": "ode::dopri54",
+      "provenance": "aeoi://operators/ode.ivp.solve/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "model",
+        "statement": "states、rhs、params、initial 准确描述要解的方程",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "expressions",
+        "statement": "每个 rhs 是合法的 AEOI 表达式，只引用已声明的名字（3.15）",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "smooth_nonstiff",
+        "statement": "f 在积分区间上足够光滑、问题非刚性",
+        "enforced_by": "warning:W.NUMERICAL.STIFF_PROBLEM"
+      },
+      {
+        "id": "finite_rhs",
+        "statement": "f 在解经过的点上有限",
+        "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
+      },
+      {
+        "id": "tolerance_is_local",
+        "statement": "rtol/atol 控制每步的局部误差；全局误差可能更大，由重解估计",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "y_abs_max": 5.655687022154687e-06
+      },
+      "basis": "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（Bogacki–Shampine 3(2)：更严的解本身误差约小 10^(2/3) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差"
+    },
+    "evidence": {
+      "claim": "unverified",
+      "postconditions": {
+        "all_finite": true,
+        "tolerance_consistent": false
+      },
+      "failed": [
+        "tolerance_consistent"
+      ],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T4",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "tolerance_consistent": "full"
+      },
+      "unreliable": [
+        "/y"
+      ]
+    },
+    "fingerprint": {
+      "request": "sha256:7af87dbc16cd9ce2ca0be9753292398eb025ffc93a949ff780aa7aefbf74fa42",
+      "result": "sha256:6f517269255b09922ec94c8c2c2f6ec0d2e1ee45c55222f0170be9c0f77f909f",
+      "output_hash": "sha256:c79cbf825d977d4cb22b518216cb0037903a06dae8b5a9297eb1e6b7659a044e",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of ode.ivp.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "后置条件未满足或未给出：tolerance_consistent；结果不能视为已验证；不可依赖的结果字段：/y",
+      "details": {
+        "failed": [
+          "tolerance_consistent"
+        ],
+        "postconditions": {
+          "all_finite": true,
+          "tolerance_consistent": false
+        },
+        "unreliable": [
+          "/y"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T4",
+    "input_hash": "sha256:d99f54b709950f2cef73ce044735f1eefa19a15fd154fe4a1b6c1d2a8ce4c412",
+    "output_hash": "sha256:c79cbf825d977d4cb22b518216cb0037903a06dae8b5a9297eb1e6b7659a044e",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 1.391511
+  }
+}

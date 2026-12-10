@@ -143,8 +143,10 @@ def save(family, request, expected=None, expected_error=None, expect_warning=Non
     json.dump(case, open(f"{D}/{family}_{h}.json", "w"), indent=1, ensure_ascii=False); n_saved += 1
 
 
-def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=None, rtol=None, atol=None, max_step=None, first_step=None, exact=None, expect_warning=None):
+def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=None, rtol=None, atol=None, max_step=None, first_step=None, exact=None, expect_warning=None, method=None):
     req = {"states": states, "rhs": rhs, "initial": initial, "t_span": t_span}
+    if method: req["method"] = method
+    sm = "RK23" if method == "ode23" else "RK45"   # v0.4.47 OD-2a: ode23 = scipy RK23 term for term
     if params: req["params"] = params
     if t_eval is not None: req["t_eval"] = t_eval
     if n_out is not None: req["n_out"] = n_out
@@ -156,7 +158,7 @@ def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=N
     kw = {}
     if max_step is not None: kw["max_step"] = max_step
     if first_step is not None: kw["first_step"] = first_step
-    r = solve_ivp(f, t_span, y0, method="RK45", t_eval=te, rtol=rtol or 1e-3, atol=atol or 1e-6, **kw)
+    r = solve_ivp(f, t_span, y0, method=sm, t_eval=te, rtol=rtol or 1e-3, atol=atol or 1e-6, **kw)
     assert r.success, (family, r.message)
     if exact is not None:
         truth = np.array([[exact(t)[i] for t in te] for i in range(len(states))])
@@ -171,7 +173,7 @@ def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=N
            "truth_kind": "analytic" if exact is not None else "DOP853 rtol 1e-13", "scipy_nfev": int(r.nfev),
            "scipy_global_error_max_abs": float(np.max(np.abs(r.y - truth)))}
     # OD-5 on the reference: re-solve at tol/10 and predict the tolerance_consistent verdict independently
-    rf = solve_ivp(f, t_span, y0, method="RK45", t_eval=te, rtol=(rtol or 1e-3) / 10, atol=(atol or 1e-6) / 10, **kw)
+    rf = solve_ivp(f, t_span, y0, method=sm, t_eval=te, rtol=(rtol or 1e-3) / 10, atol=(atol or 1e-6) / 10, **kw)
     ms = float(np.max(np.abs(r.y - rf.y) / ((atol or 1e-6) + (rtol or 1e-3) * np.abs(r.y))))
     exp["scipy_max_scaled_vs_fine"] = ms
     exp["tolerance_consistent"] = ms <= 100
@@ -206,6 +208,20 @@ case("van_der_pol_mu1_default_tol", ["x", "v"], ["v", "mu*(1 - x^2)*v - x"], {"x
 # stiff: works, slowly, and is flagged
 case("stiff_van_der_pol_mu100", ["x", "v"], ["v", "mu*(1 - x^2)*v - x"], {"x": 2.0, "v": 0.0}, [0, 60], params={"mu": 100.0}, n_out=31,
      expect_warning="W.NUMERICAL.STIFF_PROBLEM")
+# ---- v0.4.47: method = "ode23" (Bogacki–Shampine 3(2), scipy RK23)
+case("ode23_decay", ["y"], ["-k*y"], {"y": 2.0}, [0, 5], params={"k": 0.7}, rtol=1e-6, atol=1e-9, method="ode23", exact=lambda t: [2.0 * math.exp(-0.7 * t)])
+case("ode23_decay_default_tol", ["y"], ["-k*y"], {"y": 2.0}, [0, 5], params={"k": 0.7}, method="ode23", exact=lambda t: [2.0 * math.exp(-0.7 * t)])
+case("ode23_harmonic", ["x", "v"], ["v", "-x"], {"x": 1.0, "v": 0.0}, [0, 10], rtol=1e-7, atol=1e-10, method="ode23", exact=lambda t: [math.cos(t), -math.sin(t)])
+case("ode23_damped_oscillator", ["x", "v"], ["v", "-k*x - c*v"], {"x": 1.0, "v": 0.0}, [0, 15], params={"k": w0 * w0, "c": 2 * z * w0}, rtol=1e-6, atol=1e-9, n_out=61, method="ode23",
+     exact=lambda t: [math.exp(-z * w0 * t) * (math.cos(wd * t) + z * w0 / wd * math.sin(wd * t)),
+                      -math.exp(-z * w0 * t) * (w0 * w0 / wd) * math.sin(wd * t)])
+case("ode23_backward", ["y"], ["-k*y"], {"y": 1.0}, [2.0, 0.0], params={"k": 0.5}, t_eval=[2.0, 1.5, 1.0, 0.25, 0.0], rtol=1e-7, atol=1e-10, method="ode23",
+     exact=lambda t: [math.exp(-0.5 * (t - 2.0))])
+case("ode23_first_and_max_step", ["y"], ["-y"], {"y": 1.0}, [0, 3], rtol=1e-5, atol=1e-8, first_step=0.01, max_step=0.05, method="ode23", exact=lambda t: [math.exp(-t)])
+case("ode23_van_der_pol_default_tol", ["x", "v"], ["v", "mu*(1 - x^2)*v - x"], {"x": 2.0, "v": 0.0}, [0, 20], params={"mu": 1.0}, method="ode23")
+case("ode23_lotka_volterra", ["prey", "pred"], ["a*prey - b*prey*pred", "-c*pred + d*prey*pred"], {"prey": 10.0, "pred": 5.0}, [0, 15],
+     params={"a": 1.1, "b": 0.4, "c": 0.4, "d": 0.1}, rtol=1e-6, atol=1e-9, method="ode23")
+save("ode23_bad_method", {"states": ["y"], "rhs": ["-y"], "initial": {"y": 1.0}, "t_span": [0, 1], "method": "ode15s"}, expected_error="E.VALIDATION.SCHEMA")
 # ---- errors
 base = {"states": ["x", "v"], "rhs": ["v", "-k*x"], "params": {"k": 4.0}, "initial": {"x": 1.0, "v": 0.0}, "t_span": [0, 1]}
 def err(family, code, **chg):
@@ -235,15 +251,17 @@ print("ode golden:", n_saved, "cases →", D)
 E = f"examples/{OP}"
 ex = {"request.json": {"states": ["x", "v"], "rhs": ["v", "-k*x - c*v"], "params": {"k": 4.0, "c": 0.4}, "initial": {"x": 1.0, "v": 0.0},
                        "t_span": [0, 15], "n_out": 31, "rtol": 1e-8, "atol": 1e-10},
+      "request.ode23.json": {"states": ["x", "v"], "rhs": ["v", "-k*x - c*v"], "params": {"k": 4.0, "c": 0.4}, "initial": {"x": 1.0, "v": 0.0},
+                             "t_span": [0, 15], "n_out": 31, "rtol": 1e-6, "atol": 1e-9, "method": "ode23"},
       "request.vdp.json": {"states": ["x", "v"], "rhs": ["v", "mu*(1 - x^2)*v - x"], "params": {"mu": 1.0}, "initial": {"x": 2.0, "v": 0.0}, "t_span": [0, 20], "n_out": 21},
       "request.error.json": {"states": ["x", "v"], "rhs": ["v", "-k*x - c*v +"], "params": {"k": 4.0, "c": 0.4}, "initial": {"x": 1.0, "v": 0.0}, "t_span": [0, 15]}}
-ref = {"note": "scipy solve_ivp RK45 with the same settings; rhs evaluated by the independent Python parser of 3.15. NOT MATLAB"}
+ref = {"note": "scipy solve_ivp RK45 (RK23 for method ode23) with the same settings; rhs evaluated by the independent Python parser of 3.15. NOT MATLAB"}
 for name, req in ex.items():
     open(f"{E}/{name}", "w").write(json.dumps(req, indent=2, ensure_ascii=False) + "\n")
     if name == "request.error.json": continue
     f = rhs_fun(req["states"], req["rhs"], req["params"])
     te = np.linspace(req["t_span"][0], req["t_span"][1], req["n_out"])
-    r = solve_ivp(f, req["t_span"], [req["initial"][s] for s in req["states"]], method="RK45", t_eval=te, rtol=req.get("rtol", 1e-3), atol=req.get("atol", 1e-6))
+    r = solve_ivp(f, req["t_span"], [req["initial"][s] for s in req["states"]], method="RK23" if req.get("method") == "ode23" else "RK45", t_eval=te, rtol=req.get("rtol", 1e-3), atol=req.get("atol", 1e-6))
     ref[name] = {"y": [float(v) for v in r.y.ravel()], "nfev": int(r.nfev)}
 open(f"{E}/reference.python-control.json", "w").write(json.dumps(ref, indent=1) + "\n")
 print("ode examples →", E)

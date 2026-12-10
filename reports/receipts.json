@@ -1,13 +1,16 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1619,
-  "golden_errors": 396,
+  "golden_successes": 1638,
+  "golden_errors": 403,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
     },
     "calculus.quadrature.integral": {
       "verified": 13
+    },
+    "calculus.quadrature.integral2": {
+      "verified": 11
     },
     "calculus.quadrature.trapz": {
       "verified": 7
@@ -168,8 +171,8 @@
       "verified": 9
     },
     "ode.ivp.solve": {
-      "unverified": 3,
-      "verified": 14
+      "unverified": 5,
+      "verified": 20
     },
     "optim.linear.linprog": {
       "verified": 9

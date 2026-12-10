@@ -1,0 +1,5 @@
+{
+  "expression": "x*y",
+  "x_limits": [0, 1],
+  "y_limits": [0, "2*y"]
+}

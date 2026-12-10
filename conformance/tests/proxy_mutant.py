@@ -725,6 +725,26 @@ def m_hist_probability_wrong_denominator(r):   # probability over counted values
     r["values"]["data"] = [v * 1.01 if isinstance(v, float) and v != 0 else (v + 1e-9 if isinstance(v, float) else v) for v in d]
 
 
+def m_integral2_sign_dropped(r):             # |I| returned: reversed x-limits lose their sign
+    r["value"] = abs(r["value"])
+
+
+def m_integral2_estimate_hidden(r):          # a small real error with the error estimate reported as zero
+    r["value"] = r["value"] * (1 + 1e-9) + 1e-12
+    r["error_estimate"] = 0.0
+
+
+def m_integral2_inner_tol_not_tightened(r):  # inner integrals at the outer tolerance (IG-3 says outer / 10)
+    t = r["tolerances"]
+    t["inner_rel_tol"] = t["rel_tol"]
+    t["inner_abs_tol"] = t["abs_tol"]
+
+
+def m_ode23_labelled_ode45(r):               # method echo lost: always reports the default
+    if r.get("method") == "ode23":
+        r["method"] = "ode45"
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -849,6 +869,10 @@ MUTANTS = {
     "cov_asymmetric": ("stats.describe.cov", m_cov_asymmetric),
     "hist_right_open_last": ("stats.describe.histcounts", m_hist_right_open_last),
     "hist_probability_wrong_denominator": ("stats.describe.histcounts", m_hist_probability_wrong_denominator),
+    "integral2_sign_dropped": ("calculus.quadrature.integral2", m_integral2_sign_dropped),
+    "integral2_estimate_hidden": ("calculus.quadrature.integral2", m_integral2_estimate_hidden),
+    "integral2_inner_tol_not_tightened": ("calculus.quadrature.integral2", m_integral2_inner_tol_not_tightened),
+    "ode23_labelled_ode45": ("ode.ivp.solve", m_ode23_labelled_ode45),
 }
 
 

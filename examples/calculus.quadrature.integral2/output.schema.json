@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/calculus.quadrature.integral2/0.4.0/output",
+  "type": "object",
+  "required": [
+    "value",
+    "error_estimate",
+    "tolerances",
+    "limits",
+    "variables",
+    "method",
+    "outer_intervals",
+    "inner_integrals",
+    "evaluations"
+  ],
+  "properties": {
+    "value": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "error_estimate": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "tolerances": {
+      "type": "object",
+      "description": "rel_tol、abs_tol 与内层用的 inner_rel_tol、inner_abs_tol（回显）"
+    },
+    "limits": {
+      "type": "object",
+      "description": "x、y 积分限（按请求回显）"
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "method": {
+      "const": "iterated"
+    },
+    "outer_intervals": {
+      "type": "integer"
+    },
+    "inner_integrals": {
+      "type": "integer",
+      "description": "算过的内层积分个数（缓存后）"
+    },
+    "evaluations": {
+      "type": "integer",
+      "description": "被积函数 f 的求值次数"
+    }
+  }
+}

@@ -1,4 +1,5 @@
-//! ode.ivp.solve — explicit Runge–Kutta Dormand–Prince 5(4) for dy/dt = f(t, y) (spec 10.18, v0.4.8).
+//! ode.ivp.solve — explicit Runge–Kutta for dy/dt = f(t, y) (spec 10.18, v0.4.8): Dormand–Prince 5(4) (method
+//! "ode45", default) or Bogacki–Shampine 3(2) (method "ode23", v0.4.47, OD-2a; same kernel, RI-1).
 //!
 //! The right-hand side is a list of AEOI expressions (spec 3.15) over named states and parameters. The
 //! integrator follows the published formulas of scipy.integrate.RK45 term for term (tableau, RMS error norm,
@@ -7,7 +8,7 @@
 //! step sequence up to rounding. Global error is estimated by re-solving with rtol/10, atol/10.
 use crate::expr::{check_ode_name as check_name, eval, expr_err, parse, Node};
 use aeoi_core::error::{modify_input, OpError, Warning};
-use aeoi_core::kernels::rk::{dopri5, Fail};
+use aeoi_core::kernels::rk::{explicit_rk, Fail, Tableau, BS32, DOPRI54};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Map, Value};
 
@@ -46,6 +47,7 @@ pub struct In {
     atol: f64,
     max_step: f64,
     first_step: Option<f64>,
+    ode23: bool,
 }
 
 fn obj_keys(v: &Value) -> Map<String, Value> {
@@ -144,7 +146,8 @@ impl Operator for OdeIvp {
             return Err(OpError::new("E.RESOURCE.OUTPUT_TOO_LARGE", format!("{} 个状态 × {} 个输出点超过单次返回上限。", states.len(), t_eval.len()), "减少输出点（t_eval / n_out）。").path(if has_te { "/t_eval" } else { "/n_out" }));
         }
         let n = states.len();
-        Ok((In { model: Model { rhs, n, params: pvals }, states, y0, t0, tf, t_eval, rtol, atol, max_step, first_step }, Vec::new()))
+        let ode23 = args.get("method").and_then(|v| v.as_str()) == Some("ode23");
+        Ok((In { model: Model { rhs, n, params: pvals }, states, y0, t0, tf, t_eval, rtol, atol, max_step, first_step, ode23 }, Vec::new()))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -163,7 +166,8 @@ impl Operator for OdeIvp {
                 Fail::Cancelled(e) => e,
             }
         };
-        let solve = |rtol: f64, atol: f64, first: Option<f64>| { let mut vars = Vec::with_capacity(1 + i.model.n + i.model.params.len()); dopri5(&mut |t, y, out| i.model.f(t, y, out, &mut vars), i.model.n, &i.y0, i.t0, i.tf, &i.t_eval, rtol, atol, i.max_step, first, max_steps, &|| ctx.check()) };
+        let tb: &Tableau = if i.ode23 { &BS32 } else { &DOPRI54 };
+        let solve = |rtol: f64, atol: f64, first: Option<f64>| { let mut vars = Vec::with_capacity(1 + i.model.n + i.model.params.len()); explicit_rk(tb, &mut |t, y, out| i.model.f(t, y, out, &mut vars), i.model.n, &i.y0, i.t0, i.tf, &i.t_eval, rtol, atol, i.max_step, first, max_steps, &|| ctx.check()) };
         let sol = solve(i.rtol, i.atol, i.first_step).map_err(|f| fail(f, ""))?;
         // global error: the same method with rtol/refine, atol/refine at the same output points
         let fine = solve(i.rtol / refine, i.atol / refine, None);
@@ -197,6 +201,7 @@ impl Operator for OdeIvp {
             "t": {"dtype": "f64", "shape": [nout], "data": i.t_eval.iter().map(|v| num(*v)).collect::<Vec<_>>()},
             "y": {"dtype": "f64", "shape": [n, nout], "data": ymat},
             "states": i.states,
+            "method": if i.ode23 { "ode23" } else { "ode45" },
             "stats": {"n_steps": sol.n_steps, "n_rejected": sol.n_rejected, "n_rhs_evals": sol.n_rhs},
             "tolerance": {"rtol": i.rtol, "atol": i.atol},
             "global_error": if fine_ok { json!({"max_abs": max_abs.iter().map(|v| num(*v)).collect::<Vec<_>>(), "max_scaled": num(max_scaled), "method": format!("同一方法以 rtol/{refine}、atol/{refine} 重解，在输出点上比较")}) } else { Value::Null }
@@ -207,7 +212,7 @@ impl Operator for OdeIvp {
                          "definition": format!("max_{{i,k}} |y − y_fine| / (atol + rtol·|y|)，y_fine 以 rtol/{refine}、atol/{refine} 重解；≤ {cfac} 记为 tolerance_consistent")},
             "condition": {"stiffness_detected_at": sol.stiff_at.map(num).unwrap_or(Value::Null)},
             "error_estimate": {"y_abs_max": if fine_ok { num(max_abs.iter().cloned().fold(0.0, f64::max)) } else { Value::Null },
-                               "basis": "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（更严的解本身误差约小 10^(4/5) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差"},
+                               "basis": if i.ode23 { "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（Bogacki–Shampine 3(2)：更严的解本身误差约小 10^(2/3) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差" } else { "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（更严的解本身误差约小 10^(4/5) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差" }},
             "checks": {"all_finite": finite, "tolerance_consistent": consistent},
             "accuracy_grade": "B",
             "credentials": Value::Null,

@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "ode.ivp.solve",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -123,6 +123,7 @@
       "x",
       "v"
     ],
+    "method": "ode45",
     "stats": {
       "n_steps": 358,
       "n_rejected": 11,
@@ -177,7 +178,7 @@
     "method": {
       "id": "aeoi:ode:dopri54",
       "routine": "ode::dopri54",
-      "provenance": "aeoi://operators/ode.ivp.solve/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/ode.ivp.solve/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -231,14 +232,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:6b6150c824bb76d4b1eba624ef7b107e1beb63453321179f4833754a74976f62",
-      "result": "sha256:abe3fb2de482774bfeaf986b88174e3bfa7ec2ca7cbfcae9519f553d2f75633d",
-      "output_hash": "sha256:dd0679d25cc95709691eb6b75cb2d2359683a2c1028c4a2b4ed4d2ea623ebe30",
+      "request": "sha256:67a9c00bca63af9dd354cb08bc519c1f65bd85bf7584a57387ea24992fe3746c",
+      "result": "sha256:bd1bc9a6289c9bfe66f350a25eac77baa9eca5049da94994590c1f6badea1c52",
+      "output_hash": "sha256:f5042e50c978792aecdcdaa409f2e4876e2d1253f115cfbdaf3f9fe83e993d40",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of ode.ivp.solve@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of ode.ivp.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -253,8 +254,8 @@
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T4",
-    "input_hash": "sha256:6d058a8dc149ec042c27392d99d689058029c3079c91ce6ccd7ba9de5e95ecc9",
-    "output_hash": "sha256:dd0679d25cc95709691eb6b75cb2d2359683a2c1028c4a2b4ed4d2ea623ebe30",
+    "input_hash": "sha256:5dfd1babbfef48c6c709f10cda985a18506685d0367370736350d3156945a9b1",
+    "output_hash": "sha256:f5042e50c978792aecdcdaa409f2e4876e2d1253f115cfbdaf3f9fe83e993d40",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -268,6 +269,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.447292
+    "wall_ms": 0.684954
   }
 }

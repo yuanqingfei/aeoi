@@ -8,7 +8,8 @@
     "states",
     "stats",
     "tolerance",
-    "global_error"
+    "global_error",
+    "method"
   ],
   "properties": {
     "t": {
@@ -36,6 +37,13 @@
     "global_error": {
       "type": "object",
       "description": "以 rtol/10、atol/10 重解得到的估计：max_abs（每个状态在输出点上的最大 |y − y_fine|）与 max_scaled（max |y − y_fine| / (atol + rtol·|y|)）"
+    },
+    "method": {
+      "enum": [
+        "ode45",
+        "ode23"
+      ],
+      "description": "实际使用的方法（回显）"
     }
   }
 }

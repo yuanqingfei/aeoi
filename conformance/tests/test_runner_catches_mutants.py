@@ -140,6 +140,10 @@ PROXY_EXPECT = {
     "cov_asymmetric": ("stats.describe.cov", "symmetric"),
     "hist_right_open_last": ("stats.describe.histcounts", "HC-4"),
     "hist_probability_wrong_denominator": ("stats.describe.histcounts", "HC-5"),
+    "integral2_sign_dropped": ("calculus.quadrature.integral2", "IG-4"),
+    "integral2_estimate_hidden": ("calculus.quadrature.integral2", "IG-5"),
+    "integral2_inner_tol_not_tightened": ("calculus.quadrature.integral2", "IG-3"),
+    "ode23_labelled_ode45": ("ode.ivp.solve", "OD-2a"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 
