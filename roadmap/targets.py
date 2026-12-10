@@ -162,10 +162,10 @@ add("多项式、插值、拟合", [
 ])
 add("微积分与 ODE", [
     ("ode45",     "ode.ivp.solve",             "done", ["rk", "expr"]),
-    ("ode23",     "ode.ivp.solve（method）",   "todo", ["rk", "expr"]),
+    ("ode23",     "ode.ivp.solve（method）",   "todo", ["rk", "expr"]),  # 进行中：会话 0112VEKm（2026-12-10），与 integral2 同批
     ("ode15s",    "ode.ivp.solve（stiff）",    "todo", ["stiff", "expr"]),
     ("integral",  "calculus.quadrature.integral","done", ["quad", "expr"]),
-    ("integral2", "calculus.quadrature.integral2","todo", ["quad", "expr"]),
+    ("integral2", "calculus.quadrature.integral2","todo", ["quad", "expr"]),  # 进行中：会话 0112VEKm（2026-12-10），与 ode23 同批
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
     ("cumtrapz",  "calculus.quadrature.trapz", "done", ["sum"]),
     ("gradient",  "calculus.diff.gradient",    "done", ["diff"]),
