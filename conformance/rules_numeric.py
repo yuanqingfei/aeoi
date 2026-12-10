@@ -1837,6 +1837,99 @@ def rule_hilbert(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- v0.4.46: stats.describe.cov / stats.describe.histcounts (profiles 10.72 – 10.73)
+def rule_cov(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    u = 2.0 ** -53
+    out = [("echo: kind, n_observations, n_rows_omitted, n_variables, two_vectors, normalization, nanflag  [10.72 CC-1, CC-2]",
+            all(r.get(k) == e[k] for k in ("kind", "n_observations", "n_rows_omitted", "n_variables", "two_vectors", "normalization", "nanflag")), None, None, "")]
+    p = int(e["n_variables"])
+    M = arr(r["matrix"]).reshape(p, p)
+    W = np.array([num(v) for v in e["matrix"]["data"]], float).reshape(p, p)
+    nan_ok = bool(np.array_equal(np.isnan(M), np.isnan(W)))
+    out.append(("NaN pattern equals the truth's  [10.72 CC-2]", nan_ok, None, None, ""))
+    out.append(("matrix exactly symmetric (bitwise)  [10.72 CC-3, CC-4]", bool(np.array_equal(M, M.T, equal_nan=True)), None, None, ""))
+    corr = e["kind"] == "correlation"
+    means = np.array([num(v) for v in e["means"]], float)
+    nobs = int(e["n_observations"])
+    worst = 0.0
+    for i in range(p):
+        for j in range(p):
+            if math.isnan(W[i, j]):
+                continue
+            scale = 1.0 if corr else max(math.sqrt(abs(W[i, i] * W[j, j])), 1e-300)
+            mean_term = nobs * (2 * u * abs(means[i])) * (2 * u * abs(means[j])) / max(nobs - 1, 1)
+            tol = 32 * u * scale + (2 * mean_term / max(abs(W[i, i]), 1e-300) if corr else 2 * mean_term)
+            worst = max(worst, abs(M[i, j] - W[i, j]) / tol)
+    out.append(check("matrix vs the exact covariance (mpmath correlation): ≤ 32u·√(c_ii c_jj) + mean-rounding term  [10.72 CC-5]", worst, 1.0))
+    fin = M[np.isfinite(M).all(axis=1)][:, np.isfinite(M).all(axis=0)] if M.size else M
+    if corr:
+        d = np.diag(M)
+        out.append(("correlation: unit diagonal where defined, |r| ≤ 1  [10.72 CC-4]",
+                    bool(np.all((d == 1.0) | np.isnan(d)) and np.all(np.abs(M[~np.isnan(M)]) <= 1.0)), None, None, ""))
+    if fin.size and np.isfinite(M).all():
+        ev = np.linalg.eigvalsh(M)
+        out.append(check("positive semidefinite: λ_min ≥ −64·p·u·tr  [10.72 CC-6]", max(0.0, -float(ev.min())) / max(64 * p * u * float(np.trace(np.abs(M))), 1e-300), 1.0))
+    return out
+
+
+def rule_histcounts(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; r = env["result"]
+    x = [float(v) for v in arr(req["x"]).ravel()]
+    if "edges" in req:
+        e, src = [float(v) for v in arr(req["edges"]).ravel()], "edges"
+    else:
+        nb = int(req["nbins"])
+        if "bin_limits" in req:
+            lo, hi, src = float(req["bin_limits"][0]), float(req["bin_limits"][1]), "bin_limits"
+        else:
+            fin = [v for v in x if math.isfinite(v)]
+            lo, hi, src = min(fin), max(fin), "data_range"
+            if lo == hi:
+                lo, hi = lo - 0.5, hi + 0.5
+        w = (hi - lo) / nb
+        e = [lo + k * w for k in range(nb + 1)]
+        e[0], e[nb] = lo, hi
+    nb = len(e) - 1
+    counts, bins = [0] * nb, []
+    nn = nbw = nab = 0
+    for v in x:
+        if math.isnan(v):
+            nn += 1; bins.append(-1)
+        elif v < e[0]:
+            nbw += 1; bins.append(-1)
+        elif v > e[-1]:
+            nab += 1; bins.append(-1)
+        else:
+            lo_, hi_ = 0, nb
+            if v == e[-1]:
+                k = nb - 1
+            else:
+                while hi_ - lo_ > 1:
+                    mid = (lo_ + hi_) // 2
+                    if e[mid] <= v:
+                        lo_ = mid
+                    else:
+                        hi_ = mid
+                k = lo_
+            counts[k] += 1; bins.append(k)
+    N = len(x) - nn
+    widths = [e[k + 1] - e[k] for k in range(nb)]
+    norm = req.get("normalization", "count")
+    cum, acc = [], 0
+    for c in counts:
+        acc += c; cum.append(acc)
+    vals = {"count": [float(c) for c in counts], "probability": [c / N for c in counts], "pdf": [c / (N * w_) for c, w_ in zip(counts, widths)],
+            "countdensity": [c / w_ for c, w_ in zip(counts, widths)], "cumcount": [float(c) for c in cum], "cdf": [c / N for c in cum]}[norm]
+    out = [("edges bitwise vs the runner's HC-3 recomputation  [10.73 HC-3]", list(arr(r["edges"]).ravel()) == e, None, None, ""),
+           ("counts, bin, n_nan / n_below / n_above equal the runner's exact count  [10.73 HC-4]",
+            r.get("counts") == counts and r.get("bin") == bins and (r.get("n_nan"), r.get("n_below"), r.get("n_above")) == (nn, nbw, nab), None, None,
+            f"impl={r.get('counts')} runner={counts}"),
+           ("values bitwise vs the HC-5 normalization  [10.73 HC-5]", list(arr(r["values"]).ravel()) == vals, None, None, ""),
+           ("echo: normalization, edges_source  [10.73 HC-1]", r.get("normalization") == norm and r.get("edges_source") == src, None, None, "")]
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -1844,4 +1937,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

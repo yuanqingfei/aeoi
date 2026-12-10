@@ -1,0 +1,47 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.cov",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.SHAPE",
+    "category": "validation",
+    "retryable": true,
+    "message": "x 的 shape 是 [1, 4]：一行意味着 1 次观测、4 个变量，样本协方差无意义；MATLAB 会把行向量当作一个变量的 4 次观测。",
+    "agent_hint": "一个变量的数据写成 [n]；多个变量写成 [n, p]（行是观测）。",
+    "details": {
+      "path": "/x/shape"
+    },
+    "remediation": [
+      {
+        "id": "as_one_variable",
+        "kind": "modify_input",
+        "description": "按 MATLAB 的方式当作一个变量：shape 改为一维",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/x/shape",
+            "value": [
+              4
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.068241
+  }
+}

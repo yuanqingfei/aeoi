@@ -1572,6 +1572,59 @@ B3.update({"signal.spectral.spectrogram":(sgm,sgm_in,sgm_out),"signal.spectral.h
 DESC.update({"signal.spectral.spectrogram":{"x":"要分析的序列：f64 或 c128，一维 [n]","window":"同 pwelch：窗名字（缺省 hamming）、正整数段长，或窗向量","window_symmetry":"periodic（缺省，同 pwelch）或 symmetric；给出窗向量时不得再写","noverlap":"重叠样点数，缺省 ⌊L/2⌋，必须 < 段长","nfft":"DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；要求 ≥ 段长","sides":"one 或 two：实数缺省 one，复数缺省 two","scaling":"density（缺省，MATLAB 'psd'）或 spectrum（MATLAB 'power'）","sample_rate_hz":"采样率（Hz）。给出时 frequency 以 Hz、time 以秒为单位，否则分别为 cycles/sample 与 samples"},
  "signal.spectral.hilbert":{"x":"实信号：f64 或 i64，形状 [n] 或 [m, n]（每行一个通道）","n":"FFT 长度 N（补零或截断；缺省为 x 的长度）","sample_rate_hz":"采样率（Hz）；给出时计算瞬时频率"}})
 
+# ---- v0.4.46 (batch 14): stats.describe.cov (cov, corrcoef), stats.describe.histcounts (layer 2)
+V446="0.4.0"
+R_HIST=[{"type":"software","cite":"MATLAB histcounts 的公开文档（左闭右开、最后一箱右闭；Normalization count / probability / pdf / cdf / countdensity / cumcount）；numpy.histogram 只作 V-11 对照"}]
+CC_ERR=STAT_ERR[:]
+cvm=man("stats.describe.cov","Covariance and correlation matrices","协方差矩阵（= MATLAB cov）与相关系数矩阵（kind = correlation，= MATLAB corrcoef；TG-1）。x 的行是观测、列是变量：[n, p] 给 p×p 矩阵，一维 [n] 是一个变量；给了 y 时 x、y 是两个等长向量（= cov(x, y)，2×2）。两遍法：先补偿求均值，再把中心化后的乘积用 Dot2 累加；矩阵逐位对称，对角线与 stats.describe.moments 的方差逐位相同。normalization 缺省 sample（除以 n−1）；nanflag 缺省 includenan（涉及 NaN 的元素为 NaN），可选 omitrows（删去任何含 NaN 的行，= corrcoef 'Rows','complete'）。相关系数按 MATLAB：r_ij = (c_ij/√c_ii)/√c_jj，|r| > 1 截到 ±1，对角线置 1；常数变量的行列为 NaN 并告警。本版本不给 p 值。","analysis",["statistics","covariance","correlation","cov","corrcoef"],
+ ["x 为 [n] 或 [n, p] 的实数（f64），行是观测","给 y 时 x、y 是等长一维向量","x 允许 NaN / Inf（R-2 的有意例外，同 10.59）"],["corrcoef 的 p 值与置信区间（需要 t 分布，留待 regress / fitlm）","'pairwise'（partialrows）删行","加权协方差","复数数据"],
+ "kernels::stats::covariance：Neumaier 均值，d = x − μ，c_ij = Dot2 Σ_k d_ik d_jk / (n−1 或 n)，i ≤ j 后镜像；correlation：d_i = √c_ii，r_ij = (c_ij/d_i)/d_j，截到 [−1, 1]，对角线 1；后置条件的半正定检查用 kernels::eig::sym_jacobi",
+ R_STATS[:2],"stats::cov (kernels::stats + kernels::sum + kernels::eig)","T1",{"max_elements":10000000,"max_variables":500},
+ CC_ERR,["W.DOMAIN.ZERO_VARIANCE"],sparse={},ver=V446,det="bitwise",backend=BACK_NUM("stats::cov (kernels::stats + kernels::sum + kernels::eig)"))
+cvm_in=ins("stats.describe.cov",{"x":M,
+ "y":dict(M,**{"x-aeoi-provenance":"user","description":"第二个变量（与 x 等长的一维向量）；给出时结果是 2×2"}),
+ "kind":{"enum":["covariance","correlation"],"default":"covariance","x-aeoi-provenance":"convention","description":"covariance（= cov）或 correlation（= corrcoef）"},
+ "normalization":{"enum":["sample","population"],"default":"sample","x-aeoi-provenance":"convention","description":"sample = 除以 n−1（MATLAB w=0）；population = 除以 n（w=1）；对 correlation 结果没有影响"},
+ "nanflag":{"enum":["includenan","omitrows"],"default":"includenan","x-aeoi-provenance":"convention","description":"includenan：涉及 NaN 的元素为 NaN；omitrows：删去任何变量含 NaN 的观测行"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [n] 或 [n, p]（行是观测）","y: [n]"]},ver=V446)
+cvm_out=outs("stats.describe.cov",{"matrix":dict(M,description="p×p 协方差或相关系数矩阵（逐位对称）"),
+ "kind":{"enum":["covariance","correlation"]},
+ "means":dict(M,description="每个变量的均值 [p]（用到的观测上）"),
+ "n_observations":{"type":"integer","minimum":0,"description":"实际用到的观测行数"},
+ "n_rows_omitted":{"type":"integer","minimum":0,"description":"omitrows 删去的行数"},
+ "n_variables":{"type":"integer","minimum":1},
+ "two_vectors":{"type":"boolean","description":"是否为 cov(x, y) 形式"},
+ "normalization":{"enum":["sample","population"]},
+ "nanflag":{"enum":["includenan","omitrows"]}},
+ ["matrix","kind","means","n_observations","n_rows_omitted","n_variables","two_vectors","normalization","nanflag"],ver=V446)
+HC_ERR=STAT_ERR[:]+["E.VALIDATION.GRID"]
+hcn=man("stats.describe.histcounts","Histogram bin counts","直方图计数（= MATLAB histcounts）。分箱必须显式给出：nbins（在数据的有限最小值到最大值之间等宽，或在 bin_limits 之间）或 edges（严格递增，可含 ±Inf）；不提供 MATLAB 的 auto 分箱。第 k 箱是 [e_k, e_{k+1})，最后一箱右端闭合，与 MATLAB 相同。x 可以是任意形状（展平计数），NaN 不计入，超出边界的值不计入并分别报告个数。normalization：count（缺省）、probability、pdf、cdf、countdensity、cumcount；概率类的分母是 x 中非 NaN 元素的个数（含超出边界的）。另给每个元素所在箱的编号（从 0 起算，不计入为 −1）。","analysis",["statistics","histogram","histcounts","binning"],
+ ["x 为实数数组（可含 NaN / Inf）","nbins 与 edges 恰好给一个","edges 严格递增、不含 NaN"],["auto 分箱（MATLAB 的边界取整规则未公开）","BinWidth、BinMethod（integers、sturges 等）","二维直方图 histcounts2","加权计数"],
+ "kernels::stats：等宽边界 w = (hi − lo)/nbins，e_k = lo + k·w，首尾两个边界取 lo、hi 本身；每个值二分查找 e_k ≤ v < e_{k+1}（v = 最后一个边界归最后一箱），比较都是精确的",
+ R_HIST,"stats::histcounts (kernels::stats)","T1",{"max_elements":10000000,"max_bins":1000000},
+ HC_ERR,[],sparse={},ver=V446,det="bitwise",backend=BACK_NUM("stats::histcounts (kernels::stats)"))
+hcn_in=ins("stats.describe.histcounts",{"x":M,
+ "nbins":{"type":"integer","minimum":1,"x-aeoi-provenance":"user","description":"等宽箱数；范围缺省为 x 有限值的 [min, max]（全部相等时为 [v−0.5, v+0.5]）"},
+ "edges":dict(M,**{"x-aeoi-provenance":"user","description":"箱边界，严格递增，至少 2 个；可含 ±Inf"}),
+ "bin_limits":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2,"x-aeoi-provenance":"user","description":"与 nbins 一起用：[lo, hi]，有限且 lo < hi"},
+ "normalization":{"enum":["count","probability","pdf","cdf","countdensity","cumcount"],"default":"count","x-aeoi-provenance":"convention","description":"= MATLAB Normalization"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: 任意形状，展平","edges: [nbins + 1]"]},ver=V446)
+hcn_out=outs("stats.describe.histcounts",{"values":dict(M,description="按 normalization 处理后的每箱值 [nbins]"),
+ "counts":{"type":"array","items":{"type":"integer","minimum":0},"description":"每箱的原始计数"},
+ "edges":dict(M,description="实际用到的箱边界 [nbins + 1]"),
+ "bin":{"type":"array","items":{"type":"integer","minimum":-1},"description":"x 展平后每个元素所在的箱（从 0 起算；NaN 或超出边界为 −1）"},
+ "normalization":{"enum":["count","probability","pdf","cdf","countdensity","cumcount"]},
+ "edges_source":{"enum":["edges","bin_limits","data_range"]},
+ "n_counted":{"type":"integer","minimum":0},
+ "n_nan":{"type":"integer","minimum":0},
+ "n_below":{"type":"integer","minimum":0},
+ "n_above":{"type":"integer","minimum":0},
+ "normalization_denominator":{"type":"number","description":"概率类归一化的分母：x 中非 NaN 元素的个数"}},
+ ["values","counts","edges","bin","normalization","edges_source","n_counted","n_nan","n_below","n_above","normalization_denominator"],ver=V446)
+B3.update({"stats.describe.cov":(cvm,cvm_in,cvm_out),"stats.describe.histcounts":(hcn,hcn_in,hcn_out)})
+DESC.update({"stats.describe.cov":{"x":"数据：[n, p]（行是观测、列是变量）或一维 [n]（一个变量）；允许 NaN / Inf","y":"可选：第二个变量，与 x 等长的一维向量（= MATLAB cov(x, y)）","kind":"covariance（缺省）或 correlation（corrcoef）","normalization":"sample（除以 n−1，缺省）或 population（除以 n）","nanflag":"includenan（缺省）或 omitrows（删去含 NaN 的行）"},
+ "stats.describe.histcounts":{"x":"要计数的数据，任意形状（展平）；NaN 不计入","nbins":"等宽箱数（与 edges 二选一）","edges":"箱边界（与 nbins 二选一），严格递增","bin_limits":"与 nbins 一起：箱的范围 [lo, hi]","normalization":"count（缺省）、probability、pdf、cdf、countdensity、cumcount"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1687,6 +1740,11 @@ RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumption
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","linear_phase","passband_gain"]}
 RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
+
+RECEIPT["stats.describe.cov"]={"method_id":"aeoi:cov:two-pass-dot2","assumptions":[A("rows_are_observations","x 的行是观测、列是变量（MATLAB 约定）","caller"),A("nan_policy","缺省 includenan；删去缺失观测需显式给出 omitrows","caller"),A("normalization","缺省 sample（除以 n−1）","caller"),A("no_inference","只描述样本，不给 p 值","validation")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["symmetric","positive_semidefinite","correlation_bounded"]}
+RECEIPT["stats.describe.histcounts"]={"method_id":"aeoi:histcounts:explicit-bins","assumptions":[A("explicit_bins","箱由 nbins 或 edges 显式给出","error:E.VALIDATION.OPTION_CONFLICT"),A("edges_increasing","edges 严格递增","error:E.VALIDATION.GRID"),A("nan_ignored","NaN 不计入，超出边界的值不计入（个数另报）","validation")],
+   "exactness":{"class":"exact","bound_kind":"none"},"postconditions":["counts_conserved"]}
 
 RECEIPT["signal.spectral.spectrogram"]={"method_id":"aeoi:spectrogram:stft-periodograms","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列","caller"),A("no_detrend","不对各段去趋势（同 pwelch）","validation"),A("nfft_at_least_segment","nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","psd_nonnegative","segment_power_matches"]}
@@ -1814,6 +1872,8 @@ GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residu
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
+GUARDS["stats.describe.cov"]={"symmetric":["/matrix"],"positive_semidefinite":["/matrix"],"correlation_bounded":["/matrix"]}
+GUARDS["stats.describe.histcounts"]={"counts_conserved":["/values","/counts","/bin"]}
 GUARDS["signal.spectral.spectrogram"]={"all_finite":["/s","/p"],"psd_nonnegative":["/p"],"segment_power_matches":["/s","/p"]}
 GUARDS["signal.spectral.hilbert"]={"all_finite":["/z","/envelope","/phase","/inst_frequency"],"real_part_matches":["/z","/envelope","/phase","/inst_frequency"],"one_sided_spectrum":["/z","/envelope","/phase","/inst_frequency"]}
 GUARDS["signal.filter.conv"]={"all_finite":["/c"]}
@@ -1831,6 +1891,8 @@ COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
 GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
 COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passband_gain":"full"}
+COVERAGE["stats.describe.cov"]={"symmetric":"full","positive_semidefinite":"full","correlation_bounded":"full"}
+COVERAGE["stats.describe.histcounts"]={"counts_conserved":"full"}
 COVERAGE["signal.spectral.spectrogram"]={"all_finite":"full","psd_nonnegative":"full","segment_power_matches":"full"}
 COVERAGE["signal.spectral.hilbert"]={"all_finite":"full","real_part_matches":"full","one_sided_spectrum":"full"}
 COVERAGE["signal.filter.conv"]={"all_finite":"full"}
@@ -1853,7 +1915,8 @@ NA_ALLOWED={
  "control.lti.dcgain":["residual_small","freqresp_agrees"],   # DG-3/DG-4: tf/zpk have no linear solve; no finite channel to compare
  "linalg.decomp.schur":["orthogonal","unitary"],  # v0.4.38: orthogonal only for form=real, unitary only for form=complex,
  "signal.design.fir1":["linear_phase","passband_gain"],  # FI-6: periodic window / scale=false / non-palindromic custom
- "signal.spectral.xcorr":["normalized_bounded"],   # XC-5: only for scale = normalized
+ "signal.spectral.xcorr":["normalized_bounded"],
+ "stats.describe.cov":["positive_semidefinite","correlation_bounded"],   # CC-6: PSD only when all entries finite; bounded only for correlation   # XC-5: only for scale = normalized
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names

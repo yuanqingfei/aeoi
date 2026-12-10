@@ -1,0 +1,17 @@
+# Parity test spec — stats.describe.cov 0.4.0 (AEOI v0.4.46-draft)
+operator: stats.describe.cov
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_cov_hist.py,
+     golden_store: "golden/mpmath/stats.describe.cov/0.4.0/*.json", note: "exact rational covariance of the stored f64 data; correlation with 40-digit mpmath square roots; NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.cov / numpy.corrcoef", role: dev_reference, status: active, note: "V-11 cross-check on finite data"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_cov_hist parity_cov"
+tolerance_class: T1
+compare:
+  covariance: "32u·√(c_ii c_jj) + 2·n·(2u|μ_i|)(2u|μ_j|)/div (CC-5)"
+  correlation: "32u absolute (+ the same mean term scaled)"
+  means: "4u relative"
+  symmetry: "bitwise"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_cov
+  truth: "same tolerances as compare; NaN pattern equal"
+  independent: "bitwise symmetric; correlation unit diagonal and |r| ≤ 1; λ_min ≥ −64·p·u·tr (numpy.linalg.eigvalsh)"

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.cov/0.4.0/output",
+  "type": "object",
+  "required": [
+    "matrix",
+    "kind",
+    "means",
+    "n_observations",
+    "n_rows_omitted",
+    "n_variables",
+    "two_vectors",
+    "normalization",
+    "nanflag"
+  ],
+  "properties": {
+    "matrix": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "p×p 协方差或相关系数矩阵（逐位对称）"
+    },
+    "kind": {
+      "enum": [
+        "covariance",
+        "correlation"
+      ]
+    },
+    "means": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "每个变量的均值 [p]（用到的观测上）"
+    },
+    "n_observations": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "实际用到的观测行数"
+    },
+    "n_rows_omitted": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "omitrows 删去的行数"
+    },
+    "n_variables": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "two_vectors": {
+      "type": "boolean",
+      "description": "是否为 cov(x, y) 形式"
+    },
+    "normalization": {
+      "enum": [
+        "sample",
+        "population"
+      ]
+    },
+    "nanflag": {
+      "enum": [
+        "includenan",
+        "omitrows"
+      ]
+    }
+  }
+}

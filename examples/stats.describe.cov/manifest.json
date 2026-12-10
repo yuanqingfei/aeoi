@@ -1,0 +1,168 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.describe.cov",
+  "version": "0.5.0",
+  "title": "Covariance and correlation matrices",
+  "description": "协方差矩阵（= MATLAB cov）与相关系数矩阵（kind = correlation，= MATLAB corrcoef；TG-1）。x 的行是观测、列是变量：[n, p] 给 p×p 矩阵，一维 [n] 是一个变量；给了 y 时 x、y 是两个等长向量（= cov(x, y)，2×2）。两遍法：先补偿求均值，再把中心化后的乘积用 Dot2 累加；矩阵逐位对称，对角线与 stats.describe.moments 的方差逐位相同。normalization 缺省 sample（除以 n−1）；nanflag 缺省 includenan（涉及 NaN 的元素为 NaN），可选 omitrows（删去任何含 NaN 的行，= corrcoef 'Rows','complete'）。相关系数按 MATLAB：r_ij = (c_ij/√c_ii)/√c_jj，|r| > 1 截到 ±1，对角线置 1；常数变量的行列为 NaN 并告警。本版本不给 p 值。",
+  "category": "analysis",
+  "tags": [
+    "statistics",
+    "covariance",
+    "correlation",
+    "cov",
+    "corrcoef"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为 [n] 或 [n, p] 的实数（f64），行是观测",
+      "给 y 时 x、y 是等长一维向量",
+      "x 允许 NaN / Inf（R-2 的有意例外，同 10.59）"
+    ],
+    "not_for": [
+      "corrcoef 的 p 值与置信区间（需要 t 分布，留待 regress / fitlm）",
+      "'pairwise'（partialrows）删行",
+      "加权协方差",
+      "复数数据"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::stats::covariance：Neumaier 均值，d = x − μ，c_ij = Dot2 Σ_k d_ik d_jk / (n−1 或 n)，i ≤ j 后镜像；correlation：d_i = √c_ii，r_ij = (c_ij/d_i)/d_j，截到 [−1, 1]，对角线 1；后置条件的半正定检查用 kernels::eig::sym_jacobi",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002, ch.4（补偿求和）",
+        "doi": "10.1137/1.9780898718027"
+      },
+      {
+        "type": "paper",
+        "cite": "T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIMAX 26(4), 2005",
+        "doi": "10.1137/030601818"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "stats::cov (kernels::stats + kernels::sum + kernels::eig)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_elements": 10000000,
+    "max_variables": 500
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.describe.cov/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.ZERO_VARIANCE"
+  ],
+  "mcp": {
+    "tool_name": "stats_describe_cov",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:cov:two-pass-dot2",
+    "assumptions": [
+      {
+        "id": "rows_are_observations",
+        "statement": "x 的行是观测、列是变量（MATLAB 约定）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan；删去缺失观测需显式给出 omitrows",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "normalization",
+        "statement": "缺省 sample（除以 n−1）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "no_inference",
+        "statement": "只描述样本，不给 p 值",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "symmetric",
+      "positive_semidefinite",
+      "correlation_bounded"
+    ],
+    "coverage": {
+      "symmetric": "full",
+      "positive_semidefinite": "full",
+      "correlation_bounded": "full"
+    },
+    "guards": {
+      "symmetric": [
+        "/matrix"
+      ],
+      "positive_semidefinite": [
+        "/matrix"
+      ],
+      "correlation_bounded": [
+        "/matrix"
+      ]
+    },
+    "na_allowed": [
+      "positive_semidefinite",
+      "correlation_bounded"
+    ]
+  }
+}

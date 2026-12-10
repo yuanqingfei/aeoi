@@ -136,6 +136,10 @@ PROXY_EXPECT = {
     "spectrogram_time_left_edge": ("signal.spectral.spectrogram", "SG-4"),
     "hilbert_conjugate": ("signal.spectral.hilbert", "HB-3"),
     "hilbert_wrapped_phase": ("signal.spectral.hilbert", "HB-4"),
+    "cov_population_as_sample": ("stats.describe.cov", "CC-5"),
+    "cov_asymmetric": ("stats.describe.cov", "symmetric"),
+    "hist_right_open_last": ("stats.describe.histcounts", "HC-4"),
+    "hist_probability_wrong_denominator": ("stats.describe.histcounts", "HC-5"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

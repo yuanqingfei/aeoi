@@ -1,0 +1,121 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.describe.histcounts",
+ "operator_version": "0.4.0",
+ "case_family": "matrix_input",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    5,
+    6
+   ],
+   "data": [
+    0.9605232941165304,
+    0.8828230572486783,
+    0.15882544404128807,
+    0.9207508790934055,
+    0.016653270192981462,
+    0.30219136537964164,
+    0.0010073024732412117,
+    0.792738580238754,
+    0.8018521347992472,
+    0.5363054031600101,
+    0.0026994252244005867,
+    0.6960065338996929,
+    0.4354902755204364,
+    0.43224227308637464,
+    0.17467438977100247,
+    0.8108932725450075,
+    0.42862301125312097,
+    0.7698867943469511,
+    0.9548104126434738,
+    0.5440241695190781,
+    0.9729575488412372,
+    0.3065726622336751,
+    0.6647776020999819,
+    0.7044216480507173,
+    0.01907547097309581,
+    0.18322567097040066,
+    0.33680975551681647,
+    0.3533477452353563,
+    0.8265812809075092,
+    0.5436838473061036
+   ]
+  },
+  "nbins": 3
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": "exact-rational-on-stored-f64 (sqrt at 40 digits)",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "seed": 20261211,
+  "method": "exact Fraction covariance on the stored data, mpmath square roots for correlation; histogram edges by the normative HC-3 f64 formula and exact counting; numpy is a V-11 cross-check only",
+  "note": "exact / high-precision truth; NOT MATLAB output"
+ },
+ "expected": {
+  "values": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    9.0,
+    8.0,
+    13.0
+   ]
+  },
+  "counts": [
+   9,
+   8,
+   13
+  ],
+  "edges": [
+   0.0010073024732412117,
+   0.3249907179292399,
+   0.6489741333852386,
+   0.9729575488412372
+  ],
+  "bin": [
+   2,
+   2,
+   0,
+   2,
+   0,
+   0,
+   0,
+   2,
+   2,
+   1,
+   0,
+   2,
+   1,
+   1,
+   0,
+   2,
+   1,
+   2,
+   2,
+   1,
+   2,
+   0,
+   2,
+   2,
+   0,
+   0,
+   1,
+   1,
+   2,
+   1
+  ],
+  "normalization": "count",
+  "edges_source": "data_range",
+  "n_counted": 30,
+  "n_nan": 0,
+  "n_below": 0,
+  "n_above": 0,
+  "normalization_denominator": 30.0
+ }
+}

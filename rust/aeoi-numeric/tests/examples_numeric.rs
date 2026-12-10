@@ -800,3 +800,41 @@ fn spectrogram_hilbert_examples() {
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.VALIDATION.DTYPE");
 }
+
+/// v0.4.46: cov / histcounts examples — bitwise on the same platform, plus what each example shows.
+#[test]
+fn cov_histcounts_examples() {
+    let op = "stats.describe.cov";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "cov correlation: bitwise example");
+    let r = &env["result"]["matrix"]["data"];
+    assert_eq!(r[0], 1.0);
+    assert_eq!(r[1], r[3], "exactly symmetric");
+    let c = call(op, &read(&format!("{dir}/request.cov.json")));
+    assert_hash_on_same_platform(&c, &read(&format!("{dir}/response.cov.json")), "cov covariance: bitwise example");
+    let m = call("stats.describe.moments", &serde_json::json!({"x": read(&format!("{dir}/request.cov.json"))["x"]}));
+    assert_eq!(c["result"]["matrix"]["data"][0], m["result"]["var"]["data"][0], "diag(cov) = var bit for bit (X-4c)");
+    let o = call(op, &read(&format!("{dir}/request.omitrows.json")));
+    assert_hash_on_same_platform(&o, &read(&format!("{dir}/response.omitrows.json")), "cov omitrows: bitwise example");
+    assert_eq!(o["result"]["n_rows_omitted"], 2);
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+    assert_eq!(e["error"]["remediation"][0]["requires_user_confirmation"], true);
+
+    let op = "stats.describe.histcounts";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "histcounts edges: bitwise example");
+    assert_eq!(env["result"]["n_counted"], 60);
+    let p = call(op, &read(&format!("{dir}/request.pdf.json")));
+    assert_hash_on_same_platform(&p, &read(&format!("{dir}/response.pdf.json")), "histcounts pdf: bitwise example");
+    let v: Vec<f64> = p["result"]["values"]["data"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+    let ed: Vec<f64> = p["result"]["edges"]["data"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+    let integral: f64 = v.iter().zip(ed.windows(2)).map(|(a, w)| a * (w[1] - w[0])).sum();
+    assert!((integral - 1.0).abs() < 1e-14, "pdf integrates to 1: {integral}");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
+}

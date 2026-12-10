@@ -1,0 +1,42 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.histcounts",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.OPTION_CONFLICT",
+    "category": "validation",
+    "retryable": true,
+    "message": "没有给出分箱方式：要 nbins（等宽箱数）或 edges（箱边界）。本算子不提供 MATLAB 的 auto 分箱（其边界取整规则没有公开，无法核对）。",
+    "agent_hint": "给出 nbins（可加 bin_limits），或给出 edges。",
+    "details": {
+      "path": "/",
+      "conflicting_fields": [
+        "nbins",
+        "edges"
+      ]
+    },
+    "remediation": [
+      {
+        "id": "binning",
+        "kind": "ask_user",
+        "description": "要分成几个等宽箱（nbins）？还是给出具体的箱边界（edges）？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.05232
+  }
+}

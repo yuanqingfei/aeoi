@@ -693,6 +693,38 @@ def m_hilbert_wrapped_phase(r):              # principal value instead of the un
         r["phase"]["data"][-1] = d[-1] + 2 * math.pi
 
 
+def m_cov_population_as_sample(r):         # divides by n instead of n − 1 (MATLAB w = 1 vs w = 0 mixed up)
+    n = r["n_observations"]
+    if r["kind"] == "covariance" and n > 1:
+        r["matrix"]["data"] = [v * (n - 1) / n if isinstance(v, float) else v for v in r["matrix"]["data"]]
+    else:
+        d = r["matrix"]["data"]
+        p = r["n_variables"]
+        if p > 1 and isinstance(d[1], float):
+            d[1] = d[1] * 0.999
+            d[p] = d[p] * 0.999
+
+
+def m_cov_asymmetric(r):                   # correlation computed both ways, not mirrored
+    d = r["matrix"]["data"]
+    p = r["n_variables"]
+    if p > 1 and isinstance(d[1], float):
+        d[1] = d[1] * (1 + 2.0 ** -52)
+
+
+def m_hist_right_open_last(r):             # last bin open on the right (value on the last edge dropped)
+    if r["counts"] and r["counts"][-1] > 0:
+        r["counts"][-1] -= 1
+        r["n_above"] += 1
+    else:
+        r["counts"][0] += 1
+
+
+def m_hist_probability_wrong_denominator(r):   # probability over counted values only
+    d = r["values"]["data"]
+    r["values"]["data"] = [v * 1.01 if isinstance(v, float) and v != 0 else (v + 1e-9 if isinstance(v, float) else v) for v in d]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -813,6 +845,10 @@ MUTANTS = {
     "spectrogram_time_left_edge": ("signal.spectral.spectrogram", m_spectrogram_time_left_edge),
     "hilbert_conjugate": ("signal.spectral.hilbert", m_hilbert_conjugate),
     "hilbert_wrapped_phase": ("signal.spectral.hilbert", m_hilbert_wrapped_phase),
+    "cov_population_as_sample": ("stats.describe.cov", m_cov_population_as_sample),
+    "cov_asymmetric": ("stats.describe.cov", m_cov_asymmetric),
+    "hist_right_open_last": ("stats.describe.histcounts", m_hist_right_open_last),
+    "hist_probability_wrong_denominator": ("stats.describe.histcounts", m_hist_probability_wrong_denominator),
 }
 
 

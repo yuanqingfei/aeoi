@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.histcounts/0.4.0/output",
+  "type": "object",
+  "required": [
+    "values",
+    "counts",
+    "edges",
+    "bin",
+    "normalization",
+    "edges_source",
+    "n_counted",
+    "n_nan",
+    "n_below",
+    "n_above",
+    "normalization_denominator"
+  ],
+  "properties": {
+    "values": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "按 normalization 处理后的每箱值 [nbins]"
+    },
+    "counts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "每箱的原始计数"
+    },
+    "edges": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实际用到的箱边界 [nbins + 1]"
+    },
+    "bin": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -1
+      },
+      "description": "x 展平后每个元素所在的箱（从 0 起算；NaN 或超出边界为 −1）"
+    },
+    "normalization": {
+      "enum": [
+        "count",
+        "probability",
+        "pdf",
+        "cdf",
+        "countdensity",
+        "cumcount"
+      ]
+    },
+    "edges_source": {
+      "enum": [
+        "edges",
+        "bin_limits",
+        "data_range"
+      ]
+    },
+    "n_counted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_nan": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_below": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_above": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "normalization_denominator": {
+      "type": "number",
+      "description": "概率类归一化的分母：x 中非 NaN 元素的个数"
+    }
+  }
+}

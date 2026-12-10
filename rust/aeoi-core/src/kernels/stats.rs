@@ -104,6 +104,101 @@ pub fn median(xs: &[f64]) -> f64 {
     quantile(xs, 0.5)
 }
 
+/// Covariance matrix of p variables (columns), each a slice of the same n observations (spec 10.72 CC-3):
+/// means by `mean`, then C[i][j] = Σ_k (x_ik − μ_i)(x_jk − μ_j) as one Dot2 dot product in k order, divided
+/// by n − 1 (`sample`) or n. Computed for i ≤ j and mirrored, so C is exactly symmetric; the diagonal equals
+/// `variance` bit for bit (X-4c with stats.describe.moments). n = 1 → 0 (MATLAB); n = 0 → NaN.
+/// Non-finite data propagate through IEEE arithmetic (NaN / Inf in a column makes its row and column NaN).
+/// Returns (C row-major, means, Σ_k |d_ik·d_jk| per element for the error bound).
+pub fn covariance(cols: &[Vec<f64>], sample: bool) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let p = cols.len();
+    let n = if p > 0 { cols[0].len() } else { 0 };
+    let means: Vec<f64> = cols.iter().map(|c| mean(c)).collect();
+    let mut c = vec![f64::NAN; p * p];
+    let mut abs = vec![0.0; p * p];
+    if n == 0 {
+        return (c, means, abs);
+    }
+    let dev: Vec<Vec<f64>> = cols.iter().zip(&means).map(|(col, m)| col.iter().map(|v| v - m).collect()).collect();
+    let div = if sample && n > 1 { (n - 1) as f64 } else { n as f64 };
+    for i in 0..p {
+        for j in i..p {
+            let mut acc = Dot2::default();
+            let mut a = 0.0;
+            for k in 0..n {
+                acc.add_prod(dev[i][k], dev[j][k]);
+                a += (dev[i][k] * dev[j][k]).abs();
+            }
+            let (hi, lo) = acc.hi_lo();
+            let v = if n == 1 && dev[i][0].is_finite() && dev[j][0].is_finite() { 0.0 } else { (hi + lo) / div };
+            c[i * p + j] = v;
+            c[j * p + i] = v;
+            abs[i * p + j] = a / div;
+            abs[j * p + i] = a / div;
+        }
+    }
+    (c, means, abs)
+}
+
+/// Correlation from a covariance matrix (spec 10.72 CC-4, MATLAB corrcoef): d_i = sqrt(C_ii),
+/// R_ij = (C_ij / d_i) / d_j in this order for i ≤ j, mirrored (exactly symmetric); |R_ij| > 1 is clamped to ±1 and R_ii = 1 when d_i > 0 (MATLAB's
+/// round-off fix-up). A variable with d_i = 0 gives NaN in its row and column. Returns (R, zero-variance flags).
+pub fn correlation(c: &[f64], p: usize) -> (Vec<f64>, Vec<bool>) {
+    let d: Vec<f64> = (0..p).map(|i| c[i * p + i].sqrt()).collect();
+    let zero: Vec<bool> = d.iter().map(|&v| v == 0.0).collect();
+    let mut r = vec![f64::NAN; p * p];
+    for i in 0..p {
+        for j in i..p {
+            let mut v = (c[i * p + j] / d[i]) / d[j];
+            if v.is_finite() && v.abs() > 1.0 {
+                v = v.signum();
+            }
+            if i == j && d[i] > 0.0 && d[i].is_finite() {
+                v = 1.0;
+            }
+            if zero[i] || zero[j] {
+                v = f64::NAN;
+            }
+            r[i * p + j] = v;
+            r[j * p + i] = v;
+        }
+    }
+    (r, zero)
+}
+
+/// Uniform bin edges on [lo, hi] (spec 10.73 HC-3): w = (hi − lo) / n, e_k = lo + k·w for 0 < k < n,
+/// e_0 = lo and e_n = hi exactly.
+pub fn uniform_edges(lo: f64, hi: f64, nbins: usize) -> Vec<f64> {
+    let w = (hi - lo) / nbins as f64;
+    let mut e: Vec<f64> = (0..=nbins).map(|k| lo + k as f64 * w).collect();
+    e[0] = lo;
+    e[nbins] = hi;
+    e
+}
+
+/// Bin of one value for strictly increasing edges (spec 10.73 HC-4): k with e_k ≤ v < e_{k+1}, the last bin
+/// closed on the right (v = e_last → last bin); NaN or outside → None. Binary search on exact comparisons.
+pub fn bin_of(edges: &[f64], v: f64) -> Option<usize> {
+    let nb = edges.len() - 1;
+    if v.is_nan() || v < edges[0] || v > edges[nb] {
+        return None;
+    }
+    if v == edges[nb] {
+        return Some(nb - 1);
+    }
+    // largest k with edges[k] ≤ v
+    let (mut lo, mut hi) = (0usize, nb);
+    while hi - lo > 1 {
+        let mid = (lo + hi) / 2;
+        if edges[mid] <= v {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    Some(lo)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

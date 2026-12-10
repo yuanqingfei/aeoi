@@ -1,0 +1,143 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.describe.histcounts",
+  "version": "0.5.0",
+  "title": "Histogram bin counts",
+  "description": "直方图计数（= MATLAB histcounts）。分箱必须显式给出：nbins（在数据的有限最小值到最大值之间等宽，或在 bin_limits 之间）或 edges（严格递增，可含 ±Inf）；不提供 MATLAB 的 auto 分箱。第 k 箱是 [e_k, e_{k+1})，最后一箱右端闭合，与 MATLAB 相同。x 可以是任意形状（展平计数），NaN 不计入，超出边界的值不计入并分别报告个数。normalization：count（缺省）、probability、pdf、cdf、countdensity、cumcount；概率类的分母是 x 中非 NaN 元素的个数（含超出边界的）。另给每个元素所在箱的编号（从 0 起算，不计入为 −1）。",
+  "category": "analysis",
+  "tags": [
+    "statistics",
+    "histogram",
+    "histcounts",
+    "binning"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为实数数组（可含 NaN / Inf）",
+      "nbins 与 edges 恰好给一个",
+      "edges 严格递增、不含 NaN"
+    ],
+    "not_for": [
+      "auto 分箱（MATLAB 的边界取整规则未公开）",
+      "BinWidth、BinMethod（integers、sturges 等）",
+      "二维直方图 histcounts2",
+      "加权计数"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "kernels::stats：等宽边界 w = (hi − lo)/nbins，e_k = lo + k·w，首尾两个边界取 lo、hi 本身；每个值二分查找 e_k ≤ v < e_{k+1}（v = 最后一个边界归最后一箱），比较都是精确的",
+    "references": [
+      {
+        "type": "software",
+        "cite": "MATLAB histcounts 的公开文档（左闭右开、最后一箱右闭；Normalization count / probability / pdf / cdf / countdensity / cumcount）；numpy.histogram 只作 V-11 对照"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "stats::histcounts (kernels::stats)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_elements": 10000000,
+    "max_bins": 1000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.describe.histcounts/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "stats_describe_histcounts",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:histcounts:explicit-bins",
+    "assumptions": [
+      {
+        "id": "explicit_bins",
+        "statement": "箱由 nbins 或 edges 显式给出",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "edges_increasing",
+        "statement": "edges 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "nan_ignored",
+        "statement": "NaN 不计入，超出边界的值不计入（个数另报）",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "exact",
+      "bound_kind": "none"
+    },
+    "postconditions": [
+      "counts_conserved"
+    ],
+    "coverage": {
+      "counts_conserved": "full"
+    },
+    "guards": {
+      "counts_conserved": [
+        "/values",
+        "/counts",
+        "/bin"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 81 个（79%），由 76 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 83 个（81%），由 78 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -72,13 +72,12 @@
 | 2 | 统计 | std/var | `stats.describe.moments` | 已有 | `stats` |
 | 2 | 统计 | median | `stats.describe.quantile` | 已有 | `stats` |
 | 2 | 统计 | quantile/prctile | `stats.describe.quantile` | 已有 | `stats` |
+| 2 | 统计 | histcounts | `stats.describe.histcounts` | 已有 | `stats` |
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
 | 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 待做 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral2 | `calculus.quadrature.integral2` | 待做 | `quad`, `expr` |
-| 2 | 统计 | cov/corrcoef | `stats.describe.cov` | 待做 | `stats`, `dense` |
-| 2 | 统计 | histcounts | `stats.describe.histcounts` | 待做 | `stats` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `dense`, `svd` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
@@ -100,6 +99,7 @@
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
+| 4 | 统计 | cov/corrcoef | `stats.describe.cov` | 已有 | `stats`, `sum`, `eig` |
 | 4 | 非线性方程与优化 | fmincon | `optim.local.fmincon` | 已有 | `qp`, `expr` |
 | 4 | 非线性方程与优化 | quadprog | `optim.quadratic.quadprog` | 已有 | `qp` |
 | 4 | 非线性方程与优化 | lsqnonlin | `optim.lsq.lsqnonlin` | 已有 | `lsq`, `expr` |
@@ -158,5 +158,5 @@
 | 多项式、插值、拟合 | 9 | 5 |
 | 微积分与 ODE | 10 | 5 |
 | 非线性方程与优化 | 10 | 9 |
-| 统计 | 8 | 4 |
-| 合计 | 102 | 81（79%） |
+| 统计 | 8 | 6 |
+| 合计 | 102 | 83（81%） |

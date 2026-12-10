@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.cov/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "数据：[n, p]（行是观测、列是变量）或一维 [n]（一个变量）；允许 NaN / Inf"
+    },
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "x-aeoi-provenance": "user",
+      "description": "可选：第二个变量，与 x 等长的一维向量（= MATLAB cov(x, y)）"
+    },
+    "kind": {
+      "enum": [
+        "covariance",
+        "correlation"
+      ],
+      "default": "covariance",
+      "x-aeoi-provenance": "convention",
+      "description": "covariance（缺省）或 correlation（corrcoef）"
+    },
+    "normalization": {
+      "enum": [
+        "sample",
+        "population"
+      ],
+      "default": "sample",
+      "x-aeoi-provenance": "convention",
+      "description": "sample（除以 n−1，缺省）或 population（除以 n）"
+    },
+    "nanflag": {
+      "enum": [
+        "includenan",
+        "omitrows"
+      ],
+      "default": "includenan",
+      "x-aeoi-provenance": "convention",
+      "description": "includenan（缺省）或 omitrows（删去含 NaN 的行）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [n, p]（行是观测）",
+    "y: [n]"
+  ]
+}

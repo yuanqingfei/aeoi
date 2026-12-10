@@ -1,0 +1,8 @@
+{
+  "stats.describe.histcounts": {
+    "cases": 19,
+    "error_cases": 7
+  },
+  "reference": "edges by the normative HC-3 f64 formula and exact counting; numpy.histogram is a V-11 cross-check. Not MATLAB.",
+  "tolerance": "all fields exact (edges and normalized values bitwise)"
+}

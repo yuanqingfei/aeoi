@@ -1,0 +1,82 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.describe.histcounts",
+ "operator_version": "0.4.0",
+ "case_family": "nan_and_outside",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    7
+   ],
+   "data": [
+    "NaN",
+    -3.0,
+    0.1,
+    0.2,
+    0.9,
+    7.0,
+    "NaN"
+   ]
+  },
+  "edges": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.0,
+    0.5,
+    1.0
+   ]
+  },
+  "normalization": "probability"
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": "exact-rational-on-stored-f64 (sqrt at 40 digits)",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "seed": 20261211,
+  "method": "exact Fraction covariance on the stored data, mpmath square roots for correlation; histogram edges by the normative HC-3 f64 formula and exact counting; numpy is a V-11 cross-check only",
+  "note": "exact / high-precision truth; NOT MATLAB output"
+ },
+ "expected": {
+  "values": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.4,
+    0.2
+   ]
+  },
+  "counts": [
+   2,
+   1
+  ],
+  "edges": [
+   0.0,
+   0.5,
+   1.0
+  ],
+  "bin": [
+   -1,
+   -1,
+   0,
+   0,
+   1,
+   -1,
+   -1
+  ],
+  "normalization": "probability",
+  "edges_source": "edges",
+  "n_counted": 3,
+  "n_nan": 2,
+  "n_below": 1,
+  "n_above": 1,
+  "normalization_denominator": 5.0
+ }
+}

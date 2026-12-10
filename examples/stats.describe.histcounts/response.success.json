@@ -1,0 +1,226 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.histcounts",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": "req-histcounts-001",
+  "result": {
+    "values": {
+      "dtype": "f64",
+      "shape": [
+        6
+      ],
+      "data": [
+        7.0,
+        9.0,
+        17.0,
+        8.0,
+        10.0,
+        9.0
+      ]
+    },
+    "counts": [
+      7,
+      9,
+      17,
+      8,
+      10,
+      9
+    ],
+    "edges": {
+      "dtype": "f64",
+      "shape": [
+        7
+      ],
+      "data": [
+        30.0,
+        40.0,
+        45.0,
+        50.0,
+        55.0,
+        60.0,
+        70.0
+      ]
+    },
+    "bin": [
+      4,
+      5,
+      2,
+      0,
+      4,
+      4,
+      1,
+      0,
+      5,
+      4,
+      1,
+      3,
+      5,
+      2,
+      0,
+      4,
+      4,
+      1,
+      2,
+      4,
+      3,
+      1,
+      3,
+      5,
+      2,
+      1,
+      2,
+      5,
+      1,
+      0,
+      3,
+      3,
+      0,
+      2,
+      5,
+      2,
+      1,
+      2,
+      4,
+      3,
+      2,
+      5,
+      5,
+      1,
+      0,
+      5,
+      2,
+      2,
+      2,
+      4,
+      2,
+      0,
+      2,
+      3,
+      2,
+      1,
+      4,
+      3,
+      2,
+      2
+    ],
+    "normalization": "count",
+    "edges_source": "edges",
+    "n_counted": 60,
+    "n_nan": 0,
+    "n_below": 0,
+    "n_above": 0,
+    "normalization_denominator": 60.0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "计数是精确整数；边界按 HC-3 的公式计算，归一化后的值各一次舍入（HC-5）"
+    },
+    "checks": {
+      "counts_conserved": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "n_bins": 6
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:histcounts:explicit-bins",
+      "routine": "stats::histcounts (kernels::stats)",
+      "provenance": "aeoi://operators/stats.describe.histcounts/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "explicit_bins",
+        "statement": "箱由 nbins 或 edges 显式给出",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
+      },
+      {
+        "id": "edges_increasing",
+        "statement": "edges 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "nan_ignored",
+        "statement": "NaN 不计入，超出边界的值不计入（个数另报）",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "exact",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "counts_conserved": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "counts_conserved": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:1295d2fbaea4f79e9a73f2c8d6b3cff5098da9d30a92785a85843ab8b3e0d6fb",
+      "result": "sha256:77f54a6dbd818108613355d421834adc4f731a7ba9be4780f017a536cc20330b",
+      "output_hash": "sha256:9c939dbd3efdf01b305d69c2aae12f734eba15155ac42f6574fbbdbd44f00c0c",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.describe.histcounts@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:a1183527625e9105091027ea5e5a65c5df163e759d86a3bb36b93a388205ef8c",
+    "output_hash": "sha256:9c939dbd3efdf01b305d69c2aae12f734eba15155ac42f6574fbbdbd44f00c0c",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.274557
+  }
+}

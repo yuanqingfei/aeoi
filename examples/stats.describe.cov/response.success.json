@@ -1,0 +1,170 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.cov",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": "req-cov-001",
+  "result": {
+    "matrix": {
+      "dtype": "f64",
+      "shape": [
+        3,
+        3
+      ],
+      "data": [
+        1.0,
+        0.9918863369422914,
+        0.9914800443844334,
+        0.9918863369422914,
+        1.0,
+        0.9975010072604866,
+        0.9914800443844334,
+        0.9975010072604866,
+        1.0
+      ]
+    },
+    "kind": "correlation",
+    "means": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        170.625,
+        68.0,
+        32.25
+      ]
+    },
+    "n_observations": 8,
+    "n_rows_omitted": 0,
+    "n_variables": 3,
+    "two_vectors": false,
+    "normalization": "sample",
+    "nanflag": "includenan"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "max_abs_error_bound_covariance": 7.270374778402501e-14,
+      "bound_kind": "a_priori",
+      "basis": "协方差元素：两遍法，中心化后 Dot2 点积（CC-3）；|Ĉ − C| ≤ 2u·|C| + (2u + γ_{n+1}²)·Σ|d_i d_j|/除数 + n·(2u|μ_i|)(2u|μ_j|)/除数（最后一项来自均值的舍入，|μ| ≫ σ 时起作用），取各有限元素的最大值。相关系数再经两次除法与开方（CC-4），误差相对 1 量级为几 u 加上上式除以 √(C_ii C_jj)"
+    },
+    "checks": {
+      "symmetric": true,
+      "positive_semidefinite": true,
+      "correlation_bounded": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "zero_variance_variables": []
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:cov:two-pass-dot2",
+      "routine": "stats::cov (kernels::stats + kernels::sum + kernels::eig)",
+      "provenance": "aeoi://operators/stats.describe.cov/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "rows_are_observations",
+        "statement": "x 的行是观测、列是变量（MATLAB 约定）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan；删去缺失观测需显式给出 omitrows",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "normalization",
+        "statement": "缺省 sample（除以 n−1）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "no_inference",
+        "statement": "只描述样本，不给 p 值",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "max_abs_error_bound_covariance": 7.270374778402501e-14
+      },
+      "basis": "协方差元素：两遍法，中心化后 Dot2 点积（CC-3）；|Ĉ − C| ≤ 2u·|C| + (2u + γ_{n+1}²)·Σ|d_i d_j|/除数 + n·(2u|μ_i|)(2u|μ_j|)/除数（最后一项来自均值的舍入，|μ| ≫ σ 时起作用），取各有限元素的最大值。相关系数再经两次除法与开方（CC-4），误差相对 1 量级为几 u 加上上式除以 √(C_ii C_jj)"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "symmetric": true,
+        "positive_semidefinite": true,
+        "correlation_bounded": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "symmetric": "full",
+        "positive_semidefinite": "full",
+        "correlation_bounded": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:8976fe9451d07c053227227899fe43f15ddb816f3f7ec643734c1af7d9581943",
+      "result": "sha256:f3ad2a297bed8a551ef23713976cb47fd5904b1e57ab9f2fb788c0b48f541e0d",
+      "output_hash": "sha256:185bd9b126e87138a4fb94941b29a97e6bd295a8e901e6b094ca7e803f332209",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.describe.cov@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:e28c04e2566619e754740c810bac537a793b2ff89ab507050486a516f0f77f41",
+    "output_hash": "sha256:185bd9b126e87138a4fb94941b29a97e6bd295a8e901e6b094ca7e803f332209",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.23782
+  }
+}

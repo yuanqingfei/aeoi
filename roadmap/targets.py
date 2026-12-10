@@ -57,7 +57,7 @@ KERNELS = [
     ("stiff",    "new",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
     ("bvp",      "new",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）"),
-    ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数"),
+    ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
     ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
     ("peaks",    "done",    [],                       "kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43）"),
@@ -189,8 +189,8 @@ add("统计", [
     ("std/var",   "stats.describe.moments",    "done", ["stats"]),
     ("median",    "stats.describe.quantile",   "done", ["stats"]),
     ("quantile/prctile","stats.describe.quantile","done", ["stats"]),
-    ("cov/corrcoef","stats.describe.cov",      "todo", ["stats", "dense"]),  # 进行中：会话 0112VEKm（2026-12-10），与 histcounts 同批
-    ("histcounts","stats.describe.histcounts", "todo", ["stats"]),  # 进行中：会话 0112VEKm（2026-12-10），与 cov 同批
+    ("cov/corrcoef","stats.describe.cov",      "done", ["stats", "sum", "eig"]),
+    ("histcounts","stats.describe.histcounts", "done", ["stats"]),
     ("regress",   "stats.regression.regress",  "todo", ["dense", "svd"]),
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])

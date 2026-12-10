@@ -1,0 +1,9 @@
+{
+  "stats.describe.cov": {
+    "cases": 18,
+    "error_cases": 5,
+    "worst_error_over_tolerance": 0.08057578128881539
+  },
+  "reference": "exact rational covariance of the stored f64 data; correlation with mpmath square roots; numpy.cov / corrcoef are V-11 cross-checks. Not MATLAB.",
+  "tolerance": "covariance 32u·√(c_ii c_jj); correlation 32u absolute; means 4u relative; symmetric bitwise"
+}

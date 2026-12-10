@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.describe.histcounts/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "要计数的数据，任意形状（展平）；NaN 不计入"
+    },
+    "nbins": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "user",
+      "description": "等宽箱数（与 edges 二选一）"
+    },
+    "edges": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "x-aeoi-provenance": "user",
+      "description": "箱边界（与 nbins 二选一），严格递增"
+    },
+    "bin_limits": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-aeoi-provenance": "user",
+      "description": "与 nbins 一起：箱的范围 [lo, hi]"
+    },
+    "normalization": {
+      "enum": [
+        "count",
+        "probability",
+        "pdf",
+        "cdf",
+        "countdensity",
+        "cumcount"
+      ],
+      "default": "count",
+      "x-aeoi-provenance": "convention",
+      "description": "count（缺省）、probability、pdf、cdf、countdensity、cumcount"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: 任意形状，展平",
+    "edges: [nbins + 1]"
+  ]
+}

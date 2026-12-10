@@ -2,6 +2,43 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.46-draft（2026-12-10）
+
+起因：第 14 批，第 2 层的 `cov/corrcoef`（10.72）与 `histcounts`（10.73）。作者的决定（2026-12-10）：cov 与 corrcoef 是一个算子（TG-1，`kind`），行是观测；NaN 处理 includenan + omitrows；不给 p 值（留到 regress / fitlm 与 t 分布一起）；histcounts 必须给 nbins 或 edges，不做 auto 分箱。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.72（新） | CC-1 … CC-7：形状约定（`[1, p]` 有歧义报错并给补丁）、includenan / omitrows、两遍法 + Dot2、对角线与 moments 的方差逐位相同（X-4c）、MATLAB corrcoef 的公式与截断、误差界（含均值舍入项）、后置条件 |
+| 2 | 10.73（新） | HC-1 … HC-7：分箱方式必须显式、范围规则、等宽边界的 f64 公式、左闭右开且最后一箱右闭、六种归一化的定义与分母、计数守恒 |
+| 3 | 5.1 | 新警告 `W.DOMAIN.ZERO_VARIANCE` |
+| 4 | 第 10 章索引、12.3 | 两行新 profile；roadmap 83 / 102 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::stats` | 新增 `covariance`、`correlation`、`uniform_edges`、`bin_of` |
+| `aeoi-numeric::stats2`（新） | `Cov`、`Histcounts`；半正定检查复用 `kernels::eig::sym_jacobi`（RI-1） |
+| `scripts/golden/gen_golden_cov_hist.py`（新） | 真值：存储数据上的精确有理协方差（相关系数的平方根用 40 位 mpmath）；按 HC-3 公式得边界后精确计数。V-11：numpy.cov / corrcoef、numpy.histogram。cov 18 例（5 例错误），histcounts 19 例（7 例错误） |
+| 一致性规则 | `rule_cov`：对照真值，另查逐位对称、相关系数单位对角与 |r| ≤ 1、半正定；`rule_histcounts`：运行器独立重算边界、计数、箱号与归一化，逐位比较。代理改写 4 种 |
+| 示例 | cov：身高 / 体重 / 年龄的相关系数、协方差（对角线 = moments 的方差）、omitrows、`[1, 4]` 的歧义错误；histcounts：不等宽边界、pdf、缺分箱方式的错误 |
+| `.claude/skills/aeoi-engineering-compute` | 目录加两行（78 个算子） |
+
+**开发中发现的问题**
+
+- 相关系数最初按 (c_ij/d_i)/d_j 逐元素计算，r_ij 与 r_ji 差 1 ulp（除法次序不同），矩阵不是逐位对称的。改为 i ≤ j 计算后镜像，写进 CC-4。
+- 均值为 10⁹、标准差为 1 的用例，协方差误差超出最初的界：舍入后的均值使 Σd ≠ 0，留下 n·δ_i·δ_j 的二阶项（约 130u）。这是两遍法本身的性质；CC-5 的界补上了这一项（误差估计也随之更新），没有改算法——改用带修正项的两遍法会让对角线与 moments 的方差不再逐位相同。
+
+**结果**
+
+- parity：cov 最大误差 / 容差 = 0.08；histcounts 所有字段精确相等。
+- `python3 scripts/build_spec.py`：`{{` 剩 0 个。`scripts/validate_examples.py` 退出码 0。`cargo test --workspace --release` 全部通过。
+- 参考实现一致性：2183 通过 / 0 失败 / 198 跳过（2381 例）。有数值规则的算子 67 / 78（86%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 123 种（新增 4 种）。
+- roadmap：83 / 102（81%），78 个算子，38 个内核。
+
 ## v0.4.45-draft（2026-12-09）
 
 起因：第 13 批，第 2 层的 `spectrogram`（10.70）与 `hilbert`（10.71）。作者的决定（2026-12-09）：spectrogram 的参数与缺省值与 pwelch 完全一致、返回 MATLAB 的 [s, f, t, p]；hilbert 除解析信号外另给包络、展开相位与（有采样率时）瞬时频率。

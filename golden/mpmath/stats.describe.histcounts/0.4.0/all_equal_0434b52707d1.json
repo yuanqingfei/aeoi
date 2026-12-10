@@ -1,0 +1,69 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.describe.histcounts",
+ "operator_version": "0.4.0",
+ "case_family": "all_equal",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    3.0,
+    3.0,
+    3.0
+   ]
+  },
+  "nbins": 4
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": "exact-rational-on-stored-f64 (sqrt at 40 digits)",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
+  "seed": 20261211,
+  "method": "exact Fraction covariance on the stored data, mpmath square roots for correlation; histogram edges by the normative HC-3 f64 formula and exact counting; numpy is a V-11 cross-check only",
+  "note": "exact / high-precision truth; NOT MATLAB output"
+ },
+ "expected": {
+  "values": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.0,
+    0.0,
+    3.0,
+    0.0
+   ]
+  },
+  "counts": [
+   0,
+   0,
+   3,
+   0
+  ],
+  "edges": [
+   2.5,
+   2.75,
+   3.0,
+   3.25,
+   3.5
+  ],
+  "bin": [
+   2,
+   2,
+   2
+  ],
+  "normalization": "count",
+  "edges_source": "data_range",
+  "n_counted": 3,
+  "n_nan": 0,
+  "n_below": 0,
+  "n_above": 0,
+  "normalization_denominator": 3.0
+ }
+}

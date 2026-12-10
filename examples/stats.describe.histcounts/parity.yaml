@@ -1,0 +1,13 @@
+# Parity test spec — stats.describe.histcounts 0.4.0 (AEOI v0.4.46-draft)
+operator: stats.describe.histcounts
+references:
+  - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_cov_hist.py,
+     golden_store: "golden/mpmath/stats.describe.histcounts/0.4.0/*.json", note: "edges by the normative HC-3 f64 formula, exact counting; NOT MATLAB output"}
+  - {engine: numpy, version: "numpy.histogram", role: dev_reference, status: active, note: "V-11 cross-check of the counts on the same edges"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_cov_hist parity_histcounts"
+tolerance_class: T1
+compare:
+  all_fields: "exact; edges and values bitwise"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_histcounts
+  recomputed: "the runner recomputes edges (HC-3), counts and bin numbers (HC-4) and the normalization (HC-5) and requires bitwise equality"
