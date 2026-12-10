@@ -2,6 +2,44 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.45-draft（2026-12-09）
+
+起因：第 13 批，第 2 层的 `spectrogram`（10.70）与 `hilbert`（10.71）。作者的决定（2026-12-09）：spectrogram 的参数与缺省值与 pwelch 完全一致、返回 MATLAB 的 [s, f, t, p]；hilbert 除解析信号外另给包络、展开相位与（有采样率时）瞬时频率。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.70（新） | SG-1 … SG-7：参数与缺省“同 PW-1/PW-2”，每段运算同 PW-3 但不取平均；s、p 的矩阵取向 [K, T] 同 MATLAB；段中心时间的 f64 次序；逐段的功率核对 |
+| 2 | 10.71（新） | HB-1 … HB-7：复数输入报错（不像 MATLAB 静默丢虚部）、补零/截断、h 序列、包络与 BD-6 的弧度展开、瞬时频率的 f64 次序；相位按模 2π、瞬时频率按模 fs 比较 |
+| 3 | 12.1 开放问题 37（新） | 展开相位在相邻差接近 ±π 时两个正确实现可能差 2π：hilbert 已写明按模 2π 比较，bode / freqz 是否统一留待决定 |
+| 4 | 第 10 章索引、12.3 | 两行新 profile；roadmap 81 / 102 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::fft::segment_fft`（新） | 从 pwelch 抽出的“乘窗、补零、DFT”一段（RI-1），pwelch 与 spectrogram 共用；pwelch 的示例哈希不变（逐位相同） |
+| `aeoi-core::kernels::freqresp::{wrap_rad, unwrap_arg_rad}`（新） | BD-6 展开规则的弧度版 |
+| `aeoi-numeric::pwelch` | 参数解析抽成 `segment_params` / `SegParams`，供 spectrogram 调用；行为不变 |
+| `aeoi-numeric::tfa`（新） | `Spectrogram`、`Hilbert` |
+| `scripts/golden/gen_golden_spectro_hilbert.py`（新） | 真值：闭式窗与 40 位直接 DFT / 逆 DFT；V-11：scipy.signal.spectrogram（detrend=False）、scipy.signal.hilbert。spectrogram 12 例（5 例错误），hilbert 12 例（4 例错误） |
+| 一致性规则 | `rule_spectrogram`：对照真值，时间轴由运行器按 SG-4 重算逐位比较，另查 p/|s|² 的单边因子；`rule_hilbert`：对照真值，另查包络 = |z|、相位 ≡ arg z（模 2π）且每步 ≤ π、瞬时频率由返回相位重算逐位相等。代理改写 4 种 |
+| 示例 | spectrogram：线性调频的时频脊线、缺省参数、多通道错误；hilbert：调幅信号的包络与载频、线性调频的瞬时频率、复数输入错误 |
+| `.claude/skills/aeoi-engineering-compute` | 目录加两行（76 个算子） |
+
+**开发中发现的问题**
+
+- hilbert 补零的用例里，展开相位在第 49 点与 40 位真值差 2π：那里包络只有 0.011，相邻 atan2 之差在舍入范围内接近 π，f64 与高精度各折到一边。z 本身的误差在 1e-15 量级。这是相位展开固有的不稳定，不是实现错误；HB-4 改为按模 2π 比较，并记为开放问题 37（bode、freqz 有同样的情况）。
+
+**结果**
+
+- parity：spectrogram 最大误差 / 容差 = 0.012，频率与时间轴逐位相等；hilbert 最大误差 / 容差 = 0.11。
+- `python3 scripts/build_spec.py`：`{{` 剩 0 个。`scripts/validate_examples.py` 退出码 0。`cargo test --workspace --release` 全部通过（pwelch 的示例哈希未变）。
+- 参考实现一致性：2131 通过 / 0 失败 / 198 跳过（2329 例）。有数值规则的算子 65 / 76（86%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 119 种（新增 4 种）。
+- roadmap：81 / 102（79%），76 个算子，38 个内核。
+
 ## v0.4.44-draft（2026-12-09）
 
 起因：第 12 批，第 2 层的 `conv`（10.68）与 `xcorr`（10.69）。作者的决定（2026-12-09）：本批只做这两个（hilbert、spectrogram 放下一批）；直接求和，不用 FFT；只接受实数；conv 的 same 按 MATLAB。

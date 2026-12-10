@@ -1,0 +1,50 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.spectral.hilbert",
+ "operator_version": "0.4.0",
+ "case_family": "single_sample",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    1
+   ],
+   "data": [
+    2.5
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 40,
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261210,
+  "method": "closed-form windows + direct DFT at 40 digits (spectrogram: PW-3 per segment; hilbert: HB-3 h sequence, inverse DFT / N, BD-6 unwrap in radians); scipy is a V-11 cross-check only",
+  "note": "high-precision truth; NOT MATLAB output"
+ },
+ "expected": {
+  "z": {
+   "dtype": "c128",
+   "shape": [
+    1
+   ],
+   "data": [
+    [
+     2.5,
+     0.0
+    ]
+   ]
+  },
+  "envelope": [
+   2.5
+  ],
+  "phase": [
+   0.0
+  ],
+  "inst_frequency": null,
+  "n": 1
+ }
+}

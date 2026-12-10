@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.hilbert/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实信号：f64 或 i64，形状 [n] 或 [m, n]（每行一个通道）"
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000,
+      "x-aeoi-provenance": "convention",
+      "description": "FFT 长度 N（补零或截断；缺省为 x 的长度）"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
+      "description": "采样率（Hz）；给出时计算瞬时频率"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [m, n]，沿最后一维变换"
+  ]
+}

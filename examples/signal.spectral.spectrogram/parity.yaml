@@ -1,0 +1,15 @@
+# Parity test spec — signal.spectral.spectrogram 0.4.0 (AEOI v0.4.45-draft)
+operator: signal.spectral.spectrogram
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_spectro_hilbert.py,
+     golden_store: "golden/mpmath/signal.spectral.spectrogram/0.4.0/*.json", note: "closed-form windows + direct DFT per segment at 40 digits; NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.signal.spectrogram (detrend=False, mode='psd', periodic window)", role: dev_reference, status: active, note: "V-11 cross-check of p and t; scipy's complex mode scales s differently"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_tfa parity_spectrogram"
+tolerance_class: T1
+compare:
+  s_p: "64(⌈log₂ nfft⌉+1)u relative to max|s| / max p (SG-7)"
+  frequency_time: "bitwise"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_spectrogram
+  truth: "s and p vs the 40-digit truth within 64(⌈log₂ nfft⌉+1)u relative to max|s| / max p; frequency bitwise; time recomputed by the runner in the SG-4 order, bitwise"
+  independent: "p / |s|² is one constant on the interior bins and half of it at DC (and Nyquist), to 1e-12"

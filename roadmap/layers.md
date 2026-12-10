@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 79 个（77%），由 74 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 102 个 MATLAB 函数，已覆盖 81 个（79%），由 76 个 AEOI 算子提供。共享内核 38 个：已有 33，待从算子中抽出 0，待新写 5。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -58,6 +58,7 @@
 | 2 | 信号 | conv | `signal.filter.conv` | 已有 | `conv`, `sum` |
 | 2 | 信号 | xcorr | `signal.spectral.xcorr` | 已有 | `conv`, `sum` |
 | 2 | 信号 | pwelch | `signal.spectral.pwelch` | 已有 | `window`, `fft` |
+| 2 | 信号 | spectrogram | `signal.spectral.spectrogram` | 已有 | `window`, `fft` |
 | 2 | 信号 | fir1 | `signal.design.fir1` | 已有 | `window` |
 | 2 | 微积分与 ODE | ode45 | `ode.ivp.solve` | 已有 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral | `calculus.quadrature.integral` | 已有 | `quad`, `expr` |
@@ -74,8 +75,6 @@
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
-| 2 | 信号 | spectrogram | `signal.spectral.spectrogram` | 待做 | `window`, `fft` |
-| 2 | 信号 | hilbert | `signal.spectral.hilbert` | 待做 | `fft` |
 | 2 | 微积分与 ODE | ode23 | `ode.ivp.solve（method）` | 待做 | `rk`, `expr` |
 | 2 | 微积分与 ODE | integral2 | `calculus.quadrature.integral2` | 待做 | `quad`, `expr` |
 | 2 | 统计 | cov/corrcoef | `stats.describe.cov` | 待做 | `stats`, `dense` |
@@ -132,6 +131,7 @@
 | 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
 | 6 | 控制 | minreal | `control.lti.minreal` | 待做 | `lti`, `svd` |
 | 7 | 信号 | freqz | `signal.design.freqz` | 已有 | `poly`, `freqresp` |
+| 7 | 信号 | hilbert | `signal.spectral.hilbert` | 已有 | `fft`, `freqresp` |
 | 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp`, `freqresp` |
 | 7 | 控制 | impulse | `control.lti.impulse` | 已有 | `timeresp` |
 | 7 | 控制 | lsim | `control.lti.lsim` | 已有 | `timeresp` |
@@ -154,9 +154,9 @@
 |---|---|---|
 | 控制 | 35 | 30 |
 | 线性代数 | 15 | 15 |
-| 信号 | 15 | 11 |
+| 信号 | 15 | 13 |
 | 多项式、插值、拟合 | 9 | 5 |
 | 微积分与 ODE | 10 | 5 |
 | 非线性方程与优化 | 10 | 9 |
 | 统计 | 8 | 4 |
-| 合计 | 102 | 79（77%） |
+| 合计 | 102 | 81（79%） |

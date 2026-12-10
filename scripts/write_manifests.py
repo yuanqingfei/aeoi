@@ -1516,6 +1516,62 @@ B3.update({"signal.filter.conv":(cnv,cnv_in,cnv_out),"signal.spectral.xcorr":(xc
 DESC.update({"signal.filter.conv":{"u":"第一个序列 [n]（有限实数）；same 的输出长度跟随它","v":"第二个序列 [m]（有限实数），例如 FIR 系数或多项式系数","shape":"full / same / valid；same 是 MATLAB 的定义（起点 ⌊m/2⌋），与 numpy 不同"},
  "signal.spectral.xcorr":{"x":"序列 [N]（有限实数）","y":"第二个序列（有限实数）；省略时算自相关。长度不同时只能用 scale = none，较短的在末尾补零","maxlag":"最大滞后（非负整数）；缺省 N − 1；更大的滞后输出 0","scale":"none / biased / unbiased / normalized（= MATLAB scaleopt：none / biased / unbiased / coeff）"}})
 
+# ---- v0.4.45 (batch 13): signal.spectral.spectrogram, signal.spectral.hilbert (layer 2)
+V445="0.4.0"
+R_HB=[{"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §12.2–12.4（离散希尔伯特变换与解析信号）、§10.3（短时傅里叶变换）"},
+ {"type":"paper","cite":"S. L. Marple, Computing the discrete-time analytic signal via FFT, IEEE Trans. Signal Processing 47(9), 1999（MATLAB hilbert 的 h 序列）","doi":"10.1109/78.782222"},
+ {"type":"software","cite":"MATLAB spectrogram / hilbert 的公开文档；scipy.signal.spectrogram / stft、scipy.signal.hilbert 只作 V-11 对照"}]
+sgm=man("signal.spectral.spectrogram","Short-time Fourier transform and spectrogram","短时傅里叶变换与时频谱（= MATLAB [s, f, t, p] = spectrogram(x, window, noverlap, nfft, fs)）。参数、缺省值与分段流程与 signal.spectral.pwelch 完全相同（同一段解析代码与 kernels::fft::segment_fft，RI-1）：缺省 periodic Hamming、尽量 8 段 50% 重叠、nfft = max(256, 2^⌈log₂ L⌉)；只是不对各段取平均。返回复数 STFT s 与每段功率谱 p（均为 [频点, 段]，与 MATLAB 的矩阵取向相同）、频率 f 与段中心时间 t = (i·H + L/2)/fs。p 在各段上的平均就是 pwelch 的结果。","analysis",["signal","spectral","stft","spectrogram","time-frequency"],
+ ["x 为非空一维向量（f64 或 c128）","noverlap < 段长","nfft ≥ 段长（同 pwelch）","sides = one 只用于实数输入"],
+ ["多通道（逐通道调用）","分段去趋势（同 pwelch，本版本没有）","重分配谱、频率网格 f 的任意指定（MATLAB 的 f 向量形式）","nfft < 段长的绕回"],
+ "与 pwelch PW-2/PW-3 同一套：第 i 段 x[i·H : i·H+L] 乘窗、补零到 nfft，kernels::fft 未归一化 DFT；s 取前 K 个频点（单边 K = ⌊nfft/2⌋+1，不乘 2）；p = |X|² / (fs·Σw²)（density）或 |X|² / (Σw)²（spectrum），单边时除直流与 Nyquist 外乘 2；t_i = (i·H + L/2) / fs",
+ R_HB,"spectrogram (pwelch segments + kernels::fft)","T1",{"max_input_elements":10000000,"max_output_values":10000000},
+ PW_ERR,[],sparse={},ver=V445,det="bitwise",backend=BACK_NUM("spectrogram (pwelch segments + kernels::fft)"," + aeoi-core kernels::fft"))
+sgm_in=ins("signal.spectral.spectrogram",{"x":M,
+ "window":WIN_PW,
+ "window_symmetry":{"enum":["symmetric","periodic"],"x-aeoi-provenance":"convention"},
+ "noverlap":{"type":"integer","minimum":0,"x-aeoi-provenance":"convention","description":"重叠样点数，缺省 ⌊L/2⌋，必须 < 段长"},
+ "nfft":{"type":"integer","minimum":1,"x-aeoi-provenance":"convention","description":"DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；要求 ≥ 段长"},
+ "sides":{"enum":["one","two"],"x-aeoi-provenance":"convention","description":"实数缺省 one，复数缺省 two；复数不得 sides=one"},
+ "scaling":{"enum":["density","spectrum"],"default":"density","x-aeoi-provenance":"convention"},
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [n]"]},ver=V445)
+sgm_out=outs("signal.spectral.spectrogram",{"s":dict(M,description="复数短时傅里叶变换 [K, T]（c128；行是频点、列是段，= MATLAB s）；单边时不乘 2"),
+ "p":dict(M,description="每段的功率谱（密度或功率）[K, T]（f64，= MATLAB p）；在 T 段上的平均等于 pwelch 的 pxx"),
+ "frequency":dict(Q,description="K 个频点的频率：Hz（给了 sample_rate_hz）或 cycles/sample；与 fft、pwelch 在相同 nfft、sides、fs 下逐位相同"),
+ "time":dict(Q,description="T 个段中心的时间 t_i = (i·H + L/2) / fs：s（给了 sample_rate_hz）或 samples"),
+ "sides":{"enum":["one","two"]},
+ "scaling":{"enum":["density","spectrum"]},
+ "window":{"type":"string","description":"规范窗名，或 custom"},
+ "window_symmetry":{"oneOf":[{"enum":["symmetric","periodic"]},{"type":"null"}],"description":"自定义窗为 null"},
+ "segment_length":{"type":"integer"},
+ "noverlap":{"type":"integer"},
+ "nfft":{"type":"integer"},
+ "n_segments":{"type":"integer"},
+ "sample_rate_hz":{"oneOf":[{"type":"number"},{"type":"null"}],"description":"未给时为 null；公式里此时 fs = 1"}},
+ ["s","p","frequency","time","sides","scaling","window","window_symmetry","segment_length","noverlap","nfft","n_segments","sample_rate_hz"],ver=V445)
+HB_ERR=["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN"]+TAIL_ERR
+hbt=man("signal.spectral.hilbert","Analytic signal, envelope and instantaneous phase/frequency","离散解析信号（= MATLAB hilbert）：z = x + j·H{x}，经 FFT 计算——X = fft(x, N)，乘以 h（h[0] = 1，1 ≤ k < ⌈N/2⌉ 时 2，N 为偶数时 h[N/2] = 1，其余 0），再逆变换（除以 N）。x 是实数（复数输入报错，不像 MATLAB 那样静默丢掉虚部）；n 给出时先补零或截断到 N。另外给出包络 |z|、展开的瞬时相位（rad，与 bode 的 BD-6 同一条展开规则）；给了 sample_rate_hz 时再给瞬时频率 (φ[k+1] − φ[k]) / 2π · fs（Hz，长度 N − 1）。x 为 [m, n] 时每行一个通道（同 fft）。","analysis",["signal","hilbert","analytic-signal","envelope","instantaneous-frequency"],
+ ["x 为有限实数，形状 [n] 或 [m, n]","N ≥ 1"],["复数输入（MATLAB 丢弃虚部并警告；这里报错）","FIR 希尔伯特变换器（firpm 设计）","瞬时频率的平滑或非等距采样"],
+ "X = kernels::fft(x 补零/截断到 N)；X[k] 乘 h[k]（乘 2 与置零都是精确的）；z = kernels::fft 逆变换 / N（实部、虚部各除以 N）；包络 = |z|；相位 = kernels::freqresp::unwrap_arg_rad(z)；瞬时频率 = ((φ[k+1] − φ[k]) / 2π)·fs",
+ R_HB,"hilbert (kernels::fft + kernels::freqresp::unwrap_arg_rad)","T1",{"max_input_elements":10000000,"max_output_values":10000000},
+ HB_ERR,[],sparse={},ver=V445,det="bitwise",backend=BACK_NUM("hilbert (kernels::fft + kernels::freqresp::unwrap_arg_rad)"," + aeoi-core kernels::fft"))
+hbt_in=ins("signal.spectral.hilbert",{"x":M,
+ "n":{"type":"integer","minimum":1,"maximum":10000000,"x-aeoi-provenance":"convention","description":"FFT 长度 N：x 先补零或截断到 N（= MATLAB hilbert(x, n)）；缺省为 x 的长度"},
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user","x-aeoi-unit":"Hz","description":"采样率；给出时才计算瞬时频率（Hz）"}},
+ ["x"],{"x-aeoi-shape-constraints":["x: [n] 或 [m, n]，沿最后一维变换"]},ver=V445)
+hbt_out=outs("signal.spectral.hilbert",{"z":dict(M,description="解析信号（c128），形状同 x（最后一维为 N）；实部等于补零/截断后的 x"),
+ "envelope":dict(M,description="包络 |z|（f64）"),
+ "phase":dict(M,description="展开的瞬时相位（rad）：首点取 (−π, π] 的主值，之后加相邻 atan2 之差折到 (−π, π] 的值；z = 0 的点为 NaN、不更新参考"),
+ "inst_frequency":{"oneOf":[M,{"type":"null"}],"description":"瞬时频率 (φ[k+1] − φ[k]) / 2π · fs（Hz），最后一维长度 N − 1；未给 sample_rate_hz 时为 null"},
+ "n":{"type":"integer","minimum":1,"description":"FFT 长度 N"},
+ "sample_rate_hz":{"oneOf":[{"type":"number"},{"type":"null"}]},
+ "phase_unit":{"const":"rad"}},
+ ["z","envelope","phase","inst_frequency","n","sample_rate_hz","phase_unit"],ver=V445)
+B3.update({"signal.spectral.spectrogram":(sgm,sgm_in,sgm_out),"signal.spectral.hilbert":(hbt,hbt_in,hbt_out)})
+DESC.update({"signal.spectral.spectrogram":{"x":"要分析的序列：f64 或 c128，一维 [n]","window":"同 pwelch：窗名字（缺省 hamming）、正整数段长，或窗向量","window_symmetry":"periodic（缺省，同 pwelch）或 symmetric；给出窗向量时不得再写","noverlap":"重叠样点数，缺省 ⌊L/2⌋，必须 < 段长","nfft":"DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；要求 ≥ 段长","sides":"one 或 two：实数缺省 one，复数缺省 two","scaling":"density（缺省，MATLAB 'psd'）或 spectrum（MATLAB 'power'）","sample_rate_hz":"采样率（Hz）。给出时 frequency 以 Hz、time 以秒为单位，否则分别为 cycles/sample 与 samples"},
+ "signal.spectral.hilbert":{"x":"实信号：f64 或 i64，形状 [n] 或 [m, n]（每行一个通道）","n":"FFT 长度 N（补零或截断；缺省为 x 的长度）","sample_rate_hz":"采样率（Hz）；给出时计算瞬时频率"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1631,6 +1687,11 @@ RECEIPT["signal.design.fir1"]={"method_id":"aeoi:fir1:windowed-sinc","assumption
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","linear_phase","passband_gain"]}
 RECEIPT["signal.spectral.pwelch"]={"method_id":"aeoi:pwelch:welch-periodogram","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("no_detrend","本版本不对各段去趋势（与 scipy.welch 缺省不同）","validation"),A("nfft_at_least_segment","本版本要求 nfft ≥ 段长","error:E.VALIDATION.RANGE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","psd_nonnegative","power_matches"]}
+
+RECEIPT["signal.spectral.spectrogram"]={"method_id":"aeoi:spectrogram:stft-periodograms","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列","caller"),A("no_detrend","不对各段去趋势（同 pwelch）","validation"),A("nfft_at_least_segment","nfft ≥ 段长","error:E.VALIDATION.RANGE")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","psd_nonnegative","segment_power_matches"]}
+RECEIPT["signal.spectral.hilbert"]={"method_id":"aeoi:hilbert:fft-analytic-signal","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("real","输入为实数","error:E.VALIDATION.DTYPE"),A("periodic_extension","FFT 法把 N 点记录当作一个周期：两端不连续时包络与瞬时频率在边缘失真","caller"),A("uniform_sampling","x 是均匀采样序列","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","real_part_matches","one_sided_spectrum"]}
 
 RECEIPT["signal.filter.conv"]={"method_id":"aeoi:conv:direct-dot2","assumptions":[A("finite","所有输入有限","error:E.VALIDATION.NON_FINITE"),A("real","输入为实数","error:E.VALIDATION.DTYPE"),A("size","n·m ≤ 1e8","error:E.RESOURCE.INPUT_TOO_LARGE")],
    "exactness":{"class":"approximate","bound_kind":"rigorous"},"postconditions":["all_finite"]}
@@ -1753,6 +1814,8 @@ GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residu
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
+GUARDS["signal.spectral.spectrogram"]={"all_finite":["/s","/p"],"psd_nonnegative":["/p"],"segment_power_matches":["/s","/p"]}
+GUARDS["signal.spectral.hilbert"]={"all_finite":["/z","/envelope","/phase","/inst_frequency"],"real_part_matches":["/z","/envelope","/phase","/inst_frequency"],"one_sided_spectrum":["/z","/envelope","/phase","/inst_frequency"]}
 GUARDS["signal.filter.conv"]={"all_finite":["/c"]}
 GUARDS["signal.spectral.xcorr"]={"all_finite":["/r"],"normalized_bounded":["/r"]}
 GUARDS["calculus.diff.gradient"]={"all_finite":["/g","/gx","/gy"]}
@@ -1768,6 +1831,8 @@ COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
 GUARDS["control.lti.dcgain"]={"residual_small":["/dcgain"],"freqresp_agrees":["/dcgain"]}
 COVERAGE["signal.design.fir1"]={"all_finite":"full","linear_phase":"full","passband_gain":"full"}
+COVERAGE["signal.spectral.spectrogram"]={"all_finite":"full","psd_nonnegative":"full","segment_power_matches":"full"}
+COVERAGE["signal.spectral.hilbert"]={"all_finite":"full","real_part_matches":"full","one_sided_spectrum":"full"}
 COVERAGE["signal.filter.conv"]={"all_finite":"full"}
 COVERAGE["signal.spectral.xcorr"]={"all_finite":"full","normalized_bounded":"full"}
 COVERAGE["calculus.diff.gradient"]={"all_finite":"full"}

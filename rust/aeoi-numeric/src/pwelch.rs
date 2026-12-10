@@ -4,7 +4,7 @@
 //! periodograms. Default window is periodic Hamming (Q4 C). Frequency axis is
 //! `fft::frequencies` (FT-4, X-4c). No detrend in this version.
 use aeoi_core::error::{modify_input, OpError, Warning};
-use aeoi_core::kernels::fft::fft;
+use aeoi_core::kernels::fft::segment_fft;
 use aeoi_core::kernels::sum::neumaier;
 use aeoi_core::kernels::window::{window, Symmetry, WindowKind};
 use aeoi_core::lti::C64;
@@ -22,9 +22,19 @@ fn present(args: &Value, k: &str) -> bool {
     args.get(k).is_some()
 }
 
-enum WinSpec {
+pub(crate) enum WinSpec {
     Named(WindowKind, usize, Symmetry),
     Custom(Vec<f64>),
+}
+
+/// Segmenting parameters shared by pwelch and spectrogram (10.70 SG-2: "same as pwelch", RI-1).
+pub(crate) struct SegParams {
+    pub win: WinSpec,
+    pub noverlap: usize,
+    pub nfft: usize,
+    pub one_sided: bool,
+    pub density: bool,
+    pub fs: Option<f64>,
 }
 
 pub struct In {
@@ -86,39 +96,8 @@ fn dense(shape: &[usize], v: &[f64]) -> Value {
     json!({"dtype": "f64", "shape": shape, "data": v.iter().map(|&x| num(x)).collect::<Vec<_>>()})
 }
 
-impl Operator for Pwelch {
-    type Input = In;
-    fn meta(&self) -> &aeoi_core::OperatorMeta {
-        &self.meta
-    }
-    fn validate(&self, args: &Value, host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
-        let mut warnings = Vec::new();
-        let arr = parse_array(&args["x"], "/x", host, false)?;
-        let (rows, one_d, complex_input): (Vec<Vec<C64>>, bool, bool) = match &arr {
-            Array::Dense(d) => {
-                if d.shape.is_empty() || d.shape.len() > 2 {
-                    return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 的维数是 {}，pwelch 只接受 [n] 或 [m, n]（沿最后一维估计）。", d.shape.len()), "高维数据先展成 [m, n]：每行一个通道。").path("/x"));
-                }
-                let (m, len) = if d.shape.len() == 1 { (1, d.shape[0]) } else { (d.shape[0], d.shape[1]) };
-                let vals: Vec<C64> = match &d.data {
-                    Elems::F64(v) => v.iter().map(|&r| C64::new(r, 0.0)).collect(),
-                    Elems::C128(v) => v.clone(),
-                    Elems::I64(v) => v.iter().map(|&r| C64::new(r as f64, 0.0)).collect(),
-                    Elems::Bool(_) => return Err(OpError::new("E.VALIDATION.DTYPE", "x 的 dtype 是 bool，pwelch 需要数值（f64、c128 或 i64）。", "把 x 转成 f64。").path("/x/dtype")),
-                };
-                let rows = (0..m).map(|i| vals[i * len..(i + 1) * len].to_vec()).collect();
-                (rows, d.shape.len() == 1, matches!(d.data, Elems::C128(_)))
-            }
-            Array::Sparse(_) => {
-                let mm = to_real_matrix(&arr, "/x", &mut warnings, self.meta.max_dense("/x"))?;
-                ((0..mm.nrows()).map(|i| mm.row(i).iter().map(|&r| C64::new(r, 0.0)).collect()).collect(), false, false)
-            }
-        };
-        let n = rows.first().map(|r| r.len()).unwrap_or(0);
-        if rows.is_empty() || n == 0 {
-            return Err(OpError::new("E.VALIDATION.SHAPE", "x 是空的（没有要估计的采样）。", "至少给出一个采样。").path("/x"));
-        }
-
+/// PW-1 … PW-3 parameter parsing (window, noverlap, nfft, sides, scaling, sample rate) for a record of n samples.
+pub(crate) fn segment_params(args: &Value, n: usize, complex_input: bool) -> Result<SegParams, OpError> {
         let win = match args.get("window") {
             None => {
                 let l = default_segment_length(n);
@@ -192,6 +171,43 @@ impl Operator for Pwelch {
         } else {
             None
         };
+        Ok(SegParams { win, noverlap, nfft, one_sided, density, fs })
+}
+
+impl Operator for Pwelch {
+    type Input = In;
+    fn meta(&self) -> &aeoi_core::OperatorMeta {
+        &self.meta
+    }
+    fn validate(&self, args: &Value, host: &HostCtx) -> Result<(In, Vec<Warning>), OpError> {
+        let mut warnings = Vec::new();
+        let arr = parse_array(&args["x"], "/x", host, false)?;
+        let (rows, one_d, complex_input): (Vec<Vec<C64>>, bool, bool) = match &arr {
+            Array::Dense(d) => {
+                if d.shape.is_empty() || d.shape.len() > 2 {
+                    return Err(OpError::new("E.VALIDATION.SHAPE", format!("x 的维数是 {}，pwelch 只接受 [n] 或 [m, n]（沿最后一维估计）。", d.shape.len()), "高维数据先展成 [m, n]：每行一个通道。").path("/x"));
+                }
+                let (m, len) = if d.shape.len() == 1 { (1, d.shape[0]) } else { (d.shape[0], d.shape[1]) };
+                let vals: Vec<C64> = match &d.data {
+                    Elems::F64(v) => v.iter().map(|&r| C64::new(r, 0.0)).collect(),
+                    Elems::C128(v) => v.clone(),
+                    Elems::I64(v) => v.iter().map(|&r| C64::new(r as f64, 0.0)).collect(),
+                    Elems::Bool(_) => return Err(OpError::new("E.VALIDATION.DTYPE", "x 的 dtype 是 bool，pwelch 需要数值（f64、c128 或 i64）。", "把 x 转成 f64。").path("/x/dtype")),
+                };
+                let rows = (0..m).map(|i| vals[i * len..(i + 1) * len].to_vec()).collect();
+                (rows, d.shape.len() == 1, matches!(d.data, Elems::C128(_)))
+            }
+            Array::Sparse(_) => {
+                let mm = to_real_matrix(&arr, "/x", &mut warnings, self.meta.max_dense("/x"))?;
+                ((0..mm.nrows()).map(|i| mm.row(i).iter().map(|&r| C64::new(r, 0.0)).collect()).collect(), false, false)
+            }
+        };
+        let n = rows.first().map(|r| r.len()).unwrap_or(0);
+        if rows.is_empty() || n == 0 {
+            return Err(OpError::new("E.VALIDATION.SHAPE", "x 是空的（没有要估计的采样）。", "至少给出一个采样。").path("/x"));
+        }
+
+        let SegParams { win, noverlap, nfft, one_sided, density, fs } = segment_params(args, n, complex_input)?;
         let m = rows.len();
         let n_out = if one_sided { nfft / 2 + 1 } else { nfft };
         let lim_in = self.meta.manifest["limits"]["max_input_elements"].as_u64().unwrap() as usize;
@@ -234,16 +250,7 @@ impl Operator for Pwelch {
             let mut acc = vec![0.0f64; n_out];
             let mut power_ref = 0.0f64;
             for s in 0..n_segments {
-                let start = s * hop;
-                let mut buf = vec![C64::new(0.0, 0.0); nfft];
-                let mut e_xw = 0.0f64;
-                for k in 0..l {
-                    let z = row[start + k];
-                    let v = C64::new(z.re * w[k], z.im * w[k]);
-                    buf[k] = v;
-                    e_xw += v.norm_sqr();
-                }
-                let xform = fft(&buf, false);
+                let (xform, e_xw) = segment_fft(row, &w, s * hop, nfft);
                 for k in 0..n_out {
                     let mut p = xform[k].norm_sqr() / denom;
                     if i.one_sided && k != 0 && !(nfft % 2 == 0 && k == nfft / 2) {

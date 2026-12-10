@@ -1,0 +1,9 @@
+{
+  "signal.spectral.spectrogram": {
+    "cases": 12,
+    "error_cases": 5,
+    "worst_error_over_tolerance": 0.0118184045265108
+  },
+  "reference": "closed-form window + direct DFT per segment at 40 mpmath digits; scipy.signal.spectrogram (detrend=False) is a V-11 cross-check. Not MATLAB.",
+  "tolerance": "s and p: 64(⌈log₂ nfft⌉+1)u relative to max|s| / max p; frequency and time bitwise"
+}

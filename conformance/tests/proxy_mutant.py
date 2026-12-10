@@ -7,7 +7,7 @@ Two kinds of mutant, both used by test_runner_catches_mutants.py:
     realization, a tf with num and den scaled by the same factor); the runner must pass them, otherwise the
     rules would reject a legitimate second implementation.
 output_hash and the result fingerprint are recomputed, so only the numbers differ from a real answer."""
-import json
+import json, math
 import os
 import subprocess
 import sys
@@ -666,6 +666,33 @@ def m_xcorr_unbiased_as_biased(r):         # wrong divisor
         r["r"]["data"] = [x * 1.001 if isinstance(x, float) else x for x in r["r"]["data"]]
 
 
+def m_spectrogram_onesided_not_doubled(r):   # forgets the one-sided factor 2 on interior bins
+    K, T = r["p"]["shape"]
+    d = r["p"]["data"]
+    for k in range(1, K - 1):
+        for j in range(T):
+            if isinstance(d[k * T + j], float):
+                d[k * T + j] = d[k * T + j] / 2
+
+
+def m_spectrogram_time_left_edge(r):         # segment start instead of segment centre
+    t = r["time"]["value"]["data"]
+    L = r["segment_length"]
+    fs = r["sample_rate_hz"] or 1.0
+    r["time"]["value"]["data"] = [v - (L / 2.0) / fs for v in t]
+
+
+def m_hilbert_conjugate(r):                  # H{x} sign flipped (z̄ instead of z)
+    r["z"]["data"] = [[a, -b] if isinstance(b, float) else [a, b] for a, b in r["z"]["data"]]
+
+
+def m_hilbert_wrapped_phase(r):              # principal value instead of the unwrapped phase
+    d = r["phase"]["data"]
+    r["phase"]["data"] = [x - 2 * math.pi * math.ceil((x - math.pi) / (2 * math.pi)) if isinstance(x, float) else x for x in d]
+    if r["phase"]["data"] == d and d:
+        r["phase"]["data"][-1] = d[-1] + 2 * math.pi
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -782,6 +809,10 @@ MUTANTS = {
     "conv_plain_sum": ("signal.filter.conv", m_conv_plain_sum),
     "xcorr_lags_reversed": ("signal.spectral.xcorr", m_xcorr_lags_reversed),
     "xcorr_unbiased_as_biased": ("signal.spectral.xcorr", m_xcorr_unbiased_as_biased),
+    "spectrogram_onesided_not_doubled": ("signal.spectral.spectrogram", m_spectrogram_onesided_not_doubled),
+    "spectrogram_time_left_edge": ("signal.spectral.spectrogram", m_spectrogram_time_left_edge),
+    "hilbert_conjugate": ("signal.spectral.hilbert", m_hilbert_conjugate),
+    "hilbert_wrapped_phase": ("signal.spectral.hilbert", m_hilbert_wrapped_phase),
 }
 
 

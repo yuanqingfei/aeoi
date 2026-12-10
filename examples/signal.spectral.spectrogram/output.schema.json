@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.spectrogram/0.4.0/output",
+  "type": "object",
+  "required": [
+    "s",
+    "p",
+    "frequency",
+    "time",
+    "sides",
+    "scaling",
+    "window",
+    "window_symmetry",
+    "segment_length",
+    "noverlap",
+    "nfft",
+    "n_segments",
+    "sample_rate_hz"
+  ],
+  "properties": {
+    "s": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "复数短时傅里叶变换 [K, T]（c128；行是频点、列是段，= MATLAB s）；单边时不乘 2"
+    },
+    "p": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "每段的功率谱（密度或功率）[K, T]（f64，= MATLAB p）；在 T 段上的平均等于 pwelch 的 pxx"
+    },
+    "frequency": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "K 个频点的频率：Hz（给了 sample_rate_hz）或 cycles/sample；与 fft、pwelch 在相同 nfft、sides、fs 下逐位相同"
+    },
+    "time": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "T 个段中心的时间 t_i = (i·H + L/2) / fs：s（给了 sample_rate_hz）或 samples"
+    },
+    "sides": {
+      "enum": [
+        "one",
+        "two"
+      ]
+    },
+    "scaling": {
+      "enum": [
+        "density",
+        "spectrum"
+      ]
+    },
+    "window": {
+      "type": "string",
+      "description": "规范窗名，或 custom"
+    },
+    "window_symmetry": {
+      "oneOf": [
+        {
+          "enum": [
+            "symmetric",
+            "periodic"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "自定义窗为 null"
+    },
+    "segment_length": {
+      "type": "integer"
+    },
+    "noverlap": {
+      "type": "integer"
+    },
+    "nfft": {
+      "type": "integer"
+    },
+    "n_segments": {
+      "type": "integer"
+    },
+    "sample_rate_hz": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "未给时为 null；公式里此时 fs = 1"
+    }
+  }
+}

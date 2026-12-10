@@ -1,0 +1,16 @@
+# Parity test spec — signal.spectral.hilbert 0.4.0 (AEOI v0.4.45-draft)
+operator: signal.spectral.hilbert
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_spectro_hilbert.py,
+     golden_store: "golden/mpmath/signal.spectral.hilbert/0.4.0/*.json", note: "direct DFT, the HB-3 h sequence and inverse DFT / N at 40 digits; envelope, BD-6 unwrap and instantaneous frequency in mpmath; NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.signal.hilbert", role: dev_reference, status: active, note: "V-11 cross-check of z (same h sequence)"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_tfa parity_hilbert"
+tolerance_class: T1
+compare:
+  z_envelope: "64(⌈log₂ N⌉+1)u·‖x‖₂ absolute (HB-6)"
+  phase: "modulo 2π, |Δz|/|z| (HB-4)"
+  inst_frequency: "modulo fs, induced bound (HB-5)"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py rule_hilbert
+  truth: "z vs the 40-digit truth within 64(⌈log₂ N⌉+1)u·‖x‖₂; Re z vs x within the same"
+  independent: "envelope = |z| (4u relative); phase ≡ arg z mod 2π (1e-9) with every step ≤ π; inst_frequency recomputed from the returned phase in the HB-5 order, bitwise"

@@ -1,0 +1,170 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.spectral.hilbert",
+  "version": "0.5.0",
+  "title": "Analytic signal, envelope and instantaneous phase/frequency",
+  "description": "离散解析信号（= MATLAB hilbert）：z = x + j·H{x}，经 FFT 计算——X = fft(x, N)，乘以 h（h[0] = 1，1 ≤ k < ⌈N/2⌉ 时 2，N 为偶数时 h[N/2] = 1，其余 0），再逆变换（除以 N）。x 是实数（复数输入报错，不像 MATLAB 那样静默丢掉虚部）；n 给出时先补零或截断到 N。另外给出包络 |z|、展开的瞬时相位（rad，与 bode 的 BD-6 同一条展开规则）；给了 sample_rate_hz 时再给瞬时频率 (φ[k+1] − φ[k]) / 2π · fs（Hz，长度 N − 1）。x 为 [m, n] 时每行一个通道（同 fft）。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "hilbert",
+    "analytic-signal",
+    "envelope",
+    "instantaneous-frequency"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为有限实数，形状 [n] 或 [m, n]",
+      "N ≥ 1"
+    ],
+    "not_for": [
+      "复数输入（MATLAB 丢弃虚部并警告；这里报错）",
+      "FIR 希尔伯特变换器（firpm 设计）",
+      "瞬时频率的平滑或非等距采样"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "X = kernels::fft(x 补零/截断到 N)；X[k] 乘 h[k]（乘 2 与置零都是精确的）；z = kernels::fft 逆变换 / N（实部、虚部各除以 N）；包络 = |z|；相位 = kernels::freqresp::unwrap_arg_rad(z)；瞬时频率 = ((φ[k+1] − φ[k]) / 2π)·fs",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §12.2–12.4（离散希尔伯特变换与解析信号）、§10.3（短时傅里叶变换）"
+      },
+      {
+        "type": "paper",
+        "cite": "S. L. Marple, Computing the discrete-time analytic signal via FFT, IEEE Trans. Signal Processing 47(9), 1999（MATLAB hilbert 的 h 序列）",
+        "doi": "10.1109/78.782222"
+      },
+      {
+        "type": "software",
+        "cite": "MATLAB spectrogram / hilbert 的公开文档；scipy.signal.spectrogram / stft、scipy.signal.hilbert 只作 V-11 对照"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust) + aeoi-core kernels::fft",
+    "routine": "hilbert (kernels::fft + kernels::freqresp::unwrap_arg_rad)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_input_elements": 10000000,
+    "max_output_values": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.spectral.hilbert/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "signal_spectral_hilbert",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:hilbert:fft-analytic-signal",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "real",
+        "statement": "输入为实数",
+        "enforced_by": "error:E.VALIDATION.DTYPE"
+      },
+      {
+        "id": "periodic_extension",
+        "statement": "FFT 法把 N 点记录当作一个周期：两端不连续时包络与瞬时频率在边缘失真",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "uniform_sampling",
+        "statement": "x 是均匀采样序列",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite",
+      "real_part_matches",
+      "one_sided_spectrum"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "real_part_matches": "full",
+      "one_sided_spectrum": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/z",
+        "/envelope",
+        "/phase",
+        "/inst_frequency"
+      ],
+      "real_part_matches": [
+        "/z",
+        "/envelope",
+        "/phase",
+        "/inst_frequency"
+      ],
+      "one_sided_spectrum": [
+        "/z",
+        "/envelope",
+        "/phase",
+        "/inst_frequency"
+      ]
+    }
+  }
+}

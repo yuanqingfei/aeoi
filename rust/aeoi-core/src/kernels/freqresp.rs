@@ -107,6 +107,34 @@ pub fn mag_phase(h: &[C64], unwrap: bool, center: f64, mag: &mut [f64], phase: &
     zero_hits
 }
 
+/// Map an angle (rad) into (−π, π]: the radian form of `wrap_to(p, 0)` (BD-6), f64 order
+/// p − 2π·⌈(p − π)/(2π)⌉ with 2π = `std::f64::consts::TAU` and π = `std::f64::consts::PI`.
+pub fn wrap_rad(p: f64) -> f64 {
+    p - std::f64::consts::TAU * ((p - std::f64::consts::PI) / std::f64::consts::TAU).ceil()
+}
+
+/// Unwrapped argument (rad) of a complex sequence, the BD-6 rule in radians (spec 10.71 HB-4, RI-1 with
+/// mag_phase): the first non-zero point takes wrap_rad(atan2), in (−π, π]; each later non-zero point adds the wrapped
+/// difference of consecutive atan2 values to the previous phase. A zero point gets NaN and does not move
+/// the reference.
+pub fn unwrap_arg_rad(z: &[C64]) -> Vec<f64> {
+    let mut out = vec![f64::NAN; z.len()];
+    let mut prev: Option<(f64, f64)> = None; // (atan2, phase)
+    for (k, v) in z.iter().enumerate() {
+        if v.re == 0.0 && v.im == 0.0 {
+            continue;
+        }
+        let a = v.im.atan2(v.re);
+        let ph = match prev {
+            Some((pa, pp)) => pp + wrap_rad(a - pa),
+            None => wrap_rad(a),
+        };
+        out[k] = ph;
+        prev = Some((a, ph));
+    }
+    out
+}
+
 /// SISO num/den at frequency ω by plain polynomial evaluation (no bound).
 pub fn tf_siso(num: &[f64], den: &[f64], w: f64, ts: f64) -> C64 {
     let s = s_of(w, ts);

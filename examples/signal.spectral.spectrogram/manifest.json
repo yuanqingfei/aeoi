@@ -1,0 +1,169 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.spectral.spectrogram",
+  "version": "0.5.0",
+  "title": "Short-time Fourier transform and spectrogram",
+  "description": "短时傅里叶变换与时频谱（= MATLAB [s, f, t, p] = spectrogram(x, window, noverlap, nfft, fs)）。参数、缺省值与分段流程与 signal.spectral.pwelch 完全相同（同一段解析代码与 kernels::fft::segment_fft，RI-1）：缺省 periodic Hamming、尽量 8 段 50% 重叠、nfft = max(256, 2^⌈log₂ L⌉)；只是不对各段取平均。返回复数 STFT s 与每段功率谱 p（均为 [频点, 段]，与 MATLAB 的矩阵取向相同）、频率 f 与段中心时间 t = (i·H + L/2)/fs。p 在各段上的平均就是 pwelch 的结果。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "spectral",
+    "stft",
+    "spectrogram",
+    "time-frequency"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 为非空一维向量（f64 或 c128）",
+      "noverlap < 段长",
+      "nfft ≥ 段长（同 pwelch）",
+      "sides = one 只用于实数输入"
+    ],
+    "not_for": [
+      "多通道（逐通道调用）",
+      "分段去趋势（同 pwelch，本版本没有）",
+      "重分配谱、频率网格 f 的任意指定（MATLAB 的 f 向量形式）",
+      "nfft < 段长的绕回"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "与 pwelch PW-2/PW-3 同一套：第 i 段 x[i·H : i·H+L] 乘窗、补零到 nfft，kernels::fft 未归一化 DFT；s 取前 K 个频点（单边 K = ⌊nfft/2⌋+1，不乘 2）；p = |X|² / (fs·Σw²)（density）或 |X|² / (Σw)²（spectrum），单边时除直流与 Nyquist 外乘 2；t_i = (i·H + L/2) / fs",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §12.2–12.4（离散希尔伯特变换与解析信号）、§10.3（短时傅里叶变换）"
+      },
+      {
+        "type": "paper",
+        "cite": "S. L. Marple, Computing the discrete-time analytic signal via FFT, IEEE Trans. Signal Processing 47(9), 1999（MATLAB hilbert 的 h 序列）",
+        "doi": "10.1109/78.782222"
+      },
+      {
+        "type": "software",
+        "cite": "MATLAB spectrogram / hilbert 的公开文档；scipy.signal.spectrogram / stft、scipy.signal.hilbert 只作 V-11 对照"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust) + aeoi-core kernels::fft",
+    "routine": "spectrogram (pwelch segments + kernels::fft)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_input_elements": 10000000,
+    "max_output_values": 10000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.spectral.spectrogram/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.RESOURCE.OUTPUT_TOO_LARGE",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "signal_spectral_spectrogram",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:spectrogram:stft-periodograms",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "uniform_sampling",
+        "statement": "x 是均匀采样序列",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "no_detrend",
+        "statement": "不对各段去趋势（同 pwelch）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "nfft_at_least_segment",
+        "statement": "nfft ≥ 段长",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite",
+      "psd_nonnegative",
+      "segment_power_matches"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "psd_nonnegative": "full",
+      "segment_power_matches": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/s",
+        "/p"
+      ],
+      "psd_nonnegative": [
+        "/p"
+      ],
+      "segment_power_matches": [
+        "/s",
+        "/p"
+      ]
+    }
+  }
+}

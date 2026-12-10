@@ -1,0 +1,46 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.spectral.spectrogram",
+ "operator_version": "0.4.0",
+ "case_family": "noverlap_eq_L",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    16
+   ],
+   "data": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0
+   ]
+  },
+  "window": 8,
+  "noverlap": 8
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.4.1",
+  "dps": 40,
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261210,
+  "method": "closed-form windows + direct DFT at 40 digits (spectrogram: PW-3 per segment; hilbert: HB-3 h sequence, inverse DFT / N, BD-6 unwrap in radians); scipy is a V-11 cross-check only",
+  "note": "high-precision truth; NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.RANGE"
+}

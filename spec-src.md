@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.44-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.45-draft
 
-> 状态：Draft v0.4.44 · 2026-12-09 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.45 · 2026-12-09 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -854,6 +854,8 @@ v0.4.44 新增码：`E.DOMAIN.ZERO_ENERGY`（`xcorr` 的 normalized 缩放要除
 | 10.67 | `signal.measure.findpeaks`：信号的峰、prominence 与宽度（MATLAB 的定义与过滤次序） | [`profiles/10.67-findpeaks.md`](profiles/10.67-findpeaks.md) |
 | 10.68 | `signal.filter.conv`：实数序列的卷积（直接求和、Dot2、逐位可复现；same 同 MATLAB） | [`profiles/10.68-conv.md`](profiles/10.68-conv.md) |
 | 10.69 | `signal.spectral.xcorr`：互相关与自相关（MATLAB 约定，scale none / biased / unbiased / normalized） | [`profiles/10.69-xcorr.md`](profiles/10.69-xcorr.md) |
+| 10.70 | `signal.spectral.spectrogram`：短时傅里叶变换与时频谱（参数与缺省同 pwelch，返回 s、p、f、t） | [`profiles/10.70-spectrogram.md`](profiles/10.70-spectrogram.md) |
+| 10.71 | `signal.spectral.hilbert`：解析信号、包络与瞬时相位 / 频率 | [`profiles/10.71-hilbert.md`](profiles/10.71-hilbert.md) |
 
 ## 11. 参考实现
 
@@ -890,6 +892,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 34. **（v0.4.32 新）频率响应在零点附近的警告不统一**：`signal.design.freqz`（FZ-3、FZ-4）把分子、分母的误差界分开，分子的界 ≥ 1/2 就发 `W.NUMERICAL.ZERO_ON_GRID`；`control.lti.bode`（BD-4、BD-5）只有合并的界，ZERO_ON_GRID 只在响应恰为 0 时发，数值上为零（例如 e^{jπ} 不精确）的点得到的是 NEAR_POLE 或什么都没有。是否把 bode 改成 freqz 的做法（会改变已有的 golden 警告集合）留待以后。
 
 36. **（v0.4.42 新，PY-105）稳定边界带宽不统一**：`control.lti.nyquist` 的 NQ-2（以及 v0.4.36 起 margin / loopsens 经 `freq_pipeline::strictly_stable` 共用的）边界带是 τ = 1e-8；step 等其它 LTI 路径与第二实现里已有的 `aeoi_lti.asymptotically_stable` 用的是 100u ≈ 1.11e-14。落在 (100u, 1e-8] 内的根，两个算子会对「是否严格稳定 / 是否在边界上」给出不同结论。是否把所有 LTI 稳定判据统一到 NQ-2 的 τ（会改变已有 step / 其它 golden 的稳定判定），还是写明各算子使用各自条款的带宽，留待以后决定。
+37. **（v0.4.45 新）展开相位的比较约定**：bode（BD-6）、freqz（ZP-*）与 hilbert（HB-4）都按“相邻点 atan2 之差折到 (−π, π]”展开相位。差值在舍入范围内接近 ±π 时，两个正确的实现可能各折到一边，展开结果从该点起差 2π。hilbert 的 profile 已写明按模 2π 比较（补零段的包络很小、相位旋转快，golden 里实际遇到）；bode 与 freqz 的一致性规则仍按绝对值比较，只是 golden 避开了这种点。是否在核心规范里统一规定“展开相位一律按模 2π 比较，另查每步 |Δφ| ≤ π”，留待以后决定。
 
 ### 12.2 下一步
 

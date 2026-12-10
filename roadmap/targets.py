@@ -142,8 +142,8 @@ add("信号", [
     ("conv",      "signal.filter.conv",        "done", ["conv", "sum"]),
     ("xcorr",     "signal.spectral.xcorr",     "done", ["conv", "sum"]),
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
-    ("spectrogram","signal.spectral.spectrogram","todo", ["window", "fft"]),  # 进行中：会话 0112VEKm（2026-12-09），与 hilbert 同批
-    ("hilbert",   "signal.spectral.hilbert",   "todo", ["fft"]),  # 进行中：会话 0112VEKm（2026-12-09），与 spectrogram 同批
+    ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
+    ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
     ("resample",  "signal.rate.resample",      "todo", ["op:fir1", "filter"]),
     ("decimate",  "signal.rate.decimate",      "todo", ["iir", "op:filtfilt"]),

@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1579,
-  "golden_errors": 375,
+  "golden_successes": 1594,
+  "golden_errors": 384,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -223,8 +223,14 @@
     "signal.spectral.fft": {
       "spot_checked": 36
     },
+    "signal.spectral.hilbert": {
+      "verified": 8
+    },
     "signal.spectral.pwelch": {
       "verified": 10
+    },
+    "signal.spectral.spectrogram": {
+      "verified": 7
     },
     "signal.spectral.xcorr": {
       "verified": 16

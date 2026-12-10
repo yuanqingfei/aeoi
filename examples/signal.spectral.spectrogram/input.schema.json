@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.spectrogram/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "要分析的序列：f64 或 c128，一维 [n]"
+    },
+    "window": {
+      "oneOf": [
+        {
+          "enum": [
+            "rectangular",
+            "rectwin",
+            "boxcar",
+            "hann",
+            "hanning",
+            "hamming",
+            "blackman",
+            "bartlett"
+          ],
+          "x-aeoi-provenance": "convention"
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000,
+          "description": "段长，使用该长度的缺省 Hamming 窗"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "maxItems": 10000000,
+          "x-aeoi-provenance": "supplied"
+        }
+      ],
+      "x-aeoi-provenance": "convention",
+      "description": "同 pwelch：窗名字（缺省 hamming）、正整数段长，或窗向量"
+    },
+    "window_symmetry": {
+      "enum": [
+        "symmetric",
+        "periodic"
+      ],
+      "x-aeoi-provenance": "convention",
+      "description": "periodic（缺省，同 pwelch）或 symmetric；给出窗向量时不得再写"
+    },
+    "noverlap": {
+      "type": "integer",
+      "minimum": 0,
+      "x-aeoi-provenance": "convention",
+      "description": "重叠样点数，缺省 ⌊L/2⌋，必须 < 段长"
+    },
+    "nfft": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "convention",
+      "description": "DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；要求 ≥ 段长"
+    },
+    "sides": {
+      "enum": [
+        "one",
+        "two"
+      ],
+      "x-aeoi-provenance": "convention",
+      "description": "one 或 two：实数缺省 one，复数缺省 two"
+    },
+    "scaling": {
+      "enum": [
+        "density",
+        "spectrum"
+      ],
+      "default": "density",
+      "x-aeoi-provenance": "convention",
+      "description": "density（缺省，MATLAB 'psd'）或 spectrum（MATLAB 'power'）"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "user",
+      "x-aeoi-unit": "Hz",
+      "description": "采样率（Hz）。给出时 frequency 以 Hz、time 以秒为单位，否则分别为 cycles/sample 与 samples"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n]"
+  ]
+}

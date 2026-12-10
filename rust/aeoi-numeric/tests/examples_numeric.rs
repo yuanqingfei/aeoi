@@ -754,3 +754,49 @@ fn conv_xcorr_examples() {
     assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
     assert_eq!(e["error"]["remediation"][0]["requires_user_confirmation"], true);
 }
+
+/// v0.4.45: spectrogram / hilbert examples — bitwise on the same platform, plus what each example shows.
+#[test]
+fn spectrogram_hilbert_examples() {
+    let fl = |v: &serde_json::Value| -> Vec<f64> { v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect() };
+    let op = "signal.spectral.spectrogram";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "spectrogram request: bitwise example");
+    // chirp f(t) = 10 + 40 t Hz: the ridge of p follows it within one bin (fs / nfft = 3.125 Hz) plus the in-segment sweep
+    let r = &env["result"];
+    let (k, t) = (r["p"]["shape"][0].as_u64().unwrap() as usize, r["p"]["shape"][1].as_u64().unwrap() as usize);
+    let p = fl(&r["p"]["data"]);
+    let f = fl(&r["frequency"]["value"]["data"]);
+    let tm = fl(&r["time"]["value"]["data"]);
+    for j in 0..t {
+        let kmax = (0..k).max_by(|&a, &b| p[a * t + j].partial_cmp(&p[b * t + j]).unwrap()).unwrap();
+        assert!((f[kmax] - (10.0 + 40.0 * tm[j])).abs() <= 4.0, "segment {j}: ridge {} Hz at t = {}", f[kmax], tm[j]);
+    }
+    let d = call(op, &read(&format!("{dir}/request.defaults.json")));
+    assert_hash_on_same_platform(&d, &read(&format!("{dir}/response.defaults.json")), "spectrogram defaults: bitwise example");
+    assert_eq!(d["result"]["n_segments"], 8, "pwelch's default: eight 50%-overlapped segments");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+
+    let op = "signal.spectral.hilbert";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{env}");
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "hilbert request: bitwise example");
+    // AM signal (1 + 0.5 cos 2π·8t)·cos 2π·125t: envelope between 0.5 and 1.5, carrier 125 Hz away from the ends
+    let envl = fl(&env["result"]["envelope"]["data"]);
+    let inst = fl(&env["result"]["inst_frequency"]["data"]);
+    for k in 64..192 {
+        let want = 1.0 + 0.5 * (2.0 * std::f64::consts::PI * 8.0 * k as f64 / 1000.0).cos();
+        assert!((envl[k] - want).abs() < 0.05, "envelope[{k}] = {} vs {want}", envl[k]);
+        assert!((inst[k] - 125.0).abs() < 2.0, "inst_frequency[{k}] = {}", inst[k]);
+    }
+    let c = call(op, &read(&format!("{dir}/request.chirp.json")));
+    assert_hash_on_same_platform(&c, &read(&format!("{dir}/response.chirp.json")), "hilbert chirp: bitwise example");
+    let ci = fl(&c["result"]["inst_frequency"]["data"]);
+    assert!((ci[100] - 90.0).abs() < 1.0, "chirp 50 + 400 t Hz at t = 0.1 s: {}", ci[100]);
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.DTYPE");
+}

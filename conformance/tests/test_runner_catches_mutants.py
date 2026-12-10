@@ -132,6 +132,10 @@ PROXY_EXPECT = {
     "conv_plain_sum": ("signal.filter.conv", "CO-4 order"),
     "xcorr_lags_reversed": ("signal.spectral.xcorr", "XC-3 order"),
     "xcorr_unbiased_as_biased": ("signal.spectral.xcorr", "XC-3 order"),
+    "spectrogram_onesided_not_doubled": ("signal.spectral.spectrogram", "SG-3"),
+    "spectrogram_time_left_edge": ("signal.spectral.spectrogram", "SG-4"),
+    "hilbert_conjugate": ("signal.spectral.hilbert", "HB-3"),
+    "hilbert_wrapped_phase": ("signal.spectral.hilbert", "HB-4"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

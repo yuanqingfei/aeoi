@@ -125,3 +125,18 @@ pub fn fft(x: &[C64], inverse: bool) -> Vec<C64> {
     let mut cache = Cache::new();
     dft(x, if inverse { 1.0 } else { -1.0 }, &mut cache)
 }
+
+/// One windowed segment (spec 10.65 PW-3, shared with 10.70 spectrogram, RI-1): x[start + k]·w[k] for
+/// k < L (real and imaginary parts each multiplied by w[k]), zero-padded to nfft, unnormalised forward DFT.
+/// Returns (DFT, Σ|x·w|² accumulated in k order).
+pub fn segment_fft(row: &[C64], w: &[f64], start: usize, nfft: usize) -> (Vec<C64>, f64) {
+    let mut buf = vec![C64::new(0.0, 0.0); nfft];
+    let mut e_xw = 0.0f64;
+    for k in 0..w.len() {
+        let z = row[start + k];
+        let v = C64::new(z.re * w[k], z.im * w[k]);
+        buf[k] = v;
+        e_xw += v.norm_sqr();
+    }
+    (fft(&buf, false), e_xw)
+}

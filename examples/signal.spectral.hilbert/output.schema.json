@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.spectral.hilbert/0.4.0/output",
+  "type": "object",
+  "required": [
+    "z",
+    "envelope",
+    "phase",
+    "inst_frequency",
+    "n",
+    "sample_rate_hz",
+    "phase_unit"
+  ],
+  "properties": {
+    "z": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "解析信号（c128），形状同 x（最后一维为 N）；实部等于补零/截断后的 x"
+    },
+    "envelope": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "包络 |z|（f64）"
+    },
+    "phase": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "展开的瞬时相位（rad）：首点取 (−π, π] 的主值，之后加相邻 atan2 之差折到 (−π, π] 的值；z = 0 的点为 NaN、不更新参考"
+    },
+    "inst_frequency": {
+      "oneOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "瞬时频率 (φ[k+1] − φ[k]) / 2π · fs（Hz），最后一维长度 N − 1；未给 sample_rate_hz 时为 null"
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "FFT 长度 N"
+    },
+    "sample_rate_hz": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "phase_unit": {
+      "const": "rad"
+    }
+  }
+}

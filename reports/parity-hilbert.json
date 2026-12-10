@@ -1,0 +1,9 @@
+{
+  "signal.spectral.hilbert": {
+    "cases": 12,
+    "error_cases": 4,
+    "worst_error_over_tolerance": 0.1077657335947086
+  },
+  "reference": "direct DFT, the HB-3 h sequence and inverse DFT / N at 40 mpmath digits; envelope, BD-6 unwrap and instantaneous frequency in mpmath; scipy.signal.hilbert is a V-11 cross-check. Not MATLAB.",
+  "tolerance": "z, envelope: 64(⌈log₂ N⌉+1)u·‖x‖₂ absolute; phase and instantaneous frequency: the induced bound |Δz|/|z|"
+}

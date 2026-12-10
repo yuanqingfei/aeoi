@@ -1753,6 +1753,90 @@ def rule_xcorr(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- v0.4.45: signal.spectral.spectrogram / signal.spectral.hilbert (profiles 10.70 – 10.71)
+def _carr(v):
+    """c128 matrix → complex numpy array (shape kept)."""
+    d = np.array([complex(num(a), num(b)) for a, b in v["data"]])
+    return d.reshape(v["shape"]) if v["shape"] else d
+
+
+def _fft_tol(n):
+    return 64 * (math.ceil(math.log2(max(n, 2))) + 1) * 2.0 ** -53
+
+
+def rule_spectrogram(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    nfft = int(e["nfft"])
+    tol = _fft_tol(nfft)
+    S, P = _carr(r["s"]), arr(r["p"])
+    wS = np.array([complex(a, b) for a, b in e["s"]["data"]]).reshape(e["s"]["shape"])
+    wP = np.array(e["p"]["data"], float).reshape(e["p"]["shape"])
+    out = [("echo: segment_length, noverlap, nfft, n_segments  [10.70 SG-2, O-1]",
+            all(r.get(k) == e[k] for k in ("segment_length", "noverlap", "nfft", "n_segments")), None, None, "")]
+    if S.shape != wS.shape or P.shape != wP.shape:
+        return out + [fail("s / p shape [K, T]  [10.70 SG-5]", f"{S.shape} {P.shape} vs {wS.shape}")]
+    out.append(check("s vs the 40-digit STFT: max|Δs| / max|s| ≤ 64(⌈log₂ nfft⌉+1)u  [10.70 SG-3]", float(np.max(np.abs(S - wS))) / max(float(np.max(np.abs(wS))), 1e-300), tol))
+    out.append(check("p vs the 40-digit periodograms: max|Δp| / max p ≤ 64(⌈log₂ nfft⌉+1)u  [10.70 SG-3]", float(np.max(np.abs(P - wP))) / max(float(np.max(wP)), 1e-300), tol))
+    out.append(("frequency bitwise vs the FT-4 grid  [10.70 SG-4]", list(arr(r["frequency"]).ravel()) == list(e["frequency"]), None, None, ""))
+    # SG-4 time axis recomputed by the runner from the echoed parameters, in the prescribed f64 order
+    L, H = int(r["segment_length"]), int(r["segment_length"]) - int(r["noverlap"])
+    fs = float(req.get("sample_rate_hz", 1.0))
+    want_t = [((i * H) + L / 2.0) / fs for i in range(int(r["n_segments"]))]
+    out.append(("time bitwise: t_i = (i·H + L/2) / fs  [10.70 SG-4]", list(arr(r["time"]).ravel()) == want_t, None, None, ""))
+    # SG-3 internal consistency, independent of the truth: p / |s|² is one constant on the interior bins and
+    # half of it at DC (and Nyquist for even nfft) — catches a wrong one-sided factor or scale.
+    K = P.shape[0]
+    ratios_in, ratios_edge = [], []
+    for k in range(K):
+        a2 = np.abs(S[k]) ** 2
+        mask = a2 > 1e-20 * float(np.max(np.abs(S)) ** 2)
+        rr = (P[k][mask] / a2[mask]).tolist()
+        (ratios_edge if (k == 0 or (nfft % 2 == 0 and k == nfft // 2)) else ratios_in).extend(rr)
+    if ratios_in:
+        c = float(np.median(ratios_in))
+        dev = max(abs(v / c - 1.0) for v in ratios_in)
+        if ratios_edge:
+            dev = max(dev, max(abs(2.0 * v / c - 1.0) for v in ratios_edge))
+        out.append(check("p = c·|s|² with c doubled on interior bins (one-sided)  [10.70 SG-3]", dev, 1e-12))
+    return out
+
+
+def rule_hilbert(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    N = int(e["n"])
+    x = np.zeros(N)
+    xin = arr(req["x"]).ravel()
+    x[:min(N, xin.size)] = xin[:N]
+    nx = max(float(np.linalg.norm(x)), 1e-300)
+    tol = _fft_tol(N)
+    z = _carr(r["z"]).ravel()
+    wz = np.array([complex(a, b) for a, b in e["z"]["data"]])
+    out = [("n echo  [10.71 HB-2]", r.get("n") == N, None, None, f"{r.get('n')} vs {N}")]
+    if z.shape != wz.shape:
+        return out + [fail("z shape  [10.71 HB-6]", f"{z.shape} vs {wz.shape}")]
+    out.append(check("z vs the 40-digit analytic signal: max|Δz| / ‖x‖₂ ≤ 64(⌈log₂ N⌉+1)u  [10.71 HB-3]", float(np.max(np.abs(z - wz))) / nx, tol))
+    out.append(check("Re z reproduces the padded / truncated x: max|Re z − x| / ‖x‖₂  [10.71 HB-3]", float(np.max(np.abs(z.real - x))) / nx, tol))
+    env_ = arr(r["envelope"]).ravel()
+    out.append(check("envelope = |z|: max |env − hypot(Re z, Im z)| / max(|z|, ‖x‖₂·u)  [10.71 HB-4]",
+                     float(np.max(np.abs(env_ - np.abs(z)) / np.maximum(np.abs(z), nx * 2.0 ** -53))), 4 * 2.0 ** -53))
+    ph = arr(r["phase"]).ravel()
+    ok = ~np.isnan(ph)
+    wr = lambda a: a - 2 * math.pi * np.ceil((a - math.pi) / (2 * math.pi))
+    d = np.abs(wr(ph[ok] - np.angle(z[ok]))) if ok.any() else np.array([0.0])
+    out.append(check("phase ≡ arg z (mod 2π)  [10.71 HB-4]", float(np.max(d)), 1e-9))
+    steps = np.abs(np.diff(ph[ok])) if ok.sum() > 1 else np.array([0.0])
+    out.append(check("unwrap: every step |φ[k+1] − φ[k]| ≤ π (+ rounding)  [10.71 HB-4]", float(np.max(steps)) - math.pi, 1e-9))
+    fs = req.get("sample_rate_hz")
+    if fs is None:
+        out.append(("inst_frequency is null without sample_rate_hz  [10.71 HB-5]", r.get("inst_frequency") is None, None, None, ""))
+    else:
+        got = arr(r["inst_frequency"]).ravel()
+        want = [((ph[k + 1] - ph[k]) / (2 * math.pi)) * float(fs) for k in range(N - 1)]
+        out.append(("inst_frequency bitwise = ((φ[k+1] − φ[k]) / 2π)·fs from the returned phase  [10.71 HB-5]",
+                    got.size == len(want) and bool(np.array_equal(got, np.array(want), equal_nan=True)), None, None, ""))
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -1760,4 +1844,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
