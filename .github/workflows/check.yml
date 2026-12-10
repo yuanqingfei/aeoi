@@ -50,7 +50,7 @@ jobs:
         run: |
           python3 roadmap/targets.py
           if [ -n "$(git status --porcelain -- roadmap)" ]; then
-            echo "::error::roadmap/*.md or deps.mmd differ from roadmap/targets.py output. Run python3 roadmap/targets.py and commit."
+            echo "::error::roadmap/*.md, deps.mmd or deps/*.mmd differ from roadmap/targets.py output. Run python3 roadmap/targets.py and commit."
             git diff -- roadmap | head -60
             exit 1
           fi
