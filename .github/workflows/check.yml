@@ -1,0 +1,101 @@
+# Repository consistency and conformance checks on every push to main and every pull request.
+#
+#   generated   — the generated files in the repository equal what their single sources produce
+#                 (AGENTS.md rule 5: manifests and I/O schemas only from scripts/write_manifests.py;
+#                 spec-v0.4.md only from spec-src.md; roadmap/*.md and deps.mmd only from roadmap/targets.py),
+#                 every {{…}} include is expanded, and every example and golden request validates.
+#                 Python only, about a minute: it fails fast when someone edits a generated file by hand.
+#   conformance — the full Rust test suite, the conformance suite against the reference binary, and the
+#                 mutant tests (second implementation + proxy mutants). Same commands as AGENTS.md "验证".
+#
+# Nothing is published and no secrets are used. Exit codes decide (AGENTS.md rule 4), never a summary line.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: "1.85.1"   # same pin as release.yml / pages.yml
+  PY_DEPS: "numpy==2.5.3 scipy==1.18.1 jsonschema==4.26.0 referencing==0.37.0"
+
+jobs:
+  generated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -q $PY_DEPS
+      - name: manifests and I/O schemas equal scripts/write_manifests.py output
+        run: |
+          python3 scripts/write_manifests.py > /tmp/wm.log
+          if [ -n "$(git status --porcelain -- examples)" ]; then
+            echo "::error::examples/*/manifest.json or *.schema.json differ from scripts/write_manifests.py output. Edit the script, not the generated files (AGENTS.md rule 5)."
+            git status --porcelain -- examples; git diff --stat -- examples; git diff -- examples | head -80
+            exit 1
+          fi
+      - name: roadmap files equal roadmap/targets.py output
+        run: |
+          python3 roadmap/targets.py
+          if [ -n "$(git status --porcelain -- roadmap)" ]; then
+            echo "::error::roadmap/*.md or deps.mmd differ from roadmap/targets.py output. Run python3 roadmap/targets.py and commit."
+            git diff -- roadmap | head -60
+            exit 1
+          fi
+      - name: spec-v0.4.md equals build of spec-src.md, no unexpanded includes
+        run: |
+          python3 scripts/build_spec.py > /dev/null
+          n=$(grep -c '{{' spec-v0.4.md || true)
+          if [ "$n" != "0" ]; then echo "::error::spec-v0.4.md has $n unexpanded {{…}} includes"; grep -n '{{' spec-v0.4.md | head; exit 1; fi
+          if [ -n "$(git status --porcelain -- spec-v0.4.md)" ]; then
+            echo "::error::spec-v0.4.md is not the build of spec-src.md (and the files it includes). Run python3 scripts/build_spec.py and commit."
+            git diff --stat -- spec-v0.4.md; exit 1
+          fi
+      - name: examples and golden requests validate against the schemas
+        run: python3 scripts/validate_examples.py > /tmp/val.log || { tail -40 /tmp/val.log; exit 1; }
+
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -q $PY_DEPS
+      - name: cargo test (workspace, release)
+        working-directory: rust
+        run: cargo test --workspace --release --exclude aeoi-wasm --exclude aeoi-web
+      - name: build the reference binaries
+        working-directory: rust
+        run: cargo build --release -p aeoi-mcp -p aeoi-ops
+      - name: conformance suite against the reference binary
+        run: |
+          python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --report conformance-report.json > /tmp/conf.log || { tail -60 /tmp/conf.log; exit 1; }
+          tail -1 /tmp/conf.log
+      - name: mutant tests (second implementation and proxy mutants are caught, equivalent answers pass)
+        run: python3 -I conformance/tests/test_runner_catches_mutants.py > /tmp/mut.log || { grep -v '^ok ' /tmp/mut.log | tail -60; exit 1; }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: conformance-report
+          path: conformance-report.json
+          if-no-files-found: ignore

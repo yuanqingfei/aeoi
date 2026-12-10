@@ -16,7 +16,7 @@ AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程
 4. 验证一律看**退出码**，不要只看输出的最后一行。
 5. `scripts/write_manifests.py` 是 manifest 与 I/O schema 的唯一来源；不要手改 `examples/*/manifest.json`、`*.schema.json`。
 6. 手写的解析解（golden 的真值）要用独立的高精度方法交叉核对。
-7. 推送后查看 CI 结果（`gh api repos/yuanqingfei/aeoi/actions/runs`）。Pages 的冒烟测试曾连续失败 5 次没人发现。
+7. 推送后查看 CI 结果（`gh api repos/yuanqingfei/aeoi/actions/runs`）。Pages 的冒烟测试曾连续失败 5 次没人发现。`check` 工作流（`.github/workflows/check.yml`，v0.4.44 起）在每次推送时检查：生成文件（manifest / schema、`spec-v0.4.md`、roadmap）与各自的唯一来源一致、示例与 golden 通过 schema 校验，并跑全部 Rust 测试、一致性套件与变异测试。它失败时先修好再继续；手改生成文件会被它拦下。
 8. 不要引入依赖系统数学库或按 CPU 分派内核的计算路径（规范 2.1 M-7a）：超越函数经 `aeoi-libm` 走编入的 Rust `libm`，矩阵乘法用 `rust/vendor/matrixmultiply` 的通用内核。
 9. **算子之间复用必须调用同一内核**（规范 11.5 RI-1，作者 2026-11-25）：一个算子用到另一个算子的计算（线性方程组、QR、SVD、特征分解……），调用 `aeoi-core::kernels` 里那个算子所基于的代码，不得另写一份，也不得改调 nalgebra 等外部库的同类功能。新内核放进 `aeoi-core::kernels`，算子只做校验、输出与后置条件。
 10. 目标：约 100 个常用工程计算函数（规范 12.3 的清单与依赖层，唯一来源 `roadmap/targets.py`），按依赖层自底向上实现。102 个全部完成后才发布 v0.5，在此之前不打 tag（作者 2026-11-25）。
