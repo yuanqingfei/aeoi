@@ -140,6 +140,10 @@
     "postconditions": [
       "median_is_quantile_half",
       "all_finite"
+    ],
+    "nonfinite_allowed": [
+      "/median",
+      "/quantiles"
     ]
   }
 }

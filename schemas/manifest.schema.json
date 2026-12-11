@@ -556,6 +556,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "nonfinite_allowed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(/[^/]+)+$"
+          },
+          "description": "v0.4.49 E-11c：结果里允许出现非有限值（\"NaN\"、\"Inf\"、\"-Inf\"）的位置，JSON Pointer，段可为 *（匹配任意一段），按前缀匹配。其他位置出现非有限值时，框架追加后置条件 result_finite = false（W.EVIDENCE.POSTCONDITION_FAILED），并把这些字段列为不可依赖"
         }
       },
       "additionalProperties": false

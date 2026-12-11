@@ -154,6 +154,9 @@
         "/resnorm",
         "/residual"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/bounds_used"
+    ]
   }
 }

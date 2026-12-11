@@ -142,6 +142,9 @@
         "/y",
         "/error_bound"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/condition"
+    ]
   }
 }

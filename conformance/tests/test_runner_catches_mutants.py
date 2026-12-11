@@ -148,6 +148,7 @@ PROXY_EXPECT = {
     "spline_derivative_scaled": ("interp.grid.spline", "SP-3"),
     "interp2_grid_transposed": ("interp.grid.interp2", "IT-2"),
     "interp2_off_node": ("interp.grid.interp2", "IT-3"),
+    "nonfinite_hidden": ("linalg.matrix.inv", "E-11c"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

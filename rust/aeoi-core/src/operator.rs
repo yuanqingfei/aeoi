@@ -245,7 +245,9 @@ impl<T: Operator> DynOperator for T {
         // spec 4.3 receipt + E-11 (no evidence, no success claim): may append W.EVIDENCE.POSTCONDITION_FAILED
         // MS-7: method_selection only when the request carried a method_policy (otherwise byte-identical to v0.3).
         let selection = method_policy.map(|p| json!({"policy": p, "used": method.id}));
-        let receipt = crate::receipt::build_for(m, &method, selection, &input_hash, &output_hash, &out.trust, &mut warnings, &build_string_for(&m.crate_name), &platform());
+        // E-11c (v0.4.49): framework backstop against undeclared NaN / Inf in the result
+        let nonfinite = crate::receipt::nonfinite_outside(&m.manifest, &result);
+        let receipt = crate::receipt::build_for(m, &method, selection, &input_hash, &output_hash, &out.trust, &nonfinite, &mut warnings, &build_string_for(&m.crate_name), &platform());
         if exec.get("output_encoding").and_then(|x| x.as_str()) == Some("b64") {
             encode_b64_inplace(&mut result, host);
         }

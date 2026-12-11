@@ -767,6 +767,13 @@ def m_interp2_off_node(r):                 # values perturbed by 1e-9 relative (
     r["vq"]["data"] = [v * (1 + 1e-9) + 1e-12 if isinstance(v, (int, float)) else v for v in r["vq"]["data"]]
 
 
+def m_nonfinite_hidden(r):                 # a NaN slipped into the result while the receipt still says verified (E-11c)
+    for v in r.values():
+        if isinstance(v, dict) and v.get("dtype") == "f64" and v.get("data"):
+            v["data"][0] = "NaN"
+            return
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -899,6 +906,7 @@ MUTANTS = {
     "spline_derivative_scaled": ("interp.grid.spline", m_spline_derivative_scaled),
     "interp2_grid_transposed": ("interp.grid.interp2", m_interp2_grid_transposed),
     "interp2_off_node": ("interp.grid.interp2", m_interp2_off_node),
+    "nonfinite_hidden": ("linalg.matrix.inv", m_nonfinite_hidden),
 }
 
 

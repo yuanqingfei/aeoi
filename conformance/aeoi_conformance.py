@@ -201,8 +201,39 @@ def declared_ok(code, manifest):
     return code in manifest.get("errors", [])
 
 
+def nonfinite_outside(manifest, result):
+    """E-11c (v0.4.49): pointers of non-finite values ("NaN", "Inf", "-Inf") in the result that the manifest's
+    receipt.nonfinite_allowed does not cover (segment-wise prefix, "*" = any one segment). Computed by the runner
+    from the response itself, not taken from the implementation."""
+    pats = [p.split("/")[1:] for p in (manifest.get("receipt", {}).get("nonfinite_allowed") or [])]
+    bad = lambda v: v in ("NaN", "Inf", "-Inf") or (isinstance(v, list) and any(bad(x) for x in v))
+    hits = []
+    def walk(v, path):
+        if isinstance(v, dict) and "dtype" in v and "data" in v:
+            if bad(v["data"]):
+                hits.append(path)
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                walk(x, path + [str(k)])
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, path + [str(i)])
+        elif bad(v):
+            hits.append(path)
+    walk(result, [])
+    out = []
+    for h in hits:
+        if not any(len(p) <= len(h) and all(a == "*" or a == b for a, b in zip(p, h)) for p in pats):
+            ptr = "/" + "/".join(h)
+            if ptr not in out:
+                out.append(ptr)
+    return out
+
+
 def recompute_claim(manifest, env):
     pcs = manifest["receipt"].get("postconditions", [])
+    if nonfinite_outside(manifest, env.get("result")):
+        return "unverified"      # E-11c
     if not pcs:
         return "unchecked"
     checks = (env.get("trust") or {}).get("checks", {})
@@ -349,6 +380,12 @@ def judge(case, env, is_error, manifest, validators, call):
     add("output_hash is the hash of the returned result  [P-2]", env["reproducibility"].get("output_hash") == oh and (rc.get("fingerprint") or {}).get("output_hash") == oh)
     allowed = {manifest["receipt"]["method_id"]} | {a["method_id"] for a in manifest["receipt"].get("alternatives", [])}
     add("receipt.method.id is a registered method  [MS-1, CF-8]", (rc.get("method") or {}).get("id") in allowed, f"{(rc.get('method') or {}).get('id')} not in {sorted(allowed)}")
+    nf = nonfinite_outside(manifest, env.get("result"))
+    if nf:
+        ev = rc.get("evidence") or {}
+        add("undeclared NaN / Inf in the result: result_finite failed and the fields listed as unreliable  [E-11c]",
+            "result_finite" in (ev.get("failed") or []) and all(p in (ev.get("unreliable") or []) for p in nf),
+            f"non-finite outside receipt.nonfinite_allowed: {nf}; evidence.failed={ev.get('failed')}")
     add("receipt claim equals the runner's recomputation  [E-11/E-12, CF-8]", (rc.get("evidence") or {}).get("claim") == recompute_claim(manifest, env),
         f"impl={(rc.get('evidence') or {}).get('claim')} runner={recompute_claim(manifest, env)}")
     na_ok, na_bad = null_checks_are_allowed(manifest, env)
@@ -467,6 +504,11 @@ def main():
             checks = judge(c, env, is_err, manifests[op], validators[op], call)
         except Exception as e:                                             # a malformed envelope must be a failure, not a crash
             checks = [("envelope could be judged", False, None, None, f"{type(e).__name__}: {e}")]
+            nf = nonfinite_outside(manifests[op], env.get("result")) if isinstance(env, dict) else []
+            if nf:   # E-11c: an undeclared NaN / Inf is the likely cause; report it by name
+                ev = ((env.get("receipt") or {}).get("evidence") or {})
+                checks.append(("undeclared NaN / Inf in the result: result_finite failed and the fields listed as unreliable  [E-11c]",
+                               "result_finite" in (ev.get("failed") or []), None, None, f"non-finite outside receipt.nonfinite_allowed: {nf}; evidence.failed={ev.get('failed')}"))
         failed = [x for x in checks if not x[1]]
         needs_rule = ("expected" in c) and op not in RULES
         res = "fail" if failed else ("skip" if needs_rule else "pass")

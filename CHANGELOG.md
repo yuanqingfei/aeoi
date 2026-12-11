@@ -2,6 +2,38 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.49-draft（2026-12-11）
+
+起因：作者转来另一个 AI 对剩余算子的建议，其中一条是“在信封层统一拦截 NaN / Inf”。现有机制（输入的 `NON_FINITE`、计算中的 `NON_FINITE_EVALUATION`、各算子的 `all_finite` 后置条件）已覆盖大部分情形，但都依赖每个算子自己声明检查；漏写或写错时，NaN / Inf 会以 `verified` 交给下游。作者同意补一道框架级兜底。“一律转成错误”不采纳：有些非有限值本身就是正确答案（无穿越时的裕度、带积分器的 DC 增益、`extrapolation = nan`、`includenan` 的统计量、回显的无穷界）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 4.3 E-11c（新） | manifest `receipt.nonfinite_allowed` 列出允许非有限值的结果位置（按段前缀匹配，`*` 匹配一段）；其他位置出现时框架记 `result_finite = false`、追加 `W.EVIDENCE.POSTCONDITION_FAILED`（`details.nonfinite_fields`）、并入 `unreliable`、claim 为 `unverified`；只在失败时出现，其他收据逐字节不变 |
+| 2 | 4.3 R-1 | manifest 的 `receipt` 新增可选字段 `nonfinite_allowed` |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::receipt` | `nonfinite_outside`（扫描结果，类型化数组按自身指针计）；`build_for` 接收它并按 E-11c 处理；单元测试 |
+| `schemas/manifest.schema.json` | `receipt.nonfinite_allowed` |
+| `scripts/write_manifests.py` | `NONFINITE_ALLOWED`：24 个算子，每项注明 profile 中的理由 |
+| 一致性运行器 | 由响应自身重算未声明的非有限值；`recompute_claim` 据此给出 `unverified`；新检查 [E-11c]；数值规则因 NaN 无法评判（抛异常）时，也按 E-11c 指名报告 |
+| 第二实现 | `aeoi_common` 同样实现 E-11c；六个可能给出非有限值的算子在 manifest 中声明位置 |
+| 代理改写 | `nonfinite_hidden`：结果里混进一个 NaN，收据仍声称 verified |
+
+**开发中发现的问题**
+
+- 先对全部 golden 请求与示例跑了一遍，收集结果中出现非有限值的位置：共 24 个算子，全部属于正当情形（如 `margin` 的 Inf 裕度、`det` 奇异时的 −Inf 对数、`findpeaks` 的 `min_peak_height_effective = -Inf`、`linprog` 回显的无穷界），没有发现被掩盖的 NaN。
+- 运行器原来在数值规则遇到 NaN 抛异常时只报“envelope could be judged”，看不出原因；现在会同时指出是哪个字段出现了未声明的非有限值。
+
+**结果**
+
+- 全部 golden 与示例的收据不变（`result_finite` 只在失败时出现）。
+- 变异测试：参考实现代理改写 132 种（新增 1 种），全部按预期抓住。
+
 ## v0.4.48-draft（2026-12-10）
 
 起因：第 16 批，第 3 层开始：`spline` / `pchip`（10.75，`interp.grid.spline`）与 `interp2`（10.76）。作者的决定（2026-12-10）：spline 返回 pp 形式 + 端点斜率 + 导数；interp2 用 MATLAB meshgrid 布局，查询支持散点与网格两种，方法 linear / nearest / cubic / spline，范围外同 interp1（缺省报错）。

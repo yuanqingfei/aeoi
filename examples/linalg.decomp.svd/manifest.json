@@ -170,6 +170,9 @@
       "orthonormal_v": [
         "/V"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/cond2"
+    ]
   }
 }

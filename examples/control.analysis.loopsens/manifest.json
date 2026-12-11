@@ -264,6 +264,9 @@
         "/gain_crossover_hz",
         "/step_metrics"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/margins"
+    ]
   }
 }

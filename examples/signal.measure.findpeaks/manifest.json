@@ -171,6 +171,9 @@
         "/widths",
         "/width_bounds"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/min_peak_height_effective"
+    ]
   }
 }

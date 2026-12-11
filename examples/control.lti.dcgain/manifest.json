@@ -179,6 +179,9 @@
     "na_allowed": [
       "residual_small",
       "freqresp_agrees"
+    ],
+    "nonfinite_allowed": [
+      "/dcgain"
     ]
   }
 }

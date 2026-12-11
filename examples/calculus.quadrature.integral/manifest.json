@@ -146,6 +146,9 @@
         "/value",
         "/error_estimate"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/limits"
+    ]
   }
 }

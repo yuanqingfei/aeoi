@@ -108,6 +108,9 @@ OPERATORS = [op_lyap.Lyap(), op_fft.FFT(), op_linsolve.LinSolve(), op_interp1.In
              op_filtfilt.FiltFilt(), op_freqz.Freqz(), op_cheby.Cheby1(), op_cheby.Cheby2(), op_fminbnd.Fminbnd(),
              op_lstsq.Lstsq(), op_care.Care(), op_dare.Dare(), op_kalman.Kalman(),
              op_quadprog.Quadprog(), op_nyquist.Nyquist()]
+for _op in OPERATORS:   # E-11c: publish where a non-finite result is legitimate (v0.4.49)
+    if _op.OP_ID in C.NONFINITE_ALLOWED:
+        _op.MANIFEST["receipt"].setdefault("nonfinite_allowed", C.NONFINITE_ALLOWED[_op.OP_ID])
 BY_TOOL = {op.tool_name: op for op in OPERATORS}
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 

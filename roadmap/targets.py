@@ -178,7 +178,7 @@ add("非线性方程与优化", [
     ("fsolve",    "nonlinear.system.fsolve",   "done", ["newton", "expr"]),
     ("fminbnd",   "optim.scalar.fminbnd",      "done", ["bracket", "expr"]),
     ("fminsearch","optim.local.fminsearch",    "done", ["expr"]),
-    ("fminunc",   "optim.local.fminunc",       "todo", ["quasi", "expr"]),
+    ("fminunc",   "optim.local.fminunc",       "todo", ["quasi", "expr"]),  # 进行中：会话 0112VEKm（2026-12-11），与 regress 同批
     ("fmincon",   "optim.local.fmincon",       "done", ["qp", "expr"]),
     ("linprog",   "optim.linear.linprog",      "done", ["lp"]),
     ("quadprog",  "optim.quadratic.quadprog",  "done", ["qp"]),
@@ -192,7 +192,7 @@ add("统计", [
     ("quantile/prctile","stats.describe.quantile","done", ["stats"]),
     ("cov/corrcoef","stats.describe.cov",      "done", ["stats", "sum", "eig"]),
     ("histcounts","stats.describe.histcounts", "done", ["stats"]),
-    ("regress",   "stats.regression.regress",  "todo", ["dense", "svd"]),
+    ("regress",   "stats.regression.regress",  "todo", ["dense", "svd"]),  # 进行中：会话 0112VEKm（2026-12-11），与 fminunc 同批
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])
 

@@ -144,6 +144,11 @@
     "postconditions": [
       "moments_consistent",
       "all_finite"
+    ],
+    "nonfinite_allowed": [
+      "/mean",
+      "/std",
+      "/var"
     ]
   }
 }

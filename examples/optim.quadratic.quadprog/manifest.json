@@ -146,6 +146,9 @@
         "/fval",
         "/lambda"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/bounds_used"
+    ]
   }
 }

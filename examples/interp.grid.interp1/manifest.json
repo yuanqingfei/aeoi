@@ -173,6 +173,9 @@
     "na_allowed": [
       "spline_c2",
       "local_bounds"
+    ],
+    "nonfinite_allowed": [
+      "/yq"
     ]
   }
 }

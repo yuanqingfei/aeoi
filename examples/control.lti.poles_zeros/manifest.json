@@ -165,6 +165,10 @@
       "class": "approximate",
       "bound_kind": "none"
     },
-    "postconditions": []
+    "postconditions": [],
+    "nonfinite_allowed": [
+      "/dcgain",
+      "/damping_ratio"
+    ]
   }
 }

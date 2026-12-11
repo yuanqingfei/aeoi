@@ -200,6 +200,10 @@
       "sub_operator_checks": [
         "/achieved"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/achieved/gain_margin",
+      "/achieved/gain_margin_db"
+    ]
   }
 }

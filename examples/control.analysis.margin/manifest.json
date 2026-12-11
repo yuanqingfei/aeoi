@@ -171,6 +171,15 @@
     ],
     "coverage": {
       "grid_audit_clean": "sampled"
-    }
+    },
+    "nonfinite_allowed": [
+      "/gain_margin",
+      "/gain_margin_db",
+      "/phase_crossover_frequency",
+      "/phase_margin",
+      "/gain_crossover_frequency",
+      "/stability_margin",
+      "/stability_margin_frequency"
+    ]
   }
 }

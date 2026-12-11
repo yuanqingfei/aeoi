@@ -149,6 +149,11 @@
         "/sign",
         "/log_abs_det"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/det",
+      "/log_abs_det",
+      "/relative_error_estimate"
+    ]
   }
 }

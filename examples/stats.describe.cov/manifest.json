@@ -163,6 +163,10 @@
     "na_allowed": [
       "positive_semidefinite",
       "correlation_bounded"
+    ],
+    "nonfinite_allowed": [
+      "/matrix",
+      "/means"
     ]
   }
 }

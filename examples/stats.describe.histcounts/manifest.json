@@ -138,6 +138,9 @@
         "/counts",
         "/bin"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/edges"
+    ]
   }
 }

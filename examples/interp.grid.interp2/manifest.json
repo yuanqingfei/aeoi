@@ -172,6 +172,9 @@
     "na_allowed": [
       "local_bounds",
       "pieces_interpolate"
+    ],
+    "nonfinite_allowed": [
+      "/vq"
     ]
   }
 }

@@ -2017,6 +2017,37 @@ NA_ALLOWED={
 }
 for op,names in NA_ALLOWED.items():
     RECEIPT[op]["na_allowed"]=names
+# v0.4.49 E-11c: where a non-finite value ("NaN", "Inf", "-Inf") in the result is a legitimate answer. Anywhere
+# else the framework fails the post-condition result_finite and lists the field as unreliable. Found by running
+# every golden request and example (scan in CHANGELOG v0.4.49); each entry names the profile reason.
+NONFINITE_ALLOWED={
+ "calculus.quadrature.integral":["/limits"],            # echoes infinite limits (IN-1)
+ "calculus.quadrature.integral2":["/limits"],           # IG-1
+ "control.analysis.margin":["/gain_margin","/gain_margin_db","/phase_crossover_frequency","/phase_margin","/gain_crossover_frequency","/stability_margin","/stability_margin_frequency"],  # no crossing → Inf
+ "control.analysis.loopsens":["/margins"],               # the same margins
+ "control.design.pidtune":["/achieved/gain_margin","/achieved/gain_margin_db"],
+ "control.lti.dcgain":["/dcgain"],                       # integrator → ±Inf, 0/0 → NaN (DG-2)
+ "control.lti.poles_zeros":["/dcgain","/damping_ratio"],
+ "control.lti.bode":["/magnitude","/phase"],             # frequency on a zero: −Inf dB, NaN phase (ZERO_ON_GRID)
+ "signal.design.freqz":["/magnitude_db","/phase","/error_bound"],
+ "fit.poly.polyval":["/condition"],                       # p(t) = 0 → Inf
+ "interp.grid.interp1":["/yq"],                           # extrapolation = nan
+ "interp.grid.spline":["/yq","/dyq","/d2yq"],
+ "interp.grid.interp2":["/vq"],
+ "linalg.decomp.svd":["/cond2"],                          # singular → Inf
+ "linalg.matrix.cond":["/cond","/relative_error_estimate"],
+ "linalg.matrix.det":["/det","/log_abs_det","/relative_error_estimate"],
+ "optim.linear.linprog":["/bounds_used"],                 # echoed infinite bounds
+ "optim.lsq.lsqlin":["/bounds_used"],
+ "optim.quadratic.quadprog":["/bounds_used"],
+ "signal.measure.findpeaks":["/min_peak_height_effective"],  # −Inf when no threshold
+ "stats.describe.cov":["/matrix","/means"],               # nanflag = includenan
+ "stats.describe.histcounts":["/edges"],                  # user-given infinite edges
+ "stats.describe.moments":["/mean","/std","/var"],         # includenan / empty after omitnan
+ "stats.describe.quantile":["/median","/quantiles"],
+}
+for op,ptrs in NONFINITE_ALLOWED.items():
+    RECEIPT[op]["nonfinite_allowed"]=ptrs
 def _bump_minor(v):
     a,b,c=v.split(".")
     return f"{a}.{int(b)+1}.{c}"

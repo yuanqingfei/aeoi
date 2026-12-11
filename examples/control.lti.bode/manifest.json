@@ -173,6 +173,10 @@
     "postconditions": [
       "all_finite",
       "frequencies_strictly_increasing"
+    ],
+    "nonfinite_allowed": [
+      "/magnitude",
+      "/phase"
     ]
   }
 }

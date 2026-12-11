@@ -136,6 +136,10 @@
         "/cond",
         "/rcond"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/cond",
+      "/relative_error_estimate"
+    ]
   }
 }

@@ -78,14 +78,73 @@ fn exactness(decl: &Value, trust: &Value) -> Value {
 pub fn build(m: &OperatorMeta, input_hash: &str, output_hash: &str, trust: &Value, warnings: &mut Vec<Warning>,
              build: &str, platform: &str) -> Value {
     let method = crate::method::resolve(&m.manifest, None).expect("default method");
-    build_for(m, &method, None, input_hash, output_hash, trust, warnings, build, platform)
+    build_for(m, &method, None, input_hash, output_hash, trust, &[], warnings, build, platform)
+}
+
+/// E-11c (v0.4.49): result locations holding a non-finite value ("NaN", "Inf", "-Inf") that the manifest's
+/// `receipt.nonfinite_allowed` does not list. A typed array ({dtype, data}) is reported once, at its own
+/// pointer; any other value at its pointer. A pattern matches a pointer when it is a segment-wise prefix of
+/// it, "*" matching any one segment.
+pub fn nonfinite_outside(manifest: &Value, result: &Value) -> Vec<String> {
+    let allowed: Vec<Vec<String>> = manifest["receipt"]["nonfinite_allowed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p.as_str())
+        .map(|p| p.split('/').skip(1).map(String::from).collect())
+        .collect();
+    fn bad(v: &Value) -> bool {
+        match v {
+            Value::String(s) => s == "NaN" || s == "Inf" || s == "-Inf",
+            Value::Array(a) => a.iter().any(bad),
+            _ => false,
+        }
+    }
+    fn walk(v: &Value, path: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
+        match v {
+            Value::Object(o) if o.contains_key("dtype") && o.contains_key("data") => {
+                if bad(&o["data"]) {
+                    out.push(path.clone());
+                }
+            }
+            Value::Object(o) => {
+                for (k, x) in o {
+                    path.push(k.replace('~', "~0").replace('/', "~1"));
+                    walk(x, path, out);
+                    path.pop();
+                }
+            }
+            Value::Array(a) => {
+                for (i, x) in a.iter().enumerate() {
+                    path.push(i.to_string());
+                    walk(x, path, out);
+                    path.pop();
+                }
+            }
+            x if bad(x) => out.push(path.clone()),
+            _ => {}
+        }
+    }
+    let mut hits = Vec::new();
+    walk(result, &mut Vec::new(), &mut hits);
+    let mut out: Vec<String> = Vec::new();
+    for h in hits {
+        let ok = allowed.iter().any(|pat| pat.len() <= h.len() && pat.iter().zip(&h).all(|(a, b)| a == "*" || a == b));
+        let p = format!("/{}", h.join("/"));
+        if !ok && !out.contains(&p) {
+            out.push(p);
+        }
+    }
+    out
 }
 
 /// `build` for the method actually used (spec 3.14): its declaration, routine, determinism and tolerance class.
 /// `selection` (MS-7) is `{policy, used}` and is emitted only when the request carried `exec.method_policy`.
 #[allow(clippy::too_many_arguments)]
+/// `nonfinite` lists result locations with an undeclared non-finite value (E-11c): they add the framework
+/// post-condition `result_finite = false` and are listed as unreliable.
 pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Option<Value>, input_hash: &str, output_hash: &str,
-                 trust: &Value, warnings: &mut Vec<Warning>, build: &str, platform: &str) -> Value {
+                 trust: &Value, nonfinite: &[String], warnings: &mut Vec<Warning>, build: &str, platform: &str) -> Value {
     let decl = &method.decl;
     let checks = &trust["checks"];
     let na: std::collections::HashSet<&str> = decl
@@ -117,6 +176,12 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
             }
         }
     }
+    // E-11c (v0.4.49): a non-finite value where the manifest does not allow one is a failed framework
+    // post-condition. Only added when it fails, so every other receipt stays byte-for-byte unchanged.
+    if !nonfinite.is_empty() {
+        post.insert("result_finite".into(), Value::Bool(false));
+        failed.push("result_finite".to_string());
+    }
     // E-12 (v0.3.6): a post-condition evaluated only on a sampled/compressed copy of the result is
     // not evidence for the whole result: all-true with any "sampled" coverage → spot_checked.
     let coverage = decl.get("coverage").and_then(|c| c.as_object()).filter(|c| !c.is_empty());
@@ -133,8 +198,16 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
             }
         }
     }
+    for p in nonfinite {
+        if !unreliable.iter().any(|u| u == p) {
+            unreliable.push(p.clone());
+        }
+    }
     if !failed.is_empty() {
         let mut d = json!({"failed": failed, "postconditions": Value::Object(post.clone())});
+        if !nonfinite.is_empty() {
+            d["nonfinite_fields"] = json!(nonfinite);
+        }
         let mut msg = format!("后置条件未满足或未给出：{}；结果不能视为已验证", failed.join(", "));
         if !unreliable.is_empty() {
             msg.push_str(&format!("；不可依赖的结果字段：{}", unreliable.join(", ")));
@@ -434,6 +507,15 @@ mod evidence_tests {
         let m = meta(json!({"a": "test_points"}), json!({}));
         assert_eq!(run(&m, true, true).0["evidence"]["claim"], "verified");
     }
+    #[test]
+    fn nonfinite_outside_respects_patterns() {
+        let man = json!({"receipt": {"nonfinite_allowed": ["/limits/*", "/yq"]}});
+        let r = json!({"limits": ["-Inf", 1.0], "yq": {"dtype": "f64", "shape": [2], "data": ["NaN", 1.0]},
+                       "x": {"dtype": "f64", "shape": [1], "data": ["Inf"]}, "z": [[1.0, "NaN"]], "ok": 2.0, "label": "Inform"});
+        assert_eq!(nonfinite_outside(&man, &r), vec!["/x".to_string(), "/z/0/1".to_string()]);
+        assert!(nonfinite_outside(&json!({}), &json!({"a": 1.0})).is_empty());
+    }
+
     #[test]
     fn failed_guard_lists_unreliable_fields() {
         let m = meta(json!({}), json!({"b": ["/rank", "/minimal"]}));

@@ -138,6 +138,11 @@
         "/magnitude_db",
         "/phase"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/magnitude_db",
+      "/phase",
+      "/error_bound"
+    ]
   }
 }

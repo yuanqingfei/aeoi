@@ -657,6 +657,47 @@ def residual_exact(A, x, b):
 _EXACT_ORDER = {"approximate": 0, "correctly_rounded": 1, "exact": 2}
 
 
+# E-11c (v0.4.49): result locations where a non-finite value is a legitimate answer, per the profiles
+# (10.2 bode ZERO_ON_GRID, 10.13 det of a singular matrix, freqz, integral's echoed limits, interp1
+# extrapolation = nan, quadprog's echoed bounds). Added to each manifest's receipt at registration.
+NONFINITE_ALLOWED = {
+    "control.lti.bode": ["/magnitude", "/phase"],
+    "linalg.matrix.det": ["/det", "/log_abs_det", "/relative_error_estimate"],
+    "signal.design.freqz": ["/magnitude_db", "/phase", "/error_bound"],
+    "calculus.quadrature.integral": ["/limits"],
+    "interp.grid.interp1": ["/yq"],
+    "optim.quadratic.quadprog": ["/bounds_used"],
+}
+
+
+def nonfinite_outside(allowed, result):
+    """E-11c: pointers of non-finite values ("NaN", "Inf", "-Inf") not covered by an allowed prefix ("*" = any one segment).
+    A typed array {dtype, data} is reported once at its own pointer."""
+    pats = [p.split("/")[1:] for p in allowed]
+    bad = lambda v: v in ("NaN", "Inf", "-Inf") or (isinstance(v, list) and any(bad(x) for x in v))
+    hits = []
+    def walk(v, path):
+        if isinstance(v, dict) and "dtype" in v and "data" in v:
+            if bad(v["data"]):
+                hits.append(path)
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                walk(x, path + [str(k)])
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                walk(x, path + [str(i)])
+        elif bad(v):
+            hits.append(path)
+    walk(result, [])
+    out = []
+    for h in hits:
+        if not any(len(p) <= len(h) and all(a == "*" or a == b for a, b in zip(p, h)) for p in pats):
+            ptr = "/" + "/".join(h)
+            if ptr not in out:
+                out.append(ptr)
+    return out
+
+
 class Operator:
     """Subclasses set OP_ID, VERSION, MANIFEST and implement prepare(args) -> P, estimate(P), execute(P)."""
     OP_ID = None
@@ -809,8 +850,12 @@ def _call_operator(op, args):
         else:
             reported[p] = checks[p]
             failed.append(p)
+    nonfinite = nonfinite_outside(rec.get("nonfinite_allowed") or [], result)
+    if nonfinite:   # E-11c framework post-condition
+        reported["result_finite"] = False
+        failed.append("result_finite")
     coverage = rec.get("coverage")
-    if not posts:
+    if not posts and not nonfinite:
         claim = "unchecked"
     elif failed:
         claim = "unverified"
@@ -818,7 +863,7 @@ def _call_operator(op, args):
         claim = "spot_checked"
     else:
         claim = "verified"
-    unreliable = sorted({ptr for p in failed for ptr in (rec.get("guards") or {}).get(p, [])})
+    unreliable = sorted({ptr for p in failed for ptr in (rec.get("guards") or {}).get(p, [])} | set(nonfinite))
     warnings = list(warnings)
     if failed:   # E-11 framework warning (E-7a)
         w = {"code": "W.EVIDENCE.POSTCONDITION_FAILED",
