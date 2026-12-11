@@ -550,6 +550,80 @@ def rule_fminsearch(case, env, manifest, req=None, expected=None):
             check("probe recomputed by the runner: f(x) ≤ f(x ± h·e_j) + tol_fun  [10.30 NM-4]", worst, tf)]
 
 
+# ---------------------------------------------------------------- stats.regression.regress (v0.4.50, 10.77)
+def _f(v):
+    if isinstance(v, str):
+        return {"NaN": np.nan, "Inf": np.inf, "-Inf": -np.inf}[v]
+    return float(v)
+
+
+def rule_regress(case, env, manifest, req=None, expected=None):
+    from scipy import stats as st
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    X = np.atleast_2d(arr(req["X"]).T).T if np.ndim(arr(req["X"])) == 1 else arr(req["X"])
+    y = arr(req["y"]).ravel(); p = X.shape[1]
+    rows = [i for i in range(len(y)) if np.isfinite(y[i]) and np.all(np.isfinite(X[i]))]
+    D = np.sqrt((X[rows] ** 2).sum(axis=0))
+    b = arr(r["b"]).ravel(); bw = np.array([_f(v) for v in e["b"]])
+    eb = float(np.linalg.norm(D * (b - bw)) / np.linalg.norm(D * bw))
+    # suite bound: the least-squares perturbation bound with κ₂(X·D⁻¹) computed here (numpy SVD), not the implementation's
+    sv = np.linalg.svd(X[rows] / D, compute_uv=False); kap = float(sv[0] / sv[-1])
+    rnw = float(np.linalg.norm([_f(v) for v in e["r"] if v != "NaN"]))
+    tol_b = max(1e-12, 10 * U * (kap + kap * kap * rnw / (np.sqrt(p) * np.linalg.norm(D * bw))))
+    out = [check("b vs the 50-digit truth: ‖D(b − b*)‖/‖D·b*‖ ≤ max(1e-12, 10u(κ + κ²‖r‖/(‖X·D⁻¹‖_F‖Db‖)))  [RG-2, T1]", eb, tol_b),
+           ("dof, rows_used, alpha echo  [RG-5]", r.get("dof") == e["dof"] and r.get("rows_used") == e["rows_used"] and r.get("alpha") == req.get("alpha", 0.05), None, None, f"{r.get('dof')} {r.get('rows_used')} {r.get('alpha')}")]
+    unresolved = "expect_postcondition_failed" in case
+    if unresolved:
+        return out + [("statistics_resolved = false on an exact fit  [RG-6]", env["trust"]["checks"].get("statistics_resolved") is False, None, None, "")]
+    rr = arr(r["r"]).ravel(); rw = np.array([_f(v) for v in e["r"]])
+    rscale = float(np.nanmax(np.abs(rw))) or 1.0
+    def rel(g, w, floor):
+        g = np.asarray(g, float).ravel(); w = np.asarray(w, float).ravel()
+        if not np.array_equal(np.isnan(g), np.isnan(w)):
+            return np.inf
+        m = np.isfinite(w)
+        return float(np.max(np.abs(g[m] - w[m]) / np.maximum(np.abs(w[m]), floor))) if m.any() else 0.0
+    se = arr(r["std_errors"]).ravel()
+    for name, g, w, tol, floor in [("std_errors", se, e["std_errors"], 1e-9, 1e-300), ("p_values", arr(r["p_values"]), e["p_values"], 1e-8, 1e-300),
+                                   ("r", rr, rw, 1e-9, rscale), ("rint", arr(r["rint"]), e["rint"], 1e-9, rscale)]:
+        out.append(check(f"{name} vs the truth: relative ≤ {tol:g}  [RG-3, RG-4]", rel(g, [_f(v) for v in w] if not isinstance(w, np.ndarray) else w, floor), tol))
+    st_ = r["stats"]
+    out.append(check("R², F, p_F, σ̂² vs the truth  [RG-5]", max(abs(_f(st_["r_squared"]) - _f(e["r_squared"])),
+               rel([_f(st_[k]) for k in ("f_statistic", "f_p_value", "error_variance")], [_f(e[k]) for k in ("f_statistic", "f_p_value", "error_variance")], 1e-300) / 1e3), 1e-11))
+    # independent: bint and t from the returned b and se with scipy's t quantile; R² from y and the returned r
+    nu = e["dof"]; tq = st.t.ppf(1 - req.get("alpha", 0.05) / 2, nu)
+    bint = arr(r["bint"]).reshape(p, 2)
+    eb2 = float(np.max(np.abs(bint - np.column_stack([b - tq * se, b + tq * se])) / np.maximum(np.abs(tq * se), 1e-300)[:, None]))
+    yu = y[rows]; ru = rr[rows]
+    r2 = 1 - float(np.sum(ru ** 2) / np.sum((yu - yu.mean()) ** 2))
+    out += [check("bint = b ± t_{1−α/2,ν}·se, t quantile from scipy (recomputed)  [RG-3]", eb2, 1e-9),
+            check("R² = 1 − Σr²/Σ(y − ȳ)² from the returned residuals (recomputed)  [RG-5]", abs(r2 - _f(st_["r_squared"])), 1e-10)]
+    return out
+
+
+# ---------------------------------------------------------------- optim.local.fminunc (v0.4.50, 10.78)
+def rule_fminunc(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    names = req["unknowns"]; f = _expr(req["objective"], names, req.get("params", {}))
+    x = [float(num(v)) for v in r["x"]]; xs = e["x_star"]
+    d = max(abs(a - b) for a, b in zip(x, xs))
+    tg = float(num(r["tolerances"]["gradient_threshold"]))
+    # independent: central differences of the objective, evaluated by the runner
+    # fourth-order central differences, h = u^(1/5)·max(1, |x_j|): truncation O(h⁴), rounding O(u·|f|/h)
+    fx = f(*x); h5 = U ** 0.2; gfd = []
+    for j in range(len(x)):
+        h = h5 * max(1.0, abs(x[j]))
+        def at(k):
+            z = list(x); z[j] += k * h; return f(*z)
+        gfd.append((-at(2) + 8 * at(1) - 8 * at(-1) + at(-2)) / (12 * h))
+    slack = 10 * U ** 0.8 * max(1.0, abs(fx))
+    first = "not_saddle" not in (case.get("expect_postcondition_failed") or [])
+    return [check("‖x − x*‖∞ within the tolerance derived from H* and tol_g  [FU-4, T2]", d / e["x_tolerance"], 1.0),
+            check("gradient threshold = optimality_tolerance·max(1, ‖∇f(x0)‖∞)  [FU-3]", abs(tg - e["gradient_threshold"]) / e["gradient_threshold"], 1e-9),
+            check("‖∇f(x)‖∞ by central differences (recomputed) ≤ the threshold  [FU-4]", max(abs(v) for v in gfd) / (tg * (1 + 1e-3) + slack), 1.0),
+            ("not_saddle reported as the golden predicts  [FU-5]", env["trust"]["checks"].get("not_saddle") is first, None, None, str(env["trust"]["checks"].get("not_saddle")))]
+
+
 # ---------------------------------------------------------------- calculus.quadrature.* (v0.4.15, T1)
 def rule_integral(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
@@ -2037,4 +2111,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

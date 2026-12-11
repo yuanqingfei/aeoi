@@ -1,0 +1,285 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.regression.regress",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "b": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        1.8182360361099523,
+        1.7348771249189714,
+        2.941462675669517
+      ]
+    },
+    "bint": {
+      "dtype": "f64",
+      "shape": [
+        3,
+        2
+      ],
+      "data": [
+        1.4827125411727424,
+        2.1537595310471622,
+        1.2261468963395343,
+        2.2436073534984082,
+        2.484855110879729,
+        3.3980702404593046
+      ]
+    },
+    "r": {
+      "dtype": "f64",
+      "shape": [
+        12
+      ],
+      "data": [
+        -0.06796623946270254,
+        -0.04000258279428032,
+        0.08562915224486808,
+        0.05854644711744669,
+        -0.03317058909259514,
+        0.05709547702917302,
+        -0.01727278793167876,
+        0.008571373157424058,
+        -0.036072529269141125,
+        0.007120403069151925,
+        -0.01344044320622202,
+        -0.00903768086144716
+      ]
+    },
+    "rint": {
+      "dtype": "f64",
+      "shape": [
+        12,
+        2
+      ],
+      "data": [
+        -0.14499892315725227,
+        0.009066444231847173,
+        -0.14307113357674592,
+        0.06306596798818528,
+        0.002652638295975479,
+        0.1686056661937607,
+        -0.04613354266161178,
+        0.16322643689650518,
+        -0.13815478893499075,
+        0.07181361074980047,
+        -0.05167772185587072,
+        0.16586867591421675,
+        -0.12520703756180757,
+        0.09066146169845003,
+        -0.10522659124416522,
+        0.12236933755901333,
+        -0.1318516513488795,
+        0.05970659281059724,
+        -0.10451537686429122,
+        0.11875618300259505,
+        -0.1232660779706694,
+        0.09638519155822535,
+        -0.10116820722579281,
+        0.0830928455028985
+      ]
+    },
+    "stats": {
+      "r_squared": 0.9990466250816139,
+      "f_statistic": 4715.5738274273035,
+      "f_p_value": 2.5508607418388753e-14,
+      "error_variance": 0.0025917673707237673
+    },
+    "stats_vector": [
+      0.9990466250816139,
+      4715.5738274273035,
+      2.5508607418388753e-14,
+      0.0025917673707237673
+    ],
+    "std_errors": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.14832015231080573,
+        0.22488721692093067,
+        0.20184608403820228
+      ]
+    },
+    "t": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        12.25886036241271,
+        7.714431921352588,
+        14.572800308143718
+      ]
+    },
+    "p_values": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        6.418606720301066e-07,
+        2.955818069440396e-05,
+        1.4495056761072974e-07
+      ]
+    },
+    "dof": 9,
+    "rows_used": 12,
+    "alpha": 0.05,
+    "t_critical": 2.2621571627982053,
+    "has_constant": true,
+    "outliers": [
+      2
+    ]
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 3.316778765658472e-17,
+      "threshold": 1.3322676295501878e-14,
+      "residual_norm": 0.15272821067672437,
+      "rounding_level": 2.5496428784415894e-13,
+      "resolved_factor": 10000.0,
+      "definition": "‖Xsᵀ(y − X·b)‖₂ / (‖Xs‖_F·(‖r‖₂ + ‖Xs‖_F‖D·b‖₂))，Xs = X·D⁻¹，D = X 的列 2-范数（与 polyfit 同一内核）"
+    },
+    "condition": {
+      "kappa1_estimate": 62.542125420839724,
+      "of": "R·D⁻¹（X = QR，只含有效行）",
+      "estimator": "Hager–Higham 1-范数估计，下界"
+    },
+    "error_estimate": {
+      "Db_rel_forward_2": 4.839406086684931e-15,
+      "basis": "‖D·(b̂ − b)‖₂/‖D·b‖₂ 的一阶界（Golub–Van Loan 5.3.8）；统计量的抽样误差见 bint、std_errors"
+    },
+    "checks": {
+      "backward_stable": true,
+      "all_finite": true,
+      "statistics_resolved": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement_steps": 2,
+      "model": "y = X·b + ε，ε 独立同分布 N(0, σ²)；σ̂² = ‖r‖²/(n − p)",
+      "rint": "留一残差区间（MATLAB regress）：r_i ± t_{1−α/2, ν−1}·sqrt(1 − h_i)·σ̂_(i)",
+      "skipped_rows": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:regress:scaled-qr-refined",
+      "routine": "regress::fit",
+      "provenance": "aeoi://operators/stats.regression.regress/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "y、X 的数值有限或为 NaN（缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "full_rank",
+        "statement": "X 的有效行列满秩",
+        "enforced_by": "error:E.VALIDATION.RANK_DEFICIENT"
+      },
+      {
+        "id": "enough_rows",
+        "statement": "有效行数 > p",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "constant",
+        "statement": "R²、F 按含截距的定义计算",
+        "enforced_by": "warning:W.DOMAIN.NO_CONSTANT"
+      },
+      {
+        "id": "conditioning",
+        "statement": "κ₁(X·D⁻¹) ≤ 1e10",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      },
+      {
+        "id": "noise_model",
+        "statement": "区间与 p 值假设误差独立、同方差、正态",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "Db_rel_forward_2": 4.839406086684931e-15
+      },
+      "basis": "‖D·(b̂ − b)‖₂/‖D·b‖₂ 的一阶界（Golub–Van Loan 5.3.8）；统计量的抽样误差见 bint、std_errors"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "backward_stable": true,
+        "statistics_resolved": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "backward_stable": "full",
+        "statistics_resolved": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:a38aaf2faadcc21929a6cb45140f849e6f105ae7c10924ed76b3557894c78e2b",
+      "result": "sha256:311cf4379e51c6146255190d80d3d4607170312bb472ed18648872edcc750409",
+      "output_hash": "sha256:9dc671ce12a8870ce27d6571c383a4451128177533492ca66269438fe6e88eca",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.regression.regress@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:6ad17d5d85a8c49c960c9a6b7ced394c0a686cd145175bee36173c69f297920e",
+    "output_hash": "sha256:9dc671ce12a8870ce27d6571c383a4451128177533492ca66269438fe6e88eca",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.338138
+  }
+}

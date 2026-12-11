@@ -3,14 +3,14 @@
 //! p (highest power first, MATLAB/numpy order) minimises ‖V·p − y‖₂ with the Vandermonde matrix
 //! V[i][j] = t_i^(d−j), built by repeated multiplication like MATLAB polyfit. Solved by the Householder QR of
 //! linsolve (same factor serves the condition estimate and the coefficient standard errors), then at most 3
-//! steps of corrected semi-normal-equation refinement. Rank test, condition and backward error are measured
+//! steps of corrected semi-normal-equation refinement — all in aeoi-core::kernels::linreg (shared with regress). Rank test, condition and backward error are measured
 //! on the column-scaled V·D⁻¹ (D = column 2-norms), so they do not depend on the units of x.
 //! t = x (scaling = none, default) or t = (x − mean)/std (scaling = center_scale, MATLAB's [p,S,mu]).
 //! Author's decisions (2026-11-25): no silent centering — an ill-conditioned fit is returned as asked, with
 //! W.NUMERICAL.ILL_CONDITIONED and a suggested center_scale patch the user has to confirm; standard errors of
 //! the coefficients are part of the result.
 use crate::interp1::vec1;
-use aeoi_core::kernels::dense::{at_r_dd, inv_norm1_estimate, norm2, qr_factor, residual_dd};
+use aeoi_core::kernels::linreg::{ls_fit, LsFit, RankDeficient};
 use aeoi_core::error::{ask_user, modify_input, OpError, Warning};
 use aeoi_core::kernels::sum::Dot2;
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
@@ -18,10 +18,8 @@ use serde_json::{json, Value};
 
 operator_struct!(PolyFit, "fit.poly.polyfit");
 
-const U: f64 = f64::EPSILON / 2.0;
 /// κ₁(R) above which the fit warns (coefficients may have lost ~10 of 16 digits).
 pub const COND_WARN: f64 = 1e10;
-const MAX_REFINE: usize = 3;
 
 pub struct In {
     x: Vec<f64>,
@@ -120,73 +118,25 @@ impl Operator for PolyFit {
                 .path("/x")
                 .remedy(modify_input("center_scale", "加上 scaling = center_scale（系数改为对 (x − mean)/std 的多项式，须用户确认）", "high", true, json!([{"op": "add", "path": "/scaling", "value": "center_scale"}]))));
         }
-        let qr = qr_factor(&v, m, c);
-        // Column scaling D = diag(‖V[:, j]‖₂): rank test, condition and backward error are measured on
-        // V·D⁻¹ (= R·D⁻¹ after QR), so they do not depend on the units of x, only on its position and spread.
-        let cn: Vec<f64> = (0..c).map(|j| (0..m).map(|r| v[r * c + j] * v[r * c + j]).sum::<f64>().sqrt()).collect();
-        let rs = |i: usize, j: usize| qr.r(i, j) / cn[j];
-        let rmax = (0..c).map(|j| rs(j, j).abs()).fold(0.0, f64::max);
-        let tol_rank = m.max(c) as f64 * U * rmax;
-        if let Some(j) = (0..c).find(|&j| rs(j, j).abs() <= tol_rank) {
-            let rank = (0..c).filter(|&j| rs(j, j).abs() > tol_rank).count();
-            let mut e = OpError::new("E.NUMERICAL.SINGULAR", format!("x 有足够多的不同值，但 {d} 次单项式基在 f64 下数值秩不足：列缩放后 R 的第 {j} 个对角元 ≤ max(m, n)·u·max|r_ii|（数值秩 {rank} < {c}）。"), if i.center { "降低次数，或改用正交多项式基。" } else { "x 远离 0 或跨度大时单项式基严重病态：用 scaling = center_scale，或降低次数。" })
-                .path("/degree")
-                .detail("rank_estimate", json!(rank))
-                .detail("coefficients", json!(c));
-            if !i.center {
-                e = e.remedy(modify_input("center_scale", "加上 scaling = center_scale（系数改为对 (x − mean)/std 的多项式，须用户确认）", "high", true, json!([{"op": "add", "path": "/scaling", "value": "center_scale"}])));
-            }
-            return Err(e.remedy(ask_user("lower_degree", "要不要降低多项式次数？")));
-        }
         ctx.check()?;
-        let mut p = qr.solve_r(&qr.qt(&i.y));
-        // Corrected semi-normal equations (Björck): δ = R⁻¹R⁻ᵀ·(Vᵀr) with Vᵀr in compensated arithmetic,
-        // at most MAX_REFINE steps while the correction keeps halving.
-        let mut refine_steps = 0usize;
-        let mut prev = f64::INFINITY;
-        for _ in 0..MAX_REFINE {
-            let r = residual_dd(&v, m, c, &p, &i.y);
-            let delta = qr.solve_r(&qr.solve_rt(&at_r_dd(&v, m, c, &r)));
-            let dn = norm2(&delta.iter().zip(&cn).map(|(a, n)| a * n).collect::<Vec<_>>());
-            let pn = norm2(&p.iter().zip(&cn).map(|(a, n)| a * n).collect::<Vec<_>>());
-            if !dn.is_finite() || dn > prev / 2.0 {
-                break;
+        let fit = match ls_fit(&v, m, c, &i.y) {
+            Ok(f) => f,
+            Err(RankDeficient { column: j, rank }) => {
+                let mut e = OpError::new("E.NUMERICAL.SINGULAR", format!("x 有足够多的不同值，但 {d} 次单项式基在 f64 下数值秩不足：列缩放后 R 的第 {j} 个对角元 ≤ max(m, n)·u·max|r_ii|（数值秩 {rank} < {c}）。"), if i.center { "降低次数，或改用正交多项式基。" } else { "x 远离 0 或跨度大时单项式基严重病态：用 scaling = center_scale，或降低次数。" })
+                    .path("/degree")
+                    .detail("rank_estimate", json!(rank))
+                    .detail("coefficients", json!(c));
+                if !i.center {
+                    e = e.remedy(modify_input("center_scale", "加上 scaling = center_scale（系数改为对 (x − mean)/std 的多项式，须用户确认）", "high", true, json!([{"op": "add", "path": "/scaling", "value": "center_scale"}])));
+                }
+                return Err(e.remedy(ask_user("lower_degree", "要不要降低多项式次数？")));
             }
-            for (pj, dj) in p.iter_mut().zip(&delta) {
-                *pj += dj;
-            }
-            refine_steps += 1;
-            prev = dn;
-            if dn <= 2.0 * U * pn {
-                break;
-            }
-        }
-        let r = residual_dd(&v, m, c, &p, &i.y);
-        let atr = at_r_dd(&v, m, c, &r);
-        // scaled quantities: Vs = V·D⁻¹ (‖Vs‖_F = sqrt(c)), ps = D·p, Vsᵀr = D⁻¹·Vᵀr
-        let vfro = (c as f64).sqrt();
-        let atr_s: Vec<f64> = atr.iter().zip(&cn).map(|(a, n)| a / n).collect();
-        let ps: Vec<f64> = p.iter().zip(&cn).map(|(a, n)| a * n).collect();
-        let (rn, pn) = (norm2(&r), norm2(&ps));
-        let eta = norm2(&atr_s) / (vfro * (rn + vfro * pn)).max(f64::MIN_POSITIVE);
-        let threshold = 10.0 * m as f64 * U;
-        // (R·D⁻¹)⁻¹ = D·R⁻¹ ; (R·D⁻¹)⁻ᵀ c = R⁻ᵀ·(D·c)
-        let inv1 = inv_norm1_estimate(c, &|b| qr.solve_r(b).iter().zip(&cn).map(|(z, n)| z * n).collect(), &|b| qr.solve_rt(&b.iter().zip(&cn).map(|(z, n)| z * n).collect::<Vec<_>>()));
-        let rnorm1 = (0..c).map(|j| (0..=j).map(|k| rs(k, j).abs()).sum::<f64>()).fold(0.0, f64::max);
-        let kappa1 = rnorm1 * inv1;
-        let fwd = eta * (2.0 * kappa1 + kappa1 * kappa1 * rn / (vfro * pn).max(f64::MIN_POSITIVE));
+        };
+        let LsFit { ref p, rn, eta, threshold, kappa1, fwd, refine_steps, .. } = fit;
         // standard errors: sqrt(diag((RᵀR)⁻¹)) · ‖r‖/sqrt(dof); diag((RᵀR)⁻¹)_j = ‖row j of R⁻¹‖² (R⁻¹ by columns)
         let dof = m - c;
         let std_errors = if dof > 0 {
-            let mut rowsq = vec![0.0f64; c];
-            for col in 0..c {
-                let mut e = vec![0.0; c];
-                e[col] = 1.0;
-                let z = qr.solve_r(&e);
-                for (j, zj) in z.iter().enumerate() {
-                    rowsq[j] += zj * zj;
-                }
-            }
+            let rowsq = fit.diag_inv_normal();
             let s = rn / (dof as f64).sqrt();
             json!(rowsq.iter().map(|q| num(q.sqrt() * s)).collect::<Vec<_>>())
         } else {

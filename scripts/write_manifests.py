@@ -1707,6 +1707,52 @@ B3.update({"interp.grid.spline":(spl,spl_in,spl_out),"interp.grid.interp2":(it2,
 DESC.update({"interp.grid.spline":{"x":"采样点 [n]，严格递增","y":"采样值：[n]，或 [k, n]（k 个通道，每行一个）","method":"spline（缺省，not-a-knot 三次样条，= MATLAB spline）或 pchip（保形，不过冲，= MATLAB pchip）","end_slopes":"固定端点斜率 [s0, sn]（多通道 [k, 2]）：= MATLAB spline(x, [s0 y sn])；只用于 spline","xq":"可选的查询点 [q]；不给则只返回 pp 形式","derivatives":"在 xq 上另给几阶导数：0（缺省，只给值）、1、2","extrapolation":"查询点超出 [x 的最小值, 最大值] 时：error（缺省）、nan、clamp（值取端点、导数为 0）、extrapolate（延长端点那一段）。不确定时问用户"},
  "interp.grid.interp2":{"x":"x 方向网格坐标 [nx]，严格递增","y":"y 方向网格坐标 [ny]，严格递增","v":"网格值 [ny, nx]：v[j][i] 是 (x_i, y_j) 处的值（同 MATLAB meshgrid 的 V；scipy / ndgrid 的 [nx, ny] 要先转置）","xq":"查询点的 x 坐标","yq":"查询点的 y 坐标","method":"linear（缺省）、nearest、cubic（三次卷积，等距网格）、spline（张量积样条）","query":"points（缺省，xq、yq 等长，逐点配对）或 grid（xq × yq 网格，结果 [len(yq), len(xq)]）","extrapolation":"查询点超出网格时：error（缺省）、nan、clamp（坐标截到网格边界）、extrapolate（延长边上那一段）。不确定时问用户"}})
 
+# ---- v0.4.50 (batch 17, layer 3): stats.regression.regress, optim.local.fminunc
+V450="0.4.0"
+rg=man("stats.regression.regress","Multiple linear regression","多元线性回归（= MATLAB [b, bint, r, rint, stats] = regress(y, X, alpha)）：最小二乘系数 b 及其置信区间、残差及留一残差区间（区间不含 0 的观测列为 outliers）、R²、F 统计量及其 p 值、误差方差；另给每个系数的标准误、t 值与双侧 p 值。X 自己带常数列（同 MATLAB，不自动加截距）；没有常数列时 R² 与 F 的含义改变，发警告。含 NaN 的行被跳过（同 MATLAB）。最小二乘与 polyfit 同一内核（列缩放 QR、秩检验、迭代精化），t、F 分布用正则化不完全 Beta 函数。","analysis",["regression","least-squares","statistics","regress","confidence-interval","p-value"],
+ ["X 为 [n, p]，每行一个观测","有效观测数 > p","误差独立、同方差、正态（区间与 p 值的前提）"],
+ ["加权回归、稳健回归（robustfit）","交互项、类别变量的自动编码（fitlm）","预测区间（以后的 fitlm / predict）"],
+ "b：X·D⁻¹ 的 Householder QR（D = 列 2-范数），秩检验 |r_jj|/‖X_j‖ ≤ max(n, p)·u·max（不满秩报 E.VALIDATION.RANK_DEFICIENT），校正的半正规方程精化至多 3 步。σ̂² = ‖r‖²/ν，ν = n − p；se_j = σ̂·‖R⁻¹ 的第 j 行‖；bint = b ± t_{1−α/2,ν}·se；t_j = b_j/se_j，p_j = P(|T_ν| ≥ |t_j|)。rint：h_i = ‖Q 的第 i 行‖²，σ̂_(i)² = (ν·σ̂²/(ν−1) − r_i²/((ν−1)(1−h_i)))₊，r_i ± t_{1−α/2,ν−1}·sqrt(1−h_i)·σ̂_(i)（ν = 1 时用 σ̂ 与 t_ν；1 − h_i ≤ sqrt(u) 时区间为 ±Inf）。R² = 1 − SSE/TSS，F = (RSS/(p−1))/σ̂²，p_F = P(F_{p−1,ν} ≥ F)。t、F 尾概率：I_x(a, b) 的连分式（Lentz），ln B 对大自由度用 Stirling 差分；t 分位数用 zeroin（fzero 内核）",
+ [{"type":"textbook","cite":"N. R. Draper, H. Smith, Applied Regression Analysis, 3rd ed., Wiley 1998, Ch. 2–5"},
+  {"type":"textbook","cite":"S. Chatterjee, A. S. Hadi, Sensitivity Analysis in Linear Regression, Wiley 1988（留一方差 σ̂_(i)）"},
+  {"type":"textbook","cite":"Å. Björck, Numerical Methods for Least Squares Problems, SIAM 1996, §2.4（校正的半正规方程）"},
+  {"type":"textbook","cite":"W. H. Press et al., Numerical Recipes, 3rd ed., CUP 2007, §6.4（不完全 Beta 函数）"}],
+ "regress::fit (linreg kernel: column-scaled Householder QR + refinement; dist kernel: incomplete beta)","T1",{"max_columns":500,"max_rows":1000000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.RANK_DEFICIENT","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.DOMAIN.NO_CONSTANT","W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V450,backend=BACK_NUM("regress::fit"))
+rg_in=ins("stats.regression.regress",{"y":M,"X":M,"alpha":{"type":"number","exclusiveMinimum":0,"exclusiveMaximum":1,"default":0.05,"x-aeoi-provenance":"convention"}},["y","X"],
+ {"x-aeoi-shape-constraints":["y: [n]","X: [n, p]（p = 1 时也可写 [n]）","n 中不含 NaN 的行数 > p"]},ver=V450)
+rg_out=outs("stats.regression.regress",{"b":dict(M,description="系数 [p]，顺序同 X 的列"),"bint":dict(M,description="系数的 100(1−α)% 置信区间 [p, 2]"),
+ "r":dict(M,description="残差 [n]，跳过的行为 NaN"),"rint":dict(M,description="留一残差区间 [n, 2]（MATLAB regress 的 rint）"),
+ "stats":{"type":"object","description":"r_squared、f_statistic、f_p_value、error_variance（p = 1 时 F 与 p 值为 NaN）"},
+ "stats_vector":{"type":"array","description":"MATLAB 的 stats：[R², F, p, σ̂²]"},
+ "std_errors":dict(M,description="系数标准误 [p]"),"t":dict(M,description="t 值 b/se [p]"),"p_values":dict(M,description="双侧 p 值 [p]"),
+ "dof":{"type":"integer","description":"残差自由度 ν = 有效行数 − p"},"rows_used":{"type":"integer"},"alpha":{"type":"number"},
+ "t_critical":{"type":["number","string"],"description":"t_{1−α/2, ν}"},"has_constant":{"type":"boolean","description":"X 是否有常数列（或能组合出常数）"},
+ "outliers":{"type":"array","description":"rint 不含 0 的观测下标（从 0 起算）"}},
+ ["b","bint","r","rint","stats","stats_vector","std_errors","t","p_values","dof","rows_used","alpha","t_critical","has_constant","outliers"],ver=V450)
+fmu=man("optim.local.fminunc","Unconstrained smooth minimization (quasi-Newton)","无约束光滑函数的局部最小化（= MATLAB fminunc，quasi-newton 算法）：目标用 3.15 的表达式语言写，梯度由自动微分精确求得（MATLAB 缺省用有限差分）。BFGS 更新逆 Hessian，强 Wolfe 线搜索。缺省容差同 MATLAB（optimality 1e-6、step 1e-6、400 次迭代、100·n 次求值）。收敛后用精确梯度的中心差分构造 Hessian，检查不是鞍点或极大值。不收敛时报错并附最好的点。","analysis",["optimization","unconstrained","quasi-newton","bfgs","fminunc"],
+ ["目标在 x0 附近光滑（二阶连续可微）","x0 由调用方给出"],["有约束的问题（fmincon）","非光滑目标（fminsearch）","全局最优","trust-region 算法（需要用户提供 Hessian）"],
+ "BFGS（Nocedal–Wright Alg. 6.1）：H₀ = I，第一步步长 min(1, 1/‖g₀‖∞)，第一次更新前 H 缩放为 (yᵀs/yᵀy)·I；yᵀs ≤ 0 时不更新；方向不下降时 H 重置为 I。线搜索满足强 Wolfe 条件（c1 = 1e-4，c2 = 0.9；Alg. 3.5 加倍扩展、Alg. 3.6 zoom，保护的三次插值）。停止：‖∇f‖∞ ≤ optimality_tolerance·max(1, ‖∇f(x0)‖∞)；f < objective_limit（缺省 −1e20，同 MATLAB）报 E.DOMAIN.UNBOUNDED；或 ‖Δx‖∞ ≤ step_tolerance·(1 + ‖x‖∞)（此时一阶条件可能不满足，后置条件如实报告）。Hessian：精确梯度的中心差分 h_j = u^(1/3)·max(1, |x_j|)，对称化；not_saddle：H + δI 可做 Cholesky，δ = 1e-8·max(1, max|H_ij|)",
+ [{"type":"textbook","cite":"J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §3.5（强 Wolfe 线搜索）、§6.1（BFGS）"}],
+ "quasi::bfgs (inverse BFGS + strong-Wolfe line search; AD gradients)","T2",{"max_unknowns":200,"max_expression_length":4096},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.NON_FINITE","E.VALIDATION.EXPRESSION","E.DOMAIN.UNBOUNDED","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.DOMAIN.SADDLE_POINT"],sparse={},ver=V450,backend=BACK_NUM("quasi::bfgs"))
+fmu_in=ins("optim.local.fminunc",{"unknowns":{"type":"array","items":NAME,"minItems":1,"maxItems":200,"uniqueItems":True},"objective":EXPR,"params":PARAMS,"x0":VEC,
+ "optimality_tolerance":{"type":"number","exclusiveMinimum":0,"default":1e-6,"x-aeoi-provenance":"convention"},
+ "step_tolerance":{"type":"number","exclusiveMinimum":0,"default":1e-6,"x-aeoi-provenance":"convention"},
+ "max_iterations":{"type":"integer","minimum":1,"default":400,"x-aeoi-provenance":"convention"},
+ "max_function_evaluations":{"type":"integer","minimum":1,"x-aeoi-provenance":"convention"},
+ "objective_limit":{"type":"number","default":-1e20,"x-aeoi-provenance":"convention"}},["unknowns","objective","x0"],ver=V450)
+fmu_out=outs("optim.local.fminunc",{"x":{"type":"array"},"solution":{"type":"object"},"fval":{"type":["number","string"]},"gradient":{"type":"array","description":"x 处的梯度（自动微分）"},
+ "first_order_optimality":{"type":["number","string"],"description":"‖∇f(x)‖∞"},"hessian":dict(M,description="x 处的 Hessian [n, n]：精确梯度的中心差分（MATLAB 返回的是 BFGS 近似）"),
+ "iterations":{"type":"integer"},"evaluations":{"type":"integer","description":"目标与梯度的求值次数（不含构造 Hessian 的 2n 次）"},
+ "exit_reason":{"enum":["first_order_optimality","step_tolerance"]},"tolerances":{"type":"object"}},
+ ["x","solution","fval","gradient","first_order_optimality","hessian","iterations","evaluations","exit_reason","tolerances"],ver=V450)
+B3.update({"stats.regression.regress":(rg,rg_in,rg_out),"optim.local.fminunc":(fmu,fmu_in,fmu_out)})
+DESC.update({"stats.regression.regress":{"y":"响应 [n]；NaN 表示缺失，该行被跳过","X":"设计矩阵 [n, p]：每行一个观测，每列一个自变量。要截距就自己放一列全 1（同 MATLAB）","alpha":"置信区间的显著性水平，缺省 0.05（95% 区间）"},
+ "optim.local.fminunc":{"unknowns":"未知量的名字","objective":"目标函数（3.15 表达式），对未知量光滑","params":"表达式里用到的具名常数","x0":"初值（与 unknowns 等长）","optimality_tolerance":"一阶最优性容差（相对 max(1, ‖∇f(x0)‖∞)），缺省 1e-6，同 MATLAB","step_tolerance":"步长容差（相对 1 + ‖x‖∞），缺省 1e-6，同 MATLAB","max_iterations":"最大迭代次数，缺省 400，同 MATLAB","max_function_evaluations":"最大求值次数（每次同时给出 f 与梯度），缺省 100·n，同 MATLAB","objective_limit":"目标值低于它时认为无下界并报 E.DOMAIN.UNBOUNDED，缺省 −1e20，同 MATLAB 的 ObjectiveLimit"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1854,6 +1900,10 @@ RECEIPT["optim.linear.linprog"]={"method_id":"aeoi:linprog:two-phase-simplex-bla
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumptions":[A("expression","目标与约束是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","SQP 从 x0 收敛到 KKT 点","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是局部最优（或满足一阶条件的点；二阶条件未检查），不一定是全局最优","caller"),A("smooth","目标与约束在解附近光滑","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
+RECEIPT["stats.regression.regress"]={"method_id":"aeoi:regress:scaled-qr-refined","assumptions":[A("finite","y、X 的数值有限或为 NaN（缺失）","error:E.VALIDATION.NON_FINITE"),A("full_rank","X 的有效行列满秩","error:E.VALIDATION.RANK_DEFICIENT"),A("enough_rows","有效行数 > p","error:E.VALIDATION.SHAPE"),A("constant","R²、F 按含截距的定义计算","warning:W.DOMAIN.NO_CONSTANT"),A("conditioning","κ₁(X·D⁻¹) ≤ 1e10","warning:W.NUMERICAL.ILL_CONDITIONED"),A("noise_model","区间与 p 值假设误差独立、同方差、正态","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["backward_stable","statistics_resolved","all_finite"]}
+RECEIPT["optim.local.fminunc"]={"method_id":"aeoi:fminunc:bfgs-strong-wolfe-ad","assumptions":[A("expression","目标是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("smooth","目标在 x0 附近二阶连续可微","caller"),A("converges","迭代在上限内达到一阶最优性","error:E.NUMERICAL.NO_CONVERGENCE"),A("minimum","驻点不是鞍点或极大值","check:not_saddle"),A("local_only","只保证局部最优","caller")],
+   "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["first_order_optimal","not_saddle","all_finite"]}
 RECEIPT["optim.local.fminsearch"]={"method_id":"aeoi:fminsearch:nelder-mead-lagarias","assumptions":[A("expression","目标是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","单纯形在迭代上限内收缩到容差","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是 tol_x 分辨率下的局部极小；Nelder–Mead 没有一般的收敛保证","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["probe_local_minimum","all_finite"]}
 RECEIPT["nonlinear.root.fzero"]={"method_id":"aeoi:fzero:brent-zeroin","assumptions":[A("expression","f 是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("sign_change","区间两端变号（给定或搜到）","error:E.DOMAIN.NO_SIGN_CHANGE"),A("continuous","f 在区间上连续（否则变号点可能是极点）","check:not_a_pole"),A("intended_root","求的是区间里的根；只给 x0 时搜到的区间不一定含想要的根","warning:W.DOMAIN.BRACKET_SEARCHED")],
@@ -1954,6 +2004,8 @@ GUARDS["calculus.quadrature.integral"]={"tolerance_met":["/value","/error_estima
 GUARDS["optim.linear.linprog"]={"kkt":["/x","/fval","/lambda"]}
 GUARDS["optim.local.fmincon"]={"kkt":["/x","/solution","/fval","/lambda"]}
 GUARDS["optim.local.fminsearch"]={"probe_local_minimum":["/x","/solution","/fval"]}
+GUARDS["stats.regression.regress"]={"backward_stable":["/b","/bint","/std_errors","/t","/p_values"],"statistics_resolved":["/bint","/std_errors","/t","/p_values","/rint","/outliers","/stats","/stats_vector"]}
+GUARDS["optim.local.fminunc"]={"first_order_optimal":["/x","/solution","/fval"],"not_saddle":["/x","/solution","/fval"]}
 GUARDS["nonlinear.root.fzero"]={"sign_change":["/x","/fx"],"not_a_pole":["/x","/fx"]}
 GUARDS["nonlinear.system.fsolve"]={"newton_step_small":["/x","/solution"]}
 GUARDS["optim.lsq.lsqnonlin"]={"residual_small":["/x","/solution","/residual","/resnorm"],"all_finite":["/x","/residual","/resnorm"]}
@@ -1988,6 +2040,8 @@ COVERAGE["stats.describe.cov"]={"symmetric":"full","positive_semidefinite":"full
 COVERAGE["stats.describe.histcounts"]={"counts_conserved":"full"}
 COVERAGE["interp.grid.spline"]={"pieces_interpolate":"full","spline_c2":"full","local_bounds":"full"}
 COVERAGE["interp.grid.interp2"]={"local_bounds":"full","pieces_interpolate":"full"}
+COVERAGE["stats.regression.regress"]={"backward_stable":"full","statistics_resolved":"full"}
+COVERAGE["optim.local.fminunc"]={"first_order_optimal":"full","not_saddle":"full"}
 COVERAGE["signal.spectral.spectrogram"]={"all_finite":"full","psd_nonnegative":"full","segment_power_matches":"full"}
 COVERAGE["signal.spectral.hilbert"]={"all_finite":"full","real_part_matches":"full","one_sided_spectrum":"full"}
 COVERAGE["signal.filter.conv"]={"all_finite":"full"}
@@ -2045,6 +2099,7 @@ NONFINITE_ALLOWED={
  "stats.describe.histcounts":["/edges"],                  # user-given infinite edges
  "stats.describe.moments":["/mean","/std","/var"],         # includenan / empty after omitnan
  "stats.describe.quantile":["/median","/quantiles"],
+ "stats.regression.regress":["/r","/rint","/stats","/stats_vector","/t","/p_values"],  # skipped rows; p = 1; exact fit
 }
 for op,ptrs in NONFINITE_ALLOWED.items():
     RECEIPT[op]["nonfinite_allowed"]=ptrs

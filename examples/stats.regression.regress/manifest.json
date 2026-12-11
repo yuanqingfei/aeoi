@@ -1,0 +1,195 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.regression.regress",
+  "version": "0.5.0",
+  "title": "Multiple linear regression",
+  "description": "多元线性回归（= MATLAB [b, bint, r, rint, stats] = regress(y, X, alpha)）：最小二乘系数 b 及其置信区间、残差及留一残差区间（区间不含 0 的观测列为 outliers）、R²、F 统计量及其 p 值、误差方差；另给每个系数的标准误、t 值与双侧 p 值。X 自己带常数列（同 MATLAB，不自动加截距）；没有常数列时 R² 与 F 的含义改变，发警告。含 NaN 的行被跳过（同 MATLAB）。最小二乘与 polyfit 同一内核（列缩放 QR、秩检验、迭代精化），t、F 分布用正则化不完全 Beta 函数。",
+  "category": "analysis",
+  "tags": [
+    "regression",
+    "least-squares",
+    "statistics",
+    "regress",
+    "confidence-interval",
+    "p-value"
+  ],
+  "applicability": {
+    "preconditions": [
+      "X 为 [n, p]，每行一个观测",
+      "有效观测数 > p",
+      "误差独立、同方差、正态（区间与 p 值的前提）"
+    ],
+    "not_for": [
+      "加权回归、稳健回归（robustfit）",
+      "交互项、类别变量的自动编码（fitlm）",
+      "预测区间（以后的 fitlm / predict）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "b：X·D⁻¹ 的 Householder QR（D = 列 2-范数），秩检验 |r_jj|/‖X_j‖ ≤ max(n, p)·u·max（不满秩报 E.VALIDATION.RANK_DEFICIENT），校正的半正规方程精化至多 3 步。σ̂² = ‖r‖²/ν，ν = n − p；se_j = σ̂·‖R⁻¹ 的第 j 行‖；bint = b ± t_{1−α/2,ν}·se；t_j = b_j/se_j，p_j = P(|T_ν| ≥ |t_j|)。rint：h_i = ‖Q 的第 i 行‖²，σ̂_(i)² = (ν·σ̂²/(ν−1) − r_i²/((ν−1)(1−h_i)))₊，r_i ± t_{1−α/2,ν−1}·sqrt(1−h_i)·σ̂_(i)（ν = 1 时用 σ̂ 与 t_ν；1 − h_i ≤ sqrt(u) 时区间为 ±Inf）。R² = 1 − SSE/TSS，F = (RSS/(p−1))/σ̂²，p_F = P(F_{p−1,ν} ≥ F)。t、F 尾概率：I_x(a, b) 的连分式（Lentz），ln B 对大自由度用 Stirling 差分；t 分位数用 zeroin（fzero 内核）",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "N. R. Draper, H. Smith, Applied Regression Analysis, 3rd ed., Wiley 1998, Ch. 2–5"
+      },
+      {
+        "type": "textbook",
+        "cite": "S. Chatterjee, A. S. Hadi, Sensitivity Analysis in Linear Regression, Wiley 1988（留一方差 σ̂_(i)）"
+      },
+      {
+        "type": "textbook",
+        "cite": "Å. Björck, Numerical Methods for Least Squares Problems, SIAM 1996, §2.4（校正的半正规方程）"
+      },
+      {
+        "type": "textbook",
+        "cite": "W. H. Press et al., Numerical Recipes, 3rd ed., CUP 2007, §6.4（不完全 Beta 函数）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "regress::fit",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_columns": 500,
+    "max_rows": 1000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.regression.regress/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.RANK_DEFICIENT",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.NO_CONSTANT",
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
+  "mcp": {
+    "tool_name": "stats_regression_regress",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:regress:scaled-qr-refined",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "y、X 的数值有限或为 NaN（缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "full_rank",
+        "statement": "X 的有效行列满秩",
+        "enforced_by": "error:E.VALIDATION.RANK_DEFICIENT"
+      },
+      {
+        "id": "enough_rows",
+        "statement": "有效行数 > p",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "constant",
+        "statement": "R²、F 按含截距的定义计算",
+        "enforced_by": "warning:W.DOMAIN.NO_CONSTANT"
+      },
+      {
+        "id": "conditioning",
+        "statement": "κ₁(X·D⁻¹) ≤ 1e10",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      },
+      {
+        "id": "noise_model",
+        "statement": "区间与 p 值假设误差独立、同方差、正态",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "backward_stable",
+      "statistics_resolved",
+      "all_finite"
+    ],
+    "coverage": {
+      "backward_stable": "full",
+      "statistics_resolved": "full"
+    },
+    "guards": {
+      "backward_stable": [
+        "/b",
+        "/bint",
+        "/std_errors",
+        "/t",
+        "/p_values"
+      ],
+      "statistics_resolved": [
+        "/bint",
+        "/std_errors",
+        "/t",
+        "/p_values",
+        "/rint",
+        "/outliers",
+        "/stats",
+        "/stats_vector"
+      ]
+    },
+    "nonfinite_allowed": [
+      "/r",
+      "/rint",
+      "/stats",
+      "/stats_vector",
+      "/t",
+      "/p_values"
+    ]
+  }
+}

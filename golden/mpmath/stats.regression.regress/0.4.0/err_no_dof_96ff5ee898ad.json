@@ -1,0 +1,47 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.regression.regress",
+ "operator_version": "0.4.0",
+ "case_family": "err_no_dof",
+ "request": {
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    3.511109387193998,
+    5.987295420548079,
+    4.436429960144671
+   ]
+  },
+  "X": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    3
+   ],
+   "data": [
+    1.0,
+    3.2622856231054587,
+    0.44394470043189926,
+    1.0,
+    6.376350859167897,
+    4.900006338745905,
+    1.0,
+    4.395845225303074,
+    2.553770867095081
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath (50 digits) for b and every statistic; numpy lstsq and scipy.stats as V-11 cross-checks",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261212,
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.SHAPE"
+}

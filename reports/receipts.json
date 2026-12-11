@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1678,
-  "golden_errors": 417,
+  "golden_successes": 1700,
+  "golden_errors": 427,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -189,6 +189,10 @@
     "optim.local.fminsearch": {
       "verified": 5
     },
+    "optim.local.fminunc": {
+      "unverified": 1,
+      "verified": 8
+    },
     "optim.lsq.lsqlin": {
       "verified": 8
     },
@@ -255,6 +259,10 @@
     },
     "stats.describe.quantile": {
       "verified": 15
+    },
+    "stats.regression.regress": {
+      "unverified": 1,
+      "verified": 12
     }
   },
   "replay_verdict": "bitwise_match on every golden success; error_reproduced on every error"

@@ -1,0 +1,35 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.local.fminunc",
+ "operator_version": "0.4.0",
+ "case_family": "log_barrier",
+ "request": {
+  "unknowns": [
+   "x",
+   "y"
+  ],
+  "objective": "x^2 + y^2 - log(x) - log(y)",
+  "x0": [
+   2.0,
+   0.5
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (Newton on the gradient, mp.diff); scipy BFGS as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "x_star": [
+   0.7071067811865476,
+   0.7071067811865476
+  ],
+  "f_star": 1.6931471805599454,
+  "g0_inf": 3.5,
+  "gradient_threshold": 3.5e-06,
+  "x_tolerance": 3.5017071067811863e-06
+ }
+}

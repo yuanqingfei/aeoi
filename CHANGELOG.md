@@ -2,6 +2,47 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.50-draft（2026-12-11）
+
+起因：第 17 批，第 3 层：`regress`（10.77）与 `fminunc`（10.78）。作者的决定（2026-12-11）：regress 输出同 MATLAB 全套，另加每个系数的标准误、t、p 值；截距同 MATLAB，由 X 自带全 1 列，没有时发警告并给补丁；fminunc 用 BFGS + 自动微分梯度，缺省容差同 MATLAB。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.77（新） | RG-1 … RG-7：NaN 行跳过；秩不足报 RANK_DEFICIENT（不像 MATLAB 那样给基本解）；bint / t / p；MATLAB 的留一残差区间；R²、F 与常数项判定（含“隐含常数”）；后置条件 `statistics_resolved`（精确拟合时统计量只是舍入噪声）；t、F 分布的计算方法 |
+| 2 | 10.78（新） | FU-1 … FU-7：MATLAB 缺省容差（梯度阈值相对 ‖∇f(x0)‖∞）与 ObjectiveLimit；BFGS + 强 Wolfe 线搜索；步长停止时一阶条件如实报告；Hessian 由精确梯度差分得到，`not_saddle` 列为后置条件 |
+| 3 | 5.1 | 登记 `W.DOMAIN.NO_CONSTANT`、`W.DOMAIN.SADDLE_POINT` |
+| 4 | 第 10 章索引、12.3 | 两个新 profile；roadmap 89 / 102，内核 40 个 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::linreg`（新） | polyfit 的最小二乘核心原样抽出（列缩放 QR、秩检验、精化、误差估计），另加 diag((XᵀX)⁻¹) 与 hat 对角；polyfit 改为调用它，结果逐位不变（RI-1） |
+| `aeoi-core::kernels::dist`（新） | 正则化不完全 Beta（连分式）、t 双侧尾概率、F 上尾概率、t 分位数（zeroin）；大自由度下 ln B 用 Stirling 差分 |
+| `aeoi-core::kernels::quasi`（新） | BFGS（逆 Hessian）与强 Wolfe 线搜索，带 ObjectiveLimit |
+| `aeoi-numeric::regress`、`fminunc`（新） | 两个算子；fminunc 复用 fmincon 的 `optim::model` |
+| golden | regress：mpmath 50 位真值（含全部统计量与留一区间），numpy / scipy 交叉核对，18 例（5 例错误，1 例精确拟合按 RG-6 预测）；fminunc：mpmath 40 位的 x*（∇f = 0 的 Newton），scipy BFGS 交叉核对，容许偏差由 H* 推出，14 例（5 例错误，1 例鞍点） |
+| 一致性规则 | `rule_regress`（对真值；bint 由 scipy 的 t 分位数独立重算；R² 由返回的残差重算；b 的界由运行器自己算的 κ₂ 给出）、`rule_fminunc`（对 x*；梯度阈值；由运行器的表达式求值做四阶中心差分，独立检查 ‖∇f‖∞）。代理改写 4 种 |
+| 示例 | regress：油耗对质量与功率、没有常数列、列共线；fminunc：Rosenbrock、鞍点、无下界 |
+
+**开发中发现的问题**
+
+- 精确拟合（数据恰好在模型上）时，残差只剩舍入噪声，σ̂、标准误、t、p 与 50 位真值相差 40%：这些量本身就是舍入误差的产物。MATLAB 照样输出。新增后置条件 `statistics_resolved`（RG-6），golden 由生成脚本根据精确残差独立预测。
+- 只有截距的模型（p = 1）：真值 R² = 0，实现给出 1e-16，用相对误差比较会失败。R² 改为绝对误差比较（它是 [0, 1] 内的量）。
+- 无下界的目标 −x：线搜索在 |x| ≈ 1e18 处步长低于 f 的分辨率，以“步长过小”停止，只靠后置条件标出。改为照 MATLAB 的 ObjectiveLimit（−1e20）：扩展阶段一旦低于它立即停下，报 `E.DOMAIN.UNBOUNDED`。
+- 一致性规则最初用二阶中心差分独立检查梯度，截断误差（h² f‴）在 Rosenbrock 紧容差用例上超过阈值 20 倍；改为四阶中心差分。
+- 收紧 optimality_tolerance 而不收紧 step_tolerance 时会先因步长停止（MATLAB 同样）；写进 FU-3，golden 的紧容差用例两者一起收紧。
+
+**结果**
+
+- parity：regress 的系数（列缩放后）与 50 位真值相差 1.2e-16，标准误、t、p 值最多 1e-11；fminunc 的 x 最多用掉容许偏差的 0.24，Rosenbrock 用 MATLAB 缺省容差 36 次迭代、46 次求值。
+- polyfit 改用共享内核后结果逐位不变。`cargo test --workspace --release` 全部通过；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2344 通过 / 0 失败 / 199 跳过（2543 例）。有数值规则的算子 72 / 83（87%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 136 种（新增 4 种）。
+- roadmap：89 / 102（87%），83 个算子，40 个内核（新增 linreg、dist；quasi 由“待新写”变为已有）。
+
 ## v0.4.49-draft（2026-12-11）
 
 起因：作者转来另一个 AI 对剩余算子的建议，其中一条是“在信封层统一拦截 NaN / Inf”。现有机制（输入的 `NON_FINITE`、计算中的 `NON_FINITE_EVALUATION`、各算子的 `all_finite` 后置条件）已覆盖大部分情形，但都依赖每个算子自己声明检查；漏写或写错时，NaN / Inf 会以 `verified` 交给下游。作者同意补一道框架级兜底。“一律转成错误”不采纳：有些非有限值本身就是正确答案（无穿越时的裕度、带积分器的 DC 增益、`extrapolation = nan`、`includenan` 的统计量、回显的无穷界）。

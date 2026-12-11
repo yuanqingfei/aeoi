@@ -1,0 +1,216 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.local.fminunc",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "x": [
+      0.0,
+      0.0
+    ],
+    "solution": {
+      "x": 0.0,
+      "y": 0.0
+    },
+    "fval": 0.0,
+    "gradient": [
+      0.0,
+      0.0
+    ],
+    "first_order_optimality": 0.0,
+    "hessian": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        2.0,
+        0.0,
+        0.0,
+        -1.999999999907601
+      ]
+    },
+    "iterations": 1,
+    "evaluations": 2,
+    "exit_reason": "first_order_optimality",
+    "tolerances": {
+      "optimality_tolerance": 1e-06,
+      "step_tolerance": 1e-06,
+      "max_iterations": 400,
+      "max_function_evaluations": 200,
+      "objective_limit": -1e+20,
+      "gradient_threshold": 2e-06
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 1,
+      "criterion": "‖∇f‖∞ ≤ optimality_tolerance·max(1, ‖∇f(x0)‖∞)，或步长 ‖Δx‖∞ ≤ step_tolerance·(1 + ‖x‖∞)"
+    },
+    "residual": {
+      "gradient_inf": 0.0,
+      "threshold": 2e-06,
+      "definition": "‖∇f(x)‖∞，梯度由自动微分精确求得（不含截断误差）"
+    },
+    "condition": {
+      "hessian_positive_definite": false,
+      "hessian_basis": "精确梯度的中心差分，h_j = u^(1/3)·max(1, |x_j|)，对称化"
+    },
+    "error_estimate": {
+      "basis": "无先验界：局部极小点的精度取决于 Hessian 的条件；一阶最优性见 residual"
+    },
+    "checks": {
+      "first_order_optimal": true,
+      "not_saddle": false,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "optimum": "local",
+      "method": "BFGS（逆 Hessian 更新）+ 强 Wolfe 线搜索（c1 = 1e-4，c2 = 0.9）；梯度由自动微分（3.15 EX-8）",
+      "hessian_evaluations": 4
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:fminunc:bfgs-strong-wolfe-ad",
+      "routine": "quasi::bfgs",
+      "provenance": "aeoi://operators/optim.local.fminunc/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "目标是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "smooth",
+        "statement": "目标在 x0 附近二阶连续可微",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "converges",
+        "statement": "迭代在上限内达到一阶最优性",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "minimum",
+        "statement": "驻点不是鞍点或极大值",
+        "enforced_by": "check:not_saddle"
+      },
+      {
+        "id": "local_only",
+        "statement": "只保证局部最优",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": "无先验界：局部极小点的精度取决于 Hessian 的条件；一阶最优性见 residual"
+    },
+    "evidence": {
+      "claim": "unverified",
+      "postconditions": {
+        "first_order_optimal": true,
+        "not_saddle": false,
+        "all_finite": true
+      },
+      "failed": [
+        "not_saddle"
+      ],
+      "convergence": {
+        "converged": true,
+        "iterations": 1
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "first_order_optimal": "full",
+        "not_saddle": "full",
+        "all_finite": "full"
+      },
+      "unreliable": [
+        "/x",
+        "/solution",
+        "/fval"
+      ]
+    },
+    "fingerprint": {
+      "request": "sha256:d35fd590f3ba67874314511c6786f2f3afa4b7b58622f0f155fd4fc9e0cda1ba",
+      "result": "sha256:3ca1bd52e6cacf1f1e361e6f3f0d5716542a0eb3aa9435f08e736e0c063100eb",
+      "output_hash": "sha256:8684e29958f15fe74eaf483cdb0515dedc0900e212c565e3884fbe53467c057e",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of optim.local.fminunc@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.DOMAIN.SADDLE_POINT",
+      "message": "梯度为零，但有限差分 Hessian 有明显的负曲率方向：这一点是鞍点或极大值，不是极小值。",
+      "path": "/x"
+    },
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "后置条件未满足或未给出：not_saddle；结果不能视为已验证；不可依赖的结果字段：/x, /solution, /fval",
+      "details": {
+        "failed": [
+          "not_saddle"
+        ],
+        "postconditions": {
+          "first_order_optimal": true,
+          "not_saddle": false,
+          "all_finite": true
+        },
+        "unreliable": [
+          "/x",
+          "/solution",
+          "/fval"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:8da7d1b3aee1e929284f6a198c9a80e1ed595c2c202a43189cd2ddd9521c9bda",
+    "output_hash": "sha256:8684e29958f15fe74eaf483cdb0515dedc0900e212c565e3884fbe53467c057e",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.357655
+  }
+}

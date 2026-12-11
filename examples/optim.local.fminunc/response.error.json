@@ -1,0 +1,48 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.local.fminunc",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.UNBOUNDED",
+    "category": "domain",
+    "retryable": true,
+    "message": "目标函数值降到 -1.730e20，低于 objective_limit = -1e20（同 MATLAB 的 ObjectiveLimit）：目标在这个方向上看来没有下界。",
+    "agent_hint": "检查目标函数是否写错（符号、缺项）；若确实有下界，降低 objective_limit。",
+    "details": {
+      "path": "/objective",
+      "best": {
+        "x": [
+          -13154261315.793127,
+          1.1535639387052764e+20
+        ],
+        "fval": -1.7303459084741142e+20,
+        "first_order_optimality": 26308522631.586254,
+        "iterations": 47,
+        "evaluations": 48
+      }
+    },
+    "remediation": [
+      {
+        "id": "bounded",
+        "kind": "ask_user",
+        "description": "目标函数是否应当有下界？是否需要约束（fmincon）？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.205743
+  }
+}

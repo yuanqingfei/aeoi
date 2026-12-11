@@ -1,0 +1,74 @@
+{
+  "optim.local.fminunc": {
+    "cases": 14,
+    "error_cases": 5,
+    "worst_x_error_over_tolerance": 0.23914996532691996,
+    "cases_detail": [
+      {
+        "family": "beale",
+        "x_error": 1.1167496847264147e-6,
+        "x_tolerance": 0.0004327278095238095,
+        "iterations": 15,
+        "evaluations": 16
+      },
+      {
+        "family": "exp_minus_linear",
+        "x_error": 2.706515100925344e-8,
+        "x_tolerance": 0.00003617276699355589,
+        "iterations": 8,
+        "evaluations": 9
+      },
+      {
+        "family": "log_barrier",
+        "x_error": 8.374331331717499e-7,
+        "x_tolerance": 3.5017071067811863e-6,
+        "iterations": 7,
+        "evaluations": 8
+      },
+      {
+        "family": "params_scaled",
+        "x_error": 4.978516465747873e-8,
+        "x_tolerance": 0.008008008003501751,
+        "iterations": 4,
+        "evaluations": 13
+      },
+      {
+        "family": "quadratic_5d",
+        "x_error": 1.3114124675084327e-7,
+        "x_tolerance": 8.754832980972518e-6,
+        "iterations": 9,
+        "evaluations": 10
+      },
+      {
+        "family": "quartic_degenerate",
+        "x_error": 0.0,
+        "x_tolerance": 0.010100000000000001,
+        "iterations": 1,
+        "evaluations": 2
+      },
+      {
+        "family": "rosenbrock",
+        "x_error": 1.6392749347948765e-6,
+        "x_tolerance": 0.0025915139999999988,
+        "iterations": 36,
+        "evaluations": 46
+      },
+      {
+        "family": "rosenbrock_tight",
+        "x_error": 3.212985433265203e-13,
+        "x_tolerance": 4.591511999999999e-9,
+        "iterations": 38,
+        "evaluations": 48
+      },
+      {
+        "family": "saddle_on_axis",
+        "x_error": 0.0,
+        "x_tolerance": 4.0009999999999995e-6,
+        "iterations": 1,
+        "evaluations": 2
+      }
+    ]
+  },
+  "reference": "mpmath 40 digits: Newton on ∇f = 0 (mp.diff), from scipy BFGS's answer; scipy BFGS within 1e-4 as V-11. Not MATLAB.",
+  "tolerance": "‖x − x*‖∞ ≤ 4‖H*⁻¹‖∞·tol_g + 1e-9(1 + ‖x*‖∞), tol_g = optimality_tolerance·max(1, ‖∇f(x0)‖∞); degenerate and saddle cases carry their own bound"
+}

@@ -1,0 +1,160 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "optim.local.fminunc",
+  "version": "0.5.0",
+  "title": "Unconstrained smooth minimization (quasi-Newton)",
+  "description": "无约束光滑函数的局部最小化（= MATLAB fminunc，quasi-newton 算法）：目标用 3.15 的表达式语言写，梯度由自动微分精确求得（MATLAB 缺省用有限差分）。BFGS 更新逆 Hessian，强 Wolfe 线搜索。缺省容差同 MATLAB（optimality 1e-6、step 1e-6、400 次迭代、100·n 次求值）。收敛后用精确梯度的中心差分构造 Hessian，检查不是鞍点或极大值。不收敛时报错并附最好的点。",
+  "category": "analysis",
+  "tags": [
+    "optimization",
+    "unconstrained",
+    "quasi-newton",
+    "bfgs",
+    "fminunc"
+  ],
+  "applicability": {
+    "preconditions": [
+      "目标在 x0 附近光滑（二阶连续可微）",
+      "x0 由调用方给出"
+    ],
+    "not_for": [
+      "有约束的问题（fmincon）",
+      "非光滑目标（fminsearch）",
+      "全局最优",
+      "trust-region 算法（需要用户提供 Hessian）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "BFGS（Nocedal–Wright Alg. 6.1）：H₀ = I，第一步步长 min(1, 1/‖g₀‖∞)，第一次更新前 H 缩放为 (yᵀs/yᵀy)·I；yᵀs ≤ 0 时不更新；方向不下降时 H 重置为 I。线搜索满足强 Wolfe 条件（c1 = 1e-4，c2 = 0.9；Alg. 3.5 加倍扩展、Alg. 3.6 zoom，保护的三次插值）。停止：‖∇f‖∞ ≤ optimality_tolerance·max(1, ‖∇f(x0)‖∞)；f < objective_limit（缺省 −1e20，同 MATLAB）报 E.DOMAIN.UNBOUNDED；或 ‖Δx‖∞ ≤ step_tolerance·(1 + ‖x‖∞)（此时一阶条件可能不满足，后置条件如实报告）。Hessian：精确梯度的中心差分 h_j = u^(1/3)·max(1, |x_j|)，对称化；not_saddle：H + δI 可做 Cholesky，δ = 1e-8·max(1, max|H_ij|)",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §3.5（强 Wolfe 线搜索）、§6.1（BFGS）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "quasi::bfgs",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_unknowns": 200,
+    "max_expression_length": 4096
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/optim.local.fminunc/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.EXPRESSION",
+    "E.DOMAIN.UNBOUNDED",
+    "E.NUMERICAL.NON_FINITE_EVALUATION",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.SADDLE_POINT"
+  ],
+  "mcp": {
+    "tool_name": "optim_local_fminunc",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:fminunc:bfgs-strong-wolfe-ad",
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "目标是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "smooth",
+        "statement": "目标在 x0 附近二阶连续可微",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "converges",
+        "statement": "迭代在上限内达到一阶最优性",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "minimum",
+        "statement": "驻点不是鞍点或极大值",
+        "enforced_by": "check:not_saddle"
+      },
+      {
+        "id": "local_only",
+        "statement": "只保证局部最优",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none"
+    },
+    "postconditions": [
+      "first_order_optimal",
+      "not_saddle",
+      "all_finite"
+    ],
+    "coverage": {
+      "first_order_optimal": "full",
+      "not_saddle": "full"
+    },
+    "guards": {
+      "first_order_optimal": [
+        "/x",
+        "/solution",
+        "/fval"
+      ],
+      "not_saddle": [
+        "/x",
+        "/solution",
+        "/fval"
+      ]
+    }
+  }
+}

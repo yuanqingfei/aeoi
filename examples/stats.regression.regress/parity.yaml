@@ -1,0 +1,24 @@
+# Parity test spec — stats.regression.regress 0.4.0 (AEOI v0.4.50-draft)
+operator: stats.regression.regress
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, 50 digits", role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_regress.py,
+     golden_store: "golden/mpmath/stats.regression.regress/0.4.0/*.json",
+     note: "normal equations solved in mpmath; every statistic (se, t, p, bint, rint with MATLAB regress's leave-one-out formula, R², F, p_F) from the same 50-digit solution; probabilities with mpmath.betainc. NOT MATLAB output"}
+  - {engine: numpy / scipy, role: cross_check, status: active, note: "V-11 in the generator: numpy.linalg.lstsq for b; scipy.stats t.ppf and f.sf for the critical value and p_F"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "[b, bint, r, rint, stats] = regress(y, X, alpha)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_regress"
+tolerance_class: T1
+compare:
+  b: "‖D(b̂ − b*)‖₂/‖D·b*‖₂ ≤ max(1e-12, 10·trust.error_estimate.Db_rel_forward_2), D = column norms of the used rows"
+  statistics: "relative 1e-9 (bint, std_errors, t, F, σ̂²); p values 1e-8; R² absolute 1e-11; t_critical 1e-13; r and rint relative to max|r|"
+  exact_fit: "statistics_resolved = false (RG-6), predicted by the generator from the exact residual; the statistics are not compared"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_regress)
+  b: "as above"
+  statistics: "as above; NaN exactly where rows were skipped"
+  independent: "the runner recomputes R², F and bint from the returned b, r and std_errors with its own t / F quantiles (scipy.stats) (RG-4, RG-5)"
+case_families:
+  - {name: "intercept_two_predictors / alpha_0_01 / quadratic_trend / constant_last / implied_constant_dummies / badly_scaled / outlier", n: 7}
+  - {name: "no_constant", n: 1, note: "W.DOMAIN.NO_CONSTANT"}
+  - {name: "dof_one / dof_two / mean_only / missing_values", n: 4, note: "rint's special cases; p = 1 (F undefined); NaN rows skipped"}
+  - {name: "exact_fit", n: 1, note: "statistics_resolved = false"}
+  - {name: errors, n: 5, expect: "E.VALIDATION.RANK_DEFICIENT, SHAPE ×2 (row mismatch, no residual dof), SCHEMA (alpha), NON_FINITE (Inf)"}

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.regression.regress/0.4.0/output",
+  "type": "object",
+  "required": [
+    "b",
+    "bint",
+    "r",
+    "rint",
+    "stats",
+    "stats_vector",
+    "std_errors",
+    "t",
+    "p_values",
+    "dof",
+    "rows_used",
+    "alpha",
+    "t_critical",
+    "has_constant",
+    "outliers"
+  ],
+  "properties": {
+    "b": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数 [p]，顺序同 X 的列"
+    },
+    "bint": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数的 100(1−α)% 置信区间 [p, 2]"
+    },
+    "r": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "残差 [n]，跳过的行为 NaN"
+    },
+    "rint": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "留一残差区间 [n, 2]（MATLAB regress 的 rint）"
+    },
+    "stats": {
+      "type": "object",
+      "description": "r_squared、f_statistic、f_p_value、error_variance（p = 1 时 F 与 p 值为 NaN）"
+    },
+    "stats_vector": {
+      "type": "array",
+      "description": "MATLAB 的 stats：[R², F, p, σ̂²]"
+    },
+    "std_errors": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数标准误 [p]"
+    },
+    "t": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "t 值 b/se [p]"
+    },
+    "p_values": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "双侧 p 值 [p]"
+    },
+    "dof": {
+      "type": "integer",
+      "description": "残差自由度 ν = 有效行数 − p"
+    },
+    "rows_used": {
+      "type": "integer"
+    },
+    "alpha": {
+      "type": "number"
+    },
+    "t_critical": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "t_{1−α/2, ν}"
+    },
+    "has_constant": {
+      "type": "boolean",
+      "description": "X 是否有常数列（或能组合出常数）"
+    },
+    "outliers": {
+      "type": "array",
+      "description": "rint 不含 0 的观测下标（从 0 起算）"
+    }
+  }
+}

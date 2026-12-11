@@ -135,9 +135,9 @@ impl Operator for Linprog {
 }
 
 // ============================================================================================ shared: expressions
-struct Model {
-    names: Vec<String>,
-    n: usize,
+pub(crate) struct Model {
+    pub(crate) names: Vec<String>,
+    pub(crate) n: usize,
     obj: Node,
     ineq: Vec<Node>,
     eq: Vec<Node>,
@@ -152,10 +152,10 @@ impl Model {
     fn seed(&self) -> Vec<Option<usize>> {
         (0..self.n + self.params.len()).map(|k| if k < self.n { Some(k) } else { None }).collect()
     }
-    fn f(&self, x: &[f64]) -> f64 {
+    pub(crate) fn f(&self, x: &[f64]) -> f64 {
         eval(&self.obj, &self.vars(x))
     }
-    fn fg(&self, x: &[f64]) -> (f64, Vec<f64>) {
+    pub(crate) fn fg(&self, x: &[f64]) -> (f64, Vec<f64>) {
         eval_grad(&self.obj, &self.vars(x), &self.seed(), self.n)
     }
     fn cg(&self, nodes: &[Node], x: &[f64]) -> (Vec<f64>, Vec<Vec<f64>>) {
@@ -165,7 +165,7 @@ impl Model {
     }
 }
 
-fn model(args: &Value, constraints: bool) -> Result<(Model, Vec<f64>), OpError> {
+pub(crate) fn model(args: &Value, constraints: bool) -> Result<(Model, Vec<f64>), OpError> {
     let names: Vec<String> = args["unknowns"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
     for (k, u) in names.iter().enumerate() {
         check_name(u).map_err(|m| OpError::new("E.VALIDATION.EXPRESSION", m, "换一个名字。").path(&format!("/unknowns/{k}")).detail("kind", json!("bad_name")))?;
@@ -198,7 +198,7 @@ fn model(args: &Value, constraints: bool) -> Result<(Model, Vec<f64>), OpError> 
     Ok((Model { names, n, obj, ineq, eq, params: pv }, x0))
 }
 
-fn solution_obj(names: &[String], x: &[f64]) -> Value {
+pub(crate) fn solution_obj(names: &[String], x: &[f64]) -> Value {
     Value::Object(names.iter().zip(x).map(|(k, v)| (k.clone(), num(*v))).collect())
 }
 

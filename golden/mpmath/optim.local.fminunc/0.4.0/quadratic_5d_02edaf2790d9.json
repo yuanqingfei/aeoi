@@ -1,0 +1,44 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.local.fminunc",
+ "operator_version": "0.4.0",
+ "case_family": "quadratic_5d",
+ "request": {
+  "unknowns": [
+   "x0",
+   "x1",
+   "x2",
+   "x3",
+   "x4"
+  ],
+  "objective": "2*x0^2 + 1.5*x1^2 + 2.5*x2^2 + 3*x3^2 + 1*x4^2 + 1*x0*x1 + 1*x1*x2 + 2*x2*x3 + 1*x3*x4 - (1*x0 + -2*x1 + 3*x2 + 0*x3 + 1*x4)",
+  "x0": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (Newton on the gradient, mp.diff); scipy BFGS as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "x_star": [
+   0.547568710359408,
+   -1.190274841437632,
+   1.0232558139534884,
+   -0.4630021141649049,
+   0.7315010570824524
+  ],
+  "f_star": -3.3646934460887947,
+  "g0_inf": 3.0,
+  "gradient_threshold": 3e-06,
+  "x_tolerance": 8.754832980972518e-06
+ }
+}

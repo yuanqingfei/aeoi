@@ -271,7 +271,7 @@ graph BT
 
 ## 4. 多项式、插值、拟合
 
-7 个算子（覆盖本类 7 / 9 个目标函数），用到 11 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
+7 个算子（覆盖本类 7 / 9 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
 
 ```mermaid
 graph BT
@@ -293,8 +293,8 @@ graph BT
   poly["poly"]:::done
   spline["spline"]:::done
   lsq["lsq"]:::done
-  o_fit_poly_polyfit --> dense
-  o_fit_poly_polyfit --> svd
+  linreg["linreg"]:::done
+  o_fit_poly_polyfit --> linreg
   o_fit_poly_polyval --> poly
   o_fit_poly_polyval --> sum
   o_fit_poly_roots --> poly
@@ -315,6 +315,7 @@ graph BT
   spline --> dense
   lsq --> dense
   lsq --> svd
+  linreg --> dense
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32
@@ -358,7 +359,7 @@ graph BT
 
 ## 6. 非线性方程与优化
 
-9 个算子（覆盖本类 9 / 10 个目标函数），用到 10 个内核。单独的文件：[`deps/6-optim.mmd`](deps/6-optim.mmd)
+10 个算子（覆盖本类 10 / 10 个目标函数），用到 11 个内核。单独的文件：[`deps/6-optim.mmd`](deps/6-optim.mmd)
 
 ```mermaid
 graph BT
@@ -366,6 +367,7 @@ graph BT
   o_nonlinear_system_fsolve(["fsolve"]):::op
   o_optim_scalar_fminbnd(["fminbnd"]):::op
   o_optim_local_fminsearch(["fminsearch"]):::op
+  o_optim_local_fminunc(["fminunc"]):::op
   o_optim_local_fmincon(["fmincon"]):::op
   o_optim_linear_linprog(["linprog"]):::op
   o_optim_quadratic_quadprog(["quadprog"]):::op
@@ -381,6 +383,7 @@ graph BT
   bracket["bracket"]:::done
   newton["newton"]:::done
   lsq["lsq"]:::done
+  quasi["quasi"]:::done
   o_nonlinear_root_fzero --> bracket
   o_nonlinear_root_fzero --> expr
   o_nonlinear_system_fsolve --> expr
@@ -388,6 +391,8 @@ graph BT
   o_optim_scalar_fminbnd --> bracket
   o_optim_scalar_fminbnd --> expr
   o_optim_local_fminsearch --> expr
+  o_optim_local_fminunc --> expr
+  o_optim_local_fminunc --> quasi
   o_optim_local_fmincon --> expr
   o_optim_local_fmincon --> qp
   o_optim_linear_linprog --> lp
@@ -405,6 +410,7 @@ graph BT
   newton --> dense
   lsq --> dense
   lsq --> svd
+  quasi --> dense
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32
@@ -414,7 +420,7 @@ graph BT
 
 ## 7. 统计
 
-4 个算子（覆盖本类 6 / 8 个目标函数），用到 6 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
+5 个算子（覆盖本类 7 / 8 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
 
 ```mermaid
 graph BT
@@ -422,11 +428,15 @@ graph BT
   o_stats_describe_quantile(["median / quantile/prctile"]):::op
   o_stats_describe_cov(["cov/corrcoef"]):::op
   o_stats_describe_histcounts(["histcounts"]):::op
+  o_stats_regression_regress(["regress"]):::op
   sum["sum"]:::done
   dense["dense"]:::done
   cdense["cdense"]:::done
   schur["schur"]:::done
   eig["eig"]:::done
+  bracket["bracket"]:::done
+  linreg["linreg"]:::done
+  dist["dist"]:::done
   stats["stats"]:::done
   o_stats_describe_moments --> stats
   o_stats_describe_quantile --> stats
@@ -434,11 +444,15 @@ graph BT
   o_stats_describe_cov --> stats
   o_stats_describe_cov --> sum
   o_stats_describe_histcounts --> stats
+  o_stats_regression_regress --> dist
+  o_stats_regression_regress --> linreg
   dense --> sum
   cdense --> dense
   schur --> dense
   eig --> schur
   eig --> cdense
+  linreg --> dense
+  dist --> bracket
   stats --> sum
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b

@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 81 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 83 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -68,6 +68,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - integral 缺省容差 rel 1e-10、abs 1e-12，比 MATLAB 严；integral2 缺省同 MATLAB（rel 1e-6、abs 1e-10）。
   - ode23 在同样的 rtol 下全局误差比 ode45 大得多；看 `trust.checks.tolerance_consistent`，为 false 时收紧容差或改用 ode45。
   - fminsearch、fminbnd 的缺省容差与 MATLAB 相同（1e-4），结果只在这个分辨率下准确。
+  - fminunc 的缺省梯度阈值是相对的（1e-6·max(1, ‖∇f(x0)‖∞)），x 通常只准到 1e-6 左右；要更准，同时收紧 optimality_tolerance 和 step_tolerance。
+  - regress 不自动加截距：X 要自己带一列全 1（同 MATLAB）；精确拟合时统计量会被标为不可依赖。
 - 线性代数：
   - 解方程组用 `linalg_system_solve`，不要先求逆再相乘。
   - 判断矩阵是否奇异要看条件数或 rcond，不要看 det 的大小。
@@ -87,7 +89,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（81 个）
+## 算子目录（83 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -180,7 +182,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
 | ode_ivp_solve | ode45 / ode23 | states, rhs, initial, t_span | 缺省 Dormand–Prince 5(4)；`method = "ode23"` 用 Bogacki–Shampine 3(2)；都估计全局误差 |
 
-### 优化（7）
+### 优化（8）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | optim_linear_linprog | linprog | c | 变量缺省没有界；给出全部乘子 |
@@ -189,15 +191,17 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | optim_lsq_lsqnonlin | lsqnonlin | unknowns, residuals, x0 | 无约束 |
 | optim_local_fmincon | fmincon | unknowns, objective, x0 | SQP；用 KKT 残差验证 |
 | optim_local_fminsearch | fminsearch | unknowns, objective, x0 | Nelder–Mead，不需要导数 |
+| optim_local_fminunc | fminunc | unknowns, objective, x0 | BFGS，梯度由自动微分；收敛后检查不是鞍点；目标低于 −1e20 报无下界 |
 | optim_scalar_fminbnd | fminbnd | expression, interval | 求得极小后在 101 个点上探测更低的值 |
 
-### 统计（4）
+### 统计（5）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | stats_describe_moments | mean / std / var | x | 缺省 includenan，样本方差除以 n−1 |
 | stats_describe_quantile | median / quantile / prctile | x | 用 Hazen（type 5）定义 |
 | stats_describe_cov | cov / corrcoef | x（[n, p] 行是观测；或两个等长向量 x、y） | kind = correlation 即 corrcoef；nanflag includenan / omitrows；[1, p] 有歧义会报错；不给 p 值 |
 | stats_describe_histcounts | histcounts | x + (nbins 或 edges) | 没有 auto 分箱；最后一箱右闭；normalization count / probability / pdf / cdf / countdensity / cumcount；bin 从 0 起算，−1 = 未计入 |
+| stats_regression_regress | regress | y, X | 同 MATLAB 的 b、bint、r、rint、stats，另给标准误、t、p 值；X 自带常数列；含 NaN 的行跳过；列共线报 RANK_DEFICIENT |
 
 ## 典型流程
 

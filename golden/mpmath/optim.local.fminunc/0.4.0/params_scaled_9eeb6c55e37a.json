@@ -1,0 +1,39 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.local.fminunc",
+ "operator_version": "0.4.0",
+ "case_family": "params_scaled",
+ "request": {
+  "unknowns": [
+   "u",
+   "v"
+  ],
+  "objective": "a*(u - 1)^2 + b*(v + 2)^2 + u*v",
+  "x0": [
+   0.0,
+   0.0
+  ],
+  "params": {
+   "a": 1000,
+   "b": 0.5
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (Newton on the gradient, mp.diff); scipy BFGS as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "x_star": [
+   1.0015007503751876,
+   -3.0015007503751874
+  ],
+  "f_star": -2.5022511255627813,
+  "g0_inf": 2000.0,
+  "gradient_threshold": 0.002,
+  "x_tolerance": 0.008008008003501751
+ }
+}

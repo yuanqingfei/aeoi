@@ -26,3 +26,6 @@ pub mod window;
 pub mod diff;
 pub mod peaks;
 pub mod conv;
+pub mod linreg;
+pub mod dist;
+pub mod quasi;

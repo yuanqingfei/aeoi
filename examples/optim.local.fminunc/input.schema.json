@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.local.fminunc/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "unknowns",
+    "objective",
+    "x0"
+  ],
+  "properties": {
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "minItems": 1,
+      "maxItems": 200,
+      "uniqueItems": true,
+      "description": "未知量的名字"
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "目标函数（3.15 表达式），对未知量光滑"
+    },
+    "params": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "表达式里用到的具名常数"
+    },
+    "x0": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "初值（与 unknowns 等长）"
+    },
+    "optimality_tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1e-06,
+      "x-aeoi-provenance": "convention",
+      "description": "一阶最优性容差（相对 max(1, ‖∇f(x0)‖∞)），缺省 1e-6，同 MATLAB"
+    },
+    "step_tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1e-06,
+      "x-aeoi-provenance": "convention",
+      "description": "步长容差（相对 1 + ‖x‖∞），缺省 1e-6，同 MATLAB"
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 400,
+      "x-aeoi-provenance": "convention",
+      "description": "最大迭代次数，缺省 400，同 MATLAB"
+    },
+    "max_function_evaluations": {
+      "type": "integer",
+      "minimum": 1,
+      "x-aeoi-provenance": "convention",
+      "description": "最大求值次数（每次同时给出 f 与梯度），缺省 100·n，同 MATLAB"
+    },
+    "objective_limit": {
+      "type": "number",
+      "default": -1e+20,
+      "x-aeoi-provenance": "convention",
+      "description": "目标值低于它时认为无下界并报 E.DOMAIN.UNBOUNDED，缺省 −1e20，同 MATLAB 的 ObjectiveLimit"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

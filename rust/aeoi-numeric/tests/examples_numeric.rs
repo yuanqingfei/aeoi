@@ -901,3 +901,44 @@ fn interp2_example() {
     assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
     assert_eq!(e["error"]["details"]["transposed"], true);
 }
+
+/// v0.4.50: regress — request.json (fuel consumption against mass and power, with a constant column),
+/// request.no_constant.json (W.DOMAIN.NO_CONSTANT with an add-intercept patch), request.error.json (a column
+/// proportional to another → E.VALIDATION.RANK_DEFICIENT).
+#[test]
+fn regress_example() {
+    let op = "stats.regression.regress";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.no_constant.json", "response.no_constant.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert!(env["status"] != "error", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+    }
+    let nc = call(op, &read(&format!("{dir}/request.no_constant.json")));
+    let w = &nc["warnings"][0];
+    assert_eq!(w["code"], "W.DOMAIN.NO_CONSTANT");
+    assert_eq!(w["remediation"][0]["patch"][0]["value"]["shape"], serde_json::json!([12, 3]), "patch adds a column of ones");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.RANK_DEFICIENT");
+    assert_eq!(e["error"]["details"]["column"], 2);
+}
+
+/// v0.4.50: fminunc — request.json (Rosenbrock from (−1.2, 1) with MATLAB's default tolerances), request.saddle.json
+/// (started on the x axis of x² − y² + y⁴: reaches the saddle (0, 0), flagged), request.error.json (unbounded below).
+#[test]
+fn fminunc_example() {
+    let op = "optim.local.fminunc";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{}", env["error"]);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), &format!("{op}: bitwise example"));
+    let x = env["result"]["x"].as_array().unwrap();
+    assert!(x.iter().all(|v| (v.as_f64().unwrap() - 1.0).abs() < 1e-5));
+    let s = call(op, &read(&format!("{dir}/request.saddle.json")));
+    assert_hash_on_same_platform(&s, &read(&format!("{dir}/response.saddle.json")), &format!("{op} saddle: bitwise example"));
+    assert_eq!(s["trust"]["checks"]["not_saddle"], false);
+    assert_eq!(s["receipt"]["evidence"]["claim"], "unverified");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.DOMAIN.UNBOUNDED");
+}

@@ -13,21 +13,21 @@
 | 信号 | 15 | 13 |
 | 多项式、插值、拟合 | 9 | 7 |
 | 微积分与 ODE | 10 | 7 |
-| 非线性方程与优化 | 10 | 9 |
-| 统计 | 8 | 6 |
-| 合计 | 102 | 87（85%） |
+| 非线性方程与优化 | 10 | 10 |
+| 统计 | 8 | 7 |
+| 合计 | 102 | 89（87%） |
 
-这 87 个函数由 81 个 AEOI 算子提供：
+这 89 个函数由 83 个 AEOI 算子提供：
 
 - 控制（26 个）：`control.lti.{convert, step, impulse, lsim, bode, nyquist, poles_zeros, dcgain, c2d, pade, series, parallel, feedback, stepinfo}`、`control.analysis.{margin, ctrb_obsv, loopsens}`、`control.design.{lqr, dlqr, place, pid, pidtune, kalman}`、`control.math.{lyap, care, dare}`（`dlyap` 是 `lyap` 的 `type = "discrete"`）
 - 信号：`signal.spectral.{fft, pwelch, xcorr, spectrogram, hilbert}`、`signal.design.{butter, cheby1, cheby2, freqz, fir1}`、`signal.filter.{filter, filtfilt, conv}`、`signal.measure.findpeaks`
 - 线性代数：`linalg.system.{solve, lstsq}`、`linalg.func.expm`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur}`
 - 插值、拟合与多项式：`interp.grid.{interp1, spline, interp2}`、`fit.poly.polyfit`、`fit.poly.polyval`、`fit.poly.roots`、`fit.nonlinear.lsqcurvefit`
 - 微积分与 ODE：`ode.ivp.solve`（ode45、ode23）、`calculus.quadrature.{integral, integral2, trapz}`、`calculus.diff.gradient`
-- 统计：`stats.describe.moments`、`stats.describe.quantile`、`stats.describe.cov`、`stats.describe.histcounts`
-- 非线性方程与优化：`nonlinear.root.fzero`、`nonlinear.system.fsolve`、`optim.linear.linprog`、`optim.quadratic.quadprog`、`optim.local.fmincon`、`optim.local.fminsearch`、`optim.scalar.fminbnd`、`optim.lsq.lsqnonlin`、`optim.lsq.lsqlin`
+- 统计：`stats.describe.{moments, quantile, cov, histcounts}`、`stats.regression.regress`
+- 非线性方程与优化：`nonlinear.root.fzero`、`nonlinear.system.fsolve`、`optim.linear.linprog`、`optim.quadratic.quadprog`、`optim.local.{fmincon, fminsearch, fminunc}`、`optim.scalar.fminbnd`、`optim.lsq.lsqnonlin`、`optim.lsq.lsqlin`
 
-所有算子的数值计算都调用 roadmap 登记的 33 个已有共享内核与求解流程（`aeoi-control` 里的 `arepipe`、`frpipe` 两条求解流程，其余在 `aeoi-core::kernels`：LU/QR/Cholesky、SVD、实 Schur 与特征分解、FFT、窗函数、补偿求和、差分、峰检测、直接卷积、Riccati、频率响应、自适应积分、Runge–Kutta 等）。一个算子用到另一个算子的计算时，调用的是同一段代码，不另写一份，也不改调外部库（规范 11.5）。外部数值代码只剩 nalgebra（只作矩阵容器和做矩阵乘法）和编入二进制的 Rust `libm`。
+所有算子的数值计算都调用 roadmap 登记的 36 个已有共享内核与求解流程（`aeoi-control` 里的 `arepipe`、`frpipe` 两条求解流程，其余在 `aeoi-core::kernels`：LU/QR/Cholesky、SVD、实 Schur 与特征分解、FFT、窗函数、补偿求和、差分、峰检测、直接卷积、Riccati、频率响应、自适应积分、Runge–Kutta、线性回归、t / F 分布、BFGS 等）。一个算子用到另一个算子的计算时，调用的是同一段代码，不另写一份，也不改调外部库（规范 11.5）。外部数值代码只剩 nalgebra（只作矩阵容器和做矩阵乘法）和编入二进制的 Rust `libm`。
 
 ## 仓库内容
 
@@ -37,7 +37,7 @@
 - `CHANGELOG.md`：每个版本的起因、改动与结果。
 - `schemas/`：JSON Schema（common / manifest / envelope / error）。
 - `examples/`：每个算子一个目录，含 manifest、输入输出 schema（由 `scripts/write_manifests.py` 生成）、示例请求与响应、`parity.yaml`。
-- `golden/`：对照参考用例，共 2095 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
+- `golden/`：对照参考用例，共 2127 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
 - `scripts/`：`write_manifests.py`（manifest 与 schema 的唯一来源）、`regen_examples.py`、`validate_examples.py`、`build_spec.py`；`scripts/golden/` 是 golden 与示例请求的生成脚本。都从仓库根目录运行。
 - `roadmap/`：102 个目标函数与内核的清单和依赖层。
 - `rust/`：cargo workspace。

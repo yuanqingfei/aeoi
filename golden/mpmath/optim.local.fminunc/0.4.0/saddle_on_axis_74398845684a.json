@@ -1,0 +1,39 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.local.fminunc",
+ "operator_version": "0.4.0",
+ "case_family": "saddle_on_axis",
+ "request": {
+  "unknowns": [
+   "x",
+   "y"
+  ],
+  "objective": "x^2 - y^2 + y^4",
+  "x0": [
+   1.0,
+   0.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (Newton on the gradient, mp.diff); scipy BFGS as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expect_postcondition_failed": [
+  "not_saddle"
+ ],
+ "expected": {
+  "x_star": [
+   0.0,
+   0.0
+  ],
+  "f_star": 0.0,
+  "g0_inf": 2.0,
+  "gradient_threshold": 2e-06,
+  "x_tolerance": 4.0009999999999995e-06
+ },
+ "expect_warning": "W.DOMAIN.SADDLE_POINT"
+}

@@ -774,6 +774,31 @@ def m_nonfinite_hidden(r):                 # a NaN slipped into the result while
             return
 
 
+def m_regress_se_population(r):          # standard errors with σ̂² = SSE/n instead of SSE/(n − p)
+    if isinstance(r.get("std_errors"), dict) and r.get("rows_used"):
+        k = (r["dof"] / r["rows_used"]) ** 0.5
+        r["std_errors"]["data"] = [v * k if isinstance(v, (int, float)) else v for v in r["std_errors"]["data"]]
+
+
+def m_regress_rint_naive(r):              # residual intervals r ± t·σ̂ without the leave-one-out correction
+    s = r["stats"]["error_variance"]
+    if isinstance(s, (int, float)):
+        sd = s ** 0.5 * r["t_critical"] if isinstance(r["t_critical"], (int, float)) else 0.0
+        d = r["rint"]["data"]; rr = r["r"]["data"]
+        for i, v in enumerate(rr):
+            if isinstance(v, (int, float)):
+                d[2 * i], d[2 * i + 1] = v - sd, v + sd
+
+
+def m_fminunc_x_perturbed(r):             # a point 1e-3 away from the minimiser
+    r["x"] = [v + 1e-3 if isinstance(v, (int, float)) else v for v in r["x"]]
+
+
+def m_fminunc_threshold_absolute(r):      # the gradient threshold reported without the max(1, ‖∇f(x0)‖∞) scaling
+    t = r["tolerances"]
+    t["gradient_threshold"] = t["optimality_tolerance"]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -907,6 +932,10 @@ MUTANTS = {
     "interp2_grid_transposed": ("interp.grid.interp2", m_interp2_grid_transposed),
     "interp2_off_node": ("interp.grid.interp2", m_interp2_off_node),
     "nonfinite_hidden": ("linalg.matrix.inv", m_nonfinite_hidden),
+    "regress_se_population": ("stats.regression.regress", m_regress_se_population),
+    "regress_rint_naive": ("stats.regression.regress", m_regress_rint_naive),
+    "fminunc_x_perturbed": ("optim.local.fminunc", m_fminunc_x_perturbed),
+    "fminunc_threshold_absolute": ("optim.local.fminunc", m_fminunc_threshold_absolute),
 }
 
 

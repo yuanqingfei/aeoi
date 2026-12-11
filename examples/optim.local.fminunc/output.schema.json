@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.local.fminunc/0.4.0/output",
+  "type": "object",
+  "required": [
+    "x",
+    "solution",
+    "fval",
+    "gradient",
+    "first_order_optimality",
+    "hessian",
+    "iterations",
+    "evaluations",
+    "exit_reason",
+    "tolerances"
+  ],
+  "properties": {
+    "x": {
+      "type": "array"
+    },
+    "solution": {
+      "type": "object"
+    },
+    "fval": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "gradient": {
+      "type": "array",
+      "description": "x 处的梯度（自动微分）"
+    },
+    "first_order_optimality": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "‖∇f(x)‖∞"
+    },
+    "hessian": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "x 处的 Hessian [n, n]：精确梯度的中心差分（MATLAB 返回的是 BFGS 近似）"
+    },
+    "iterations": {
+      "type": "integer"
+    },
+    "evaluations": {
+      "type": "integer",
+      "description": "目标与梯度的求值次数（不含构造 Hessian 的 2n 次）"
+    },
+    "exit_reason": {
+      "enum": [
+        "first_order_optimality",
+        "step_tolerance"
+      ]
+    },
+    "tolerances": {
+      "type": "object"
+    }
+  }
+}

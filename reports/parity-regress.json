@@ -1,0 +1,22 @@
+{
+  "stats.regression.regress": {
+    "cases": 18,
+    "error_cases": 5,
+    "worst": {
+      "b": 1.1838746899162565e-16,
+      "bint": 1.4538192530937412e-11,
+      "error_variance": 4.503407574264591e-16,
+      "f_p_value": 8.794002892414776e-15,
+      "f_statistic": 6.3092842965451496e-15,
+      "p_values": 7.914891137527859e-12,
+      "r": 3.547468222377497e-13,
+      "r_squared": 1.3877787807814457e-16,
+      "rint": 8.568694851966062e-12,
+      "std_errors": 9.904596460969522e-12,
+      "t": 9.904660719650507e-12,
+      "t_critical": 1.3007840115052273e-15
+    }
+  },
+  "reference": "mpmath 50 digits (normal equations; every statistic; betainc); numpy lstsq and scipy.stats cross-checks in the generator. Not MATLAB.",
+  "tolerance": "b: ‖D(b̂ − b)‖/‖Db‖ ≤ max(1e-12, 10·error_estimate); statistics relative 1e-9 (p values 1e-8, R² 1e-11, t_critical 1e-13); residuals relative to max|r|"
+}

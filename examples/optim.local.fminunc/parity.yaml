@@ -1,0 +1,22 @@
+# Parity test spec — optim.local.fminunc 0.4.0 (AEOI v0.4.50-draft)
+operator: optim.local.fminunc
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, 40 digits", role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_fminunc.py,
+     golden_store: "golden/mpmath/optim.local.fminunc/0.4.0/*.json",
+     note: "x* by Newton on ∇f = 0 with mp.diff derivatives; f*, ‖∇f(x0)‖∞ and H* at x*. NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.optimize.minimize(method='BFGS')", role: cross_check, status: active, note: "V-11: lands within 1e-4 of x*"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "fminunc(fun, x0) with the 'quasi-newton' algorithm; MATLAB's gradient is a finite difference, so iteration counts differ"}
+runner: "cargo test --release -p aeoi-numeric --test parity_fminunc"
+tolerance_class: T2
+compare:
+  x: "‖x − x*‖∞ ≤ 4·‖H*⁻¹‖∞·tol_g + 1e-9(1 + ‖x*‖∞), tol_g = optimality_tolerance·max(1, ‖∇f(x0)‖∞), derived by the generator; degenerate minimum: (tol_g/4)^(1/3); saddle: 2·tol_g"
+  gradient_threshold: "equals the generator's tol_g to 1e-9 relative (‖∇f(x0)‖∞ from the exact gradient)"
+  claims: "verified on every case, except the saddle case: not_saddle = false and W.DOMAIN.SADDLE_POINT"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_fminunc)
+  x: "as above"
+  independent: "the runner recomputes the gradient at x by central differences of the objective (evaluated by its own expression evaluator) and checks ‖∇f‖∞ against the echoed threshold (FU-4)"
+case_families:
+  - {name: "rosenbrock / rosenbrock_tight / quadratic_5d / exp_minus_linear / params_scaled / beale / log_barrier", n: 7}
+  - {name: "quartic_degenerate", n: 1, note: "H* = 0: not a saddle (the shifted Cholesky test passes)"}
+  - {name: "saddle_on_axis", n: 1, note: "not_saddle = false"}
+  - {name: errors, n: 5, expect: "E.NUMERICAL.NON_FINITE_EVALUATION, E.NUMERICAL.NO_CONVERGENCE (iteration limit), E.DOMAIN.UNBOUNDED, E.VALIDATION.EXPRESSION, SHAPE"}

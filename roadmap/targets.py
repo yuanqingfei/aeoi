@@ -54,7 +54,9 @@ KERNELS = [
     ("spline",   "done",    ["dense"],                "kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48）"),
     ("iir",      "done",    ["poly"],                 "kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程"),
     ("lsq",      "done",    ["dense", "svd"], "kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供"),
-    ("quasi",    "new",     ["dense"],        "拟 Newton（BFGS）与线搜索"),
+    ("quasi",    "done",    ["dense"],        "kernels::quasi：BFGS（逆 Hessian）+ 强 Wolfe 线搜索（v0.4.50）"),
+    ("linreg",   "done",    ["dense"],        "kernels::linreg：列缩放 QR 最小二乘、秩检验、精化、hat 对角（polyfit 与 regress 共用，v0.4.50）"),
+    ("dist",     "done",    ["bracket"],      "kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50）"),
     ("stiff",    "new",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
     ("bvp",      "new",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）"),
@@ -151,7 +153,7 @@ add("信号", [
     ("findpeaks", "signal.measure.findpeaks",  "done", ["peaks"]),
 ])
 add("多项式、插值、拟合", [
-    ("polyfit",   "fit.poly.polyfit",          "done", ["dense", "svd"]),
+    ("polyfit",   "fit.poly.polyfit",          "done", ["linreg"]),
     ("polyval",   "fit.poly.polyval",          "done", ["poly", "sum"]),
     ("roots",     "fit.poly.roots",            "done", ["poly"]),
     ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),
@@ -178,7 +180,7 @@ add("非线性方程与优化", [
     ("fsolve",    "nonlinear.system.fsolve",   "done", ["newton", "expr"]),
     ("fminbnd",   "optim.scalar.fminbnd",      "done", ["bracket", "expr"]),
     ("fminsearch","optim.local.fminsearch",    "done", ["expr"]),
-    ("fminunc",   "optim.local.fminunc",       "todo", ["quasi", "expr"]),  # 进行中：会话 0112VEKm（2026-12-11），与 regress 同批
+    ("fminunc",   "optim.local.fminunc",       "done", ["quasi", "expr"]),
     ("fmincon",   "optim.local.fmincon",       "done", ["qp", "expr"]),
     ("linprog",   "optim.linear.linprog",      "done", ["lp"]),
     ("quadprog",  "optim.quadratic.quadprog",  "done", ["qp"]),
@@ -192,7 +194,7 @@ add("统计", [
     ("quantile/prctile","stats.describe.quantile","done", ["stats"]),
     ("cov/corrcoef","stats.describe.cov",      "done", ["stats", "sum", "eig"]),
     ("histcounts","stats.describe.histcounts", "done", ["stats"]),
-    ("regress",   "stats.regression.regress",  "todo", ["dense", "svd"]),  # 进行中：会话 0112VEKm（2026-12-11），与 fminunc 同批
+    ("regress",   "stats.regression.regress",  "done", ["linreg", "dist"]),
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])
 

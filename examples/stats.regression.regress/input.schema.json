@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.regression.regress/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "y",
+    "X"
+  ],
+  "properties": {
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "响应 [n]；NaN 表示缺失，该行被跳过"
+    },
+    "X": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "设计矩阵 [n, p]：每行一个观测，每列一个自变量。要截距就自己放一列全 1（同 MATLAB）"
+    },
+    "alpha": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "default": 0.05,
+      "x-aeoi-provenance": "convention",
+      "description": "置信区间的显著性水平，缺省 0.05（95% 区间）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "y: [n]",
+    "X: [n, p]（p = 1 时也可写 [n]）",
+    "n 中不含 NaN 的行数 > p"
+  ]
+}

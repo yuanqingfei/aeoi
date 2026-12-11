@@ -1,0 +1,35 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.local.fminunc",
+ "operator_version": "0.4.0",
+ "case_family": "rosenbrock",
+ "request": {
+  "unknowns": [
+   "x",
+   "y"
+  ],
+  "objective": "100*(y - x^2)^2 + (1 - x)^2",
+  "x0": [
+   -1.2,
+   1.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (Newton on the gradient, mp.diff); scipy BFGS as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "x_star": [
+   1.0,
+   1.0
+  ],
+  "f_star": 5.171517912542321e-77,
+  "g0_inf": 215.59999999999994,
+  "gradient_threshold": 0.00021559999999999993,
+  "x_tolerance": 0.0025915139999999988
+ }
+}

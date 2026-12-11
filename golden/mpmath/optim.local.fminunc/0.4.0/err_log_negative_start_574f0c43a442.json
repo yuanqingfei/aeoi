@@ -1,0 +1,24 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.local.fminunc",
+ "operator_version": "0.4.0",
+ "case_family": "err_log_negative_start",
+ "request": {
+  "unknowns": [
+   "x"
+  ],
+  "objective": "log(x) + x^2",
+  "x0": [
+   -1.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (Newton on the gradient, mp.diff); scipy BFGS as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.NUMERICAL.NON_FINITE_EVALUATION"
+}
