@@ -87,6 +87,12 @@ cargo test --workspace --release                                  # 含全部 pa
 
 一个本地网页：云端 LLM（默认 Gemini）通过函数调用使用全部 39 个 AEOI 算子。左侧是中文对话，右侧是调用轨迹：模型选了哪个工具、请求 JSON、AEOI 响应（result / trust / warnings / error + remediation）、耗时与 token 用量；bode、step、impulse 的结果会自动画图（Plotly basic，已内置在仓库里，不走 CDN；加载失败时退回内置的简易 SVG 图）。没有 key 时可以选 `mock:demo` 模型，看一段脚本化的演示（含一次报错 → 按 remediation 自我纠错）。
 
+数学显示（2026-12-13 起）：
+- 模型回答里的 LaTeX（`$…$`、`$$…$$`、`\(…\)`、`\[…\]`）用 KaTeX 0.16.47 排版（MIT，已内置在仓库里，不走 CDN）。
+- 工具结果里的矩阵按数学形式排版，数字按 MATLAB 的 `format short` / `format long` 显示（页头可切换）。回答下方另列“工具结果（直接来自算子，不经模型转述）”，数字不经过模型转抄。
+- 输入框下实时预览问题里写的矩阵（如 `A = [1, 2; 3, 4]`）。
+- “直接计算”开关：输入 MATLAB 语句（`A = [1 2; 3 4]; inv(A)`、`[V, D] = eig(A)`、`x = A\b`、`normcdf(3, 'upper')`、`ttest(x, 5)` 等，`help` 列出全部），不经过模型、不花 token。每个数值函数是一次 AEOI 算子调用，在右侧轨迹里照样有收据；只有构造输入用的简单运算（`+ − * / ^`、`linspace`、`zeros` 等）在页面里直接算。
+
 纯 Rust（axum + tokio + reqwest/rustls-ring），静态页面编译进二进制，不需要 npm，也不依赖 Linux 专有库，Windows 应可直接构建：已在 Linux 上交叉编译 `x86_64-pc-windows-gnu` 通过（得到 `aeoi-web.exe`），但还没在真 Windows 机器上运行过，MSVC 工具链未验证。
 
 ### Windows 上运行

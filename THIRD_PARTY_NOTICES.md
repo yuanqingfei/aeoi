@@ -11,6 +11,7 @@ into the binaries we build. Regenerate the crate table with `python3 tools/gen_t
 | matrixmultiply 0.3.11, patched copy (© bluss and contributors) | `rust/vendor/matrixmultiply` (linked into every binary through `[patch.crates-io]`; only change: the portable kernel is always used, see `AEOI-PATCH.md`) | MIT OR Apache-2.0 | `rust/vendor/matrixmultiply/LICENSE-MIT`, `LICENSE-APACHE` |
 | rustfft 6.4.1, patched copy (© Allen Welkie, Elliott Mahler and contributors) | `rust/vendor/rustfft` (linked into every binary through `[patch.crates-io]`; only change: twiddle factors via `libm::cos/sin`, see `AEOI-PATCH.md`) | MIT OR Apache-2.0 | `rust/vendor/rustfft/LICENSE-MIT`, `LICENSE-APACHE` |
 | Plotly.js basic 2.35.2 (© 2021 Plotly, Inc) | `rust/aeoi-web/static/vendor/plotly-basic-2.35.2.min.js`, copied to the Pages site `vendor/` | MIT | `rust/aeoi-web/static/vendor/plotly-LICENSE.txt` (shipped next to the file on the site) |
+| KaTeX 0.16.47 (© 2013-2020 Khan Academy and other contributors) | `rust/aeoi-web/static/vendor/katex-0.16.47/` (katex.min.js, katex.min.css trimmed to the woff2 fonts, fonts/*.woff2), copied to the Pages site `vendor/` | MIT | `rust/aeoi-web/static/vendor/katex-0.16.47/LICENSE.txt` (shipped next to the files on the site) |
 
 ## Reference data and dev-only tools (not linked into any aeoi binary)
 

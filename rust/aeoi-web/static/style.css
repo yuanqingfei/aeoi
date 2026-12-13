@@ -5,7 +5,7 @@ header .brand { font-weight: 700; font-size: 16px; } header .brand span { font-w
 header select, header input { font: inherit; padding: 3px 6px; border-radius: 4px; border: 1px solid #44507a; background: #2a3658; color: #fff; }
 header button { font: inherit; padding: 4px 10px; border-radius: 4px; border: 0; background: #4a74e8; color: #fff; cursor: pointer; }
 .muted { color: #7a8396; font-size: 12px; } header .muted { color: #aab4cc; }
-main { flex: 1; display: grid; grid-template-columns: minmax(340px, 42%) 1fr; min-height: 0; }
+main { flex: 1; display: grid; grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); min-height: 0; }
 #chat-col { display: flex; flex-direction: column; border-right: 1px solid #dde2ea; min-height: 0; background: #fff; }
 #chat { flex: 1; overflow: auto; padding: 14px; }
 .msg { margin: 0 0 12px; padding: 9px 12px; border-radius: 8px; max-width: 95%; white-space: normal; word-wrap: break-word; }
@@ -41,3 +41,20 @@ table.res { border-collapse: collapse; font-size: 12px; margin: 4px 0; } table.r
 details.receipt { background: #f6f8fb; border-left: 3px solid #8fa3d8; padding: 6px 8px; margin: 6px 0; font-size: 12px; }
 details.receipt .kvs div { margin: 2px 0; } details.receipt ul { margin: 2px 0 4px 18px; padding: 0; }
 .verify-btn { font-size: 12px; padding: 2px 10px; margin-top: 4px; }
+/* math display (KaTeX) and MATLAB-style input */
+.mat .katex { font-size: 1.05em; }
+.msg .katex-display { margin: 6px 0; overflow-x: auto; overflow-y: hidden; }
+.mres { margin: 4px 0; overflow-x: auto; }
+.bigmat { overflow: auto; max-height: 320px; margin: 4px 0; }
+.bigmat table { border-left: 2px solid #555; border-right: 2px solid #555; border-collapse: collapse; font: 12px Consolas, Menlo, monospace; }
+.bigmat td { padding: 1px 8px; text-align: right; white-space: nowrap; }
+.num { font-family: Consolas, Menlo, monospace; }
+details.toolres { margin-top: 8px; border-top: 1px dashed #ccd3e0; padding-top: 4px; }
+details.toolres .tr-item { margin: 4px 0 8px; }
+#direct-bar { padding: 4px 14px 0; font-size: 13px; }
+#direct-bar label { cursor: pointer; }
+#input-preview { margin-top: 4px; max-height: 180px; overflow: auto; }
+#input-preview .mres { display: inline-block; margin-right: 16px; vertical-align: middle; }
+pre.mcode { background: transparent; color: #1d2330; padding: 0; margin: 0; max-height: none; white-space: pre-wrap; }
+table.res .katex { font-size: 1em; }
+#trace-col { min-width: 0; } table.res { max-width: 100%; } table.res td { overflow-wrap: anywhere; }

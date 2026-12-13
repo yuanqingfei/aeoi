@@ -67,6 +67,8 @@ jobs:
       - name: Smoke-test the wasm bundle in node
         run: |
           set -euo pipefail
+          # vendored KaTeX (math display) is part of the site; no CDN
+          test -s _site/vendor/katex-0.16.47/katex.min.js && test -s _site/vendor/katex-0.16.47/katex.min.css && test -s _site/vendor/katex-0.16.47/fonts/KaTeX_Main-Regular.woff2
           "$WASM_BINDGEN" --target nodejs --no-typescript --out-dir /tmp/pkg-node rust/target/wasm32-unknown-unknown/wasm-release/aeoi_wasm.wasm
           node -e '
             const w = require("/tmp/pkg-node/aeoi_wasm.js");

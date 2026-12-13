@@ -195,6 +195,8 @@ async function boot() {
       },
       tools: async () => toolList,
       reset: async (sid) => { sessions.delete(sid); },
+      // direct compute (MATLAB-syntax mode): one tool call, no model, no grounding history
+      call: async (tool, args) => { const r = JSON.parse(W.call_tool(tool, JSON.stringify(args))); return { response: r.envelope, latency_ms: r.latency_ms }; },
       verify: async (tool, args, envelope) => JSON.parse(W.verify_tool_call(tool, JSON.stringify(args), JSON.stringify(envelope))),
       chat: runAgent,
     };

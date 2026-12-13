@@ -20,6 +20,40 @@ const APP_JS: &str = include_str!("../static/app.js");
 const STYLE: &str = include_str!("../static/style.css");
 /// Vendored Plotly (basic bundle: scatter/bar/pie, MIT) so plots work offline; no CDN.
 const PLOTLY: &str = include_str!("../static/vendor/plotly-basic-2.35.2.min.js");
+/// Vendored KaTeX 0.16.47 (MIT): math in model answers and tool results renders offline; no CDN.
+/// Only the woff2 fonts are shipped (the stylesheet was trimmed to reference them alone).
+const KATEX: &[(&str, &str, &[u8])] = &[
+    ("katex.min.js", "application/javascript; charset=utf-8", include_bytes!("../static/vendor/katex-0.16.47/katex.min.js")),
+    ("katex.min.css", "text/css; charset=utf-8", include_bytes!("../static/vendor/katex-0.16.47/katex.min.css")),
+    ("LICENSE.txt", "text/plain; charset=utf-8", include_bytes!("../static/vendor/katex-0.16.47/LICENSE.txt")),
+    ("fonts/KaTeX_AMS-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_AMS-Regular.woff2")),
+    ("fonts/KaTeX_Caligraphic-Bold.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Caligraphic-Bold.woff2")),
+    ("fonts/KaTeX_Caligraphic-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Caligraphic-Regular.woff2")),
+    ("fonts/KaTeX_Fraktur-Bold.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Fraktur-Bold.woff2")),
+    ("fonts/KaTeX_Fraktur-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Fraktur-Regular.woff2")),
+    ("fonts/KaTeX_Main-Bold.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Main-Bold.woff2")),
+    ("fonts/KaTeX_Main-BoldItalic.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Main-BoldItalic.woff2")),
+    ("fonts/KaTeX_Main-Italic.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Main-Italic.woff2")),
+    ("fonts/KaTeX_Main-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Main-Regular.woff2")),
+    ("fonts/KaTeX_Math-BoldItalic.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Math-BoldItalic.woff2")),
+    ("fonts/KaTeX_Math-Italic.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Math-Italic.woff2")),
+    ("fonts/KaTeX_SansSerif-Bold.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_SansSerif-Bold.woff2")),
+    ("fonts/KaTeX_SansSerif-Italic.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_SansSerif-Italic.woff2")),
+    ("fonts/KaTeX_SansSerif-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_SansSerif-Regular.woff2")),
+    ("fonts/KaTeX_Script-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Script-Regular.woff2")),
+    ("fonts/KaTeX_Size1-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Size1-Regular.woff2")),
+    ("fonts/KaTeX_Size2-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Size2-Regular.woff2")),
+    ("fonts/KaTeX_Size3-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Size3-Regular.woff2")),
+    ("fonts/KaTeX_Size4-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Size4-Regular.woff2")),
+    ("fonts/KaTeX_Typewriter-Regular.woff2", "font/woff2", include_bytes!("../static/vendor/katex-0.16.47/fonts/KaTeX_Typewriter-Regular.woff2")),
+];
+
+async fn katex_file(axum::extract::Path(p): axum::extract::Path<String>) -> Response {
+    match KATEX.iter().find(|(name, _, _)| *name == p) {
+        Some((_, mime, bytes)) => ([(header::CONTENT_TYPE, *mime), (header::CACHE_CONTROL, "max-age=86400")], *bytes).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
 
 pub struct AppState {
     pub bridge: Bridge,
@@ -33,6 +67,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/app.js", get(|| async { ([(header::CONTENT_TYPE, "application/javascript; charset=utf-8")], APP_JS) }))
         .route("/style.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], STYLE) }))
         .route("/vendor/plotly-basic-2.35.2.min.js", get(|| async { ([(header::CONTENT_TYPE, "application/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=86400")], PLOTLY) }))
+        .route("/vendor/katex-0.16.47/{*path}", get(katex_file))
         .route("/api/config", get(config))
         .route("/api/tools", get(tools))
         .route("/api/chat", post(chat))
@@ -162,6 +197,12 @@ mod tests {
         assert!(html.contains("/vendor/plotly-basic-2.35.2.min.js") && !html.contains("cdn."), "Plotly must be vendored");
         let pl = c.get(format!("http://{addr}/vendor/plotly-basic-2.35.2.min.js")).send().await.unwrap().text().await.unwrap();
         assert!(pl.len() > 500_000 && pl.contains("plotly.js"));
+        assert!(html.contains("/vendor/katex-0.16.47/katex.min.js"), "KaTeX must be vendored");
+        let kx = c.get(format!("http://{addr}/vendor/katex-0.16.47/katex.min.js")).send().await.unwrap().text().await.unwrap();
+        assert!(kx.contains("katex"));
+        let font = c.get(format!("http://{addr}/vendor/katex-0.16.47/fonts/KaTeX_Main-Regular.woff2")).send().await.unwrap();
+        assert_eq!(font.status(), 200);
+        assert_eq!(c.get(format!("http://{addr}/vendor/katex-0.16.47/nope.js")).send().await.unwrap().status(), 404);
         let tools: Value = c.get(format!("http://{addr}/api/tools")).send().await.unwrap().json().await.unwrap();
         assert_eq!(tools.as_array().unwrap().len(), aeoi_ops::registry().len());
         let r: Value = c.post(format!("http://{addr}/api/call")).json(&json!({"tool":"control_lti_poles_zeros","args":{"system":{"kind":"tf","num":[1],"den":[1,3,2],"ts":0}}})).send().await.unwrap().json().await.unwrap();
