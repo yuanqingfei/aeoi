@@ -3,11 +3,12 @@
 //!
 //! Everything here is synchronous and I/O-free: function-declaration generation and the Gemini
 //! OpenAPI-subset converter (`schema_conv`), the in-process tool bridge with the F-5 grounding check
-//! (`tools`), the provider wire formats and the offline demo script (`llm`), and answer-number
-//! parsing (`answer`).
+//! (`tools`), the provider wire formats and the offline demo script (`llm`), answer-number
+//! parsing (`answer`), and per-question tool selection (`select`).
 pub mod answer;
 pub mod llm;
 pub mod schema_conv;
+pub mod select;
 pub mod tools;
 
 /// Chinese system prompt explaining AEOI conventions to the model.

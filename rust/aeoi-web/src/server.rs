@@ -110,6 +110,8 @@ struct ChatReq {
     model: Option<String>,
     message: String,
     max_steps: Option<usize>,
+    /// Declare only the tool groups the question needs (default true).
+    select_tools: Option<bool>,
 }
 
 async fn chat(State(st): State<Arc<AppState>>, Json(req): Json<ChatReq>) -> Response {
@@ -129,7 +131,7 @@ async fn chat(State(st): State<Arc<AppState>>, Json(req): Json<ChatReq>) -> Resp
                 _ => vec![],
             }
         };
-        let cfg = AgentCfg { max_steps: req.max_steps.unwrap_or(8).clamp(1, 20), ..Default::default() };
+        let cfg = AgentCfg { max_steps: req.max_steps.unwrap_or(8).clamp(1, 20), select_tools: req.select_tools.unwrap_or(true), ..Default::default() };
         let _ = tx.send(json!({"type": "start", "model": model, "history_len": hist.len()}));
         agent::run(prov.as_ref(), &st2.bridge, &mut hist, &req.message, &cfg, Some(tx)).await;
         st2.sessions.lock().unwrap().insert(req.session_id.clone(), (model, hist));

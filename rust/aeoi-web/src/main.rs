@@ -1,8 +1,9 @@
 //! aeoi-web CLI.
 //!
 //!   aeoi-web [serve] [--addr 127.0.0.1:8787] [--model gemini:gemini-2.5-flash]
-//!   aeoi-web eval --model <provider:model> [--rpm 8] [--max-steps 8] [--only id1,id2] [--limit N] [--out file] [--questions file]
-//!   aeoi-web ask "<问题>" [--model ...] [--max-steps 8]       one question, prints the trace as JSON
+//!   aeoi-web eval --model <provider:model> [--rpm 8] [--max-steps 8] [--only id1,id2] [--limit N] [--out file] [--questions file] [--all-tools]
+//!   aeoi-web ask "<问题>" [--model ...] [--max-steps 8] [--all-tools]   one question, prints the trace as JSON
+//!   (--all-tools: declare all tools instead of the groups the question needs, aeoi_bridge::select)
 //!   aeoi-web tools [--gemini | --json | --losses]               dump function declarations / lossy-mapping report
 //!   aeoi-web rescore <report.json> [--out file]                 re-score a saved eval report (no model calls)
 //!   aeoi-web design --model <p:m> [--engdesign all|none|ID,ID] [--controleval N] [--controleval-offset K] [--categories c1,c2] [--rpm 8] [--max-steps 10] [--call-timeout 150] [--task-timeout 600] [--mock-script file] [--out file]
@@ -80,7 +81,7 @@ async fn main() {
             });
             let b = Bridge::new();
             let mut h = vec![];
-            let cfg = agent::AgentCfg { max_steps: flag(&args, "--max-steps").and_then(|s| s.parse().ok()).unwrap_or(8), ..Default::default() };
+            let cfg = agent::AgentCfg { max_steps: flag(&args, "--max-steps").and_then(|s| s.parse().ok()).unwrap_or(8), select_tools: !args.iter().any(|a| a == "--all-tools"), ..Default::default() };
             let tr = agent::run(p.as_ref(), &b, &mut h, &q, &cfg, None).await;
             let mut v = serde_json::to_value(&tr).unwrap();
             if !has(&args, "--full") {
@@ -105,6 +106,7 @@ async fn main() {
                 max_steps: flag(&args, "--max-steps").and_then(|s| s.parse().ok()).unwrap_or(8),
                 only: flag(&args, "--only").map(|s| s.split(',').map(|x| x.trim().to_string()).collect()),
                 limit: flag(&args, "--limit").and_then(|s| s.parse().ok()),
+                all_tools: args.iter().any(|a| a == "--all-tools"),
             };
             let b = Bridge::new();
             let out = flag(&args, "--out").map(PathBuf::from).unwrap_or_else(|| reports_dir().join(format!("eval-{}.json", sanitize(&model.replace(':', "_")))));

@@ -279,7 +279,7 @@ pub fn rescore(bridge: &Bridge, questions: &Value, report: &Value) -> Value {
         results.push(r);
     }
     let st = &report["settings"];
-    let opts = EvalOpts { rpm: st["rpm"].as_f64().unwrap_or(0.0), max_steps: st["max_steps"].as_u64().unwrap_or(8) as usize, only: None, limit: None };
+    let opts = EvalOpts { rpm: st["rpm"].as_f64().unwrap_or(0.0), max_steps: st["max_steps"].as_u64().unwrap_or(8) as usize, only: None, limit: None, all_tools: st["all_tools"].as_bool().unwrap_or(false) };
     let mut out = summarize_named(report["provider"].as_str().unwrap_or(""), report["model"].as_str().unwrap_or(""), &results, report["summary"]["wall_time_s"].as_f64().unwrap_or(0.0), &opts);
     out["aborted"] = report["aborted"].clone();
     out["rescored"] = json!({"by": format!("aeoi-web {} rescore", env!("CARGO_PKG_VERSION")), "previous_summary": report["summary"]});
@@ -320,6 +320,8 @@ pub struct EvalOpts {
     pub max_steps: usize,
     pub only: Option<Vec<String>>,
     pub limit: Option<usize>,
+    /// Declare every tool on every question (no per-question selection).
+    pub all_tools: bool,
 }
 
 pub async fn run_eval(provider: &dyn Provider, bridge: &Bridge, questions: &Value, opts: &EvalOpts) -> Value {
@@ -336,7 +338,7 @@ pub async fn run_eval_with(provider: &dyn Provider, bridge: &Bridge, questions: 
     for (i, q) in qs.iter().enumerate() {
         let t0 = Instant::now();
         let mut hist = vec![];
-        let tr = agent::run(&paced, bridge, &mut hist, q["question"].as_str().unwrap_or(""), &AgentCfg { max_steps: opts.max_steps, ..Default::default() }, None).await;
+        let tr = agent::run(&paced, bridge, &mut hist, q["question"].as_str().unwrap_or(""), &AgentCfg { max_steps: opts.max_steps, select_tools: !opts.all_tools, ..Default::default() }, None).await;
         let r = score(bridge, q, &tr, t0.elapsed().as_secs_f64());
         eprintln!(
             "[{}/{}] {:<24} tool={} first={} args={} answer={} selfcorr={} errs={:?} nudges={} tokens={} {:.1}s{}",
@@ -400,7 +402,7 @@ pub fn summarize_named(provider: &str, model: &str, results: &[QResult], wall_s:
         "generated_by": format!("aeoi-web {} eval", env!("CARGO_PKG_VERSION")),
         "spec": aeoi_core::SPEC,
         "reference_values": "direct AEOI operator calls (python-control/scipy-verified implementation; not MATLAB)",
-        "settings": {"rpm": opts.rpm, "max_steps": opts.max_steps, "temperature": 0.0},
+        "settings": {"rpm": opts.rpm, "max_steps": opts.max_steps, "temperature": 0.0, "all_tools": opts.all_tools},
         "aborted": null,
         "summary": {
             "questions": results.len(),

@@ -270,6 +270,8 @@ impl Provider for OpenAiCompat {
 pub struct MockProvider {
     script: Mutex<Vec<ChatResponse>>,
     pub seen: Mutex<Vec<usize>>,
+    /// Number of tool declarations sent on each call.
+    pub seen_tools: Mutex<Vec<usize>>,
     pub last_tool_responses: Mutex<Vec<Value>>,
     label: String,
 }
@@ -278,7 +280,7 @@ impl MockProvider {
     pub fn new(turns: Vec<ChatResponse>) -> MockProvider {
         let mut t = turns;
         t.reverse();
-        MockProvider { script: Mutex::new(t), seen: Mutex::new(vec![]), last_tool_responses: Mutex::new(vec![]), label: "mock".into() }
+        MockProvider { script: Mutex::new(t), seen: Mutex::new(vec![]), seen_tools: Mutex::new(vec![]), last_tool_responses: Mutex::new(vec![]), label: "mock".into() }
     }
     pub fn calls(calls: Vec<(&str, Value)>) -> ChatResponse {
         aeoi_bridge::llm::mock_calls(calls)
@@ -306,9 +308,10 @@ impl Provider for MockProvider {
     fn model(&self) -> &str {
         &self.label
     }
-    fn chat<'a>(&'a self, _system: &'a str, msgs: &'a [Msg], _tools: &'a [ToolDef]) -> BoxFut<'a, Result<ChatResponse, String>> {
+    fn chat<'a>(&'a self, _system: &'a str, msgs: &'a [Msg], tools: &'a [ToolDef]) -> BoxFut<'a, Result<ChatResponse, String>> {
         Box::pin(async move {
             self.seen.lock().unwrap().push(msgs.len());
+            self.seen_tools.lock().unwrap().push(tools.len());
             let tr: Vec<Value> = msgs.iter().rev().take_while(|m| matches!(m, Msg::Tool { .. })).filter_map(|m| if let Msg::Tool { response, .. } = m { Some(response.clone()) } else { None }).collect();
             *self.last_tool_responses.lock().unwrap() = tr;
             self.script.lock().unwrap().pop().ok_or_else(|| "mock script exhausted".to_string())

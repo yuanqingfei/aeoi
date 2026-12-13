@@ -5,6 +5,7 @@
 //! call_grounded` → F-5 grounding check → `DynOperator::call` (schema validation, validate,
 //! execute, envelope). Only the transport differs from `aeoi-web`.
 use aeoi_bridge::llm::{self, ChatResponse, Msg};
+use aeoi_bridge::select;
 use aeoi_bridge::tools::{compact_for_model, is_error, Bridge};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
@@ -49,11 +50,53 @@ pub fn tools() -> String {
 /// Provider request body for `history` (neutral messages: `{role:"user",text}`,
 /// `{role:"assistant",text,calls,raw}`, `{role:"tool",call_id,name,response}`).
 /// `provider` = `gemini` or any OpenAI-compatible name.
+/// `selection_json` (optional, from `select_tools`): declare only those tool groups plus `aeoi_load_tools`.
 #[wasm_bindgen]
-pub fn build_request(provider: &str, model: &str, history_json: &str) -> Result<String, JsError> {
+pub fn build_request(provider: &str, model: &str, history_json: &str, selection_json: Option<String>) -> Result<String, JsError> {
     let h = history(history_json)?;
     let sys = aeoi_bridge::SYSTEM_PROMPT;
-    Ok(BRIDGE.with(|b| if provider == "gemini" { llm::gemini_request_body(sys, &h, &b.tools) } else { llm::openai_request_body(model, sys, &h, &b.tools) }).to_string())
+    let sel: select::Selection = match selection_json {
+        Some(s) => serde_json::from_str(&s).map_err(|e| JsError::new(&format!("selection: {e}")))?,
+        None => select::Selection::everything(),
+    };
+    Ok(BRIDGE.with(|b| {
+        let tools = select::declared(&b.tools, &sel);
+        if provider == "gemini" { llm::gemini_request_body(sys, &h, &tools) } else { llm::openai_request_body(model, sys, &h, &tools) }
+    })
+    .to_string())
+}
+
+/// Tool groups for `question` (+ the groups of tools already called in `history_json`):
+/// `{selection: {groups, all}, count, total}`.
+#[wasm_bindgen]
+pub fn select_tools(question: &str, history_json: &str) -> Result<String, JsError> {
+    let h = history(history_json)?;
+    let called: Vec<String> = h.iter().flat_map(|m| if let Msg::Assistant { calls, .. } = m { calls.iter().map(|c| c.name.clone()).collect() } else { vec![] }).collect();
+    Ok(BRIDGE.with(|b| {
+        let sel = select::select(&b.tools, question, &called);
+        let n = select::declared(&b.tools, &sel).iter().filter(|t| t.name != select::META_TOOL).count();
+        json!({"selection": sel, "count": n, "total": b.tools.len()})
+    })
+    .to_string())
+}
+
+/// Apply an `aeoi_load_tools` call: `{selection, response (for the model), loaded, count, total}`.
+#[wasm_bindgen]
+pub fn load_tools(selection_json: &str, args_json: &str) -> Result<String, JsError> {
+    let mut sel: select::Selection = serde_json::from_str(selection_json).map_err(|e| JsError::new(&format!("selection: {e}")))?;
+    let args = parse(args_json, "args")?;
+    Ok(BRIDGE.with(|b| {
+        let r = select::load_tools(&b.tools, &mut sel, &args);
+        let n = select::declared(&b.tools, &sel).iter().filter(|t| t.name != select::META_TOOL).count();
+        json!({"selection": sel, "response": r, "loaded": r["loaded"], "count": n, "total": b.tools.len()})
+    })
+    .to_string())
+}
+
+/// Name of the meta tool (`aeoi_load_tools`).
+#[wasm_bindgen]
+pub fn meta_tool_name() -> String {
+    select::META_TOOL.to_string()
 }
 
 /// Parse a provider response into the neutral `ChatResponse` JSON.

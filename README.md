@@ -93,6 +93,8 @@ cargo test --workspace --release                                  # 含全部 pa
 - 输入框下实时预览问题里写的矩阵（如 `A = [1, 2; 3, 4]`）。
 - “直接计算”开关：输入 MATLAB 语句（`A = [1 2; 3 4]; inv(A)`、`[V, D] = eig(A)`、`x = A\b`、`normcdf(3, 'upper')`、`ttest(x, 5)` 等，`help` 列出全部），不经过模型、不花 token。每个数值函数是一次 AEOI 算子调用，在右侧轨迹里照样有收据；只有构造输入用的简单运算（`+ − * / ^`、`linspace`、`zeros` 等）在页面里直接算。
 
+工具筛选（2026-12-13 起，缺省开启，页头“筛选工具”可关闭；命令行 `--all-tools`）：85 个工具的声明在 Gemini 上约 9 万输入 token，每一步都要重发。测试台按问题里的关键词（中文术语、英文术语、MATLAB 函数名）只声明需要的类别（控制、线性代数、信号处理、多项式插值拟合、微积分与 ODE、非线性方程与优化、统计），对话里已经用过的类别保留；另给一个 `aeoi_load_tools` 工具，模型发现缺类别时可以自己加载；一个关键词都没识别出来时照旧声明全部工具。求逆这样的问题只声明线性代数的 17 个工具，声明的字节数约为全部的 9%。实现在 `aeoi-bridge::select`，本地版与浏览器版共用；算子、schema 与信封都不变。
+
 纯 Rust（axum + tokio + reqwest/rustls-ring），静态页面编译进二进制，不需要 npm，也不依赖 Linux 专有库，Windows 应可直接构建：已在 Linux 上交叉编译 `x86_64-pc-windows-gnu` 通过（得到 `aeoi-web.exe`），但还没在真 Windows 机器上运行过，MSVC 工具链未验证。
 
 ### Windows 上运行

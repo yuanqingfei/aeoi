@@ -60,12 +60,12 @@ async function postJson(url, headers, body, maxRetries = 4) {
   }
 }
 
-async function chatOnce(sess, provider, model, history) {
+async function chatOnce(sess, provider, model, history, selection) {
   if (provider === "mock") {
     if (!sess.script.length) throw new Error("mock 脚本已用完（点“新会话”重新开始演示）");
     return { ...sess.script.shift(), retries: 0 };
   }
-  const body = W.build_request(provider, model, JSON.stringify(history));
+  const body = W.build_request(provider, model, JSON.stringify(history), selection ? JSON.stringify(selection) : undefined);
   let r;
   if (provider === "gemini") {
     const key = getKey("gemini");
@@ -105,6 +105,17 @@ async function runAgent(req, emit) {
   const maxSteps = Math.min(Math.max(req.max_steps || 8, 1), 20);
   const history = sess.history;
   emit({ type: "start", model: req.model, history_len: history.length });
+  // tool groups for this question (aeoi_bridge::select): same rule as the native bench
+  let selection = null;
+  if (req.select_tools !== false) {
+    const s = JSON.parse(W.select_tools(req.message, JSON.stringify(history)));
+    selection = s.selection;
+    emit({ type: "tools_selected", groups: selection.groups, all: selection.all, count: s.count, total: s.total });
+  } else {
+    const n = JSON.parse(W.info()).tools;
+    emit({ type: "tools_selected", groups: [], all: true, count: n, total: n });
+  }
+  const META = W.meta_tool_name();
   history.push({ role: "user", text: req.message });
   const tools = [];
   let step = 0, nudges = 0, totalTokens = 0, stopped = "";
@@ -114,7 +125,7 @@ async function runAgent(req, emit) {
     emit({ type: "thinking", step });
     const t0 = performance.now();
     let resp;
-    try { resp = await chatOnce(sess, provider, model, history); } catch (e) { stopped = "provider_error"; emit({ type: "error", step, message: String(e.message || e) }); break; }
+    try { resp = await chatOnce(sess, provider, model, history, selection); } catch (e) { stopped = "provider_error"; emit({ type: "error", step, message: String(e.message || e) }); break; }
     const turn = { step, text: resp.text ?? null, tool_calls: (resp.calls || []).map((c) => c.name), latency_ms: performance.now() - t0, usage: resp.usage || {}, model_version: resp.model_version ?? null, finish_reason: resp.finish_reason ?? null, http_retries: resp.retries || 0 };
     totalTokens += turn.usage.total_tokens || 0;
     emit({ type: "model", turn });
@@ -129,6 +140,14 @@ async function runAgent(req, emit) {
     history.push({ role: "assistant", text: resp.text ?? null, calls, raw: resp.raw ?? null });
     if (!calls.length) { stopped = "answered"; emit({ type: "final", text: resp.text }); break; }
     for (const c of calls) {
+      if (c.name === META) {
+        // not an operator: extend the declared groups for the next step
+        const l = JSON.parse(W.load_tools(JSON.stringify(selection || { groups: [], all: true }), JSON.stringify(c.args ?? {})));
+        selection = l.selection;
+        emit({ type: "tools_loaded", step, loaded: l.loaded, groups: selection.groups, count: l.count, total: l.total });
+        history.push({ role: "tool", call_id: c.id, name: c.name, response: l.response });
+        continue;
+      }
       const r = JSON.parse(W.call_tool(c.name, JSON.stringify(c.args ?? {}), JSON.stringify(history), MAX_ARRAY_FOR_MODEL));
       const ts = { step, tool: c.name, operator_id: r.operator_id, call_id: c.id, request: c.args, response: r.envelope, is_error: r.is_error, error_code: r.error_code, latency_ms: r.latency_ms };
       tools.push(ts);

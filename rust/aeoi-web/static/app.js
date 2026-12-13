@@ -101,11 +101,13 @@ async function send(text) {
   let tokens = 0, toolsN = 0, gotFinal = false;
   const toolSteps = [];
   try {
-    await B.chat({ session_id: sessionId, model: currentModel(), message: text, max_steps: +$("#max-steps").value || 8 }, (ev) => {
+    const selectTools = !$("#select-tools") || $("#select-tools").checked;
+    await B.chat({ session_id: sessionId, model: currentModel(), message: text, max_steps: +$("#max-steps").value || 8, select_tools: selectTools }, (ev) => {
       if (ev.type === "thinking") pending.innerHTML = `<span class="spinner"></span> 第 ${ev.step} 步：等待模型…`;
       else if (ev.type === "model") { tokens += ev.turn.usage.total_tokens || 0; renderModelTurn(ev.turn); if (ev.turn.tool_calls.length) pending.innerHTML = `<span class="spinner"></span> 调用 ${ev.turn.tool_calls.map(esc).join(", ")}…`; }
       else if (ev.type === "tool") { toolsN++; renderTool(ev.step); toolSteps.push(ev.step); }
-      else if (ev.type === "nudge") { $("#trace").insertAdjacentHTML("beforeend", `<div class="card"><h4><span class="badge warn">空回合</span> 模型第 ${ev.step} 步没有输出（${esc(ev.reason)}），已提示其按 schema 重试或向用户提问</h4></div>`); }
+      else if (ev.type === "nudge") { $("#trace").insertAdjacentHTML("beforeend", nudgeCard(ev)); }
+      else if (ev.type === "tools_selected" || ev.type === "tools_loaded") { $("#trace").insertAdjacentHTML("beforeend", toolsCard(ev)); }
       else if (ev.type === "final") { gotFinal = true; pending.innerHTML = md(ev.text || "（模型没有给出文本回答）") + toolResultsBlock(toolSteps); }
       else if (ev.type === "error") { pending.className = "msg err"; pending.innerHTML = "模型调用失败：" + esc(ev.message); gotFinal = true; }
       else if (ev.type === "stopped") { pending.className = "msg err"; pending.innerHTML = `达到最多步数（${ev.max_steps}）仍未得到最终回答。可调大“最多步数”后重试。`; gotFinal = true; }
@@ -119,6 +121,31 @@ async function send(text) {
   } catch (e) {
     pending.className = "msg err"; pending.textContent = "请求失败：" + e.message;
   } finally { busy = false; $("#send").disabled = false; $("#chat").scrollTop = 1e9; }
+}
+
+// A model turn with neither text nor a call. MALFORMED_FUNCTION_CALL is the provider saying the model wrote a call
+// that is not valid function-call syntax (often call:name{...} instead of JSON): a model-side formatting slip,
+// not an AEOI error; the bench re-prompts once or twice.
+function nudgeCard(ev) {
+  const malformed = /MALFORMED_FUNCTION_CALL/.test(ev.reason || "");
+  const head = malformed ? "模型的函数调用格式错误（模型端）" : "模型这一步没有输出";
+  const why = malformed
+    ? "模型想调用工具，但写出的不是合法的函数调用格式，服务商退回了这一步。这不是 AEOI 的错误；测试台已提示模型按工具 schema 重新调用（最多两次）。"
+    : "测试台已提示模型重试或向用户提问（最多两次）。";
+  return `<div class="card"><h4><span class="badge warn">重试</span> 第 ${ev.step} 步：${head}</h4><div class="muted">${esc(why)}<br>原因码：<code>${esc(ev.reason || "")}</code></div></div>`;
+}
+const GROUP_TITLES = { control: "控制", linalg: "线性代数", signal: "信号处理", fit: "多项式、插值与拟合", calculus: "微积分与 ODE", optim: "非线性方程与优化", stats: "统计" };
+// Which tool groups the model was given (aeoi_bridge::select): fewer declarations, fewer tokens per step.
+function toolsCard(ev) {
+  const names = (ev.groups || []).map((g) => GROUP_TITLES[g] || g).join("、");
+  if (ev.type === "tools_loaded") {
+    const added = (ev.loaded || []).map((g) => GROUP_TITLES[g] || g).join("、") || "无";
+    return `<div class="card"><h4><span class="badge">加载工具</span> 第 ${ev.step} 步：模型要求加载 ${esc(added)}</h4><div class="muted">现在声明 ${ev.count} / ${ev.total} 个工具（${esc(names)}）。</div></div>`;
+  }
+  const text = ev.all
+    ? `向模型声明全部 ${ev.total} 个工具${$("#select-tools") && !$("#select-tools").checked ? "（已关闭“筛选工具”）" : "（问题里没有识别出类别）"}。`
+    : `按问题向模型声明 ${ev.count} / ${ev.total} 个工具：${names}。模型需要别的类别时可以调用 aeoi_load_tools 加载。`;
+  return `<div class="muted" style="margin:2px 0 8px">${esc(text)}</div>`;
 }
 
 // ---------------------------------------------------------------- math display (vendored KaTeX)
@@ -585,6 +612,18 @@ for (const [k, f] of Object.entries(ELEMENTWISE)) LOCAL[k] = (a) => { const v = 
 function dims(a) { if (!a.length) return [1, 1]; const r = sval(a[0], "行数"); return [r, a[1] ? sval(a[1], "列数") : r]; }
 function fill(a, x) { const [r, c] = dims(a); return M.of(r, c, new Array(r * c).fill(x)); }
 
+// A vector of k² numbers given to a function that needs a square matrix is almost always a k×k matrix written
+// with commas only: say how MATLAB separates rows (the operator's error is right; this only adds the fix).
+const SQUARE_FNS = new Set(["inv", "det", "eig", "chol", "lu", "schur", "expm", "\\"]);
+function squareHint(name, e, args) {
+  const a = args[0];
+  if (e.code !== "E.VALIDATION.SHAPE" || !SQUARE_FNS.has(name) || !M.isNum(a) || (a.r !== 1 && a.c !== 1) || a.im) return "";
+  const n = a.r * a.c, k = Math.round(Math.sqrt(n));
+  if (k < 2 || k * k !== n) return "";
+  const rows = []; for (let i = 0; i < k; i++) rows.push(a.re.slice(i * k, i * k + k).map((x) => fmtNum(x, true)).join(", "));
+  return `\n提示：这里的 A 是 ${a.r}×${a.c} 的${a.r === 1 ? "行" : "列"}向量（逗号或空格分隔同一行的元素）。如果想要 ${k}×${k} 矩阵，行与行之间用分号：[${rows.join("; ")}]`;
+}
+
 async function mCall(name, args, nargout, ctx) {
   if (name in LOCAL) return LOCAL[name](args);
   const f = FN[name];
@@ -601,7 +640,7 @@ async function mCall(name, args, nargout, ctx) {
   ctx.calls.push(step);
   if (step.is_error) {
     const e = env.error || {};
-    throw new MErr(`${name}：${e.code || "错误"}：${e.message || ""}${e.agent_hint ? "（" + e.agent_hint + "）" : ""}`);
+    throw new MErr(`${name}：${e.code || "错误"}：${e.message || ""}${e.agent_hint ? "（" + e.agent_hint + "）" : ""}${squareHint(name, e, args)}`);
   }
   const outs = f.out(env.result, nargout, args);
   if (env.receipt && env.receipt.evidence && env.receipt.evidence.claim === "unverified") ctx.notes.push(`${name}：收据为 unverified（后置条件不满足），结果不可直接依赖，见右侧轨迹`);
@@ -963,6 +1002,16 @@ function setupMathUi() {
     $("#reset").before(lab);
     $("#num-format").value = numFormat;
     $("#num-format").addEventListener("change", (e) => setFormat(e.target.value));
+  }
+  if (!$("#select-tools")) {
+    const lab = document.createElement("label");
+    lab.title = "按问题只向模型声明需要的工具类别（省 token；模型可再加载其他类别）。关闭则每步声明全部工具。";
+    lab.innerHTML = '<input type="checkbox" id="select-tools"> 筛选工具';
+    $("#reset").before(lab);
+    let on = true;
+    try { on = localStorage.getItem("aeoi.selectTools") !== "off"; } catch { /* storage disabled */ }
+    $("#select-tools").checked = on;
+    $("#select-tools").addEventListener("change", (e) => { try { localStorage.setItem("aeoi.selectTools", e.target.checked ? "on" : "off"); } catch { /* storage disabled */ } });
   }
   if (!$("#direct-bar")) {
     const bar = document.createElement("div");
