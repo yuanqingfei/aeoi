@@ -152,7 +152,7 @@ add("信号", [
     ("conv",      "signal.filter.conv",        "done", ["conv", "sum"]),
     ("xcorr",     "signal.spectral.xcorr",     "done", ["conv", "sum"]),
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
-    ("periodogram","signal.spectral.pwelch（periodogram）", "todo", ["window", "fft"]),  # B 类
+    ("periodogram","signal.spectral.pwelch（periodogram）", "todo", ["window", "fft"]),  # B 类；进行中：会话 0112VEKm（2026-12-13），与 skewness 同批
     ("ellip",     "signal.design.ellip",       "todo", ["iir", "ellipfn"]),  # A 类（作者 2026-12-13）
     ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
@@ -210,7 +210,7 @@ add("统计", [
     ("pca",       "stats.multivariate.pca",    "todo", ["svd", "stats"]),  # A 类（作者 2026-12-13）
     ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "done", ["dist"]),  # A 类
     ("ttest/ttest2","stats.test.ttest",        "done", ["dist", "stats"]),  # A 类
-    ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "todo", ["stats"]),  # B 类
+    ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "todo", ["stats"]),  # B 类；进行中：会话 0112VEKm（2026-12-13），与 periodogram 同批
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])
 
