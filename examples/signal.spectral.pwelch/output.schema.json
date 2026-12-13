@@ -13,7 +13,8 @@
     "noverlap",
     "nfft",
     "n_segments",
-    "sample_rate_hz"
+    "sample_rate_hz",
+    "method"
   ],
   "properties": {
     "pxx": {
@@ -76,6 +77,12 @@
         }
       ],
       "description": "未给时为 null；公式里此时 fs = 1"
+    },
+    "method": {
+      "enum": [
+        "welch",
+        "periodogram"
+      ]
     }
   }
 }

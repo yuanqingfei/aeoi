@@ -1,16 +1,19 @@
 {
   "spec": "aeoi/0.4",
   "id": "stats.describe.moments",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Mean, standard deviation and variance",
-  "description": "均值、标准差与方差（= MATLAB mean / std / var）。一次调用同时给出三个量。求和用与 trapz 相同的补偿内核。nanflag 缺省 includenan：切片里有 NaN 则三个量都是 NaN；可选 omitnan。normalization 缺省 sample（除以 n−1，= MATLAB std(x)），可选 population（除以 n）。x 接受 NaN/Inf（3.3 R-2 的有意例外，见 10.59 SM-2）。",
+  "description": "均值、标准差、方差、偏度、峰度与众数（= MATLAB mean / std / var / skewness / kurtosis / mode）。一次调用同时给出全部量，同一份补偿求和与两遍中心矩。nanflag 缺省 includenan：切片里有 NaN 则矩都是 NaN（众数同 MATLAB 总是忽略 NaN）；可选 omitnan。normalization 缺省 sample（除以 n−1，= MATLAB std(x)），只作用于 std / var。偏度、峰度同 MATLAB：缺省有偏（flag = 1），bias_correction = true 为无偏修正（flag = 0）；峰度不减 3（正态为 3）。x 接受 NaN/Inf（3.3 R-2 的有意例外，见 10.59 SM-2）。",
   "category": "analysis",
   "tags": [
     "statistics",
     "mean",
     "std",
     "var",
-    "moments"
+    "moments",
+    "skewness",
+    "kurtosis",
+    "mode"
   ],
   "applicability": {
     "preconditions": [
@@ -88,7 +91,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/stats.describe.moments/0.5.0/credentials",
+  "credentials": "aeoi://operators/stats.describe.moments/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -135,6 +138,11 @@
         "id": "iid",
         "statement": "调用方把观测当作要描述的那组样本（算子不做推断）",
         "enforced_by": "caller"
+      },
+      {
+        "id": "spread_resolved",
+        "statement": "偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义",
+        "enforced_by": "check:higher_moments_resolved"
       }
     ],
     "exactness": {
@@ -143,12 +151,22 @@
     },
     "postconditions": [
       "moments_consistent",
-      "all_finite"
+      "all_finite",
+      "higher_moments_resolved"
     ],
+    "guards": {
+      "higher_moments_resolved": [
+        "/skewness",
+        "/kurtosis"
+      ]
+    },
     "nonfinite_allowed": [
       "/mean",
       "/std",
-      "/var"
+      "/var",
+      "/skewness",
+      "/kurtosis",
+      "/mode"
     ]
   }
 }

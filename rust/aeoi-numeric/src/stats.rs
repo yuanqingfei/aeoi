@@ -183,6 +183,7 @@ fn defined_nonfinite(s: &Slice, value: f64) -> bool {
 pub struct InM {
     data: Data,
     sample: bool,
+    corrected: bool,
 }
 
 impl Operator for Moments {
@@ -204,7 +205,12 @@ impl Operator for Moments {
                 .path("/normalization"))
             }
         };
-        Ok((InM { data, sample }, Vec::new()))
+        let corrected = match args.get("bias_correction") {
+            None => false,
+            Some(Value::Bool(b)) => *b,
+            Some(_) => return Err(OpError::new("E.VALIDATION.SCHEMA", "bias_correction 要写成 true 或 false。", "true 对应 MATLAB skewness(x, 0) / kurtosis(x, 0)。").path("/bias_correction")),
+        };
+        Ok((InM { data, sample, corrected }, Vec::new()))
     }
     fn execute(&self, i: InM, _ctx: &ExecCtx) -> Result<Output, OpError> {
         let sl = slices(&i.data);
@@ -212,7 +218,10 @@ impl Operator for Moments {
         let mut stds = Vec::with_capacity(sl.len());
         let mut vars = Vec::with_capacity(sl.len());
         let mut ns = Vec::with_capacity(sl.len());
+        let (mut skews, mut kurts, mut modes, mut mode_ns) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut consistent = true;
+        let mut resolved = true;
+        let mut worst_spread = 0.0f64;
         for s in &sl {
             let (mean, std, var, n_used) = if s.include_nan {
                 (f64::NAN, f64::NAN, f64::NAN, s.used.len())
@@ -238,6 +247,23 @@ impl Operator for Moments {
                     consistent = false;
                 }
             }
+            // skewness / kurtosis (SM-8) and mode (SM-9); mode ignores NaN under either nanflag, as MATLAB
+            let (g1, g2) = if s.include_nan { (f64::NAN, f64::NAN) } else { kstats::skew_kurt(&s.used, i.corrected) };
+            if g1.is_finite() || g2.is_finite() {
+                // SM-10: x − x̄ carries an error up to u·max|x|; relative to σ it must be negligible
+                let (m2, _, _) = kstats::central_moments(&s.used);
+                let amax = s.used.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+                let r = U * amax / m2.sqrt();
+                worst_spread = worst_spread.max(r);
+                if r > 1e-8 {
+                    resolved = false;
+                }
+            }
+            let (md, mc) = kstats::mode(&s.used);
+            skews.push(g1);
+            kurts.push(g2);
+            modes.push(md);
+            mode_ns.push(mc);
             means.push(mean);
             stds.push(std);
             vars.push(var);
@@ -245,7 +271,7 @@ impl Operator for Moments {
         }
         let mut all_finite = true;
         for (idx, s) in sl.iter().enumerate() {
-            for v in [means[idx], stds[idx], vars[idx]] {
+            for v in [means[idx], stds[idx], vars[idx], modes[idx]] {
                 if !v.is_finite() && !defined_nonfinite(s, v) {
                     all_finite = false;
                 }
@@ -258,7 +284,12 @@ impl Operator for Moments {
             "mean": encode_floats(&means, shape.clone()),
             "std": encode_floats(&stds, shape.clone()),
             "var": encode_floats(&vars, shape.clone()),
+            "skewness": encode_floats(&skews, shape.clone()),
+            "kurtosis": encode_floats(&kurts, shape.clone()),
+            "mode": encode_floats(&modes, shape.clone()),
+            "mode_count": encode_counts(&mode_ns, shape.clone()),
             "n_used": encode_counts(&ns, shape),
+            "bias_correction": i.corrected,
             "nanflag": nanflag,
             "normalization": normalization,
             "dim": i.data.dim,
@@ -268,11 +299,12 @@ impl Operator for Moments {
             "residual": {"applicable": false},
             "condition": {"applicable": false},
             "error_estimate": {"applicable": false, "note": "补偿均值对给定数据至多几次舍入；方差是两遍补偿二阶矩，不是推断的标准误"},
-            "checks": {"moments_consistent": consistent, "all_finite": all_finite},
+            "checks": {"moments_consistent": consistent, "all_finite": all_finite, "higher_moments_resolved": resolved},
             "accuracy_grade": "A",
             "credentials": Value::Null,
             "derived": {
-                "rule": "mean = neumaier(x)/n；var = Dot2 Σ(x−mean)² / (n−1 或 n)",
+                "rule": "mean = neumaier(x)/n（一次修正，近似正确舍入）；var = Dot2 Σ(x−mean)² / (n−1 或 n)；skewness = m3/m2^1.5，kurtosis = m4/m2²（m_k 为有偏中心矩，Dot2）",
+                "max_u_amax_over_sigma": num(worst_spread),
                 "n_slices": sl.len()
             }
         });

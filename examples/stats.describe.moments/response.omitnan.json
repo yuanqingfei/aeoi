@@ -4,15 +4,20 @@
   "dry_run": false,
   "operator": {
     "id": "stats.describe.moments",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
     "mean": 2.0,
     "std": 1.4142135623730951,
     "var": 2.0,
+    "skewness": 0.0,
+    "kurtosis": 1.0,
+    "mode": 1.0,
+    "mode_count": 1,
     "n_used": 2,
+    "bias_correction": false,
     "nanflag": "omitnan",
     "normalization": "sample",
     "dim": 1
@@ -33,12 +38,14 @@
     },
     "checks": {
       "moments_consistent": true,
-      "all_finite": true
+      "all_finite": true,
+      "higher_moments_resolved": true
     },
     "accuracy_grade": "A",
     "credentials": null,
     "derived": {
-      "rule": "mean = neumaier(x)/n；var = Dot2 Σ(x−mean)² / (n−1 或 n)",
+      "rule": "mean = neumaier(x)/n（一次修正，近似正确舍入）；var = Dot2 Σ(x−mean)² / (n−1 或 n)；skewness = m3/m2^1.5，kurtosis = m4/m2²（m_k 为有偏中心矩，Dot2）",
+      "max_u_amax_over_sigma": 3.3306690738754696e-16,
       "n_slices": 1
     }
   },
@@ -47,7 +54,7 @@
     "method": {
       "id": "aeoi:moments:compensated-neumaier-dot2",
       "routine": "stats::moments (kernels::stats + kernels::sum)",
-      "provenance": "aeoi://operators/stats.describe.moments/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/stats.describe.moments/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -69,6 +76,11 @@
         "id": "iid",
         "statement": "调用方把观测当作要描述的那组样本（算子不做推断）",
         "enforced_by": "caller"
+      },
+      {
+        "id": "spread_resolved",
+        "statement": "偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义",
+        "enforced_by": "check:higher_moments_resolved"
       }
     ],
     "exactness": {
@@ -81,7 +93,8 @@
       "claim": "verified",
       "postconditions": {
         "moments_consistent": true,
-        "all_finite": true
+        "all_finite": true,
+        "higher_moments_resolved": true
       },
       "failed": [],
       "convergence": null,
@@ -90,14 +103,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:8ffb2f730a6d4801b78a96486465d01f1c844766d17b50deac6b08d74d1531c1",
-      "result": "sha256:ae31e80d9bd7adf982b54ac440b0a142596d4fedc7af7373c50193dae74d39fa",
-      "output_hash": "sha256:0a957a1badfb75a67de3a2997c2114d0ff41ac09460e4cf866fc10c72bcc7889",
+      "request": "sha256:79ca5d916c7072b93d368d0f950e5c93a1a8d9f560e45e27de712263eeaec615",
+      "result": "sha256:72213bb8d5da216e2f55788645b30aaff2e79ffe91e0be67f18e9ec14c95b2e5",
+      "output_hash": "sha256:eeafd0e73cc8a2725e5f36908c66fea97643a966f92239615ea75446b3a9ab4a",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of stats.describe.moments@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of stats.describe.moments@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -112,8 +125,8 @@
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:14c1fb3e2f30a126d1bbdb0892553cc1444716191f3aca04959ba81f6226f179",
-    "output_hash": "sha256:0a957a1badfb75a67de3a2997c2114d0ff41ac09460e4cf866fc10c72bcc7889",
+    "input_hash": "sha256:91939562e501c66f3992be007fd17667f1d9c0ec53377011d556a60ab556e63c",
+    "output_hash": "sha256:eeafd0e73cc8a2725e5f36908c66fea97643a966f92239615ea75446b3a9ab4a",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -127,6 +140,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.133329
+    "wall_ms": 0.26348
   }
 }

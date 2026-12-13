@@ -1,7 +1,7 @@
 //! Compensated moments, sort, and MATLAB-default (Hyndman–Fan type 5 / Hazen) quantile interpolation
 //! (spec 10.59–10.60, v0.4.39). Sums and dots go through `kernels::sum` (RI-1).
 
-use crate::kernels::sum::{neumaier, Dot2};
+use crate::kernels::sum::{Dot2, Neumaier};
 
 /// Drop NaN if `omit_nan`; keep Inf. Order is preserved.
 pub fn select(xs: &[f64], omit_nan: bool) -> Vec<f64> {
@@ -26,7 +26,86 @@ pub fn mean(xs: &[f64]) -> f64 {
     if xs.iter().any(|v| !v.is_finite()) {
         return xs.iter().copied().sum::<f64>() / n as f64;
     }
-    neumaier(xs.iter().copied()) / n as f64
+    // v0.4.52: the compensated sum is kept as hi + lo and divided with one correction step, so the mean is
+    // (almost always) correctly rounded; n copies of 0.1 now give 0.1 and a constant slice has variance 0.
+    let mut acc = Neumaier::default();
+    for &x in xs {
+        acc.add(x);
+    }
+    let (hi, lo) = acc.hi_lo();
+    let nf = n as f64;
+    let q = hi / nf;
+    if !q.is_finite() {
+        return q;
+    }
+    let r = (q.mul_add(-nf, hi) + lo) / nf;
+    q + r
+}
+
+/// Biased central moments (m2, m3, m4) = mean((x − x̄)^k), k = 2, 3, 4, with x̄ from `mean` and the sums in Dot2.
+/// Any non-finite observation or an empty slice → NaN for all three.
+pub fn central_moments(xs: &[f64]) -> (f64, f64, f64) {
+    let n = xs.len();
+    if n == 0 || xs.iter().any(|v| !v.is_finite()) {
+        return (f64::NAN, f64::NAN, f64::NAN);
+    }
+    let mu = mean(xs);
+    let (mut a2, mut a3, mut a4) = (Dot2::default(), Dot2::default(), Dot2::default());
+    for &v in xs {
+        let d = v - mu;
+        let d2 = d * d;
+        a2.add_prod(d, d);
+        a3.add_prod(d2, d);
+        a4.add_prod(d2, d2);
+    }
+    let f = |a: &Dot2| {
+        let (h, l) = a.hi_lo();
+        (h + l) / n as f64
+    };
+    (f(&a2), f(&a3), f(&a4))
+}
+
+/// MATLAB skewness and kurtosis (kurtosis not reduced by 3). `corrected` = MATLAB flag 0: skewness needs n ≥ 3,
+/// kurtosis n ≥ 4, otherwise NaN. A slice whose observations are all equal gives NaN (0/0), as do non-finite data.
+pub fn skew_kurt(xs: &[f64], corrected: bool) -> (f64, f64) {
+    let n = xs.len();
+    if n == 0 || xs.iter().any(|v| !v.is_finite()) || xs.iter().all(|&v| v == xs[0]) {
+        return (f64::NAN, f64::NAN);
+    }
+    let (m2, m3, m4) = central_moments(xs);
+    let g1 = m3 / (m2 * m2.sqrt());
+    let g2 = m4 / (m2 * m2);
+    if !corrected {
+        return (g1, g2);
+    }
+    let nf = n as f64;
+    let s = if n >= 3 { g1 * ((nf - 1.0) * nf).sqrt() / (nf - 2.0) } else { f64::NAN };
+    let k = if n >= 4 { 3.0 + (nf - 1.0) / ((nf - 2.0) * (nf - 3.0)) * ((nf + 1.0) * g2 - 3.0 * (nf - 1.0)) } else { f64::NAN };
+    (s, k)
+}
+
+/// MATLAB mode: the most frequent value, NaN ignored, ties → the smallest; −0 counts as +0 and is returned as +0.
+/// No non-NaN value → (NaN, 0).
+pub fn mode(xs: &[f64]) -> (f64, usize) {
+    let mut v: Vec<f64> = xs.iter().filter(|x| !x.is_nan()).map(|&x| x + 0.0).collect();
+    if v.is_empty() {
+        return (f64::NAN, 0);
+    }
+    v.sort_by(|a, b| a.total_cmp(b));
+    let (mut best, mut best_n) = (v[0], 0usize);
+    let mut k = 0;
+    while k < v.len() {
+        let mut j = k;
+        while j < v.len() && v[j] == v[k] {
+            j += 1;
+        }
+        if j - k > best_n {
+            best = v[k];
+            best_n = j - k;
+        }
+        k = j;
+    }
+    (best, best_n)
 }
 
 /// Two-pass compensated variance. `sample` divides by n−1 (MATLAB w = 0); otherwise by n.

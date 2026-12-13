@@ -68,7 +68,7 @@ impl Operator for Spectrogram {
         if n > limit(&self.meta, "max_input_elements") {
             return Err(OpError::new("E.RESOURCE.INPUT_TOO_LARGE", format!("x 有 {n} 个采样，超过单次上限。"), "分段计算。").path("/x"));
         }
-        let p = segment_params(args, n, complex_input)?;
+        let p = segment_params(args, n, complex_input, false)?;
         let l = match &p.win {
             WinSpec::Named(_, len, _) => *len,
             WinSpec::Custom(w) => w.len(),

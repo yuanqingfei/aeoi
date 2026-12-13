@@ -193,7 +193,7 @@ graph BT
 
 ## 3. 信号
 
-14 个算子（覆盖本类 13 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
+14 个算子（覆盖本类 14 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
 
 ```mermaid
 graph BT
@@ -206,7 +206,7 @@ graph BT
   o_signal_design_freqz(["freqz"]):::op
   o_signal_filter_conv(["conv"]):::op
   o_signal_spectral_xcorr(["xcorr"]):::op
-  o_signal_spectral_pwelch(["pwelch"]):::op
+  o_signal_spectral_pwelch(["pwelch / periodogram"]):::op
   o_signal_spectral_spectrogram(["spectrogram"]):::op
   o_signal_spectral_hilbert(["hilbert"]):::op
   o_signal_design_fir1(["fir1"]):::op
@@ -420,11 +420,11 @@ graph BT
 
 ## 7. 统计
 
-7 个算子（覆盖本类 9 / 12 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
+7 个算子（覆盖本类 10 / 12 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
 
 ```mermaid
 graph BT
-  o_stats_describe_moments(["mean / std/var"]):::op
+  o_stats_describe_moments(["mean / std/var / skewness/kurtosis/mode"]):::op
   o_stats_describe_quantile(["median / quantile/prctile"]):::op
   o_stats_describe_cov(["cov/corrcoef"]):::op
   o_stats_describe_histcounts(["histcounts"]):::op

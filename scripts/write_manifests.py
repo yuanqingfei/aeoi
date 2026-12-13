@@ -1794,6 +1794,21 @@ B3.update({"stats.distribution.eval":(de,de_in,de_out),"stats.test.ttest":(tt,tt
 DESC.update({"stats.distribution.eval":{"distribution":"分布：normal、t、chi2、f、exponential、gamma、beta、binomial、poisson","parameters":"分布参数（MATLAB 约定）。normal: mu（0）、sigma（1）；t、chi2: nu；f: nu1、nu2；exponential: mu（均值，1）；gamma: a（形状）、b（尺度，1）；beta: a、b；binomial: n、p；poisson: lambda。括号内为缺省值","function":"pdf（离散为概率质量）、cdf 或 inv（分位数）","tail":"lower（缺省）或 upper：upper 直接计算 P(X > x)，用于小的上尾概率与 p 值，不要用 1 − cdf","x":"pdf / cdf 的自变量：数或数组","p":"inv 的概率：数或数组，在 [0, 1] 内"},
  "stats.test.ttest":{"x":"样本 [n]；NaN 视为缺失","y":"第二个样本（成对或两样本）","test":"one_sample、paired 或 two_sample（= ttest2）；缺省：没有 y 时 one_sample，有 y 时 paired（同 MATLAB ttest(x, y)）","m":"单样本 / 成对检验的原假设均值，缺省 0","alpha":"显著性水平，缺省 0.05","tail":"备择假设：both（≠）、right（>）、left（<）","vartype":"两样本：equal（缺省，合并方差）或 unequal（Welch）"}})
 
+# ---- v0.4.52 (batch 19, added targets B / TG-1): skewness / kurtosis / mode in stats.describe.moments,
+# periodogram in signal.spectral.pwelch. New optional inputs and new outputs — MINOR (G-2), see EXTRA_BUMP_52.
+mom["description"]="均值、标准差、方差、偏度、峰度与众数（= MATLAB mean / std / var / skewness / kurtosis / mode）。一次调用同时给出全部量，同一份补偿求和与两遍中心矩。nanflag 缺省 includenan：切片里有 NaN 则矩都是 NaN（众数同 MATLAB 总是忽略 NaN）；可选 omitnan。normalization 缺省 sample（除以 n−1，= MATLAB std(x)），只作用于 std / var。偏度、峰度同 MATLAB：缺省有偏（flag = 1），bias_correction = true 为无偏修正（flag = 0）；峰度不减 3（正态为 3）。x 接受 NaN/Inf（3.3 R-2 的有意例外，见 10.59 SM-2）。"
+mom["tags"]=mom["tags"]+["skewness","kurtosis","mode"]
+mom_in["properties"]["bias_correction"]={"type":"boolean","default":False,"x-aeoi-provenance":"convention"}
+mom_out["properties"].update({"skewness":dict(NFV),"kurtosis":dict(NFV),"mode":dict(NFV),"mode_count":dict(NUSED),"bias_correction":{"type":"boolean"}})
+mom_out["required"]=mom_out["required"]+["skewness","kurtosis","mode","mode_count","bias_correction"]
+DESC["stats.describe.moments"].update({"bias_correction":"偏度、峰度的偏差修正：false（缺省，= MATLAB skewness(x) / kurtosis(x)，flag = 1）或 true（flag = 0；偏度需 n ≥ 3、峰度需 n ≥ 4，否则 NaN）。不影响 std / var（它们由 normalization 决定）"})
+pw["description"]=pw["description"]+" method = periodogram 对应 MATLAB periodogram：整段记录一次、不重叠，缺省矩形窗，nfft 缺省 max(256, 2^⌈log₂ n⌉)。"
+pw["tags"]=pw["tags"]+["periodogram"]
+pw_in["properties"]["method"]={"enum":["welch","periodogram"],"default":"welch","x-aeoi-provenance":"convention"}
+pw_out["properties"]["method"]={"enum":["welch","periodogram"]}
+pw_out["required"]=pw_out["required"]+["method"]
+DESC["signal.spectral.pwelch"]["method"]="welch（缺省，分段平均）或 periodogram（= MATLAB periodogram：整段一次，不得给 noverlap 或整数段长，缺省矩形窗，窗向量长度须等于 n）"
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2098,6 +2113,10 @@ COVERAGE["signal.spectral.xcorr"]={"all_finite":"full","normalized_bounded":"ful
 COVERAGE["calculus.diff.gradient"]={"all_finite":"full"}
 COVERAGE["signal.measure.findpeaks"]={"peaks_are_local_maxima":"full","filters_satisfied":"full","widths_bracket_peaks":"full"}
 COVERAGE["signal.spectral.pwelch"]={"all_finite":"full","psd_nonnegative":"full","power_matches":"full"}
+# v0.4.52: moments' higher_moments_resolved (SM-10)
+RECEIPT["stats.describe.moments"]["postconditions"]=RECEIPT["stats.describe.moments"]["postconditions"]+["higher_moments_resolved"]
+RECEIPT["stats.describe.moments"]["assumptions"].append(A("spread_resolved","偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义","check:higher_moments_resolved"))
+GUARDS["stats.describe.moments"]={"higher_moments_resolved":["/skewness","/kurtosis"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2148,7 +2167,7 @@ NONFINITE_ALLOWED={
  "signal.measure.findpeaks":["/min_peak_height_effective"],  # −Inf when no threshold
  "stats.describe.cov":["/matrix","/means"],               # nanflag = includenan
  "stats.describe.histcounts":["/edges"],                  # user-given infinite edges
- "stats.describe.moments":["/mean","/std","/var"],         # includenan / empty after omitnan
+ "stats.describe.moments":["/mean","/std","/var","/skewness","/kurtosis","/mode"],  # includenan / empty after omitnan; 0/0 for constant data
  "stats.describe.quantile":["/median","/quantiles"],
  "stats.regression.regress":["/r","/rint","/stats","/stats_vector","/t","/p_values"],  # skipped rows; p = 1; exact fit
  "stats.distribution.eval":["/values","/support"],    # inv at p = 0, 1; infinite x; NaN in, NaN out; unbounded support
@@ -2181,11 +2200,14 @@ EXTRA_BUMP_42={op:_bump_patch for op in ("control.design.lqr","control.design.dl
                "optim.quadratic.quadprog","control.math.care","control.design.kalman")}
 # v0.4.47: ode.ivp.solve gains the optional input `method` and the output echo `method` — MINOR (G-2).
 EXTRA_BUMP_47={"ode.ivp.solve":_bump_minor}
+# v0.4.52: moments gains skewness / kurtosis / mode (+ bias_correction), pwelch gains method = periodogram — MINOR (G-2).
+EXTRA_BUMP_52={"stats.describe.moments":_bump_minor,"signal.spectral.pwelch":_bump_minor}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])
     if op in EXTRA_BUMP_42: m["version"]=EXTRA_BUMP_42[op](m["version"])
     if op in EXTRA_BUMP_47: m["version"]=EXTRA_BUMP_47[op](m["version"])
+    if op in EXTRA_BUMP_52: m["version"]=EXTRA_BUMP_52[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

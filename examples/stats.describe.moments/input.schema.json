@@ -37,6 +37,12 @@
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "bias_correction": {
+      "type": "boolean",
+      "default": false,
+      "x-aeoi-provenance": "convention",
+      "description": "偏度、峰度的偏差修正：false（缺省，= MATLAB skewness(x) / kurtosis(x)，flag = 1）或 true（flag = 0；偏度需 n ≥ 3、峰度需 n ≥ 4，否则 NaN）。不影响 std / var（它们由 normalization 决定）"
     }
   },
   "x-aeoi-shape-constraints": [

@@ -444,5 +444,41 @@ P.save("noverlap_eq_L", {"x": mat([16], list(range(16))), "window": 8, "noverlap
 P.save("nfft_shorter", {"x": mat([64], [0.0]*64), "window": 32, "nfft": 16}, expected_error="E.VALIDATION.RANGE")
 P.save("complex_onesided", {"x": cmat([8], [(float(j), 0.0) for j in range(8)]), "sides": "one"}, expected_error="E.VALIDATION.OPTION_CONFLICT")
 P.save("record_shorter_than_window", {"x": mat([4], [1, 2, 3, 4]), "window": 8}, expected_error="E.VALIDATION.SHAPE")
+# ---- v0.4.52: method = periodogram (PW-7): one segment of the whole record, rectangular by default,
+# nfft = max(256, 2^ceil(log2 n)). V-11: scipy.signal.periodogram with detrend=False and the same window.
+from scipy.signal import periodogram as sp_periodogram
+
+
+def add_pg(family, x, window=None, nfft=None, fs=None, scaling=None, periodic=True):
+    req = {"x": mat([len(x)], x), "method": "periodogram"}
+    if window is not None:
+        req["window"] = window
+    if nfft is not None:
+        req["nfft"] = nfft
+    if fs is not None:
+        req["sample_rate_hz"] = fs
+    if scaling is not None:
+        req["scaling"] = scaling
+    custom = window if isinstance(window, list) else None
+    kind = "rectangular" if window is None or custom is not None else window
+    ex = welch_mp(x, window=kind, periodic=periodic, custom=custom, L=len(x), noverlap=0, nfft=nfft,
+                  density=scaling != "spectrum", fs=fs or 1.0)
+    ex["method"] = "periodogram"
+    w = np.asarray(custom, float) if custom is not None else get_window("boxcar" if kind == "rectangular" else kind, len(x), fftbins=periodic)
+    f, p = sp_periodogram(np.asarray(x, float), fs=fs or 1.0, window=w, nfft=ex["nfft"], detrend=False, scaling=scaling or "density")
+    err = max(abs(a - b) for a, b in zip(p, ex["pxx_true"])) / max(ex["pxx_true"])
+    assert err < 1e-12, (family, err)
+    P.save(family, req, expected=ex, extra={"scipy_periodogram": {"pxx": [float(v) for v in p], "version": SCIPY_VER}})
+
+
+noise = list(np.random.default_rng(20261213).normal(size=300))
+add_pg("periodogram_default", tone[:200], fs=200.0)
+add_pg("periodogram_hann", noise[:150], window="hann")
+add_pg("periodogram_nfft_spectrum", tone[:100], nfft=512, fs=200.0, scaling="spectrum")
+add_pg("periodogram_custom_window", noise[:64], window=[0.5 + 0.5 * math.cos(2 * math.pi * (j - 31.5) / 64) for j in range(64)])
+add_pg("periodogram_long_n", noise[:300])   # nfft = 512 > 256
+P.save("periodogram_noverlap", {"x": mat([32], noise[:32]), "method": "periodogram", "noverlap": 8}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+P.save("periodogram_integer_window", {"x": mat([32], noise[:32]), "method": "periodogram", "window": 16}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+P.save("periodogram_window_length", {"x": mat([32], noise[:32]), "method": "periodogram", "window": [1.0] * 16}, expected_error="E.VALIDATION.SHAPE")
 print(f"pwelch: {P.count} ({P.ok} ok, {P.err} err)")
 print(f"total: {F.count + P.count}")

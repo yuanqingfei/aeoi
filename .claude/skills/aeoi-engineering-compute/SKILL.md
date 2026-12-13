@@ -128,7 +128,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | signal_spectral_fft | fft / ifft | x | 缺省 backward 归一化，可选单边谱，给出频率轴 |
-| signal_spectral_pwelch | pwelch | x | 缺省 periodic Hamming 窗；不去趋势 |
+| signal_spectral_pwelch | pwelch / periodogram | x | 缺省 periodic Hamming 窗；不去趋势；method = periodogram 即 MATLAB periodogram（整段、缺省矩形窗） |
 | signal_spectral_spectrogram | spectrogram | x | 参数与缺省同 pwelch；返回复数 STFT s 与每段 PSD p（均为 [频点, 段]，同 MATLAB）、frequency、段中心 time |
 | signal_spectral_hilbert | hilbert | x | 返回解析信号 z（不是 H{x} 本身）、包络、展开相位；给 sample_rate_hz 才有瞬时频率；只收实数；两端有周期延拓失真 |
 | signal_spectral_xcorr | xcorr | x（y 可省，省略即自相关） | R_xy(m) = Σ x[n+m]·y[n]，峰在 +延迟；scale none / biased / unbiased / normalized（= coeff）；只收实数 |
@@ -199,7 +199,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 ### 统计（7）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
-| stats_describe_moments | mean / std / var | x | 缺省 includenan，样本方差除以 n−1 |
+| stats_describe_moments | mean / std / var / skewness / kurtosis / mode | x | 缺省 includenan，样本方差除以 n−1；偏度、峰度同 MATLAB（缺省有偏，峰度不减 3，bias_correction = true 为无偏）；众数忽略 NaN、并列取最小 |
 | stats_describe_quantile | median / quantile / prctile | x | 用 Hazen（type 5）定义 |
 | stats_describe_cov | cov / corrcoef | x（[n, p] 行是观测；或两个等长向量 x、y） | kind = correlation 即 corrcoef；nanflag includenan / omitrows；[1, p] 有歧义会报错；不给 p 值 |
 | stats_describe_histcounts | histcounts | x + (nbins 或 edges) | 没有 auto 分箱；最后一箱右闭；normalization count / probability / pdf / cdf / countdensity / cumcount；bin 从 0 起算，−1 = 未计入 |

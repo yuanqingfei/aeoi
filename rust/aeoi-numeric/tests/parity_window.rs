@@ -117,6 +117,11 @@ fn parity_window() {
             }
             assert_eq!(r["nfft"], x["nfft"], "{fam} nfft");
             assert_eq!(r["segment_length"], x["segment_length"], "{fam} L");
+            // v0.4.52 PW-7: method echo; periodogram = one segment, no overlap, the golden's window
+            assert_eq!(r["method"], x.get("method").cloned().unwrap_or(json!("welch")), "{fam} method");
+            assert_eq!(r["n_segments"], x["n_segments"], "{fam} n_segments");
+            assert_eq!(r["noverlap"], x["noverlap"], "{fam} noverlap");
+            assert_eq!(r["window"], x["window"], "{fam} window");
             rows.push(json!({"family": fam, "pxx_rel_inf": ep, "freq_rel_inf": ef}));
         }
         report[op_id] = json!({"n": n, "n_err": n_err, "worst_pxx_rel_inf": worst_p, "worst_freq_rel_inf": worst_f, "cases": rows});

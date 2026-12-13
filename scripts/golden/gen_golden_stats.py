@@ -1,4 +1,5 @@
-"""Golden cases for stats.describe.moments and stats.describe.quantile (spec v0.4.39, 10.59–10.60).
+"""Golden cases for stats.describe.moments and stats.describe.quantile (spec v0.4.39, 10.59–10.60;
+skewness / kurtosis / mode v0.4.52: exact central moments, 60-digit mpmath for the roots, scipy.stats cross-check).
 
 Truth: exact rational arithmetic on the stored f64 data (mean, two-pass second moment,
 Hyndman–Fan type 5 / Hazen interpolation). numpy is a cross-check only (V-11), with
@@ -261,11 +262,75 @@ def close(a, b, tol=64 * U, tag=""):
         raise SystemExit(f"V-11 {tag}: {fa} vs {fb} (tol {tol})")
 
 
+# ---- v0.4.52: skewness / kurtosis / mode (SM-8 … SM-10)
+import mpmath as mp
+mp.mp.dps = 60
+
+
+def true_higher(used, corrected):
+    """Exact central moments of the stored data; skewness = m3/m2^1.5 and kurtosis = m4/m2² at 60 digits (MATLAB, flag 1 / 0)."""
+    xs = [float(v) for v in used]
+    n = len(xs)
+    if n == 0 or any(not math.isfinite(v) for v in xs) or all(v == xs[0] for v in xs):
+        return "NaN", "NaN", None, 0.0
+    mu = sum((fr(v) for v in xs), Fraction(0)) / n
+    m2 = sum((fr(v) - mu) ** 2 for v in xs) / n
+    m3 = sum((fr(v) - mu) ** 3 for v in xs) / n
+    m4 = sum((fr(v) - mu) ** 4 for v in xs) / n
+    M = lambda f: mp.mpf(f.numerator) / f.denominator
+    g1 = M(m3) / M(m2) ** mp.mpf(1.5)
+    g2 = M(m4) / M(m2) ** 2
+    if corrected:
+        g1 = g1 * mp.sqrt((n - 1) * n) / (n - 2) if n >= 3 else mp.nan
+        g2 = 3 + mp.mpf(n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 - 3 * (n - 1)) if n >= 4 else mp.nan
+    amax = max(abs(v) for v in xs)
+    resolved = U * amax / math.sqrt(float(m2)) <= 1e-8
+    f = lambda v: "NaN" if mp.isnan(v) else float(v)
+    return f(g1), f(g2), resolved, higher_tol(n, amax, float(m2), float(g1) if not mp.isnan(g1) else 0.0, float(g2) if not mp.isnan(g2) else 0.0, corrected)
+
+
+def higher_tol(n, amax, m2, g1, g2, corrected):
+    """SM-10 budget for skewness / kurtosis: the mean's rounding (≤ u·max|x|) moves g1 by ~3δ/σ and g2 by ~4|g1|δ/σ;
+    the Dot2 sums and the final divisions add a few u·(|g| + 1). The bias correction multiplies the error of g2 by
+    (n−1)(n+1)/((n−2)(n−3))."""
+    r = 1.0 + amax / math.sqrt(m2)
+    k = 64 * U * r * (4 + abs(g1) + abs(g2))
+    if corrected and n >= 4:
+        k *= (n - 1) * (n + 1) / ((n - 2) * (n - 3))
+    elif corrected and n >= 3:
+        k *= math.sqrt((n - 1) * n) / (n - 2)
+    return k
+
+
+def true_mode(raw):
+    xs = sorted(float(v) + 0.0 for v in raw if not math.isnan(float(v)))
+    if not xs:
+        return "NaN", 0
+    best, bn, k = xs[0], 0, 0
+    while k < len(xs):
+        j = k
+        while j < len(xs) and xs[j] == xs[k]:
+            j += 1
+        if j - k > bn:
+            best, bn = xs[k], j - k
+        k = j
+    return nf(best), bn
+
+
+def raw_slices(arr, dim):
+    a = np.atleast_1d(np.asarray(arr, float))
+    if a.ndim == 1:
+        return [a]
+    return [a[:, j] for j in range(a.shape[1])] if dim == 1 else [a[i, :] for i in range(a.shape[0])]
+
+
 def moments_cases():
     sv = Saver("stats.describe.moments")
 
-    def add(family, x, dim=None, nanflag="includenan", normalization="sample", **err):
+    def add(family, x, dim=None, nanflag="includenan", normalization="sample", bias_correction=False, **err):
         req = {"x": enc(x, allow_nan=True)}
+        if bias_correction:
+            req["bias_correction"] = True
         if dim is not None:
             req["dim"] = dim
         if nanflag != "includenan":
@@ -305,9 +370,27 @@ def moments_cases():
                         close(es[i], nss[i], tag=f"{family} std[{i}]")
         def one_or_list(vs):
             return vs[0] if len(vs) == 1 else vs
+        sk, ku, mo, mc, ht, unresolved = [], [], [], [], [], False
+        for (kind, used), raw in zip(slice_rows(a, d, omit), raw_slices(a, d)):
+            if kind == "nan":
+                g1, g2, res, tl = "NaN", "NaN", None, 0.0
+            else:
+                g1, g2, res, tl = true_higher(used, bias_correction)
+            ht.append(tl)
+            if res is False:
+                unresolved = True
+            sk.append(g1); ku.append(g2)
+            m_, c_ = true_mode(raw); mo.append(m_); mc.append(c_)
+        # V-11: scipy.stats skew / kurtosis (fisher=False) / mode on clean, resolved slices
+        from scipy import stats as sst
+        for (kind, used), g1, g2 in zip(slice_rows(a, d, omit), sk, ku):
+            if kind == "ok" and isinstance(g1, float) and isinstance(g2, float) and np.all(np.isfinite(used)) and not unresolved:
+                close(g1, sst.skew(used, bias=not bias_correction), tol=1e-9, tag=family + " skew")
+                close(g2, sst.kurtosis(used, fisher=False, bias=not bias_correction), tol=1e-9, tag=family + " kurt")
         expected = {"mean": one_or_list(em), "std": one_or_list(es), "var": one_or_list(ev),
-                    "n_used": one_or_list(ns), "nanflag": nanflag, "normalization": normalization, "dim": d}
-        sv.save(family, req, expected=expected)
+                    "skewness": one_or_list(sk), "kurtosis": one_or_list(ku), "mode": one_or_list(mo), "mode_count": one_or_list(mc), "higher_tol": ht,
+                    "n_used": one_or_list(ns), "nanflag": nanflag, "normalization": normalization, "dim": d, "bias_correction": bias_correction}
+        sv.save(family, req, expected=expected, extra={"expect_postcondition_failed": ["higher_moments_resolved"]} if unresolved else None)
 
     add("simple_1234", [1.0, 2.0, 3.0, 4.0])
     add("simple_1234_pop", [1.0, 2.0, 3.0, 4.0], normalization="population")
@@ -329,6 +412,20 @@ def moments_cases():
     add("random_matrix", x)
     add("tiny", [1e-20, 2e-20, 3e-20])
     add("singleton_dim", np.array([[1.0, 2.0, 3.0]]), dim=1)  # each col has 1 element, sample std 0
+    # v0.4.52: skewness / kurtosis / mode
+    x = rng.exponential(size=200)
+    add("skewed_exponential", x)
+    add("skewed_exponential_corrected", x, bias_correction=True)
+    add("kurtosis_t", rng.standard_t(5, size=300), bias_correction=True)
+    add("corrected_n3", [1.0, 2.0, 7.0], bias_correction=True)        # skewness defined, kurtosis NaN (n < 4)
+    add("corrected_n2", [1.0, 2.0], bias_correction=True)             # both NaN
+    add("mode_ties_smallest", [3.0, 1.0, 3.0, 1.0, 2.0])
+    add("mode_neg_zero", [-0.0, 0.0, 5.0])
+    add("mode_ignores_nan", [2.0, np.nan, np.nan, np.nan, 2.0, 4.0])
+    add("matrix_higher_dim2", rng.gamma(2.0, size=(3, 40)), dim=2)
+    add("large_offset", 1e6 + rng.normal(size=50))                   # σ / max|x| ≈ 1e-6: still resolved
+    add("near_constant", [1.0, 1.0 + 2.0 ** -52, 1.0, 1.0 + 2 * 2.0 ** -52, 1.0])  # spread ≈ ulp: unresolved (SM-10)
+    add("constant_skew_nan", [0.1, 0.1, 0.1])                       # mean exact, var 0, skewness 0/0
     # errors
     add("empty", np.zeros(0), expected_error="E.VALIDATION.SHAPE")
     add("bad_dim", [1.0, 2.0, 3.0], dim=2, expected_error="E.VALIDATION.RANGE")

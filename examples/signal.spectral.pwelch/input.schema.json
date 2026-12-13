@@ -91,6 +91,15 @@
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "method": {
+      "enum": [
+        "welch",
+        "periodogram"
+      ],
+      "default": "welch",
+      "x-aeoi-provenance": "convention",
+      "description": "welch（缺省，分段平均）或 periodogram（= MATLAB periodogram：整段一次，不得给 noverlap 或整数段长，缺省矩形窗，窗向量长度须等于 n）"
     }
   },
   "x-aeoi-shape-constraints": [

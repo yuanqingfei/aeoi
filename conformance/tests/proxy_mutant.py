@@ -828,6 +828,34 @@ def m_ttest_welch_pooled_dof(r):         # Welch test reported with the pooled d
         r["df"] = float(sum(r["n"]) - 2)
 
 
+def _mom_map(r, key, f):
+    v = r.get(key)
+    if isinstance(v, dict):
+        v["data"] = [f(x, i) if isinstance(x, (int, float)) else x for i, x in enumerate(v["data"])]
+    elif isinstance(v, (int, float)):
+        r[key] = f(v, 0)
+
+
+def m_moments_kurtosis_excess(r):        # excess kurtosis (normal = 0) instead of MATLAB's (normal = 3)
+    _mom_map(r, "kurtosis", lambda k, i: k - 3.0)
+
+
+def m_moments_skew_always_corrected(r):  # the bias correction applied although bias_correction = false
+    if r.get("bias_correction") is False:
+        nu = r["n_used"]
+        ns = nu["data"] if isinstance(nu, dict) else [nu]
+        _mom_map(r, "skewness", lambda g, i: g * (ns[i] * (ns[i] - 1)) ** 0.5 / (ns[i] - 2) if ns[i] > 2 else g)
+
+
+def m_moments_mode_count_off(r):         # mode_count off by one
+    _mom_map(r, "mode_count", lambda c, i: c + 1)
+
+
+def m_pwelch_method_echo(r):             # method echo always "welch"
+    if "method" in r:
+        r["method"] = "welch"
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -969,6 +997,10 @@ MUTANTS = {
     "dist_inv_shifted": ("stats.distribution.eval", m_dist_inv_shifted),
     "ttest_ci_about_zero": ("stats.test.ttest", m_ttest_ci_about_zero),
     "ttest_welch_pooled_dof": ("stats.test.ttest", m_ttest_welch_pooled_dof),
+    "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
+    "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
+    "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),
+    "pwelch_method_echo": ("signal.spectral.pwelch", m_pwelch_method_echo),
 }
 
 

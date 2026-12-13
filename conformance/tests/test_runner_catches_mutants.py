@@ -157,6 +157,10 @@ PROXY_EXPECT = {
     "dist_inv_shifted": ("stats.distribution.eval", "DF-5"),
     "ttest_ci_about_zero": ("stats.test.ttest", "TT-4"),
     "ttest_welch_pooled_dof": ("stats.test.ttest", "TT-3"),
+    "moments_kurtosis_excess": ("stats.describe.moments", "SM-8"),
+    "moments_skew_always_corrected": ("stats.describe.moments", "SM-8"),
+    "moments_mode_count_off": ("stats.describe.moments", "SM-9"),
+    "pwelch_method_echo": ("signal.spectral.pwelch", "PW-7"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

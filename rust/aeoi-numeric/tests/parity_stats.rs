@@ -78,6 +78,7 @@ fn parity_stats() {
     ] {
         let op = aeoi_numeric::find(&reg, op_id).unwrap();
         let (mut n, mut n_err, mut worst) = (0, 0, 0.0f64);
+        let mut higher_worst = 0.0f64;
         let mut rows = Vec::new();
         for case in cases(op_id) {
             let fam = case["case_family"].as_str().unwrap();
@@ -102,6 +103,30 @@ fn parity_stats() {
                 assert_eq!(r["normalization"], x["normalization"]);
                 assert_eq!(r["dim"], x["dim"]);
                 assert_eq!(env["trust"]["checks"]["moments_consistent"], true, "{fam}");
+                // v0.4.52 SM-8 … SM-10: skewness / kurtosis against 60-digit truth with the generator's per-slice budget;
+                // mode and its count exactly; unresolved spreads must be flagged instead
+                let unresolved = case.get("expect_postcondition_failed").is_some();
+                assert_eq!(env["trust"]["checks"]["higher_moments_resolved"], !unresolved, "{fam}");
+                let tol: Vec<f64> = x["higher_tol"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+                if !unresolved {
+                    for key in ["skewness", "kurtosis"] {
+                        let (g, w) = (flatten(&r[key]), flatten(&x[key]));
+                        assert_eq!(g.len(), w.len(), "{fam} {key}");
+                        for k in 0..g.len() {
+                            if w[k].is_nan() {
+                                assert!(g[k].is_nan(), "{fam} {key}[{k}]: {} vs NaN", g[k]);
+                                continue;
+                            }
+                            let rel = (g[k] - w[k]).abs() / tol[k];
+                            assert!(rel <= 1.0, "{fam} {key}[{k}]: {} vs {} (budget {:e})", g[k], w[k], tol[k]);
+                            higher_worst = higher_worst.max(rel);
+                        }
+                    }
+                }
+                let (gm, wm) = (flatten(&r["mode"]), flatten(&x["mode"]));
+                assert!(gm.iter().zip(&wm).all(|(a, b)| a == b || (a.is_nan() && b.is_nan())), "{fam} mode {gm:?} vs {wm:?}");
+                assert_eq!(flatten_int(&r["mode_count"]), flatten_int(&x["mode_count"]), "{fam} mode_count");
+                assert_eq!(r["bias_correction"], x["bias_correction"], "{fam}");
             } else {
                 e = e.max(worst_ulps(&flatten(&r["median"]), &flatten(&x["median"]), 4.0, true));
                 if !x["quantiles"].is_null() {
@@ -124,8 +149,13 @@ fn parity_stats() {
         }
         println!("{op_id} parity: {n} cases ({n_err} errors); worst error / tolerance {worst:.2e}");
         report[op_id] = json!({"cases": n, "error_cases": n_err, "worst_error_over_tolerance": worst, "cases_detail": rows});
+        if kind == "moments" {
+            println!("  skewness / kurtosis: worst error / budget {higher_worst:.2e}");
+            report[op_id]["skew_kurt_worst_error_over_budget"] = json!(higher_worst);
+        }
     }
     report["reference"] = json!("exact rational arithmetic on the stored f64 data (type-5 / Hazen quantile). numpy used only as a V-11 cross-check in the generator. Not MATLAB.");
-    report["tolerance"] = json!({"mean": "8 ulps", "std_var": "32 ulps · max(1, |truth|)", "quantile": "4 ulps"});
+    report["tolerance"] = json!({"mean": "8 ulps", "std_var": "32 ulps · max(1, |truth|)", "quantile": "4 ulps",
+        "skewness_kurtosis": "64u·(1 + max|x|/σ)·(4 + |g1| + |g2|), × the bias-correction factor (SM-10); mode exact"});
     write_report("stats", report);
 }

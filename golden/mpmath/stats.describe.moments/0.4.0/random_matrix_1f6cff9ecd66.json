@@ -37,8 +37,8 @@
  "reference_env": {
   "engine": "mpmath",
   "dps": "exact-rational-on-stored-f64",
-  "numpy": "2.5.5",
-  "python": "3.13.5",
+  "numpy": "2.5.3",
+  "python": "3.13.18",
   "seed": 20261201,
   "method": "exact Fraction mean / variance and type-5 quantile of the stored f64 data; numpy used only as a cross-check (V-11, quantile method=hazen)",
   "note": "exact truth on stored data; numpy recorded for comparison; NOT MATLAB output"
@@ -62,6 +62,36 @@
    1.4881616836549334,
    0.9408670261736533
   ],
+  "skewness": [
+   0.09239900077390446,
+   -0.7879080819239316,
+   0.2814047332596345,
+   0.020234970510023476
+  ],
+  "kurtosis": [
+   2.399764599416557,
+   2.5233042406022173,
+   1.7645971166410808,
+   1.4128569354033353
+  ],
+  "mode": [
+   -1.6923358949304161,
+   -0.8303391024167704,
+   -1.7505070033819046,
+   -0.38713385047788307
+  ],
+  "mode_count": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "higher_tol": [
+   1.715150702353569e-13,
+   1.3807754653275662e-13,
+   1.1188053951044513e-13,
+   1.1825898738529444e-13
+  ],
   "n_used": [
    5,
    5,
@@ -70,6 +100,7 @@
   ],
   "nanflag": "includenan",
   "normalization": "sample",
-  "dim": 1
+  "dim": 1,
+  "bias_correction": false
  }
 }

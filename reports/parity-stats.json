@@ -1,8 +1,8 @@
 {
   "stats.describe.moments": {
-    "cases": 20,
+    "cases": 32,
     "error_cases": 2,
-    "worst_error_over_tolerance": 0.015625,
+    "worst_error_over_tolerance": 0.06,
     "cases_detail": [
       {
         "family": "all_nan_omit",
@@ -17,7 +17,27 @@
         "error_over_tolerance": 0.0
       },
       {
+        "family": "constant_skew_nan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "corrected_n2",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "corrected_n3",
+        "error_over_tolerance": 0.0
+      },
+      {
         "family": "includenan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "kurtosis_t",
+        "error_over_tolerance": 0.05009795103761991
+      },
+      {
+        "family": "large_offset",
         "error_over_tolerance": 0.0
       },
       {
@@ -29,8 +49,28 @@
         "error_over_tolerance": 0.0
       },
       {
+        "family": "matrix_higher_dim2",
+        "error_over_tolerance": 0.0594216078241784
+      },
+      {
         "family": "mixed_inf",
         "error_over_tolerance": 0.0
+      },
+      {
+        "family": "mode_ignores_nan",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "mode_neg_zero",
+        "error_over_tolerance": 0.06
+      },
+      {
+        "family": "mode_ties_smallest",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "near_constant",
+        "error_over_tolerance": 0.006598300562505259
       },
       {
         "family": "omitnan",
@@ -73,10 +113,19 @@
         "error_over_tolerance": 0.0
       },
       {
+        "family": "skewed_exponential",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "skewed_exponential_corrected",
+        "error_over_tolerance": 0.0
+      },
+      {
         "family": "tiny",
         "error_over_tolerance": 0.0
       }
-    ]
+    ],
+    "skew_kurt_worst_error_over_budget": 0.007938631897794927
   },
   "stats.describe.quantile": {
     "cases": 19,
@@ -149,6 +198,7 @@
   "tolerance": {
     "mean": "8 ulps",
     "std_var": "32 ulps · max(1, |truth|)",
-    "quantile": "4 ulps"
+    "quantile": "4 ulps",
+    "skewness_kurtosis": "64u·(1 + max|x|/σ)·(4 + |g1| + |g2|), × the bias-correction factor (SM-10); mode exact"
   }
 }

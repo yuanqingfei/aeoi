@@ -2,6 +2,43 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.52-draft（2026-12-13）
+
+起因：第 19 批，第 2 层两个 B 类目标（已有算子的选项，TG-1）：skewness / kurtosis / mode 进 `stats.describe.moments`（10.59），periodogram 进 `signal.spectral.pwelch`（10.65）。作者的决定（2026-12-13）：偏度、峰度、众数总是与均值、标准差一起返回；约定同 MATLAB（缺省有偏，峰度不减 3）；periodogram 用 `method = periodogram`。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.59 SM-4 | 均值的补偿和保留 hi + lo，除法做一步修正，几乎总是正确舍入（常数数据的方差因此为 0） |
+| 2 | 10.59 SM-8 … SM-10（新） | 偏度、峰度的定义与无偏修正（n < 3 / 4 为 NaN，常数切片为 NaN）；众数（忽略 NaN，并列取最小，−0 记为 +0）；后置条件 `higher_moments_resolved`（u·max|x|/σ ≤ 1e-8）与一致性预算 |
+| 3 | 10.65 PW-7（新） | periodogram：整段、不重叠、缺省矩形窗，nfft 缺省同 MATLAB；noverlap 或整数段长报 OPTION_CONFLICT；窗向量长度须等于 n |
+| 4 | 第 10 章索引、版本 | moments、pwelch 升为 0.6.0（新输入与输出，MINOR，G-2）；roadmap 93 / 115 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::stats` | `mean` 一步修正；新增 `central_moments`、`skew_kurt`、`mode`；`kernels::sum::Neumaier::hi_lo` |
+| `aeoi-numeric::stats`（moments） | 新输入 `bias_correction`，新输出 `skewness`、`kurtosis`、`mode`、`mode_count`、`bias_correction`，后置条件 `higher_moments_resolved` |
+| `aeoi-numeric::pwelch` | `method`；`segment_params` 增加整段模式（spectrogram 不受影响） |
+| golden | moments 全部重新生成（32 例，新增 12 例：偏斜、厚尾、修正与小样本、众数并列 / −0 / NaN、矩阵、大偏移、近常数、常数），偏度、峰度为存储数据的精确中心矩加 60 位开方，scipy.stats 交叉核对；pwelch 新增 8 例 periodogram（3 例错误），scipy.signal.periodogram 交叉核对 |
+| 一致性规则 | `rule_moments` 增加偏度、峰度（运行器精确重算，预算由数据给出）、众数、可分辨性预测；`rule_pwelch` 只看请求检查 periodogram 的段数、重叠与段长。代理改写 4 种 |
+| 示例 | moments：日降雨量（右偏、厚尾、众数 0）；pwelch：120 / 123 Hz 两个正弦的周期图 |
+
+**开发中发现的问题**
+
+- 三个 0.1 的均值原来是 0.10000000000000002：补偿和舍入到 0.30000000000000004 后再除以 3，多了一次舍入。常数数据的方差因此是 2.9e-34 而不是 0，偏度会是两个舍入噪声之比。均值改为保留和的低位、除法做一步修正后，常数数据的方差为 0。这一修改也略微改变了 ttest（Welch 示例）与 cov 的末位。
+- 即使均值正确舍入，离散程度只有几个 ulp 的数据（近常数）仍会给出无意义的偏度、峰度；MATLAB 照样输出。新增后置条件 `higher_moments_resolved`，golden 由生成脚本独立预测。
+
+**结果**
+
+- parity：moments 32 例（2 例错误），均值、方差在原有 ulp 预算的 0.06 以内，偏度、峰度最多用掉预算的 0.008，众数全部精确；pwelch 22 例（7 例错误），periodogram 与 50 位真值相差 ≤ 5e-16。
+- `cargo test --workspace --release` 全部通过；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2450 通过 / 0 失败 / 203 跳过（2653 例）。有数值规则的算子 74 / 85（87%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 144 种（新增 4 种）。
+- roadmap：93 / 115（81%），85 个算子，43 个内核。
+
 ## v0.4.51-draft（2026-12-13）
 
 起因：第 18 批，第 2 层，按目标清单调整后新增的 A 类里最常用的两项：分布函数（10.79）与 ttest（10.80）。作者的决定（2026-12-13）：分布取四种常用连续分布（正态、t、χ²、F）加常用的指数、Gamma、Beta 与二项、Poisson；一个算子，带上尾选项，尾部保持相对精度；ttest 的输入、缺省值与输出同 MATLAB。

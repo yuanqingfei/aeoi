@@ -5,10 +5,10 @@
     "worst_relative": {
       "ci": 3.3287373485680545e-14,
       "df": 0.0,
-      "estimate": 1.503048070484291e-15,
+      "estimate": 4.07075468564307e-16,
       "p": 1.1505516659905326e-13,
       "sd": 1.2493646311848286e-16,
-      "tstat": 1.2839808823253638e-15
+      "tstat": 1.3590209124157828e-15
     }
   },
   "reference": "mpmath 40 digits from the f64 data; scipy.stats ttest_* cross-check in the generator. Not MATLAB.",

@@ -9,7 +9,12 @@
     "n_used",
     "nanflag",
     "normalization",
-    "dim"
+    "dim",
+    "skewness",
+    "kurtosis",
+    "mode",
+    "mode_count",
+    "bias_correction"
   ],
   "properties": {
     "mean": {
@@ -82,6 +87,63 @@
       "type": "integer",
       "minimum": 1,
       "description": "实际使用的维号（一维向量为 1）"
+    },
+    "skewness": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"
+    },
+    "kurtosis": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"
+    },
+    "mode": {
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"
+    },
+    "mode_count": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "每个切片实际用到的观测个数（omitnan 之后）；标量为整数"
+    },
+    "bias_correction": {
+      "type": "boolean"
     }
   }
 }

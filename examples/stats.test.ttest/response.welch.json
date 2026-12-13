@@ -10,18 +10,18 @@
   "request_id": null,
   "result": {
     "h": false,
-    "p": 0.5867320576516566,
+    "p": 0.586732057651655,
     "ci": [
-      -0.5678921666111918,
-      0.9528921666111898
+      -0.5678921666111909,
+      0.9528921666111907
     ],
-    "tstat": 0.5608497982112849,
+    "tstat": 0.5608497982112874,
     "df": 10.442503271730342,
     "sd": [
       0.2669269563007827,
       1.043551627855565
     ],
-    "estimate": 0.192499999999999,
+    "estimate": 0.1924999999999999,
     "null_value": 0.0,
     "n": [
       8,
@@ -100,8 +100,8 @@
     },
     "fingerprint": {
       "request": "sha256:d18efa7ebf880e1eaf31f8bc39d46ca4da879694cbb5c176434d2fc57a2be691",
-      "result": "sha256:74204cfbf9aefd4c90976ade1357fc36d0613e1658b1d9018d24e968196c7a21",
-      "output_hash": "sha256:2b1b8010ab6cac32c790d0a490e666c40dff0d0b14fed22bd002125578368ee3",
+      "result": "sha256:e553a4ff50e5872a8c408d82ffb2ac78507be0626a4da276dc4c79d3d0f27620",
+      "output_hash": "sha256:da585c478b5583ff82afbfe74fd10b0694d3c7a9e21962c99f604b1e079e6208",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
       "stable_across": "request: all platforms and builds of stats.test.ttest@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
@@ -122,7 +122,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:d21f86816ce43cde2449eefc915f357ef876971616ec9bdb8f95a96a1c5f5a87",
-    "output_hash": "sha256:2b1b8010ab6cac32c790d0a490e666c40dff0d0b14fed22bd002125578368ee3",
+    "output_hash": "sha256:da585c478b5583ff82afbfe74fd10b0694d3c7a9e21962c99f604b1e079e6208",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -136,6 +136,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.182635
+    "wall_ms": 0.250654
   }
 }

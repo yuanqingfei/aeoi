@@ -73,6 +73,11 @@ impl Neumaier {
     pub fn value(&self) -> f64 {
         self.s + self.c
     }
+    /// The sum as an unevaluated pair (hi, lo) with hi = fl(s + c).
+    #[inline]
+    pub fn hi_lo(&self) -> (f64, f64) {
+        two_sum(self.s, self.c)
+    }
 }
 
 /// Neumaier sum of a sequence.

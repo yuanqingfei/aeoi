@@ -67,9 +67,9 @@
     ]
   },
   "signal.spectral.pwelch": {
-    "n": 14,
-    "n_err": 4,
-    "worst_pxx_rel_inf": 4.2430386160821326e-16,
+    "n": 22,
+    "n_err": 7,
+    "worst_pxx_rel_inf": 5.004511811271001e-16,
     "worst_freq_rel_inf": 0.0,
     "cases": [
       {
@@ -80,6 +80,31 @@
       {
         "family": "custom_boxcar",
         "pxx_rel_inf": 3.469446951953614e-18,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "periodogram_custom_window",
+        "pxx_rel_inf": 2.80937157838261e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "periodogram_default",
+        "pxx_rel_inf": 5.551115123125783e-17,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "periodogram_hann",
+        "pxx_rel_inf": 5.004511811271001e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "periodogram_long_n",
+        "pxx_rel_inf": 3.912659955001312e-16,
+        "freq_rel_inf": 0.0
+      },
+      {
+        "family": "periodogram_nfft_spectrum",
+        "pxx_rel_inf": 1.6653345369377348e-16,
         "freq_rel_inf": 0.0
       },
       {

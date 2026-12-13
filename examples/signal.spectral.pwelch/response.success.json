@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "signal.spectral.pwelch",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -294,7 +294,8 @@
     "noverlap": 32,
     "nfft": 256,
     "n_segments": 7,
-    "sample_rate_hz": 200.0
+    "sample_rate_hz": 200.0,
+    "method": "welch"
   },
   "trust": {
     "convergence": {
@@ -336,7 +337,7 @@
     "method": {
       "id": "aeoi:pwelch:welch-periodogram",
       "routine": "pwelch::welch (kernels::window + kernels::fft)",
-      "provenance": "aeoi://operators/signal.spectral.pwelch/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/signal.spectral.pwelch/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -387,14 +388,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:08afcf9aa21605cb7fdf31077fbf43fe4cffb6cb28dea6493fea5516d73eb9a5",
-      "result": "sha256:191d9215f81165c487430dff029484d9009d60ce37182da6df19894c5a1732db",
-      "output_hash": "sha256:0c8910e3bcfa085ff9a1929e1b9257eb6e76cf3ee182c24319acc5b903b18283",
+      "request": "sha256:c6c635258094f1d954c634d1171fa1ae60794c76c605567f9d74aff1b5d1cfac",
+      "result": "sha256:e8fc4a469b8d05f934c2218bd05d1fb3c97b4392a875923f1bbeb53b64783744",
+      "output_hash": "sha256:73d67f7b677680884dfc9048e55cc9fc1ea0cdd597068db55867b2da055de66e",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of signal.spectral.pwelch@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of signal.spectral.pwelch@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -409,8 +410,8 @@
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:309f20730f4a038c514b85064a5356e5ecd8817d3143b6f38805af9428a92346",
-    "output_hash": "sha256:0c8910e3bcfa085ff9a1929e1b9257eb6e76cf3ee182c24319acc5b903b18283",
+    "input_hash": "sha256:bb0aed812642bbfb65e0e44d4593334cbd504f149d83926dd431da5e33874ffb",
+    "output_hash": "sha256:73d67f7b677680884dfc9048e55cc9fc1ea0cdd597068db55867b2da055de66e",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -424,6 +425,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.243069
+    "wall_ms": 0.7606489999999999
   }
 }

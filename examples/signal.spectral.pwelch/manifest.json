@@ -1,15 +1,16 @@
 {
   "spec": "aeoi/0.4",
   "id": "signal.spectral.pwelch",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Welch power spectral density",
-  "description": "Welch 功率谱密度（= MATLAB pwelch）：把记录分成重叠段，每段乘窗后做与 signal.spectral.fft 同一套未归一化 FFT（kernels::fft，RI-1），再平均周期图。频率轴与 fft 的 FT-4 相同（X-4c）。缺省 periodic Hamming（作者决定 Q4 C；fir1 的缺省是对称窗）。本版本不去趋势、不做中位数平均、不接受 nfft < 段长。真值是闭式窗 + 直接 DFT 在 mpmath 50 位下的结果；scipy.signal.welch 只作对照（V-11，必须 detrend=False）。",
+  "description": "Welch 功率谱密度（= MATLAB pwelch）：把记录分成重叠段，每段乘窗后做与 signal.spectral.fft 同一套未归一化 FFT（kernels::fft，RI-1），再平均周期图。频率轴与 fft 的 FT-4 相同（X-4c）。缺省 periodic Hamming（作者决定 Q4 C；fir1 的缺省是对称窗）。本版本不去趋势、不做中位数平均、不接受 nfft < 段长。真值是闭式窗 + 直接 DFT 在 mpmath 50 位下的结果；scipy.signal.welch 只作对照（V-11，必须 detrend=False）。 method = periodogram 对应 MATLAB periodogram：整段记录一次、不重叠，缺省矩形窗，nfft 缺省 max(256, 2^⌈log₂ n⌉)。",
   "category": "analysis",
   "tags": [
     "signal",
     "spectral",
     "psd",
-    "welch"
+    "welch",
+    "periodogram"
   ],
   "applicability": {
     "preconditions": [
@@ -92,7 +93,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/signal.spectral.pwelch/0.5.0/credentials",
+  "credentials": "aeoi://operators/signal.spectral.pwelch/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

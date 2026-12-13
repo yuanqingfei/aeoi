@@ -1,0 +1,145 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.describe.moments",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "mean": 4.605263157894737,
+    "std": 10.487742776117829,
+    "var": 109.99274853801168,
+    "skewness": 2.972802392966475,
+    "kurtosis": 12.053683815012125,
+    "mode": 0.0,
+    "mode_count": 10,
+    "n_used": 19,
+    "bias_correction": true,
+    "nanflag": "omitnan",
+    "normalization": "sample",
+    "dim": 1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "applicable": false
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "补偿均值对给定数据至多几次舍入；方差是两遍补偿二阶矩，不是推断的标准误"
+    },
+    "checks": {
+      "moments_consistent": true,
+      "all_finite": true,
+      "higher_moments_resolved": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "rule": "mean = neumaier(x)/n（一次修正，近似正确舍入）；var = Dot2 Σ(x−mean)² / (n−1 或 n)；skewness = m3/m2^1.5，kurtosis = m4/m2²（m_k 为有偏中心矩，Dot2）",
+      "max_u_amax_over_sigma": 4.513535339599805e-16,
+      "n_slices": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:moments:compensated-neumaier-dot2",
+      "routine": "stats::moments (kernels::stats + kernels::sum)",
+      "provenance": "aeoi://operators/stats.describe.moments/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "shape",
+        "statement": "x 为一维或二维实数组",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nan_policy",
+        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "normalization",
+        "statement": "缺省 sample（除以 n−1）；总体标准差需显式给出 population",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "iid",
+        "statement": "调用方把观测当作要描述的那组样本（算子不做推断）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "spread_resolved",
+        "statement": "偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义",
+        "enforced_by": "check:higher_moments_resolved"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "moments_consistent": true,
+        "all_finite": true,
+        "higher_moments_resolved": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:9e69e113ba327bfbb23d30a93b2adf96cc0379cc78a46e3e367e6ae7deef3aa6",
+      "result": "sha256:0c8e8461d859daa9ab8d8480656f5872becd77f730898ee974a8a5b7c16c84b3",
+      "output_hash": "sha256:ba4e1b0f7569473ed397f0851b1e8b8692d287a287b2610507a4fda4ac5050b0",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.describe.moments@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:a466703e697b8c23082c36b9eb40d6ccbd62cb709a6f05edba5db47eba9d7acf",
+    "output_hash": "sha256:ba4e1b0f7569473ed397f0851b1e8b8692d287a287b2610507a4fda4ac5050b0",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.262858
+  }
+}

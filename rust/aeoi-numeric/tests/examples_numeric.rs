@@ -665,6 +665,15 @@ fn stats_examples() {
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
     assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
+    // v0.4.52: daily rainfall with a missing day — right-skewed, heavy-tailed, mode 0 (10 dry days)
+    let sh = call(op, &read(&format!("{dir}/request.shape.json")));
+    assert_eq!(sh["status"], "ok", "{sh}");
+    assert_hash_on_same_platform(&sh, &read(&format!("{dir}/response.shape.json")), "moments shape: bitwise example");
+    assert!(sh["result"]["skewness"].as_f64().unwrap() > 2.5 && sh["result"]["kurtosis"].as_f64().unwrap() > 10.0);
+    assert_eq!(sh["result"]["mode"], 0.0);
+    assert_eq!(sh["result"]["mode_count"], 10);
+    assert_eq!(sh["result"]["bias_correction"], true);
+    assert_eq!(sh["trust"]["checks"]["higher_moments_resolved"], true);
 
     let op = "stats.describe.quantile";
     let dir = format!("examples/{op}");
@@ -992,4 +1001,24 @@ fn ttest_example() {
     assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
     assert_eq!(e["error"]["remediation"][0]["patch"][0]["value"], "two_sample");
     assert_eq!(e["error"]["remediation"][0]["requires_user_confirmation"], true);
+}
+
+/// v0.4.52: pwelch method = periodogram — two tones 3 Hz apart (120 and 123 Hz, fs = 1 kHz, 500 samples): one
+/// rectangular segment resolves them (resolution fs/n = 2 Hz), where the default Welch segments would not.
+#[test]
+fn periodogram_example() {
+    let op = "signal.spectral.pwelch";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.periodogram.json")));
+    assert_eq!(env["status"], "ok", "{}", env["error"]);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.periodogram.json")), "periodogram: bitwise example");
+    let r = &env["result"];
+    assert_eq!(r["method"], "periodogram");
+    assert_eq!(r["n_segments"], 1);
+    assert_eq!(r["window"], "rectangular");
+    let p: Vec<f64> = r["pxx"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let f: Vec<f64> = r["frequency"]["value"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let mut peaks: Vec<usize> = (1..p.len() - 1).filter(|&i| p[i] > p[i - 1] && p[i] > p[i + 1]).collect();
+    peaks.sort_by(|&a, &b| p[b].total_cmp(&p[a]));
+    assert!((f[peaks[0]] - 120.0).abs() < 0.5 && (f[peaks[1]] - 123.0).abs() < 0.5, "{} {}", f[peaks[0]], f[peaks[1]]);
 }

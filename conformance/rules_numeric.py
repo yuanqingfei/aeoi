@@ -1499,7 +1499,66 @@ def rule_moments(case, env, manifest, req=None, expected=None):
            ("nanflag and normalization echo the request (defaults includenan, sample)  [10.59 SM-2, SM-5]",
             r.get("nanflag") == req.get("nanflag", "includenan") and r.get("normalization") == req.get("normalization", "sample"),
             None, None, f"{r.get('nanflag')} {r.get('normalization')}")]
-    return out
+    if "skewness" not in r:
+        return out + [fail("skewness / kurtosis / mode present  [10.59 SM-8, SM-9]", "missing")]
+    return out + _higher_moment_checks(req, r, env, a, dim, omit)
+
+
+def _higher_moment_checks(req, r, env, a, dim, omit):
+    """SM-8 … SM-10, recomputed by the runner: exact central moments of the stored data (Fractions) with 60-digit
+    roots; the budget 64u·(1 + max|x|/σ)·(4 + |g1| + |g2|) (× the bias-correction factor) comes from the data, not
+    from the implementation. Mode exactly (NaN ignored, ties → smallest)."""
+    import mpmath as mp
+    mp.mp.dps = 60
+    corrected = bool(req.get("bias_correction", False))
+    raws = [a] if a.ndim == 1 else ([a[:, j] for j in range(a.shape[1])] if dim == 1 else [a[i, :] for i in range(a.shape[0])])
+    gs, gk, gm, gc = _stat_vals(r["skewness"]), _stat_vals(r["kurtosis"]), _stat_vals(r["mode"]), _stat_vals(r["mode_count"])
+    worst, unresolved, mode_ok, nan_ok = 0.0, False, True, True
+    for k, (used, raw) in enumerate(zip(_stat_slices(a, dim, omit), raws)):
+        xs = sorted(float(v) + 0.0 for v in raw if not math.isnan(float(v)))
+        best, bn, i = (float("nan"), 0, 0)
+        while i < len(xs):
+            j = i
+            while j < len(xs) and xs[j] == xs[i]:
+                j += 1
+            if j - i > bn:
+                best, bn = xs[i], j - i
+            i = j
+        if not ((gm[k] == best or (math.isnan(gm[k]) and math.isnan(best))) and int(gc[k]) == bn):
+            mode_ok = False
+        if used is None or len(used) == 0 or not np.all(np.isfinite(used)) or np.all(used == used[0]):
+            nan_ok &= bool(math.isnan(gs[k]) and math.isnan(gk[k]))
+            continue
+        n = len(used)
+        F = [Fraction(float(v)) for v in used]
+        mu = sum(F, Fraction(0)) / n
+        m2 = sum((v - mu) ** 2 for v in F) / n
+        m3 = sum((v - mu) ** 3 for v in F) / n
+        m4 = sum((v - mu) ** 4 for v in F) / n
+        M = lambda f: mp.mpf(f.numerator) / f.denominator
+        g1 = M(m3) / M(m2) ** mp.mpf(1.5)
+        g2 = M(m4) / M(m2) ** 2
+        amax = float(np.max(np.abs(used)))
+        sig = math.sqrt(float(m2))
+        if U * amax / sig > 1e-8:
+            unresolved = True
+            continue
+        budget = 64 * U * (1 + amax / sig) * (4 + abs(float(g1)) + abs(float(g2)))
+        if corrected:
+            g1 = g1 * mp.sqrt((n - 1) * n) / (n - 2) if n >= 3 else mp.nan
+            g2 = 3 + mp.mpf(n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 - 3 * (n - 1)) if n >= 4 else mp.nan
+            budget *= (n - 1) * (n + 1) / ((n - 2) * (n - 3)) if n >= 4 else (math.sqrt((n - 1) * n) / (n - 2) if n >= 3 else 1)
+        for got, want in ((gs[k], g1), (gk[k], g2)):
+            if mp.isnan(want):
+                nan_ok &= bool(math.isnan(got))
+            else:
+                worst = max(worst, abs(got - float(want)) / budget)
+    claimed = ((env.get("trust") or {}).get("checks") or {}).get("higher_moments_resolved")
+    return [check("skewness / kurtosis vs the exact central moments (runner, 60 digits): |Δ| ≤ 64u·(1 + max|x|/σ)·(4 + |g1| + |g2|)  [10.59 SM-8, SM-10]", worst, 1.0),
+            ("skewness / kurtosis are NaN exactly where SM-8 defines them (constant slice, n < 3 / 4 with correction, NaN / Inf)  [10.59 SM-8]", nan_ok, None, None, f"{gs} {gk}"),
+            ("mode and mode_count: most frequent non-NaN value, ties → smallest  [10.59 SM-9]", mode_ok, None, None, f"{gm} {gc}"),
+            ("higher_moments_resolved is false exactly when u·max|x|/σ > 1e-8 on some slice  [10.59 SM-10]", claimed == (not unresolved), None, None, f"claimed {claimed}, runner {not unresolved}"),
+            ("bias_correction echo (default false)  [10.59 SM-8]", r.get("bias_correction") == corrected, None, None, f"{r.get('bias_correction')}")]
 
 
 def rule_quantile(case, env, manifest, req=None, expected=None):
@@ -1702,6 +1761,14 @@ def rule_pwelch(case, env, manifest, req=None, expected=None):
            check("frequency vs the FT-4 grid: |Δ| / max(1, |f|) ≤ 4ε  [10.65 PW-3 X-4c]", ferr, 4 * np.finfo(float).eps)]
     out.append(("nfft / segment_length echo the used values  [O-1]", r.get("nfft") == e["nfft"] and r.get("segment_length") == e["segment_length"], None, None,
                 f"got nfft={r.get('nfft')} L={r.get('segment_length')}"))
+    # v0.4.52 PW-7, from the request alone: periodogram = one segment over the whole record, no overlap
+    method = req.get("method", "welch")
+    n = arr(req["x"]).shape[-1]
+    ok = r.get("method") == method
+    if method == "periodogram":
+        ok = ok and r.get("n_segments") == 1 and r.get("noverlap") == 0 and r.get("segment_length") == n
+    out.append(("method echo; periodogram uses one segment of the whole record, noverlap 0  [10.65 PW-7]", ok, None, None,
+                f"method={r.get('method')} segments={r.get('n_segments')} noverlap={r.get('noverlap')} L={r.get('segment_length')}"))
     return out
 
 

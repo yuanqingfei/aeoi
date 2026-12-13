@@ -47,6 +47,7 @@ pub struct In {
     one_sided: bool,
     density: bool,
     fs: Option<f64>,
+    periodogram: bool,
 }
 
 fn parse_custom_window(v: &Value) -> Result<Vec<f64>, OpError> {
@@ -97,15 +98,29 @@ fn dense(shape: &[usize], v: &[f64]) -> Value {
 }
 
 /// PW-1 … PW-3 parameter parsing (window, noverlap, nfft, sides, scaling, sample rate) for a record of n samples.
-pub(crate) fn segment_params(args: &Value, n: usize, complex_input: bool) -> Result<SegParams, OpError> {
+/// `whole` = MATLAB periodogram (PW-7): one segment of the whole record, no overlap, rectangular by default.
+pub(crate) fn segment_params(args: &Value, n: usize, complex_input: bool, whole: bool) -> Result<SegParams, OpError> {
+        let conflict = |field: &str, why: &str| {
+            OpError::new("E.VALIDATION.OPTION_CONFLICT", format!("method = periodogram 用整段记录、不分段：{why}"), format!("删掉 {field}，或改用 method = welch。"))
+                .path(&format!("/{field}"))
+                .detail("conflicting_fields", json!(["method", field]))
+                .detail("mode", json!("periodogram"))
+                .detail("mode_given", json!(true))
+                .remedy(modify_input(&format!("drop_{field}"), &format!("删除 {field}"), "high", false, json!([{"op": "remove", "path": format!("/{field}")}])))
+                .remedy(modify_input("welch", "改用 Welch 分段平均（结果含义不同）", "low", true, json!([{"op": "replace", "path": "/method", "value": "welch"}])))
+        };
+        if whole && present(args, "noverlap") {
+            return Err(conflict("noverlap", "没有重叠可言。"));
+        }
+        if whole && matches!(args.get("window"), Some(Value::Number(_))) {
+            return Err(conflict("window", "段长就是记录长度，不能给整数段长；要换窗就写窗名或长度为 n 的窗向量。"));
+        }
+        let seg_len = if whole { n } else { default_segment_length(n) };
         let win = match args.get("window") {
-            None => {
-                let l = default_segment_length(n);
-                WinSpec::Named(WindowKind::Hamming, l, parse_symmetry(args, Symmetry::Periodic)?)
-            }
+            None => WinSpec::Named(if whole { WindowKind::Rectangular } else { WindowKind::Hamming }, seg_len, parse_symmetry(args, Symmetry::Periodic)?),
             Some(Value::String(s)) => {
                 let kind = WindowKind::parse(s).ok_or_else(|| OpError::new("E.VALIDATION.SCHEMA", format!("window = {s} 不是本版本提供的窗名字（rectangular、hann、hamming、blackman、bartlett；以及别名 hanning、rectwin、boxcar）。"), "换一个名字，传入段长（正整数，缺省 Hamming），或传入窗向量。").path("/window"))?;
-                WinSpec::Named(kind, default_segment_length(n), parse_symmetry(args, Symmetry::Periodic)?)
+                WinSpec::Named(kind, seg_len, parse_symmetry(args, Symmetry::Periodic)?)
             }
             Some(Value::Number(numv)) => {
                 let l = numv.as_u64().ok_or_else(|| OpError::new("E.VALIDATION.SCHEMA", "window 作为段长必须是正整数。", "给出正整数段长，或窗向量 / 名字。").path("/window"))? as usize;
@@ -125,10 +140,15 @@ pub(crate) fn segment_params(args: &Value, n: usize, complex_input: bool) -> Res
             WinSpec::Named(_, len, _) => *len,
             WinSpec::Custom(w) => w.len(),
         };
+        if whole && l != n {
+            return Err(OpError::new("E.VALIDATION.SHAPE", format!("periodogram 的窗向量长度 {l} 必须等于记录长度 {n}。"), "给出长度为 n 的窗向量，或写窗名。").path("/window").detail("n", json!(n)));
+        }
         if n < l {
             return Err(OpError::new("E.VALIDATION.SHAPE", format!("记录长度 {n} 短于段长 {l}。"), "缩短窗 / 段长，或加长记录。").path("/x"));
         }
-        let noverlap = if present(args, "noverlap") {
+        let noverlap = if whole {
+            0
+        } else if present(args, "noverlap") {
             args["noverlap"].as_u64().ok_or_else(|| OpError::new("E.VALIDATION.SCHEMA", "noverlap 必须是整数。", "给出 0 ≤ noverlap < 段长 的整数。").path("/noverlap"))? as usize
         } else {
             l / 2
@@ -207,7 +227,12 @@ impl Operator for Pwelch {
             return Err(OpError::new("E.VALIDATION.SHAPE", "x 是空的（没有要估计的采样）。", "至少给出一个采样。").path("/x"));
         }
 
-        let SegParams { win, noverlap, nfft, one_sided, density, fs } = segment_params(args, n, complex_input)?;
+        let periodogram = match args.get("method").and_then(|v| v.as_str()) {
+            None | Some("welch") => false,
+            Some("periodogram") => true,
+            Some(other) => return Err(OpError::new("E.VALIDATION.SCHEMA", format!("method = {other} 不是 welch 或 periodogram。"), "welch（缺省）分段平均；periodogram 整段一次（= MATLAB periodogram）。").path("/method")),
+        };
+        let SegParams { win, noverlap, nfft, one_sided, density, fs } = segment_params(args, n, complex_input, periodogram)?;
         let m = rows.len();
         let n_out = if one_sided { nfft / 2 + 1 } else { nfft };
         let lim_in = self.meta.manifest["limits"]["max_input_elements"].as_u64().unwrap() as usize;
@@ -221,7 +246,7 @@ impl Operator for Pwelch {
         if nfft > lim_out {
             return Err(OpError::new("E.RESOURCE.OUTPUT_TOO_LARGE", format!("nfft = {nfft} 超过单次上限 {lim_out}。"), "减小 nfft。").path("/nfft"));
         }
-        Ok((In { rows, one_d, complex_input, win, noverlap, nfft, one_sided, density, fs }, warnings))
+        Ok((In { rows, one_d, complex_input, win, noverlap, nfft, one_sided, density, fs, periodogram }, warnings))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -293,7 +318,8 @@ impl Operator for Pwelch {
             "noverlap": i.noverlap,
             "nfft": nfft,
             "n_segments": n_segments,
-            "sample_rate_hz": opt_num(i.fs)
+            "sample_rate_hz": opt_num(i.fs),
+            "method": if i.periodogram { "periodogram" } else { "welch" }
         });
         let trust = json!({
             "convergence": {"applicable": false},

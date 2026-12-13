@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.51-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.52-draft
 
-> 状态：Draft v0.4.51 · 2026-12-13 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.52 · 2026-12-13 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -846,13 +846,13 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.56 | `linalg.func.expm`：矩阵指数（Higham 缩放平方 Padé-13，交换残差，溢出报错） | [`profiles/10.56-expm.md`](profiles/10.56-expm.md) |
 | 10.57 | `linalg.decomp.schur`：Schur 分解（实/复形式，dlanv2 标准 2×2 块，比较不变量） | [`profiles/10.57-schur.md`](profiles/10.57-schur.md) |
 | 10.58 | `linalg.system.lstsq`：最小范数最小二乘（MATLAB `lsqminnorm`，与 rank/pinv 同一秩阈值） | [`profiles/10.58-lstsq.md`](profiles/10.58-lstsq.md) |
-| 10.59 | `stats.describe.moments`：均值、标准差与方差（补偿求和，NaN 缺省 includenan，样本标准差除以 N−1） | [`profiles/10.59-moments.md`](profiles/10.59-moments.md) |
+| 10.59 | `stats.describe.moments`：均值、标准差、方差、偏度、峰度与众数（补偿求和，NaN 缺省 includenan，样本标准差除以 N−1；偏度、峰度同 MATLAB） | [`profiles/10.59-moments.md`](profiles/10.59-moments.md) |
 | 10.60 | `stats.describe.quantile`：中位数、分位数与百分位（MATLAB 缺省 / Hyndman–Fan type 5） | [`profiles/10.60-quantile.md`](profiles/10.60-quantile.md) |
 | 10.61 | `optim.lsq.lsqnonlin`：无约束非线性最小二乘（Levenberg–Marquardt，自动微分雅可比） | [`profiles/10.61-lsqnonlin.md`](profiles/10.61-lsqnonlin.md) |
 | 10.62 | `fit.nonlinear.lsqcurvefit`：非线性曲线拟合（与 lsqnonlin 同一内核） | [`profiles/10.62-lsqcurvefit.md`](profiles/10.62-lsqcurvefit.md) |
 | 10.63 | `optim.lsq.lsqlin`：约束线性最小二乘（等价严格凸 QP，与 quadprog 同一内核） | [`profiles/10.63-lsqlin.md`](profiles/10.63-lsqlin.md) |
 | 10.64 | `signal.design.fir1`：窗函数法 FIR 设计（缺省 Hamming 对称窗） | [`profiles/10.64-fir1.md`](profiles/10.64-fir1.md) |
-| 10.65 | `signal.spectral.pwelch`：Welch 功率谱密度（缺省 Hamming 周期窗，FFT 走已有内核） | [`profiles/10.65-pwelch.md`](profiles/10.65-pwelch.md) |
+| 10.65 | `signal.spectral.pwelch`：Welch 功率谱密度与周期图（缺省 Hamming 周期窗，FFT 走已有内核；method = periodogram） | [`profiles/10.65-pwelch.md`](profiles/10.65-pwelch.md) |
 | 10.66 | `calculus.diff.gradient`：离散数据的数值梯度（MATLAB 的差分公式，间距必须显式给出） | [`profiles/10.66-gradient.md`](profiles/10.66-gradient.md) |
 | 10.67 | `signal.measure.findpeaks`：信号的峰、prominence 与宽度（MATLAB 的定义与过滤次序） | [`profiles/10.67-findpeaks.md`](profiles/10.67-findpeaks.md) |
 | 10.68 | `signal.filter.conv`：实数序列的卷积（直接求和、Dot2、逐位可复现；same 同 MATLAB） | [`profiles/10.68-conv.md`](profiles/10.68-conv.md) |
