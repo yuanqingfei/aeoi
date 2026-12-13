@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.test.ttest/0.4.0/output",
+  "type": "object",
+  "required": [
+    "h",
+    "p",
+    "ci",
+    "tstat",
+    "df",
+    "sd",
+    "estimate",
+    "null_value",
+    "n",
+    "test",
+    "tail",
+    "alpha",
+    "vartype"
+  ],
+  "properties": {
+    "h": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "p ≤ alpha（p 为 NaN 时 null）"
+    },
+    "p": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "ci": {
+      "type": "array",
+      "description": "100(1 − α)% 区间；单侧检验一端为 ±Inf"
+    },
+    "tstat": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "df": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "Welch 时为非整数"
+    },
+    "sd": {
+      "description": "单样本 / 成对：样本标准差；等方差两样本：合并标准差；Welch：[s_x, s_y]"
+    },
+    "estimate": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "均值（单样本）或均值差"
+    },
+    "null_value": {
+      "type": [
+        "number",
+        "string"
+      ]
+    },
+    "n": {
+      "type": "array"
+    },
+    "test": {
+      "enum": [
+        "one_sample",
+        "paired",
+        "two_sample"
+      ]
+    },
+    "tail": {
+      "enum": [
+        "both",
+        "right",
+        "left"
+      ]
+    },
+    "alpha": {
+      "type": "number"
+    },
+    "vartype": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

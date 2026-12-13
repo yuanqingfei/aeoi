@@ -1,0 +1,17 @@
+{
+ "distribution": "normal",
+ "function": "cdf",
+ "tail": "upper",
+ "x": {
+  "dtype": "f64",
+  "shape": [
+   4
+  ],
+  "data": [
+   3.0,
+   8.0,
+   12.0,
+   30.0
+  ]
+ }
+}

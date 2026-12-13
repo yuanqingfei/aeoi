@@ -1,0 +1,36 @@
+{
+  "stats.distribution.eval": {
+    "cases": 44,
+    "error_cases": 7,
+    "worst_relative": {
+      "beta_cdf": 9.035018104347038e-16,
+      "beta_inv": 0.0,
+      "beta_pdf": 1.5216872596287727e-15,
+      "binomial_cdf": 6.958887771657185e-14,
+      "binomial_inv": 0.0,
+      "binomial_pdf": 3.620815454251611e-15,
+      "chi2_cdf": 5.715236525365989e-15,
+      "chi2_inv": 1.987785950418385e-15,
+      "chi2_pdf": 8.989551055037944e-16,
+      "exponential_cdf": 0.0,
+      "exponential_inv": 0.0,
+      "f_cdf": 5.479059393477709e-15,
+      "f_inv": 1.3792868614153413e-15,
+      "f_pdf": 1.410661068131919e-15,
+      "gamma_cdf": 7.225581888433226e-15,
+      "gamma_inv": 1.4567303624093062e-16,
+      "gamma_pdf": 7.124269609293637e-16,
+      "normal_cdf": 2.1395635869725148e-16,
+      "normal_inv": 1.2626058318929837e-16,
+      "normal_pdf": 2.0871873185038253e-16,
+      "poisson_cdf": 2.1955594992963734e-15,
+      "poisson_inv": 0.0,
+      "poisson_pdf": 1.898764919941123e-15,
+      "t_cdf": 9.149403118741747e-15,
+      "t_inv": 7.846520953735583e-16,
+      "t_pdf": 7.399295089517824e-16
+    }
+  },
+  "reference": "mpmath 40 digits; scipy.stats cross-check in the generator. Not MATLAB.",
+  "tolerance": "relative 2e-13 (pdf, cdf, upper tail), 4e-14 (quantiles); discrete quantiles exact; values below 1e-290 absolute"
+}

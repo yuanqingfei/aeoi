@@ -1,0 +1,145 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.distribution.eval",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "values": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        -2.178812829667228,
+        0.0,
+        2.178812829667228
+      ]
+    },
+    "distribution": "t",
+    "parameters": {
+      "nu": 12.0
+    },
+    "function": "inv",
+    "tail": "lower",
+    "support": [
+      "-Inf",
+      "Inf"
+    ],
+    "discrete": false
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "complement_max": 0.0,
+      "inverse_max_over_slack": 0.09190223135844265,
+      "definition": "cdf：|P(X ≤ x) + P(X > x) − 1|（两者分别计算）；inv：|F(x̂) − p| / (64u·p + pdf(x̂)·|x̂|·8u)"
+    },
+    "condition": null,
+    "error_estimate": {
+      "basis": "无先验界：尾概率由不完全 Beta / Gamma 函数或 erfc 直接计算，保持相对精度；golden 上相对误差见 profile 10.79"
+    },
+    "checks": {
+      "all_finite": true,
+      "complement_consistent": null,
+      "inverse_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {}
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:dist:ibeta-igamma-erfc-loader",
+      "routine": "dist::eval",
+      "provenance": "aeoi://operators/stats.distribution.eval/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "params",
+        "statement": "参数在取值范围内",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "probability",
+        "statement": "inv 的 p ∈ [0, 1]",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "convention",
+        "statement": "参数约定同 MATLAB（exponential 的 mu 为均值，gamma 的 b 为尺度）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": "无先验界：尾概率由不完全 Beta / Gamma 函数或 erfc 直接计算，保持相对精度；golden 上相对误差见 profile 10.79"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "complement_consistent": null,
+        "inverse_consistent": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "complement_consistent": "full",
+        "inverse_consistent": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:778d1f1dd7e52dc3e6ac81811c32b3d3e6ab4f8a040faf13f51e5f6e321f16d2",
+      "result": "sha256:fc078ece3e659c9f999e7e6e3714fef53b38be0bf102493bb81bea8fdf70d57d",
+      "output_hash": "sha256:ec5a0172daf4a9cdcb89aa0af1d893263be60c498e794e11b8b3e4723fce9d98",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.distribution.eval@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:896f0f50a514829fbd9c87f1faae8f81ae1a692b82cd8ce4cd87cbbeaed2f456",
+    "output_hash": "sha256:ec5a0172daf4a9cdcb89aa0af1d893263be60c498e794e11b8b3e4723fce9d98",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.193737
+  }
+}

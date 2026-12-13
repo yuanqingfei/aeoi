@@ -1,0 +1,9 @@
+{
+ "distribution": "normal",
+ "parameters": {
+  "mu": 0,
+  "sigma": 0
+ },
+ "function": "cdf",
+ "x": 1.0
+}

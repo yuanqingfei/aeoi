@@ -1,0 +1,21 @@
+# Parity test spec — stats.distribution.eval 0.4.0 (AEOI v0.4.51-draft)
+operator: stats.distribution.eval
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, 40 digits", role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_distribution.py,
+     golden_store: "golden/mpmath/stats.distribution.eval/0.4.0/*.json",
+     note: "ncdf / npdf, regularized betainc and gammainc, exact sums for binomial and Poisson masses; quantiles by findroot on the log of the smaller tail (the smallest integer for discrete laws). NOT MATLAB output"}
+  - {engine: scipy.stats, role: cross_check, status: active, note: "V-11 in the generator: pdf / pmf, cdf, sf, ppf, isf agree to 1e-9 relative where not denormal"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "normcdf / tcdf / chi2cdf / fcdf / expcdf / gamcdf / betacdf / binocdf / poisscdf, their pdf and inv, with 'upper'"}
+runner: "cargo test --release -p aeoi-numeric --test parity_distribution"
+tolerance_class: T1
+compare:
+  values: "relative 2e-13 for pdf, cdf and the upper tail (values below 1e-290 absolute); 4e-14 for continuous quantiles; discrete quantiles exactly"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_distribution)
+  values: "as above, against the golden truth"
+  independent: "the runner recomputes every value with scipy.stats (1e-9 relative) and, for inv, checks that the returned x maps back to p through its own cdf / sf (DF-5)"
+case_families:
+  - {name: "normal_* (cdf to −40, upper tail to 20σ, pdf, inv down to 1e-300, scalar, matrix)", n: 7}
+  - {name: "t_* / chi2_* / f_*", n: 13, note: "small and large dof; upper tails"}
+  - {name: "exp_* / gamma_* / beta_*", n: 9, note: "a = 10⁴ shape; a < 1 pdf; skewed beta quantiles"}
+  - {name: "binomial_* / poisson_*", n: 8, note: "pmf at non-integers is 0; λ = 1000; discrete quantiles"}
+  - {name: errors, n: 7, expect: "RANGE ×3 (σ < 0, p > 1, n not an integer), SCHEMA ×3 (missing ν, unknown parameter, x given to inv), OPTION_CONFLICT (tail with pdf)"}

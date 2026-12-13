@@ -1,0 +1,21 @@
+# Parity test spec — stats.test.ttest 0.4.0 (AEOI v0.4.51-draft)
+operator: stats.test.ttest
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, 40 digits", role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_ttest.py,
+     golden_store: "golden/mpmath/stats.test.ttest/0.4.0/*.json",
+     note: "means, variances, t, the Welch dof, p (betainc) and the interval (t quantile by findroot) from the f64 data at 40 digits. NOT MATLAB output"}
+  - {engine: scipy.stats, role: cross_check, status: active, note: "V-11 in the generator: ttest_1samp / ttest_ind (equal_var, alternative) give the same t (1e-10) and p (1e-9)"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "[h, p, ci, stats] = ttest(x, y, 'Alpha', a, 'Tail', t) and ttest2(x, y, 'Vartype', v)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_distribution parity_ttest"
+tolerance_class: T1
+compare:
+  statistics: "relative: p 1e-11, tstat 1e-12, ci 1e-12 of max(|end|, half-width), df / estimate / sd 1e-13; h, n, test exactly"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_ttest)
+  statistics: "as above, against the golden truth"
+  independent: "the runner recomputes t and p with scipy.stats from the request and checks h against p ≤ alpha and the interval (TT-5)"
+case_families:
+  - {name: "one_sample_* (both / right / left tails, alpha, default m, tiny p, NaN ignored)", n: 7}
+  - {name: "paired / paired_m / paired_nan_pairs", n: 3, note: "y given without test → paired (MATLAB ttest(x, y)); a pair with NaN is dropped"}
+  - {name: "two_sample_* (pooled, Welch, one observation in y, n = 9000)", n: 5}
+  - {name: "zero_variance", n: 1, note: "W.DOMAIN.ZERO_VARIANCE; t = ±Inf"}
+  - {name: errors, n: 7, expect: "OPTION_CONFLICT ×3, SHAPE ×2, NON_FINITE, SCHEMA"}

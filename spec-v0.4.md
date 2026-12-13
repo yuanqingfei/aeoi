@@ -1,12 +1,12 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.50-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.51-draft
 
-> 状态：Draft v0.4.50 · 2026-12-11 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.51 · 2026-12-13 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
 > 定位：叠加在 MCP 之上的“工程计算语义层”。MCP 负责传输与工具调用；AEOI 规定工程算子如何描述自己、如何表达带物理意义的输入输出、如何报告结果可信度、如何报错、如何复现、如何证明与参考实现一致。
 >
-> 冻结条件：v0.x 期间任何条款都可能被修改；102 个目标函数完成后发布 v0.5，经第二实现与真实使用反馈修订后冻结 v1.0。
+> 冻结条件：v0.x 期间任何条款都可能被修改；115 个目标函数完成后发布 v0.5，经第二实现与真实使用反馈修订后冻结 v1.0。
 
 **文档结构**（v0.4.18 起拆分；只读本文与 `profiles/` 就应能写出一个实现）
 
@@ -866,6 +866,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.76 | `interp.grid.interp2`：二维网格插值（meshgrid 布局；linear / nearest / cubic / spline） | [`profiles/10.76-interp2.md`](profiles/10.76-interp2.md) |
 | 10.77 | `stats.regression.regress`：多元线性回归（MATLAB regress 全套统计量，t / F 分布内核） | [`profiles/10.77-regress.md`](profiles/10.77-regress.md) |
 | 10.78 | `optim.local.fminunc`：无约束光滑最小化（BFGS + 强 Wolfe 线搜索，自动微分梯度，鞍点检查） | [`profiles/10.78-fminunc.md`](profiles/10.78-fminunc.md) |
+| 10.79 | `stats.distribution.eval`：九种概率分布的 pdf / cdf / 分位数（两侧概率各自保持相对精度） | [`profiles/10.79-distribution.md`](profiles/10.79-distribution.md) |
+| 10.80 | `stats.test.ttest`：Student t 检验（MATLAB ttest / ttest2：单样本、成对、两样本与 Welch） | [`profiles/10.80-ttest.md`](profiles/10.80-ttest.md) |
 
 ## 11. 参考实现
 
@@ -909,7 +911,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为。v0.4.19 已做 `fft`、`interp1`、`linalg.system.solve`、`integral`（另有 `lyap`）；下一批 `bode`、`step`。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
-4. 发布：102 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25）；在此之前不打 tag。
+4. 发布：115 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115）；在此之前不打 tag。
 5. 在有授权的机器上运行 `matlab/` 下的 golden 脚本；PyO3 与 C ABI 绑定（8.3）。
 6. 根据以上反馈修订，冻结 v1.0。
 
@@ -926,7 +928,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 115 个 MATLAB 函数，已覆盖 89 个（77%），由 83 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 91 个（79%），由 85 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
@@ -936,8 +938,8 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 | 多项式、插值、拟合 | 11 | 7 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
-| 统计 | 12 | 7 |
-| 合计 | 115 | 89（77%） |
+| 统计 | 12 | 9 |
+| 合计 | 115 | 91（79%） |
 
 ## 13. Changelog
 

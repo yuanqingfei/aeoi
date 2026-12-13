@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.distribution.eval/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "distribution",
+    "function"
+  ],
+  "properties": {
+    "distribution": {
+      "enum": [
+        "normal",
+        "t",
+        "chi2",
+        "f",
+        "exponential",
+        "gamma",
+        "beta",
+        "binomial",
+        "poisson"
+      ],
+      "description": "分布：normal、t、chi2、f、exponential、gamma、beta、binomial、poisson"
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "分布参数（MATLAB 约定）。normal: mu（0）、sigma（1）；t、chi2: nu；f: nu1、nu2；exponential: mu（均值，1）；gamma: a（形状）、b（尺度，1）；beta: a、b；binomial: n、p；poisson: lambda。括号内为缺省值"
+    },
+    "function": {
+      "enum": [
+        "pdf",
+        "cdf",
+        "inv"
+      ],
+      "description": "pdf（离散为概率质量）、cdf 或 inv（分位数）"
+    },
+    "tail": {
+      "enum": [
+        "lower",
+        "upper"
+      ],
+      "default": "lower",
+      "x-aeoi-provenance": "convention",
+      "description": "lower（缺省）或 upper：upper 直接计算 P(X > x)，用于小的上尾概率与 p 值，不要用 1 − cdf"
+    },
+    "x": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "pdf / cdf 的自变量：数或数组"
+    },
+    "p": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "inv 的概率：数或数组，在 [0, 1] 内"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "pdf / cdf 用 x，inv 用 p；标量或任意形状的数组，输出形状相同"
+  ]
+}

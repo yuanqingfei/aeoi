@@ -1,0 +1,137 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.test.ttest",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "h": true,
+    "p": 4.128801322544075e-05,
+    "ci": [
+      2.500077790972158,
+      "Inf"
+    ],
+    "tstat": 6.76140143548574,
+    "df": 9.0,
+    "sd": 1.6041958871797566,
+    "estimate": 3.4299999999999953,
+    "null_value": 0.0,
+    "n": [
+      10
+    ],
+    "test": "paired",
+    "tail": "right",
+    "alpha": 0.05,
+    "vartype": null
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": null,
+    "error_estimate": {
+      "basis": "无先验界：p 由不完全 Beta 函数直接计算（保持尾部相对精度），区间端点用 zeroin 解 t 分位数；golden 上的相对误差见 profile 10.80"
+    },
+    "checks": {
+      "all_finite": true,
+      "decision_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "standard_error": 0.5072912816562538,
+      "model": "样本独立、来自正态总体（Welch 不要求等方差）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:ttest:student-welch",
+      "routine": "ttest::eval",
+      "provenance": "aeoi://operators/stats.test.ttest/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "enough",
+        "statement": "每组至少能估计方差",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "variance",
+        "statement": "样本方差不为 0",
+        "enforced_by": "warning:W.DOMAIN.ZERO_VARIANCE"
+      },
+      {
+        "id": "normal",
+        "statement": "样本独立、来自正态总体",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": "无先验界：p 由不完全 Beta 函数直接计算（保持尾部相对精度），区间端点用 zeroin 解 t 分位数；golden 上的相对误差见 profile 10.80"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "decision_consistent": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "decision_consistent": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:a25d1d21dfe6ed81b4e71c61abeeb96cf7d6dcf74e57c49b9affbc0badc986d4",
+      "result": "sha256:f66373828c185949bb2f2ff231ef4e0a5071ce14eb6ec9fbc44546fdebfbf8e6",
+      "output_hash": "sha256:fea3c05f8507a28bf3129a36c2de26957b50f528f77819c952deb303b48d11b5",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.test.ttest@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:ff73ee2f9cba7fb4d38d760110fa2a6a4fa1805cee36c819dc876ef69cac977d",
+    "output_hash": "sha256:fea3c05f8507a28bf3129a36c2de26957b50f528f77819c952deb303b48d11b5",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.168443
+  }
+}

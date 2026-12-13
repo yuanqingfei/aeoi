@@ -1,0 +1,41 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.distribution.eval",
+ "operator_version": "0.4.0",
+ "case_family": "chi2_inv",
+ "request": {
+  "distribution": "chi2",
+  "function": "inv",
+  "parameters": {
+   "nu": 1
+  },
+  "p": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    1e-12,
+    0.05,
+    0.5,
+    0.95
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (betainc, gammainc, ncdf, exact sums; findroot for quantiles); scipy.stats as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values": [
+   1.5707963267948966e-24,
+   0.003932140000019523,
+   0.4549364231195728,
+   3.8414588206941245
+  ]
+ }
+}

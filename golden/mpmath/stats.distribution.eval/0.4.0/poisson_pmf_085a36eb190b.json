@@ -1,0 +1,41 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.distribution.eval",
+ "operator_version": "0.4.0",
+ "case_family": "poisson_pmf",
+ "request": {
+  "distribution": "poisson",
+  "function": "pdf",
+  "parameters": {
+   "lambda": 3.5
+  },
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.0,
+    2.0,
+    3.0,
+    15.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (betainc, gammainc, ncdf, exact sums; findroot for quantiles); scipy.stats as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values": [
+   0.0301973834223185,
+   0.18495897346170082,
+   0.21578546903865095,
+   3.3457259704399e-06
+  ]
+ }
+}

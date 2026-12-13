@@ -1,0 +1,29 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.test.ttest",
+ "operator_version": "0.4.0",
+ "case_family": "err_inf",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    1.0,
+    "Inf",
+    2.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (moments, betainc, findroot); scipy.stats ttest_* as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261213,
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.NON_FINITE"
+}

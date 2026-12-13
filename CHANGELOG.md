@@ -2,6 +2,46 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.51-draft（2026-12-13）
+
+起因：第 18 批，第 2 层，按目标清单调整后新增的 A 类里最常用的两项：分布函数（10.79）与 ttest（10.80）。作者的决定（2026-12-13）：分布取四种常用连续分布（正态、t、χ²、F）加常用的指数、Gamma、Beta 与二项、Poisson；一个算子，带上尾选项，尾部保持相对精度；ttest 的输入、缺省值与输出同 MATLAB。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.79（新） | DF-1 … DF-7：九种分布、参数名与尺度约定同 MATLAB；pdf / cdf / inv；`tail = upper` 直接计算上尾，两侧概率各自保持相对精度；离散分位数取最小整数；分位数解较小一侧；后置条件 `complement_consistent`、`inverse_consistent` |
+| 2 | 10.80（新） | TT-1 … TT-7：缺省检验同 MATLAB（给 y 即成对）；两样本须显式写出；m、vartype 与检验不符报 OPTION_CONFLICT；Welch 自由度；区间是均值或均值差的区间；h = (p ≤ alpha)；后置条件 `decision_consistent`（p 与区间分别计算，互相核对） |
+| 3 | 文件头、12.2 | v0.5 的发布条件改为 115 个目标 |
+| 4 | 第 10 章索引 | 两个新 profile；roadmap 91 / 115 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::dist` | 新增正则化不完全 Gamma（级数 / 连分式，前因子用 Loader 的 dpois_raw）、Loader 点概率（stirlerr、bd0、dpois_raw、dbinom_raw）、双字标准化的正态 cdf / pdf、t / F / Beta 两侧概率、t 分位数的单侧版本、对数尺度扩展括号的通用分位数求根 `tail_root`（RI-1：regress 的 t、F 函数同在此内核） |
+| `aeoi-numeric::distfun`、`ttest`（新） | 两个算子；ttest 复用 `kernels::stats` 的均值与方差 |
+| golden | 分布：mpmath 40 位真值（findroot 解较小一侧概率的对数方程），scipy.stats 交叉核对，44 例（7 例错误）；ttest：mpmath 40 位真值，scipy ttest_1samp / ttest_ind 交叉核对，23 例（7 例错误，1 例零方差） |
+| 一致性规则 | `rule_distribution`（对真值；scipy 独立重算；inv 的 F(x̂) = p 由运行器用 scipy 回代）、`rule_ttest`（对真值；scipy 独立重算 t、p；h 与 p、区间的一致性）。代理改写 4 种 |
+| 示例 | 分布：t 临界值、正态远尾、二项分位数、σ = 0；ttest：成对右侧、Welch、成对不等长 |
+
+**开发中发现的问题**
+
+- 正态远尾：z = (x − μ)/σ 舍入一次，36σ 处 Φ 的相对误差就有 1.5e-13（≈ z²·u），超过 Φ 本身的误差两个数量级。改为把 x − μ 与除法的舍入误差带在低位字里，erfc 的参数误差一阶修正，密度的 z² 用 FMA 展开；最坏误差降到 2.2e-16。
+- mpmath 直接对 cdf − p 求根，在 p = 1e-300 处达不到容差；改为解较小一侧概率的对数方程。Beta 分布的 findroot 返回带 1e-66 虚部的复数，取实部。
+- 改名补丁最初用 JSON Patch 的 `move`；错误信封 schema 只允许 add / remove / replace，一致性套件的信封校验（CF-8）抓住了它。改为 remove + add。
+- manifest 给 `distribution` 与 `function` 写了缺省值，实现却把它们当必填；套件的默认值用例（省略缺省字段后结果必须不变）抓住了这一不一致。两者都没有自然的缺省（MATLAB 是不同的函数），改为必填。
+- scipy 的离散 ppf(0) 返回 −1（支撑集起点减 1），MATLAB 的 binoinv(0) 为 0；本算子同 MATLAB，scipy 交叉核对排除 p = 0。
+- ttest 区间端点接近 0 时（估计值与 t_q·se 相消），相对误差比较失败；改为相对于 max(|端点|, 半宽) 比较。
+
+**结果**
+
+- parity：分布函数在九种分布上最坏相对误差 7.0e-14（二项 n = 1000 的上尾），其余 ≤ 1e-14，正态 ≤ 2.2e-16；离散分位数全部精确。ttest 的 p 最坏 1.2e-13，区间 3.3e-14，t 1.3e-15。
+- `cargo test --workspace --release` 全部通过；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2424 通过 / 0 失败 / 203 跳过（2627 例）。有数值规则的算子 74 / 85（87%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 140 种（新增 4 种）。
+- roadmap：91 / 115（79%），85 个算子，43 个内核。
+
 ## 目标清单调整（2026-12-13，不改版本号）
 
 作者问清单里为什么没有 pca。查 2026-11-25 的提交与 CHANGELOG，没有任何不收它的记录：起草清单时统计类只考虑了描述统计与回归，整块漏掉了降维；这份清单主要由 Claude 起草，这是 Claude 的遗漏。随后按 MATLAB 各工具箱的常用函数把清单复查了一遍，按“工程中是否常用、可信度信息是否有实际价值”分为四类，作者决定加入 A、B 两类：

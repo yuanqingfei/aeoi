@@ -601,6 +601,104 @@ def rule_regress(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- stats.distribution.eval (v0.4.51, 10.79)
+def _scipy_law(name, prm):
+    from scipy import stats as st
+    return {"normal": lambda: st.norm(prm.get("mu", 0), prm.get("sigma", 1)), "t": lambda: st.t(prm["nu"]), "chi2": lambda: st.chi2(prm["nu"]),
+            "f": lambda: st.f(prm["nu1"], prm["nu2"]), "exponential": lambda: st.expon(scale=prm.get("mu", 1)),
+            "gamma": lambda: st.gamma(prm["a"], scale=prm.get("b", 1)), "beta": lambda: st.beta(prm["a"], prm["b"]),
+            "binomial": lambda: st.binom(int(prm["n"]), prm["p"]), "poisson": lambda: st.poisson(prm["lambda"])}[name]()
+
+
+def _relv(g, w, floor=1e-290):
+    g = np.asarray(g, float).ravel(); w = np.asarray(w, float).ravel()
+    if g.shape != w.shape:
+        return np.inf
+    fin = np.isfinite(w)
+    if not np.array_equal(np.isnan(g), np.isnan(w)) or not np.array_equal(g[~fin & ~np.isnan(w)], w[~fin & ~np.isnan(w)]):
+        return np.inf
+    return float(np.max(np.abs(g[fin] - w[fin]) / np.maximum(np.abs(w[fin]), floor))) if fin.any() else 0.0
+
+
+def rule_distribution(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    name, fn = req["distribution"], req["function"]; prm = req.get("parameters") or {}
+    upper = req.get("tail", "lower") == "upper"
+    disc = name in ("binomial", "poisson")
+    got = arr(r["values"]).ravel(); want = np.array([_f(v) for v in e["values"]])
+    tol = 4e-14 if fn == "inv" else 2e-13
+    out = [check(f"values vs the 40-digit truth: relative ≤ {tol:g} (below 1e-290 absolute)  [DF-3, DF-4, T1]", _relv(got, want), tol)]
+    if fn == "inv" and disc:
+        out.append(("discrete quantiles are integers, equal to the truth  [DF-5]", bool(np.array_equal(got, want)), None, None, f"{got} vs {want}"))
+    # independent: scipy.stats recomputes every value; for inv, the returned x maps back to p through scipy's cdf / sf
+    law = _scipy_law(name, prm); xin = np.array([_f(v) for v in (arr(req["p" if fn == "inv" else "x"]).ravel())], float)
+    with np.errstate(all="ignore"):
+        if fn == "pdf":
+            ref = law.pmf(xin) if disc else law.pdf(xin)
+        elif fn == "cdf":
+            ref = law.sf(xin) if upper else law.cdf(xin)
+        else:
+            ref = law.isf(xin) if upper else law.ppf(xin)
+    m = np.isfinite(ref) & np.isfinite(got) & (np.abs(ref) > 1e-290)
+    if fn == "inv" and disc:
+        m &= xin > 0  # scipy's discrete ppf(0) is the support's start minus one
+    out.append(check("values vs scipy.stats (recomputed): relative ≤ 1e-9  [DF-3]", float(np.max(np.abs(got[m] - ref[m]) / np.abs(ref[m]))) if m.any() else 0.0, 1e-9))
+    if fn == "inv" and not disc:
+        inner = (xin > 0) & (xin < 1) & np.isfinite(got)
+        if inner.any():
+            back = law.sf(got[inner]) if upper else law.cdf(got[inner])
+            dens = law.pdf(got[inner])
+            # |F(x̂) − p| ≤ 1e-9·p + pdf·|x̂|·1e-12: a relative error of 1e-12 in x̂ moves F by pdf·|x̂|·1e-12
+            err = np.abs(back - xin[inner]) / (1e-9 * xin[inner] + dens * np.abs(got[inner]) * 1e-12 + 1e-300)
+            out.append(check("F(x̂) = p through scipy's cdf / sf (recomputed)  [DF-5]", float(np.max(err)), 1.0))
+    out.append(("function, tail and discrete echo  [DF-2]", r.get("discrete") == disc and r.get("tail") == (None if fn == "pdf" else ("upper" if upper else "lower")) and r.get("function") == (("pmf" if disc else "pdf") if fn == "pdf" else fn),
+                None, None, f"{r.get('function')} {r.get('tail')} {r.get('discrete')}"))
+    return out
+
+
+# ---------------------------------------------------------------- stats.test.ttest (v0.4.51, 10.80)
+def rule_ttest(case, env, manifest, req=None, expected=None):
+    from scipy import stats as st
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    out = []
+    est = _f(e["estimate"]); ci_w = [_f(v) for v in e["ci"]]
+    half = max((abs(c - est) for c in ci_w if np.isfinite(c)), default=0.0)
+    def rel(k, g, w, tol):
+        g = np.array([_f(v) for v in (g if isinstance(g, list) else [g])]); w = np.array([_f(v) for v in (w if isinstance(w, list) else [w])])
+        if k == "ci":
+            fin = np.isfinite(w)
+            if not np.array_equal(g[~fin], w[~fin]):
+                return check(f"{k} vs the truth  [TT-3]", np.inf, tol)
+            return check(f"ci vs the truth: relative ≤ {tol:g} of max(|end|, half-width)  [TT-4]", float(np.max(np.abs(g[fin] - w[fin]) / np.maximum(np.abs(w[fin]), half))) if fin.any() else 0.0, tol)
+        return check(f"{k} vs the 40-digit truth: relative ≤ {tol:g}  [TT-3]", _relv(g, w, 1e-300), tol)
+    for k, tol in [("p", 1e-11), ("tstat", 1e-12), ("df", 1e-13), ("estimate", 1e-13), ("sd", 1e-13), ("ci", 1e-12)]:
+        out.append(rel(k, r[k], e[k], tol))
+    out.append(("h, n and test exactly  [TT-1, TT-5]", r.get("h") == e["h"] and r.get("n") == e["n"] and r.get("test") == e["test"], None, None, f"{r.get('h')} {r.get('n')} {r.get('test')}"))
+    # independent: t and p from scipy.stats on the request's data
+    x = np.array([_f(v) for v in arr(req["x"]).ravel()]); y = np.array([_f(v) for v in arr(req["y"]).ravel()]) if "y" in req else None
+    alt = {"both": "two-sided", "right": "greater", "left": "less"}[req.get("tail", "both")]
+    kind = e["test"]
+    with np.errstate(all="ignore"):
+        if kind == "two_sample":
+            ref = st.ttest_ind(x[~np.isnan(x)], y[~np.isnan(y)], equal_var=req.get("vartype", "equal") != "unequal", alternative=alt)
+        elif kind == "paired":
+            keep = ~np.isnan(x) & ~np.isnan(y)
+            ref = st.ttest_1samp(x[keep] - y[keep], float(req.get("m", 0)), alternative=alt)
+        else:
+            ref = st.ttest_1samp(x[~np.isnan(x)], float(req.get("m", 0)), alternative=alt)
+    t, p = _f(r["tstat"]), _f(r["p"])
+    if np.isfinite(ref.statistic) and np.isfinite(t):
+        out.append(check("t and p vs scipy.stats (recomputed): relative ≤ 1e-9  [TT-3]", max(abs(t - ref.statistic) / max(abs(ref.statistic), 1e-300), abs(p - ref.pvalue) / max(ref.pvalue, 1e-300)), 1e-9))
+    # independent: h = (p ≤ alpha), and the null value lies outside the interval exactly when h (up to a rounding tie)
+    a = float(req.get("alpha", 0.05))
+    if np.isfinite(p):
+        lo, hi = (_f(v) for v in r["ci"]); nv = _f(r["null_value"])
+        outside = nv < lo or nv > hi
+        tie = abs(p - a) <= 1e-9 * a
+        out.append(("h = (p ≤ alpha) and agrees with the interval  [TT-5]", r["h"] == (p <= a) and (tie or outside == r["h"]), None, None, f"h={r['h']} p={p} ci=[{lo}, {hi}] null={nv}"))
+    return out
+
+
 # ---------------------------------------------------------------- optim.local.fminunc (v0.4.50, 10.78)
 def rule_fminunc(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
@@ -2111,4 +2209,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

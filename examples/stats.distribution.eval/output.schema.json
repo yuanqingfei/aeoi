@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.distribution.eval/0.4.0/output",
+  "type": "object",
+  "required": [
+    "values",
+    "distribution",
+    "parameters",
+    "function",
+    "tail",
+    "support",
+    "discrete"
+  ],
+  "properties": {
+    "values": {
+      "anyOf": [
+        {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+        }
+      ],
+      "description": "与输入同形状；inv 在 p = 0、1 处给支撑集端点（可为 ±Inf）；输入 NaN 给 NaN"
+    },
+    "distribution": {
+      "enum": [
+        "normal",
+        "t",
+        "chi2",
+        "f",
+        "exponential",
+        "gamma",
+        "beta",
+        "binomial",
+        "poisson"
+      ]
+    },
+    "parameters": {
+      "type": "object",
+      "description": "回显，含缺省值"
+    },
+    "function": {
+      "enum": [
+        "pdf",
+        "pmf",
+        "cdf",
+        "inv"
+      ]
+    },
+    "tail": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "support": {
+      "type": "array"
+    },
+    "discrete": {
+      "type": "boolean"
+    }
+  }
+}

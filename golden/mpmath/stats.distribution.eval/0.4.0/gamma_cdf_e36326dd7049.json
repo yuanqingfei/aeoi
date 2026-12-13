@@ -1,0 +1,40 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.distribution.eval",
+ "operator_version": "0.4.0",
+ "case_family": "gamma_cdf",
+ "request": {
+  "distribution": "gamma",
+  "function": "cdf",
+  "parameters": {
+   "a": 2.5,
+   "b": 3
+  },
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    0.1,
+    5.0,
+    30.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (betainc, gammainc, ncdf, exact sums; findroot for quantiles); scipy.stats as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values": [
+   5.9606177409914706e-05,
+   0.3512576413324066,
+   0.9987502694369687
+  ]
+ }
+}

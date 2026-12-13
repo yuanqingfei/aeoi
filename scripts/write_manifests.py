@@ -1753,6 +1753,47 @@ B3.update({"stats.regression.regress":(rg,rg_in,rg_out),"optim.local.fminunc":(f
 DESC.update({"stats.regression.regress":{"y":"响应 [n]；NaN 表示缺失，该行被跳过","X":"设计矩阵 [n, p]：每行一个观测，每列一个自变量。要截距就自己放一列全 1（同 MATLAB）","alpha":"置信区间的显著性水平，缺省 0.05（95% 区间）"},
  "optim.local.fminunc":{"unknowns":"未知量的名字","objective":"目标函数（3.15 表达式），对未知量光滑","params":"表达式里用到的具名常数","x0":"初值（与 unknowns 等长）","optimality_tolerance":"一阶最优性容差（相对 max(1, ‖∇f(x0)‖∞)），缺省 1e-6，同 MATLAB","step_tolerance":"步长容差（相对 1 + ‖x‖∞），缺省 1e-6，同 MATLAB","max_iterations":"最大迭代次数，缺省 400，同 MATLAB","max_function_evaluations":"最大求值次数（每次同时给出 f 与梯度），缺省 100·n，同 MATLAB","objective_limit":"目标值低于它时认为无下界并报 E.DOMAIN.UNBOUNDED，缺省 −1e20，同 MATLAB 的 ObjectiveLimit"}})
 
+# ---- v0.4.51 (batch 18, added targets A): stats.distribution.eval, stats.test.ttest
+V451="0.4.0"
+DISTS=["normal","t","chi2","f","exponential","gamma","beta","binomial","poisson"]
+de=man("stats.distribution.eval","Probability distribution functions","概率分布函数：密度（离散为概率质量）、累积分布与分位数（= MATLAB normpdf / normcdf / norminv、tpdf / tcdf / tinv、chi2pdf / chi2cdf / chi2inv、fpdf / fcdf / finv、exppdf / expcdf / expinv、gampdf / gamcdf / gaminv、betapdf / betacdf / betainv、binopdf / binocdf / binoinv、poisspdf / poisscdf / poissinv）。tail = upper 直接计算上尾 P(X > x)（= MATLAB 的 'upper'），小的尾概率保持相对精度，不要用 1 − cdf。分布 normal、t、chi2、f、exponential、gamma、beta、binomial、poisson，参数约定同 MATLAB（exponential 的 mu 是均值，gamma 的 b 是尺度）。","analysis",["statistics","distribution","pdf","cdf","quantile","p-value","normal","t","chi-square"],
+ ["参数在各自的取值范围内","inv 的 p ∈ [0, 1]"],["参数为数组时的逐元素广播（本版本参数是标量）","多元分布","随机数生成","非中心分布"],
+ "cdf 返回 (P(X ≤ x), P(X > x)) 中所要的一侧，两侧各自直接计算：normal 用 erfc；t、F、beta、binomial 用正则化不完全 Beta（连分式，ln B 对大参数用 Stirling 差分）；chi2、gamma、poisson 用正则化不完全 Gamma（级数 / 连分式），前因子 x^a e^{−x}/Γ(a+1) 与离散概率质量用 Loader 的 stirlerr、bd0（无 lgamma 相减的消去）；exponential 用 expm1 / exp。inv：连续分布在 ≤ 1/2 的那一侧的对数尾概率上用 zeroin（fzero 内核）求根，exponential 用闭式；离散分布取满足 P(X ≤ k) ≥ p 的最小整数 k（同 MATLAB），用倍增加二分",
+ [{"type":"paper","cite":"C. Loader, Fast and accurate computation of binomial probabilities, 2000"},
+  {"type":"textbook","cite":"W. H. Press et al., Numerical Recipes, 3rd ed., CUP 2007, §6.2、§6.4（不完全 Gamma、Beta 函数）"},
+  {"type":"textbook","cite":"M. Abramowitz, I. A. Stegun, Handbook of Mathematical Functions, 1964, Ch. 26"}],
+ "dist::eval (incomplete beta / gamma, erfc, Loader point masses; zeroin quantiles)","T1",{"max_values":10000000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.RANGE","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],[],sparse={},ver=V451,backend=BACK_NUM("dist::eval"))
+NUMARR={"anyOf":[{"type":"number"},M]}
+de_in=ins("stats.distribution.eval",{"distribution":{"enum":DISTS},
+ "parameters":{"type":"object","additionalProperties":{"type":"number"}},
+ "function":{"enum":["pdf","cdf","inv"]},
+ "tail":{"enum":["lower","upper"],"default":"lower","x-aeoi-provenance":"convention"},
+ "x":NUMARR,"p":NUMARR},["distribution","function"],{"x-aeoi-shape-constraints":["pdf / cdf 用 x，inv 用 p；标量或任意形状的数组，输出形状相同"]},ver=V451)
+de_out=outs("stats.distribution.eval",{"values":{"anyOf":[{"type":["number","string"]},M],"description":"与输入同形状；inv 在 p = 0、1 处给支撑集端点（可为 ±Inf）；输入 NaN 给 NaN"},
+ "distribution":{"enum":DISTS},"parameters":{"type":"object","description":"回显，含缺省值"},"function":{"enum":["pdf","pmf","cdf","inv"]},
+ "tail":{"type":["string","null"]},"support":{"type":"array"},"discrete":{"type":"boolean"}},["values","distribution","parameters","function","tail","support","discrete"],ver=V451)
+tt=man("stats.test.ttest","Student t tests","Student t 检验（= MATLAB ttest 与 ttest2）：单样本（x 的均值是否为 m）、成对（x − y 的均值是否为 m）、独立两样本（均值是否相等；缺省等方差，vartype = unequal 为 Welch 检验）。tail 为 both / right / left。输出同 MATLAB：h、p、ci（单样本为均值的区间，其余为均值差的区间）、tstat、df、sd，另给估计值与样本量。NaN 被忽略（成对时去掉整对）。h 只是 p ≤ alpha 的判断，报告时应同时给出 p 与区间。","analysis",["statistics","hypothesis-test","t-test","p-value","confidence-interval"],
+ ["样本独立，来自正态总体","等方差检验另假设两总体方差相等"],["非参数检验（ranksum、signrank）","方差分析（anova1）","多重比较校正"],
+ "均值与样本方差：kernels::stats（补偿均值、两遍补偿方差）。单样本 / 成对：t = (x̄ − m)/(s/√n)，ν = n − 1。两样本等方差：s_p² = ((n_x − 1)s_x² + (n_y − 1)s_y²)/(n_x + n_y − 2)，se = s_p·sqrt(1/n_x + 1/n_y)；Welch：se² = s_x²/n_x + s_y²/n_y，ν = se⁴/((s_x²/n_x)²/(n_x − 1) + (s_y²/n_y)²/(n_y − 1))。p：双侧 I_{ν/(ν+t²)}(ν/2, 1/2)，单侧取 t 分布对应一侧（各自直接计算）；区间端点 est ± t_q·se，t_q 由 zeroin 解出",
+ [{"type":"textbook","cite":"B. L. Welch, The generalization of 'Student's' problem when several different population variances are involved, Biometrika 34, 1947"}],
+ "ttest::eval (stats + dist kernels)","T1",{"max_values":10000000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.NON_FINITE","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.DOMAIN.ZERO_VARIANCE"],sparse={},ver=V451,backend=BACK_NUM("ttest::eval"))
+tt_in=ins("stats.test.ttest",{"x":M,"y":M,"test":{"enum":["one_sample","paired","two_sample"],"x-aeoi-provenance":"convention"},
+ "m":{"type":"number","default":0,"x-aeoi-provenance":"convention"},"alpha":{"type":"number","exclusiveMinimum":0,"exclusiveMaximum":1,"default":0.05,"x-aeoi-provenance":"convention"},
+ "tail":{"enum":["both","right","left"],"default":"both","x-aeoi-provenance":"convention"},
+ "vartype":{"enum":["equal","unequal"],"default":"equal","x-aeoi-provenance":"convention"}},["x"],
+ {"x-aeoi-shape-constraints":["x、y 为一维样本","paired：x、y 等长"]},ver=V451)
+tt_out=outs("stats.test.ttest",{"h":{"type":["boolean","null"],"description":"p ≤ alpha（p 为 NaN 时 null）"},"p":{"type":["number","string"]},"ci":{"type":"array","description":"100(1 − α)% 区间；单侧检验一端为 ±Inf"},
+ "tstat":{"type":["number","string"]},"df":{"type":["number","string"],"description":"Welch 时为非整数"},"sd":{"description":"单样本 / 成对：样本标准差；等方差两样本：合并标准差；Welch：[s_x, s_y]"},
+ "estimate":{"type":["number","string"],"description":"均值（单样本）或均值差"},"null_value":{"type":["number","string"]},"n":{"type":"array"},"test":{"enum":["one_sample","paired","two_sample"]},
+ "tail":{"enum":["both","right","left"]},"alpha":{"type":"number"},"vartype":{"type":["string","null"]}},
+ ["h","p","ci","tstat","df","sd","estimate","null_value","n","test","tail","alpha","vartype"],ver=V451)
+B3.update({"stats.distribution.eval":(de,de_in,de_out),"stats.test.ttest":(tt,tt_in,tt_out)})
+DESC.update({"stats.distribution.eval":{"distribution":"分布：normal、t、chi2、f、exponential、gamma、beta、binomial、poisson","parameters":"分布参数（MATLAB 约定）。normal: mu（0）、sigma（1）；t、chi2: nu；f: nu1、nu2；exponential: mu（均值，1）；gamma: a（形状）、b（尺度，1）；beta: a、b；binomial: n、p；poisson: lambda。括号内为缺省值","function":"pdf（离散为概率质量）、cdf 或 inv（分位数）","tail":"lower（缺省）或 upper：upper 直接计算 P(X > x)，用于小的上尾概率与 p 值，不要用 1 − cdf","x":"pdf / cdf 的自变量：数或数组","p":"inv 的概率：数或数组，在 [0, 1] 内"},
+ "stats.test.ttest":{"x":"样本 [n]；NaN 视为缺失","y":"第二个样本（成对或两样本）","test":"one_sample、paired 或 two_sample（= ttest2）；缺省：没有 y 时 one_sample，有 y 时 paired（同 MATLAB ttest(x, y)）","m":"单样本 / 成对检验的原假设均值，缺省 0","alpha":"显著性水平，缺省 0.05","tail":"备择假设：both（≠）、right（>）、left（<）","vartype":"两样本：equal（缺省，合并方差）或 unequal（Welch）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -1902,6 +1943,10 @@ RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumpti
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["stats.regression.regress"]={"method_id":"aeoi:regress:scaled-qr-refined","assumptions":[A("finite","y、X 的数值有限或为 NaN（缺失）","error:E.VALIDATION.NON_FINITE"),A("full_rank","X 的有效行列满秩","error:E.VALIDATION.RANK_DEFICIENT"),A("enough_rows","有效行数 > p","error:E.VALIDATION.SHAPE"),A("constant","R²、F 按含截距的定义计算","warning:W.DOMAIN.NO_CONSTANT"),A("conditioning","κ₁(X·D⁻¹) ≤ 1e10","warning:W.NUMERICAL.ILL_CONDITIONED"),A("noise_model","区间与 p 值假设误差独立、同方差、正态","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["backward_stable","statistics_resolved","all_finite"]}
+RECEIPT["stats.distribution.eval"]={"method_id":"aeoi:dist:ibeta-igamma-erfc-loader","assumptions":[A("params","参数在取值范围内","error:E.VALIDATION.RANGE"),A("probability","inv 的 p ∈ [0, 1]","error:E.VALIDATION.RANGE"),A("convention","参数约定同 MATLAB（exponential 的 mu 为均值，gamma 的 b 为尺度）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["all_finite","complement_consistent","inverse_consistent"]}
+RECEIPT["stats.test.ttest"]={"method_id":"aeoi:ttest:student-welch","assumptions":[A("enough","每组至少能估计方差","error:E.VALIDATION.SHAPE"),A("variance","样本方差不为 0","warning:W.DOMAIN.ZERO_VARIANCE"),A("normal","样本独立、来自正态总体","caller")],
+   "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["all_finite","decision_consistent"]}
 RECEIPT["optim.local.fminunc"]={"method_id":"aeoi:fminunc:bfgs-strong-wolfe-ad","assumptions":[A("expression","目标是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("smooth","目标在 x0 附近二阶连续可微","caller"),A("converges","迭代在上限内达到一阶最优性","error:E.NUMERICAL.NO_CONVERGENCE"),A("minimum","驻点不是鞍点或极大值","check:not_saddle"),A("local_only","只保证局部最优","caller")],
    "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["first_order_optimal","not_saddle","all_finite"]}
 RECEIPT["optim.local.fminsearch"]={"method_id":"aeoi:fminsearch:nelder-mead-lagarias","assumptions":[A("expression","目标是合法的 3.15 表达式","error:E.VALIDATION.EXPRESSION"),A("converges","单纯形在迭代上限内收缩到容差","error:E.NUMERICAL.NO_CONVERGENCE"),A("local_only","结果只是 tol_x 分辨率下的局部极小；Nelder–Mead 没有一般的收敛保证","caller")],
@@ -2005,6 +2050,8 @@ GUARDS["optim.linear.linprog"]={"kkt":["/x","/fval","/lambda"]}
 GUARDS["optim.local.fmincon"]={"kkt":["/x","/solution","/fval","/lambda"]}
 GUARDS["optim.local.fminsearch"]={"probe_local_minimum":["/x","/solution","/fval"]}
 GUARDS["stats.regression.regress"]={"backward_stable":["/b","/bint","/std_errors","/t","/p_values"],"statistics_resolved":["/bint","/std_errors","/t","/p_values","/rint","/outliers","/stats","/stats_vector"]}
+GUARDS["stats.distribution.eval"]={"complement_consistent":["/values"],"inverse_consistent":["/values"]}
+GUARDS["stats.test.ttest"]={"decision_consistent":["/h","/p","/ci"]}
 GUARDS["optim.local.fminunc"]={"first_order_optimal":["/x","/solution","/fval"],"not_saddle":["/x","/solution","/fval"]}
 GUARDS["nonlinear.root.fzero"]={"sign_change":["/x","/fx"],"not_a_pole":["/x","/fx"]}
 GUARDS["nonlinear.system.fsolve"]={"newton_step_small":["/x","/solution"]}
@@ -2042,6 +2089,8 @@ COVERAGE["interp.grid.spline"]={"pieces_interpolate":"full","spline_c2":"full","
 COVERAGE["interp.grid.interp2"]={"local_bounds":"full","pieces_interpolate":"full"}
 COVERAGE["stats.regression.regress"]={"backward_stable":"full","statistics_resolved":"full"}
 COVERAGE["optim.local.fminunc"]={"first_order_optimal":"full","not_saddle":"full"}
+COVERAGE["stats.distribution.eval"]={"complement_consistent":"full","inverse_consistent":"full"}
+COVERAGE["stats.test.ttest"]={"decision_consistent":"full"}
 COVERAGE["signal.spectral.spectrogram"]={"all_finite":"full","psd_nonnegative":"full","segment_power_matches":"full"}
 COVERAGE["signal.spectral.hilbert"]={"all_finite":"full","real_part_matches":"full","one_sided_spectrum":"full"}
 COVERAGE["signal.filter.conv"]={"all_finite":"full"}
@@ -2055,6 +2104,8 @@ for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 NA_ALLOWED={
  "interp.grid.interp1":["spline_c2","local_bounds"],
  "interp.grid.spline":["spline_c2","local_bounds"],
+ "stats.distribution.eval":["complement_consistent","inverse_consistent"],
+ "stats.test.ttest":["decision_consistent"],
  "interp.grid.interp2":["local_bounds","pieces_interpolate"],
  "linalg.decomp.eig":["orthonormal"],
  "signal.design.butter":["sos_consistent"],
@@ -2100,6 +2151,8 @@ NONFINITE_ALLOWED={
  "stats.describe.moments":["/mean","/std","/var"],         # includenan / empty after omitnan
  "stats.describe.quantile":["/median","/quantiles"],
  "stats.regression.regress":["/r","/rint","/stats","/stats_vector","/t","/p_values"],  # skipped rows; p = 1; exact fit
+ "stats.distribution.eval":["/values","/support"],    # inv at p = 0, 1; infinite x; NaN in, NaN out; unbounded support
+ "stats.test.ttest":["/ci","/p","/tstat"],               # one-sided intervals; zero variance
 }
 for op,ptrs in NONFINITE_ALLOWED.items():
     RECEIPT[op]["nonfinite_allowed"]=ptrs

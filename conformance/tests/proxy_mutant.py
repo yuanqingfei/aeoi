@@ -799,6 +799,35 @@ def m_fminunc_threshold_absolute(r):      # the gradient threshold reported with
     t["gradient_threshold"] = t["optimality_tolerance"]
 
 
+def _dist_map(r, f):
+    v = r["values"]
+    if isinstance(v, dict):
+        v["data"] = [f(x) if isinstance(x, (int, float)) else x for x in v["data"]]
+    elif isinstance(v, (int, float)):
+        r["values"] = f(v)
+
+
+def m_dist_upper_complement(r):          # upper tail as 1 − cdf: the far tail cancels to 0
+    if r.get("function") == "cdf" and r.get("tail") == "upper":
+        _dist_map(r, lambda q: 1.0 - (1.0 - q))
+
+
+def m_dist_inv_shifted(r):               # continuous quantiles 1e-10 relative off
+    if r.get("function") == "inv" and not r.get("discrete"):
+        _dist_map(r, lambda x: x * (1 + 1e-10))
+
+
+def m_ttest_ci_about_zero(r):            # interval about est − null value instead of est
+    nv = r.get("null_value")
+    if isinstance(nv, (int, float)) and nv != 0:
+        r["ci"] = [c - nv if isinstance(c, (int, float)) else c for c in r["ci"]]
+
+
+def m_ttest_welch_pooled_dof(r):         # Welch test reported with the pooled dof n_x + n_y − 2
+    if r.get("vartype") == "unequal":
+        r["df"] = float(sum(r["n"]) - 2)
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -936,6 +965,10 @@ MUTANTS = {
     "regress_rint_naive": ("stats.regression.regress", m_regress_rint_naive),
     "fminunc_x_perturbed": ("optim.local.fminunc", m_fminunc_x_perturbed),
     "fminunc_threshold_absolute": ("optim.local.fminunc", m_fminunc_threshold_absolute),
+    "dist_upper_complement": ("stats.distribution.eval", m_dist_upper_complement),
+    "dist_inv_shifted": ("stats.distribution.eval", m_dist_inv_shifted),
+    "ttest_ci_about_zero": ("stats.test.ttest", m_ttest_ci_about_zero),
+    "ttest_welch_pooled_dof": ("stats.test.ttest", m_ttest_welch_pooled_dof),
 }
 
 

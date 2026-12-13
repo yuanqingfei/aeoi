@@ -1,4 +1,4 @@
-目标共 115 个 MATLAB 函数，已覆盖 89 个（77%），由 83 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 91 个（79%），由 85 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -80,13 +80,13 @@
 | 2 | 统计 | median | `stats.describe.quantile` | 已有 | `stats` |
 | 2 | 统计 | quantile/prctile | `stats.describe.quantile` | 已有 | `stats` |
 | 2 | 统计 | histcounts | `stats.describe.histcounts` | 已有 | `stats` |
+| 2 | 统计 | normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf | `stats.distribution.eval` | 已有 | `dist` |
+| 2 | 统计 | ttest/ttest2 | `stats.test.ttest` | 已有 | `dist`, `stats` |
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
 | 2 | 信号 | fft2/ifft2 | `signal.spectral.fft（二维）` | 待做 | `fft` |
 | 2 | 信号 | periodogram | `signal.spectral.pwelch（periodogram）` | 待做 | `window`, `fft` |
-| 2 | 统计 | normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf | `stats.distribution.eval` | 待做 | `dist` |
-| 2 | 统计 | ttest/ttest2 | `stats.test.ttest` | 待做 | `dist`, `stats` |
 | 2 | 统计 | skewness/kurtosis/mode | `stats.describe.moments（skewness、kurtosis、mode）` | 待做 | `stats` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `linreg` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
@@ -176,5 +176,5 @@
 | 多项式、插值、拟合 | 11 | 7 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
-| 统计 | 12 | 7 |
-| 合计 | 115 | 89（77%） |
+| 统计 | 12 | 9 |
+| 合计 | 115 | 91（79%） |

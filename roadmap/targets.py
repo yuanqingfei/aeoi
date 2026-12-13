@@ -208,8 +208,8 @@ add("统计", [
     ("histcounts","stats.describe.histcounts", "done", ["stats"]),
     ("regress",   "stats.regression.regress",  "done", ["linreg", "dist"]),
     ("pca",       "stats.multivariate.pca",    "todo", ["svd", "stats"]),  # A 类（作者 2026-12-13）
-    ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "todo", ["dist"]),  # A 类；进行中：会话 0112VEKm（2026-12-13），与 ttest 同批
-    ("ttest/ttest2","stats.test.ttest",        "todo", ["dist", "stats"]),  # A 类；进行中：会话 0112VEKm（2026-12-13），与分布函数同批
+    ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "done", ["dist"]),  # A 类
+    ("ttest/ttest2","stats.test.ttest",        "done", ["dist", "stats"]),  # A 类
     ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "todo", ["stats"]),  # B 类
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])

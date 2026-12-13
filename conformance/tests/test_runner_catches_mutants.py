@@ -153,6 +153,10 @@ PROXY_EXPECT = {
     "regress_rint_naive": ("stats.regression.regress", "RG-4"),
     "fminunc_x_perturbed": ("optim.local.fminunc", "FU-4"),
     "fminunc_threshold_absolute": ("optim.local.fminunc", "FU-3"),
+    "dist_upper_complement": ("stats.distribution.eval", "DF-3"),
+    "dist_inv_shifted": ("stats.distribution.eval", "DF-5"),
+    "ttest_ci_about_zero": ("stats.test.ttest", "TT-4"),
+    "ttest_welch_pooled_dof": ("stats.test.ttest", "TT-3"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
 }
 

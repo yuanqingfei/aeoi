@@ -1,0 +1,18 @@
+{
+ "distribution": "t",
+ "parameters": {
+  "nu": 12
+ },
+ "function": "inv",
+ "p": {
+  "dtype": "f64",
+  "shape": [
+   3
+  ],
+  "data": [
+   0.025,
+   0.5,
+   0.975
+  ]
+ }
+}

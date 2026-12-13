@@ -1,0 +1,42 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.distribution.eval",
+ "operator_version": "0.4.0",
+ "case_family": "binomial_inv",
+ "request": {
+  "distribution": "binomial",
+  "function": "inv",
+  "parameters": {
+   "n": 30,
+   "p": 0.6
+  },
+  "p": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.0,
+    0.05,
+    0.5,
+    0.99
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (betainc, gammainc, ncdf, exact sums; findroot for quantiles); scipy.stats as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values": [
+   0.0,
+   14.0,
+   18.0,
+   24.0
+  ]
+ }
+}

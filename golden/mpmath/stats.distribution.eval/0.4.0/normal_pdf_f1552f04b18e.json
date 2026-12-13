@@ -1,0 +1,44 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.distribution.eval",
+ "operator_version": "0.4.0",
+ "case_family": "normal_pdf",
+ "request": {
+  "distribution": "normal",
+  "function": "pdf",
+  "parameters": {
+   "mu": -1,
+   "sigma": 3
+  },
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    5
+   ],
+   "data": [
+    -1.0,
+    0.0,
+    5.0,
+    50.0,
+    -60.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 40 digits (betainc, gammainc, ncdf, exact sums; findroot for quantiles); scipy.stats as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values": [
+   0.13298076013381088,
+   0.12579440923099772,
+   0.01799698883772935,
+   2.3347273781061937e-64,
+   1.367922538552741e-85
+  ]
+ }
+}

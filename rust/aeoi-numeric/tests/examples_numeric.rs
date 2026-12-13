@@ -942,3 +942,54 @@ fn fminunc_example() {
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.DOMAIN.UNBOUNDED");
 }
+
+/// v0.4.51: distribution functions — request.json (two-sided 95 % t critical values, ν = 12), request.upper_tail.json
+/// (normal upper tail to 30σ: relative accuracy where 1 − cdf would be 0), request.discrete.json (binomial quantiles:
+/// smallest integer with cdf ≥ p), request.error.json (σ = 0 → E.VALIDATION.RANGE at /parameters/sigma).
+#[test]
+fn distribution_example() {
+    let op = "stats.distribution.eval";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.upper_tail.json", "response.upper_tail.json"), ("request.discrete.json", "response.discrete.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+    }
+    let t = call(op, &read(&format!("{dir}/request.json")));
+    assert!((t["result"]["values"]["data"][2].as_f64().unwrap() - 2.178812829667228).abs() < 1e-14);
+    let u = call(op, &read(&format!("{dir}/request.upper_tail.json")));
+    let far = u["result"]["values"]["data"][3].as_f64().unwrap();
+    assert!((far / 4.906713927148187e-198 - 1.0).abs() < 1e-12, "{far:e}");
+    let d = call(op, &read(&format!("{dir}/request.discrete.json")));
+    assert_eq!(d["result"]["values"]["data"], serde_json::json!([3.0, 6.0, 9.0]));
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.RANGE");
+    assert_eq!(e["error"]["details"]["path"], "/parameters/sigma");
+}
+
+/// v0.4.51: ttest — request.json (paired, right tail: blood pressure before vs after), request.welch.json (two
+/// samples with unequal variances), request.error.json (paired lengths differ → SHAPE with a two_sample patch that
+/// needs the user's confirmation).
+#[test]
+fn ttest_example() {
+    let op = "stats.test.ttest";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.welch.json", "response.welch.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+    }
+    let p = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(p["result"]["test"], "paired");
+    assert_eq!(p["result"]["h"], true);
+    assert_eq!(p["result"]["ci"][1], "Inf");
+    let w = call(op, &read(&format!("{dir}/request.welch.json")));
+    let df = w["result"]["df"].as_f64().unwrap();
+    assert!(df > 10.0 && df < 11.0, "Welch dof {df}");
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
+    assert_eq!(e["error"]["remediation"][0]["patch"][0]["value"], "two_sample");
+    assert_eq!(e["error"]["remediation"][0]["requires_user_confirmation"], true);
+}

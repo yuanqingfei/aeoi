@@ -1,0 +1,141 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.test.ttest",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "h": false,
+    "p": 0.5867320576516566,
+    "ci": [
+      -0.5678921666111918,
+      0.9528921666111898
+    ],
+    "tstat": 0.5608497982112849,
+    "df": 10.442503271730342,
+    "sd": [
+      0.2669269563007827,
+      1.043551627855565
+    ],
+    "estimate": 0.192499999999999,
+    "null_value": 0.0,
+    "n": [
+      8,
+      10
+    ],
+    "test": "two_sample",
+    "tail": "both",
+    "alpha": 0.05,
+    "vartype": "unequal"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": null,
+    "error_estimate": {
+      "basis": "无先验界：p 由不完全 Beta 函数直接计算（保持尾部相对精度），区间端点用 zeroin 解 t 分位数；golden 上的相对误差见 profile 10.80"
+    },
+    "checks": {
+      "all_finite": true,
+      "decision_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "standard_error": 0.3432291508598883,
+      "model": "样本独立、来自正态总体（Welch 不要求等方差）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:ttest:student-welch",
+      "routine": "ttest::eval",
+      "provenance": "aeoi://operators/stats.test.ttest/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "enough",
+        "statement": "每组至少能估计方差",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "variance",
+        "statement": "样本方差不为 0",
+        "enforced_by": "warning:W.DOMAIN.ZERO_VARIANCE"
+      },
+      {
+        "id": "normal",
+        "statement": "样本独立、来自正态总体",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": "无先验界：p 由不完全 Beta 函数直接计算（保持尾部相对精度），区间端点用 zeroin 解 t 分位数；golden 上的相对误差见 profile 10.80"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "decision_consistent": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "decision_consistent": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:d18efa7ebf880e1eaf31f8bc39d46ca4da879694cbb5c176434d2fc57a2be691",
+      "result": "sha256:74204cfbf9aefd4c90976ade1357fc36d0613e1658b1d9018d24e968196c7a21",
+      "output_hash": "sha256:2b1b8010ab6cac32c790d0a490e666c40dff0d0b14fed22bd002125578368ee3",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.test.ttest@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:d21f86816ce43cde2449eefc915f357ef876971616ec9bdb8f95a96a1c5f5a87",
+    "output_hash": "sha256:2b1b8010ab6cac32c790d0a490e666c40dff0d0b14fed22bd002125578368ee3",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.182635
+  }
+}

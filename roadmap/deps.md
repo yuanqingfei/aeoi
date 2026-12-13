@@ -420,7 +420,7 @@ graph BT
 
 ## 7. 统计
 
-5 个算子（覆盖本类 7 / 12 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
+7 个算子（覆盖本类 9 / 12 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
 
 ```mermaid
 graph BT
@@ -429,6 +429,8 @@ graph BT
   o_stats_describe_cov(["cov/corrcoef"]):::op
   o_stats_describe_histcounts(["histcounts"]):::op
   o_stats_regression_regress(["regress"]):::op
+  o_stats_distribution_eval(["normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf"]):::op
+  o_stats_test_ttest(["ttest/ttest2"]):::op
   sum["sum"]:::done
   dense["dense"]:::done
   cdense["cdense"]:::done
@@ -446,6 +448,9 @@ graph BT
   o_stats_describe_histcounts --> stats
   o_stats_regression_regress --> dist
   o_stats_regression_regress --> linreg
+  o_stats_distribution_eval --> dist
+  o_stats_test_ttest --> dist
+  o_stats_test_ttest --> stats
   dense --> sum
   cdense --> dense
   schur --> dense
