@@ -1507,9 +1507,12 @@ def rule_moments(case, env, manifest, req=None, expected=None):
 def _higher_moment_checks(req, r, env, a, dim, omit):
     """SM-8 … SM-10, recomputed by the runner: exact central moments of the stored data (Fractions) with 60-digit
     roots; the budget 64u·(1 + max|x|/σ)·(4 + |g1| + |g2|) (× the bias-correction factor) comes from the data, not
-    from the implementation. Mode exactly (NaN ignored, ties → smallest)."""
-    import mpmath as mp
-    mp.mp.dps = 60
+    from the implementation. Mode exactly (NaN ignored, ties → smallest). Roots with the standard library's decimal
+    (60 digits), so the suite needs no mpmath."""
+    import decimal
+    ctx = decimal.Context(prec=60)
+    D = lambda f: ctx.divide(decimal.Decimal(f.numerator), decimal.Decimal(f.denominator))
+    NAN = decimal.Decimal("NaN")
     corrected = bool(req.get("bias_correction", False))
     raws = [a] if a.ndim == 1 else ([a[:, j] for j in range(a.shape[1])] if dim == 1 else [a[i, :] for i in range(a.shape[0])])
     gs, gk, gm, gc = _stat_vals(r["skewness"]), _stat_vals(r["kurtosis"]), _stat_vals(r["mode"]), _stat_vals(r["mode_count"])
@@ -1535,9 +1538,8 @@ def _higher_moment_checks(req, r, env, a, dim, omit):
         m2 = sum((v - mu) ** 2 for v in F) / n
         m3 = sum((v - mu) ** 3 for v in F) / n
         m4 = sum((v - mu) ** 4 for v in F) / n
-        M = lambda f: mp.mpf(f.numerator) / f.denominator
-        g1 = M(m3) / M(m2) ** mp.mpf(1.5)
-        g2 = M(m4) / M(m2) ** 2
+        g1 = ctx.divide(D(m3), ctx.multiply(D(m2), ctx.sqrt(D(m2))))
+        g2 = D(m4 / (m2 * m2))
         amax = float(np.max(np.abs(used)))
         sig = math.sqrt(float(m2))
         if U * amax / sig > 1e-8:
@@ -1545,11 +1547,11 @@ def _higher_moment_checks(req, r, env, a, dim, omit):
             continue
         budget = 64 * U * (1 + amax / sig) * (4 + abs(float(g1)) + abs(float(g2)))
         if corrected:
-            g1 = g1 * mp.sqrt((n - 1) * n) / (n - 2) if n >= 3 else mp.nan
-            g2 = 3 + mp.mpf(n - 1) / ((n - 2) * (n - 3)) * ((n + 1) * g2 - 3 * (n - 1)) if n >= 4 else mp.nan
+            g1 = ctx.divide(ctx.multiply(g1, ctx.sqrt(decimal.Decimal((n - 1) * n))), decimal.Decimal(n - 2)) if n >= 3 else NAN
+            g2 = 3 + ctx.divide(decimal.Decimal(n - 1), decimal.Decimal((n - 2) * (n - 3))) * ((n + 1) * g2 - 3 * (n - 1)) if n >= 4 else NAN
             budget *= (n - 1) * (n + 1) / ((n - 2) * (n - 3)) if n >= 4 else (math.sqrt((n - 1) * n) / (n - 2) if n >= 3 else 1)
         for got, want in ((gs[k], g1), (gk[k], g2)):
-            if mp.isnan(want):
+            if want.is_nan():
                 nan_ok &= bool(math.isnan(got))
             else:
                 worst = max(worst, abs(got - float(want)) / budget)
