@@ -2,6 +2,16 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## 目标清单调整（2026-12-13，不改版本号）
+
+作者问清单里为什么没有 pca。查 2026-11-25 的提交与 CHANGELOG，没有任何不收它的记录：起草清单时统计类只考虑了描述统计与回归，整块漏掉了降维；这份清单主要由 Claude 起草，这是 Claude 的遗漏。随后按 MATLAB 各工具箱的常用函数把清单复查了一遍，按“工程中是否常用、可信度信息是否有实际价值”分为四类，作者决定加入 A、B 两类：
+
+- A 类（新算子，8 个）：pca、分布函数（normpdf / normcdf / norminv / tcdf / tinv / chi2cdf / fcdf，一个算子）、ttest / ttest2、广义特征值 eig(A, B)（新内核 qz）、sqrtm / logm（d2c 本来就要的 logm 内核）、residue、intlinprog（新内核 milp）、ellip（新内核 ellipfn）。
+- B 类（已有算子的选项，TG-1，5 个）：skewness / kurtosis / mode（moments）、periodogram（pwelch）、initial（lsim）、makima（interp1 / spline）、fft2 / ifft2（fft）。
+- C 类（10 个，v0.5 之后再评估）与 D 类（不收）见规范 12.3。
+
+目标由 102 个变为 115 个，已覆盖 89 个（77%）；共享内核 43 个（新增 qz、milp、ellipfn 三个待新写）。实现顺序不变：按依赖层自底向上，同层按使用频率；大项（griddata、ode15s、bvp4c、pdepe）仍放在最后。
+
 ## v0.4.50-draft（2026-12-11）
 
 起因：第 17 批，第 3 层：`regress`（10.77）与 `fminunc`（10.78）。作者的决定（2026-12-11）：regress 输出同 MATLAB 全套，另加每个系数的标准误、t、p 值；截距同 MATLAB，由 X 自带全 1 列，没有时发警告并给补丁；fminunc 用 BFGS + 自动微分梯度，缺省容差同 MATLAB。

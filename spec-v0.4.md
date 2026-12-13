@@ -915,7 +915,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.3 目标算子清单与依赖
 
-本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。
+本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。2026-12-13 复查清单时发现漏了 pca 等常用函数：作者决定加入 13 个，目标由 102 个变为 115 个。其中 8 个是新算子（pca、分布函数、ttest、广义特征值 eig(A, B)、sqrtm / logm、residue、intlinprog、ellip），5 个是已有算子的选项（TG-1：skewness / kurtosis / mode、periodogram、initial、makima、fft2）。另有 10 个中等常用的函数（kmeans、anova1、movmean、medfilt1、sgolayfilt、tfestimate、lsqnonneg、H2 / H∞ 范数、interpn、integral3）留到 v0.5 之后再评估。随机算法（ga、particleswarm）、系统辨识、大规模稀疏方法与符号计算不收。v0.5 在 115 个全部完成后发布。
 
 完整清单在 [`roadmap/layers.md`](roadmap/layers.md)（由唯一来源 `roadmap/targets.py` 生成）：每个 MATLAB 函数对应的 AEOI 算子、状态、依赖的共享内核（11.5）与依赖层，以及依赖图：[`roadmap/deps.md`](roadmap/deps.md) 按类别分成 7 张图，每张画出该类已完成的算子调用了哪些内核与算子（算子与内核用不同形状和颜色区分），`roadmap/deps.mmd` 只画内核之间的依赖。实现按依赖层自底向上。
 
@@ -926,18 +926,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 102 个 MATLAB 函数，已覆盖 89 个（87%），由 83 个 AEOI 算子提供。共享内核 40 个：已有 36，待从算子中抽出 0，待新写 4。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 89 个（77%），由 83 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 35 | 30 |
-| 线性代数 | 15 | 15 |
-| 信号 | 15 | 13 |
-| 多项式、插值、拟合 | 9 | 7 |
+| 控制 | 36 | 30 |
+| 线性代数 | 17 | 15 |
+| 信号 | 18 | 13 |
+| 多项式、插值、拟合 | 11 | 7 |
 | 微积分与 ODE | 10 | 7 |
-| 非线性方程与优化 | 10 | 10 |
-| 统计 | 8 | 7 |
-| 合计 | 102 | 89（87%） |
+| 非线性方程与优化 | 11 | 10 |
+| 统计 | 12 | 7 |
+| 合计 | 115 | 89（77%） |
 
 ## 13. Changelog
 

@@ -39,7 +39,7 @@ KERNELS = [
     ("lp",       "done",    ["dense"],                "kernels::lp：单纯形"),
     ("qp",       "done",    ["lp", "dense"],          "kernels::qp：有效集 QP"),
     ("expm",     "done",    ["dense"],                "linalg::expm：Padé 缩放平方"),
-    ("logm",     "new",     ["schur", "expm"],        "矩阵对数（逆缩放平方），d2c 需要"),
+    ("logm",     "new",     ["schur", "expm"],        "矩阵平方根（Schur）与矩阵对数（逆缩放平方），d2c、sqrtm、logm 需要"),
     ("lti",      "done",    ["poly", "eig", "dense"], "aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点"),
     ("lyap",     "done",    ["eig", "cdense", "sum"], "sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化"),
     ("riccati",  "done",    ["schur", "svd", "lyap", "eig", "sum"], "kernels::riccati：CARE 符号函数 + Newton–Kleinman（Dot2 补偿残差），DARE 的 SDA + Newton–Hewer（每步一个 Stein 方程，用 lyap）"),
@@ -62,6 +62,9 @@ KERNELS = [
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
     ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
+    ("qz",       "new",     ["dense", "schur"],       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（2026-12-13 加入）"),
+    ("milp",     "new",     ["lp"],                   "混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入）"),
+    ("ellipfn",  "new",     ["libm"],                 "Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入）"),
     ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
     ("peaks",    "done",    [],                       "kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43）"),
     ("conv",     "done",    ["sum"],                  "kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44）"),
@@ -88,6 +91,7 @@ add("控制", [
     ("step",      "control.lti.step",          "done", ["timeresp", "freqresp"]),
     ("impulse",   "control.lti.impulse",       "done", ["timeresp"]),
     ("lsim",      "control.lti.lsim",          "done", ["timeresp"]),
+    ("initial",   "control.lti.lsim（initial）", "todo", ["timeresp"]),  # B 类（作者 2026-12-13）
     ("bode",      "control.lti.bode",          "done", ["freqresp", "frpipe"]),
     ("nyquist",   "control.lti.nyquist",       "done", ["frpipe", "poly"]),
     ("nichols",   "control.lti.nichols",       "todo", ["freqresp"]),
@@ -134,9 +138,12 @@ add("线性代数", [
     ("pinv",      "linalg.matrix.pinv",        "done", ["svd"]),
     ("lsqminnorm","linalg.system.lstsq",       "done", ["dense", "svd"]),
     ("expm",      "linalg.func.expm",          "done", ["expm"]),
+    ("eig(A,B)",  "linalg.decomp.geig",        "todo", ["qz"]),  # A 类（作者 2026-12-13）
+    ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "todo", ["logm"]),  # A 类
 ])
 add("信号", [
     ("fft/ifft",  "signal.spectral.fft",       "done", ["fft"]),
+    ("fft2/ifft2","signal.spectral.fft（二维）", "todo", ["fft"]),  # B 类（作者 2026-12-13）
     ("filter",    "signal.filter.filter",      "done", ["filter"]),
     ("butter",    "signal.design.butter",      "done", ["iir"]),
     ("cheby1/cheby2", "signal.design.cheby1 / signal.design.cheby2", "done", ["iir"]),
@@ -145,6 +152,8 @@ add("信号", [
     ("conv",      "signal.filter.conv",        "done", ["conv", "sum"]),
     ("xcorr",     "signal.spectral.xcorr",     "done", ["conv", "sum"]),
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
+    ("periodogram","signal.spectral.pwelch（periodogram）", "todo", ["window", "fft"]),  # B 类
+    ("ellip",     "signal.design.ellip",       "todo", ["iir", "ellipfn"]),  # A 类（作者 2026-12-13）
     ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
@@ -156,8 +165,10 @@ add("多项式、插值、拟合", [
     ("polyfit",   "fit.poly.polyfit",          "done", ["linreg"]),
     ("polyval",   "fit.poly.polyval",          "done", ["poly", "sum"]),
     ("roots",     "fit.poly.roots",            "done", ["poly"]),
+    ("residue",   "fit.poly.residue",          "todo", ["poly"]),  # A 类（作者 2026-12-13）
     ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),
     ("interp1",   "interp.grid.interp1",       "done", ["spline"]),
+    ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "todo", ["spline"]),  # B 类
     ("spline/pchip","interp.grid.spline",      "done", ["spline"]),
     ("interp2",   "interp.grid.interp2",       "done", ["spline"]),
     ("griddata",  "interp.scattered.griddata", "todo", ["delaunay"]),
@@ -183,6 +194,7 @@ add("非线性方程与优化", [
     ("fminunc",   "optim.local.fminunc",       "done", ["quasi", "expr"]),
     ("fmincon",   "optim.local.fmincon",       "done", ["qp", "expr"]),
     ("linprog",   "optim.linear.linprog",      "done", ["lp"]),
+    ("intlinprog","optim.linear.intlinprog",   "todo", ["milp"]),  # A 类（作者 2026-12-13）
     ("quadprog",  "optim.quadratic.quadprog",  "done", ["qp"]),
     ("lsqnonlin", "optim.lsq.lsqnonlin",       "done", ["lsq", "expr"]),
     ("lsqlin",    "optim.lsq.lsqlin",          "done", ["qp", "dense"]),
@@ -195,6 +207,10 @@ add("统计", [
     ("cov/corrcoef","stats.describe.cov",      "done", ["stats", "sum", "eig"]),
     ("histcounts","stats.describe.histcounts", "done", ["stats"]),
     ("regress",   "stats.regression.regress",  "done", ["linreg", "dist"]),
+    ("pca",       "stats.multivariate.pca",    "todo", ["svd", "stats"]),  # A 类（作者 2026-12-13）
+    ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "todo", ["dist"]),  # A 类
+    ("ttest/ttest2","stats.test.ttest",        "todo", ["dist", "stats"]),  # A 类
+    ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "todo", ["stats"]),  # B 类
     ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
 ])
 

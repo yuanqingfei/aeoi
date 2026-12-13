@@ -91,6 +91,13 @@ graph BT
   stats["stats"]:::done
   stats --> sum
   delaunay["delaunay"]:::new
+  qz["qz"]:::new
+  qz --> dense
+  qz --> schur
+  milp["milp"]:::new
+  milp --> lp
+  ellipfn["ellipfn"]:::new
+  ellipfn --> libm
   diff["diff"]:::done
   peaks["peaks"]:::done
   conv["conv"]:::done

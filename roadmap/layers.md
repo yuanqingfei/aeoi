@@ -1,4 +1,4 @@
-目标共 102 个 MATLAB 函数，已覆盖 89 个（87%），由 83 个 AEOI 算子提供。共享内核 40 个：已有 36，待从算子中抽出 0，待新写 4。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 89 个（77%），由 83 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -15,6 +15,7 @@
 | 1 | `conv` | 已有 | `sum` | kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44） |
 | 1 | `dense` | 已有 | `sum` | kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差 |
 | 1 | `dist` | 已有 | `bracket` | kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50） |
+| 1 | `ellipfn` | 待新写 | `libm` | Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入） |
 | 1 | `expr` | 已有 | `libm` | aeoi-numeric::expr：表达式求值与自动微分 |
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
 | 1 | `quad` | 已有 | `sum` | kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换 |
@@ -31,9 +32,11 @@
 | 2 | `svd` | 已有 | `dense` | kernels::svd：单边 Jacobi SVD |
 | 3 | `bvp` | 待新写 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、复 Schur、一般特征向量 |
-| 3 | `logm` | 待新写 | `schur`, `expm` | 矩阵对数（逆缩放平方），d2c 需要 |
+| 3 | `logm` | 待新写 | `schur`, `expm` | 矩阵平方根（Schur）与矩阵对数（逆缩放平方），d2c、sqrtm、logm 需要 |
 | 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
+| 3 | `milp` | 待新写 | `lp` | 混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入） |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
+| 3 | `qz` | 待新写 | `dense`, `schur` | 广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（2026-12-13 加入） |
 | 3 | `stiff` | 待新写 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径 |
@@ -80,6 +83,11 @@
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
+| 2 | 信号 | fft2/ifft2 | `signal.spectral.fft（二维）` | 待做 | `fft` |
+| 2 | 信号 | periodogram | `signal.spectral.pwelch（periodogram）` | 待做 | `window`, `fft` |
+| 2 | 统计 | normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf | `stats.distribution.eval` | 待做 | `dist` |
+| 2 | 统计 | ttest/ttest2 | `stats.test.ttest` | 待做 | `dist`, `stats` |
+| 2 | 统计 | skewness/kurtosis/mode | `stats.describe.moments（skewness、kurtosis、mode）` | 待做 | `stats` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `linreg` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
 | 3 | 多项式、插值、拟合 | spline/pchip | `interp.grid.spline` | 已有 | `spline` |
@@ -98,6 +106,8 @@
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 已有 | `quasi`, `expr` |
 | 3 | 非线性方程与优化 | linprog | `optim.linear.linprog` | 已有 | `lp` |
 | 3 | 信号 | resample | `signal.rate.resample` | 待做 | **fir1**, `filter` |
+| 3 | 多项式、插值、拟合 | makima | `interp.grid.interp1 / interp.grid.spline（makima）` | 待做 | `spline` |
+| 3 | 统计 | pca | `stats.multivariate.pca` | 待做 | `svd`, `stats` |
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
@@ -109,11 +119,15 @@
 | 4 | 微积分与 ODE | ode15s | `ode.ivp.solve（stiff）` | 待做 | `stiff`, `expr` |
 | 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | 待做 | `bvp`, `expr` |
 | 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | 待做 | `stiff` |
+| 4 | 线性代数 | eig(A,B) | `linalg.decomp.geig` | 待做 | `qz` |
+| 4 | 线性代数 | sqrtm/logm | `linalg.func.sqrtm / linalg.func.logm` | 待做 | `logm` |
 | 4 | 统计 | fitlm | `stats.regression.fitlm` | 待做 | **regress** |
+| 4 | 非线性方程与优化 | intlinprog | `optim.linear.intlinprog` | 待做 | `milp` |
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
 | 5 | 控制 | dlyap | `control.math.lyap（type=discrete）` | 已有 | `lyap` |
+| 5 | 多项式、插值、拟合 | residue | `fit.poly.residue` | 待做 | `poly` |
 | 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 待做 | `poly` |
 | 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
@@ -128,6 +142,7 @@
 | 6 | 控制 | c2d | `control.lti.c2d` | 已有 | `expm`, `lti` |
 | 6 | 控制 | pade | `control.lti.pade` | 已有 | `lti`, `dense` |
 | 6 | 控制 | pid | `control.design.pid` | 已有 | `lti` |
+| 6 | 信号 | ellip | `signal.design.ellip` | 待做 | `iir`, `ellipfn` |
 | 6 | 信号 | decimate | `signal.rate.decimate` | 待做 | `iir`, **filtfilt** |
 | 6 | 控制 | rlocus | `control.analysis.rlocus` | 待做 | `poly`, `lti` |
 | 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
@@ -144,6 +159,7 @@
 | 7 | 控制 | lqr | `control.design.lqr` | 已有 | `arepipe` |
 | 7 | 控制 | dlqr | `control.design.dlqr` | 已有 | `arepipe` |
 | 7 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `arepipe`, `dense` |
+| 7 | 控制 | initial | `control.lti.lsim（initial）` | 待做 | `timeresp` |
 | 7 | 控制 | nichols | `control.lti.nichols` | 待做 | `freqresp` |
 | 8 | 控制 | bode | `control.lti.bode` | 已有 | `freqresp`, `frpipe` |
 | 8 | 控制 | nyquist | `control.lti.nyquist` | 已有 | `frpipe`, `poly` |
@@ -154,11 +170,11 @@
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 35 | 30 |
-| 线性代数 | 15 | 15 |
-| 信号 | 15 | 13 |
-| 多项式、插值、拟合 | 9 | 7 |
+| 控制 | 36 | 30 |
+| 线性代数 | 17 | 15 |
+| 信号 | 18 | 13 |
+| 多项式、插值、拟合 | 11 | 7 |
 | 微积分与 ODE | 10 | 7 |
-| 非线性方程与优化 | 10 | 10 |
-| 统计 | 8 | 7 |
-| 合计 | 102 | 89（87%） |
+| 非线性方程与优化 | 11 | 10 |
+| 统计 | 12 | 7 |
+| 合计 | 115 | 89（77%） |

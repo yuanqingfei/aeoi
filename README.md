@@ -4,18 +4,18 @@
 
 ## 目标与进度
 
-目标是覆盖工程计算里最常用的 102 个 MATLAB 函数（规范 12.3）。清单、每个函数依赖的共享内核和依赖层都在 `roadmap/targets.py` 里，由它生成 `roadmap/layers.md` 和依赖图：[`roadmap/deps.md`](roadmap/deps.md) 按类别分 7 张图，画出每个已完成算子依赖哪些内核与算子；`roadmap/deps.mmd` 只画内核之间的依赖。实现顺序是按依赖层从底往上。102 个全部完成后发布 v0.5，在此之前不发布新版本。
+目标是覆盖工程计算里最常用的 115 个 MATLAB 函数（规范 12.3；原为 102 个，2026-12-13 复查后补入 pca 等 13 个）。清单、每个函数依赖的共享内核和依赖层都在 `roadmap/targets.py` 里，由它生成 `roadmap/layers.md` 和依赖图：[`roadmap/deps.md`](roadmap/deps.md) 按类别分 7 张图，画出每个已完成算子依赖哪些内核与算子；`roadmap/deps.mmd` 只画内核之间的依赖。实现顺序是按依赖层从底往上。115 个全部完成后发布 v0.5，在此之前不发布新版本。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 35 | 30 |
-| 线性代数 | 15 | 15 |
-| 信号 | 15 | 13 |
-| 多项式、插值、拟合 | 9 | 7 |
+| 控制 | 36 | 30 |
+| 线性代数 | 17 | 15 |
+| 信号 | 18 | 13 |
+| 多项式、插值、拟合 | 11 | 7 |
 | 微积分与 ODE | 10 | 7 |
-| 非线性方程与优化 | 10 | 10 |
-| 统计 | 8 | 7 |
-| 合计 | 102 | 89（87%） |
+| 非线性方程与优化 | 11 | 10 |
+| 统计 | 12 | 7 |
+| 合计 | 115 | 89（77%） |
 
 这 89 个函数由 83 个 AEOI 算子提供：
 
@@ -39,7 +39,7 @@
 - `examples/`：每个算子一个目录，含 manifest、输入输出 schema（由 `scripts/write_manifests.py` 生成）、示例请求与响应、`parity.yaml`。
 - `golden/`：对照参考用例，共 2127 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
 - `scripts/`：`write_manifests.py`（manifest 与 schema 的唯一来源）、`regen_examples.py`、`validate_examples.py`、`build_spec.py`；`scripts/golden/` 是 golden 与示例请求的生成脚本。都从仓库根目录运行。
-- `roadmap/`：102 个目标函数与内核的清单和依赖层。
+- `roadmap/`：115 个目标函数与内核的清单和依赖层。
 - `rust/`：cargo workspace。
   - `aeoi-core`：信封、校验、收据，以及共享内核 `kernels`。
   - `aeoi-libm`：编入二进制的数学库。

@@ -4,7 +4,7 @@
 
 ## 1. 控制
 
-26 个算子（覆盖本类 30 / 35 个目标函数），用到 15 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
+26 个算子（覆盖本类 30 / 36 个目标函数），用到 15 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
 
 ```mermaid
 graph BT
@@ -131,7 +131,7 @@ graph BT
 
 ## 2. 线性代数
 
-16 个算子（覆盖本类 15 / 15 个目标函数），用到 7 个内核。单独的文件：[`deps/2-linalg.mmd`](deps/2-linalg.mmd)
+16 个算子（覆盖本类 15 / 17 个目标函数），用到 7 个内核。单独的文件：[`deps/2-linalg.mmd`](deps/2-linalg.mmd)
 
 ```mermaid
 graph BT
@@ -193,7 +193,7 @@ graph BT
 
 ## 3. 信号
 
-14 个算子（覆盖本类 13 / 15 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
+14 个算子（覆盖本类 13 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
 
 ```mermaid
 graph BT
@@ -271,7 +271,7 @@ graph BT
 
 ## 4. 多项式、插值、拟合
 
-7 个算子（覆盖本类 7 / 9 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
+7 个算子（覆盖本类 7 / 11 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
 
 ```mermaid
 graph BT
@@ -359,7 +359,7 @@ graph BT
 
 ## 6. 非线性方程与优化
 
-10 个算子（覆盖本类 10 / 10 个目标函数），用到 11 个内核。单独的文件：[`deps/6-optim.mmd`](deps/6-optim.mmd)
+10 个算子（覆盖本类 10 / 11 个目标函数），用到 11 个内核。单独的文件：[`deps/6-optim.mmd`](deps/6-optim.mmd)
 
 ```mermaid
 graph BT
@@ -420,7 +420,7 @@ graph BT
 
 ## 7. 统计
 
-5 个算子（覆盖本类 7 / 8 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
+5 个算子（覆盖本类 7 / 12 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
 
 ```mermaid
 graph BT

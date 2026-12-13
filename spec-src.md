@@ -915,7 +915,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.3 目标算子清单与依赖
 
-本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。
+本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。2026-12-13 复查清单时发现漏了 pca 等常用函数：作者决定加入 13 个，目标由 102 个变为 115 个。其中 8 个是新算子（pca、分布函数、ttest、广义特征值 eig(A, B)、sqrtm / logm、residue、intlinprog、ellip），5 个是已有算子的选项（TG-1：skewness / kurtosis / mode、periodogram、initial、makima、fft2）。另有 10 个中等常用的函数（kmeans、anova1、movmean、medfilt1、sgolayfilt、tfestimate、lsqnonneg、H2 / H∞ 范数、interpn、integral3）留到 v0.5 之后再评估。随机算法（ga、particleswarm）、系统辨识、大规模稀疏方法与符号计算不收。v0.5 在 115 个全部完成后发布。
 
 完整清单在 [`roadmap/layers.md`](roadmap/layers.md)（由唯一来源 `roadmap/targets.py` 生成）：每个 MATLAB 函数对应的 AEOI 算子、状态、依赖的共享内核（11.5）与依赖层，以及依赖图：[`roadmap/deps.md`](roadmap/deps.md) 按类别分成 7 张图，每张画出该类已完成的算子调用了哪些内核与算子（算子与内核用不同形状和颜色区分），`roadmap/deps.mmd` 只画内核之间的依赖。实现按依赖层自底向上。
 
