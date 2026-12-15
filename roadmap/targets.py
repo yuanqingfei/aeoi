@@ -143,7 +143,7 @@ add("线性代数", [
 ])
 add("信号", [
     ("fft/ifft",  "signal.spectral.fft",       "done", ["fft"]),
-    ("fft2/ifft2","signal.spectral.fft（二维）", "todo", ["fft"]),  # B 类（作者 2026-12-13）
+    ("fft2/ifft2","signal.spectral.fft（二维）", "todo", ["fft"]),  # B 类（作者 2026-12-13）；进行中：会话 e467c370（2026-12-14），与 makima 同批
     ("filter",    "signal.filter.filter",      "done", ["filter"]),
     ("butter",    "signal.design.butter",      "done", ["iir"]),
     ("cheby1/cheby2", "signal.design.cheby1 / signal.design.cheby2", "done", ["iir"]),
@@ -168,7 +168,7 @@ add("多项式、插值、拟合", [
     ("residue",   "fit.poly.residue",          "todo", ["poly"]),  # A 类（作者 2026-12-13）
     ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),
     ("interp1",   "interp.grid.interp1",       "done", ["spline"]),
-    ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "todo", ["spline"]),  # B 类
+    ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "todo", ["spline"]),  # B 类；进行中：会话 e467c370（2026-12-14），与 fft2/ifft2 同批
     ("spline/pchip","interp.grid.spline",      "done", ["spline"]),
     ("interp2",   "interp.grid.interp2",       "done", ["spline"]),
     ("griddata",  "interp.scattered.griddata", "todo", ["delaunay"]),
