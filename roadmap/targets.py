@@ -139,7 +139,7 @@ add("线性代数", [
     ("lsqminnorm","linalg.system.lstsq",       "done", ["dense", "svd"]),
     ("expm",      "linalg.func.expm",          "done", ["expm"]),
     ("eig(A,B)",  "linalg.decomp.geig",        "todo", ["qz"]),  # A 类（作者 2026-12-13）
-    ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "todo", ["logm"]),  # A 类
+    ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "todo", ["logm"]),  # A 类；进行中：DeepSeek Harness 会话（2026-12-15，batch 22）
 ])
 add("信号", [
     ("fft/ifft",  "signal.spectral.fft",       "done", ["fft"]),
