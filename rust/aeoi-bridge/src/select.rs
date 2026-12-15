@@ -43,9 +43,9 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "signal",
-        title: "信号处理（FFT、功率谱、滤波器设计与滤波、卷积、相关、峰值、时频分析、希尔伯特变换）",
+        title: "信号处理（FFT、功率谱、滤波器设计与滤波、卷积、相关、峰值、时频分析、希尔伯特变换、重采样）",
         prefixes: &["signal."],
-        phrases: &["信号", "滤波", "巴特沃斯", "切比雪夫", "椭圆滤波", "频谱", "傅里叶", "功率谱", "周期图", "窗函数", "卷积", "互相关", "自相关", "峰值", "时频", "包络", "采样率", "采样频率", "重采样", "抽取", "截止频率", "通带", "阻带"],
+        phrases: &["信号", "滤波", "巴特沃斯", "切比雪夫", "椭圆滤波", "频谱", "傅里叶", "功率谱", "周期图", "窗函数", "卷积", "互相关", "自相关", "峰值", "时频", "包络", "采样率", "采样频率", "重采样", "升采样", "降采样", "抽取", "截止频率", "通带", "阻带"],
         words: &["fft", "ifft", "fft2", "ifft2", "filter", "filtfilt", "butter", "cheby1", "cheby2", "ellip", "fir1", "freqz", "iir", "fir", "psd", "pwelch", "periodogram", "spectrogram", "window", "hann", "hamming", "conv", "xcorr", "findpeaks", "hilbert", "resample", "decimate", "signal"],
     },
     Group {
@@ -71,9 +71,9 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "stats",
-        title: "统计（均值 / 标准差 / 方差 / 偏度 / 峰度 / 众数、分位数、协方差与相关、直方图、回归、概率分布、t 检验）",
+        title: "统计（均值 / 标准差 / 方差 / 偏度 / 峰度 / 众数、分位数、协方差与相关、直方图、回归、概率分布、t 检验、主成分分析）",
         prefixes: &["stats."],
-        phrases: &["统计", "均值", "平均", "标准差", "方差", "偏度", "峰度", "众数", "中位数", "分位数", "百分位", "协方差", "相关系数", "直方图", "回归", "分布", "正态", "概率", "检验", "显著", "p 值", "p值", "置信区间", "卡方", "泊松", "二项", "样本"],
+        phrases: &["统计", "均值", "平均", "标准差", "方差", "偏度", "峰度", "众数", "中位数", "分位数", "百分位", "协方差", "相关系数", "直方图", "回归", "分布", "正态", "概率", "检验", "显著", "p 值", "p值", "置信区间", "卡方", "泊松", "二项", "样本", "主成分", "降维"],
         words: &["mean", "std", "var", "skewness", "kurtosis", "mode", "median", "quantile", "prctile", "cov", "corrcoef", "histcounts", "histogram", "regress", "normcdf", "normpdf", "norminv", "tcdf", "tinv", "chi2cdf", "chi2inv", "fcdf", "finv", "expcdf", "gamcdf", "betacdf", "binocdf", "binopdf", "poisscdf", "poisspdf", "cdf", "pdf", "ttest", "ttest2", "pca", "statistics"],
     },
 ];

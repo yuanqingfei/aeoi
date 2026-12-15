@@ -1028,3 +1028,60 @@ fn periodogram_example() {
     peaks.sort_by(|&a, &b| p[b].total_cmp(&p[a]));
     assert!((f[peaks[0]] - 120.0).abs() < 0.5 && (f[peaks[1]] - 123.0).abs() < 0.5, "{} {}", f[peaks[0]], f[peaks[1]]);
 }
+
+/// v0.4.54: resample — request.json (a 3 Hz sine sampled at 48 Hz, p/q = 3/2 → 72 Hz), request.audio.json (1 kHz at
+/// 44.1 kHz → 48 kHz, p/q = 160/147, n = 4), request.error.json (NaN in x → E.VALIDATION.NON_FINITE).
+#[test]
+fn resample_example() {
+    let op = "signal.rate.resample";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.audio.json", "response.audio.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "spot_checked", "{rq}");
+    }
+    let e = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(e["result"]["output_length"], 72);
+    assert_eq!(e["result"]["sample_rate_hz"], 72.0);
+    // interior samples follow the 3 Hz sine at the new rate (edges carry the zero-padding transient)
+    let y: Vec<f64> = e["result"]["y"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    for (k, v) in y.iter().enumerate().take(56).skip(16) {
+        let want = (2.0 * std::f64::consts::PI * 3.0 * k as f64 / 72.0).sin();
+        assert!((v - want).abs() < 0.01, "y[{k}] = {v}, sine {want}");
+    }
+    let a = call(op, &read(&format!("{dir}/request.audio.json")));
+    assert_eq!(a["result"]["output_length"], 480);
+    assert_eq!(a["result"]["filter_length"], 1281);
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.VALIDATION.NON_FINITE");
+}
+
+/// v0.4.54: pca — request.json (8 students × 4 test scores: math, physics, Chinese, English), request.missing.json
+/// (one score missing → that row removed and reinserted as NaN, num_components = 2), request.error.json
+/// (rows = all with a NaN → E.VALIDATION.NON_FINITE with a patch back to rows = complete).
+#[test]
+fn pca_example() {
+    let op = "stats.multivariate.pca";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.missing.json", "response.missing.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+    }
+    let e = call(op, &read(&format!("{dir}/request.json")));
+    let ex = e["result"]["explained"]["data"][0].as_f64().unwrap();
+    assert!(ex > 95.0, "first component explains {ex}%");
+    // the first component contrasts the sciences with the languages: math and physics same sign, Chinese and English the other
+    let c = &e["result"]["coeff"]["data"];
+    let pc1: Vec<f64> = (0..4).map(|r| c[r * 4].as_f64().unwrap()).collect();
+    assert!(pc1[0] * pc1[1] > 0.0 && pc1[2] * pc1[3] > 0.0 && pc1[0] * pc1[2] < 0.0, "{pc1:?}");
+    let m = call(op, &read(&format!("{dir}/request.missing.json")));
+    assert_eq!(m["result"]["rows_removed"], serde_json::json!([3]));
+    assert_eq!(m["result"]["score"]["shape"], serde_json::json!([8, 2]));
+    assert_eq!(m["result"]["score"]["data"][6], "NaN");
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.VALIDATION.NON_FINITE");
+    assert_eq!(er["error"]["remediation"][0]["patch"][0]["op"], "remove");
+}

@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.53-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.54-draft
 
-> 状态：Draft v0.4.53 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.54 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -503,7 +503,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | `RESOURCE` | 超时、超规模、被取消 | true | `TIMEOUT`、`INPUT_TOO_LARGE`、`COMPUTE_LIMIT`、`OUTPUT_TOO_LARGE` |
 | `INTERNAL` | 实现缺陷或后端异常 | false（可原样重试一次） | `PANIC`（`BACKEND`、`INVARIANT_VIOLATED` 为保留码，v0.2 算子未使用） |
 
-已登记的 warning（v0.3.3 新增框架级 `W.EVIDENCE.POSTCONDITION_FAILED`，见 E-7a、E-11）：`W.NUMERICAL.{NEAR_POLE, ZERO_ON_GRID, ILL_CONDITIONED, LARGE_RESIDUAL, NEAR_UNCONTROLLABLE, **RANK_AMBIGUOUS, CROSSING_RECOVERED, PLACEMENT_INACCURATE, CONVERSION_DISCREPANCY**, STIFF_PROBLEM, DET_NOT_SIGNIFICANT, DET_OUT_OF_RANGE, ZERO_PIVOT}`、`W.DOMAIN.{BRACKET_SEARCHED, UNSTABLE_SYSTEM, NOT_SETTLED, INFINITE_DC_GAIN, ZERO_DC_GAIN, **UNDEFINED_DC_GAIN, NONMINIMAL_REALIZATION, REALIZATION_DEPENDENT, GRAMIAN_UNDEFINED, CLOSED_LOOP_UNSTABLE, DIRECT_FEEDTHROUGH_IGNORED, ZERO_VARIANCE**, NO_CONSTANT, SADDLE_POINT}`、`W.ACCURACY.{GRID_TOO_COARSE, AUTO_GRID, **ALIASING**, EXTRAPOLATED, CLUSTERED_ROOTS, BETTER_POINT_FOUND, WIDTH_CLIPPED}`、`W.VALIDATION.{LEADING_ZEROS_STRIPPED, SYMMETRIZED, ORDER_INCREMENTED}`、`W.PERFORMANCE.SPARSE_DENSIFIED`（加粗为 v0.3 新增）。
+已登记的 warning（v0.3.3 新增框架级 `W.EVIDENCE.POSTCONDITION_FAILED`，见 E-7a、E-11）：`W.NUMERICAL.{NEAR_POLE, ZERO_ON_GRID, RANK_DEFICIENT_DATA, ILL_CONDITIONED, LARGE_RESIDUAL, NEAR_UNCONTROLLABLE, **RANK_AMBIGUOUS, CROSSING_RECOVERED, PLACEMENT_INACCURATE, CONVERSION_DISCREPANCY**, STIFF_PROBLEM, DET_NOT_SIGNIFICANT, DET_OUT_OF_RANGE, ZERO_PIVOT}`、`W.DOMAIN.{BRACKET_SEARCHED, UNSTABLE_SYSTEM, NOT_SETTLED, INFINITE_DC_GAIN, ZERO_DC_GAIN, **UNDEFINED_DC_GAIN, NONMINIMAL_REALIZATION, REALIZATION_DEPENDENT, GRAMIAN_UNDEFINED, CLOSED_LOOP_UNSTABLE, DIRECT_FEEDTHROUGH_IGNORED, ZERO_VARIANCE**, NO_CONSTANT, SADDLE_POINT}`、`W.ACCURACY.{GRID_TOO_COARSE, AUTO_GRID, **ALIASING**, EXTRAPOLATED, CLUSTERED_ROOTS, BETTER_POINT_FOUND, WIDTH_CLIPPED}`、`W.VALIDATION.{LEADING_ZEROS_STRIPPED, SYMMETRIZED, ORDER_INCREMENTED}`、`W.PERFORMANCE.SPARSE_DENSIFIED`（加粗为 v0.3 新增）。
 
 v0.3.1 新增码：`UNGROUNDED_INPUT` 由 LLM 绑定层（不是算子）返回，表示 `x-aeoi-provenance: "user"` 的输入没有用户原话作为来源（F-5(c)），`retryable: true`。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。v0.3 新增码的含义：`OPTION_CONFLICT` 选项组合矛盾（O-2）；`RANK_DEFICIENT` 输入矩阵列不满秩（`place` 的 B）；`MIMO_NOT_SUPPORTED` 该算子/表示只支持 SISO（R-8、`margin`）；`DEGENERATE_SYSTEM` 系统矩阵非满法秩，零点无定义（R-9）；`NOT_CONTINUOUS` 需要连续系统却给了离散系统（`c2d`）；`NOT_CONTROLLABLE` 有不可控模态，无法任意配置极点（`place`；与 `NOT_STABILIZABLE` 区分：后者只关心不稳定模态）；`POLE_MULTIPLICITY` 期望极点重数超过输入数 m；`LYAP_SINGULAR` Lyapunov 方程奇异（连续 λᵢ + λ̄ⱼ ≈ 0，离散 λᵢλ̄ⱼ ≈ 1）；`SYMPLECTIC_UNIT_CIRCLE_EIG` DARE 的辛矩阵束在单位圆上有特征值（单位圆上的模态不被 Q 观测）。这些都是 `DOMAIN`/`VALIDATION`：调数值参数无效（X-1）。
 
@@ -516,6 +516,8 @@ v0.4.8 新增码：`E.VALIDATION.EXPRESSION`（表达式的静态错误，3.15 E
 v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.method_policy` 的硬约束没有任何已登记的方法能满足。`retryable: true`，修复是改策略或问用户。类别固定为 5 个，所以它归 `VALIDATION`（改输入可以解决），不另设 `METHOD` 类别。
 
 v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估计器不存在，KF-5；对偶于 `NOT_STABILIZABLE`）、`E.DOMAIN.COVARIANCE_NOT_PSD`（给出的噪声协方差 [[Qn, Nn], [Nnᵀ, Rn]] 不是半正定的，KF-3），以及警告 `W.NUMERICAL.NEAR_UNDETECTABLE`（接近不可检测，对偶于 `NEAR_UNCONTROLLABLE`）。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。
+
+v0.4.54 新增码：警告 `W.NUMERICAL.RANK_DEFICIENT_DATA`（数据矩阵的数值列秩小于可提取的主成分数：后面的主成分只是舍入噪声，10.82 PC-4）。
 
 v0.4.36 新增码：警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（Nyquist 包围次数没有定义：闭环根在稳定边界上、闭环非正则，或 MIMO；`details.reason` 给出原因，曲线点照常返回，计数字段为 null，10.54 NQ-4、NQ-6）。
 
@@ -868,6 +870,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.78 | `optim.local.fminunc`：无约束光滑最小化（BFGS + 强 Wolfe 线搜索，自动微分梯度，鞍点检查） | [`profiles/10.78-fminunc.md`](profiles/10.78-fminunc.md) |
 | 10.79 | `stats.distribution.eval`：九种概率分布的 pdf / cdf / 分位数（两侧概率各自保持相对精度） | [`profiles/10.79-distribution.md`](profiles/10.79-distribution.md) |
 | 10.80 | `stats.test.ttest`：Student t 检验（MATLAB ttest / ttest2：单样本、成对、两样本与 Welch） | [`profiles/10.80-ttest.md`](profiles/10.80-ttest.md) |
+| 10.81 | `signal.rate.resample`：有理倍数重采样（MATLAB resample：firls × Kaiser 滤波器、upfirdn、延迟补偿） | [`profiles/10.81-resample.md`](profiles/10.81-resample.md) |
+| 10.82 | `stats.multivariate.pca`：主成分分析（MATLAB pca：coeff、score、latent、tsquared、explained、mu） | [`profiles/10.82-pca.md`](profiles/10.82-pca.md) |
 
 ## 11. 参考实现
 
@@ -928,18 +932,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-目标共 115 个 MATLAB 函数，已覆盖 95 个（83%），由 85 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 97 个（84%），由 87 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 15 |
-| 信号 | 18 | 15 |
+| 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 11 | 8 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
-| 统计 | 12 | 10 |
-| 合计 | 115 | 95（83%） |
+| 统计 | 12 | 11 |
+| 合计 | 115 | 97（84%） |
 
 ## 13. Changelog
 

@@ -1846,6 +1846,43 @@ spl_out["properties"]["method"]["enum"]=["spline","pchip","makima"]
 spl_out["properties"]["end_conditions"]["enum"]=["not-a-knot","clamped","pchip","makima"]
 DESC["interp.grid.spline"]["method"]="spline（缺省，not-a-knot 三次样条，= MATLAB spline）、pchip（保形，不过冲，= MATLAB pchip）或 makima（修正 Akima，平坦段不过冲，= MATLAB makima）"
 
+# ---- v0.4.54 (batch 21): signal.rate.resample (10.81), stats.multivariate.pca (10.82, added target A)
+V454="0.4.0"
+rs=man("signal.rate.resample","Rational-factor resampling","有理倍数重采样（= MATLAB resample(x, p, q, n, beta)）：输出采样率 = 输入 × p / q，输出长度 ⌈n_x·p/q⌉。抗混叠滤波器同 MATLAB：firls(2·n·max(p, q), [0 2fc 2fc 1], [1 1 0 0]) 乘 kaiser(L, β)，fc = 1/(2·max(p, q))，缩放到 Σh = p（缺省 n = 10、β = 5）；upfirdn 后去掉线性相位延迟，输入与输出在时间上对齐。p/q 先约分。x 为 [n] 或 [k, n]（每行一个通道；MATLAB 按列）。假定记录两端之外的采样为 0，所以两端约 n 个输入采样宽的范围内有边缘效应。","analysis",["signal","resample","sample-rate","upsample","downsample","polyphase","anti-aliasing"],
+ ["p、q 为正整数","x 为有限数值"],["非均匀采样的重采样（MATLAB resample(x, tx)）","自定义滤波器（MATLAB resample(x, p, q, b)）","n = 0 的零阶保持"],
+ "滤波器：h_k = (1/max(p, q))·sinc(k/max(p, q))·w_k，k = −n·max(p, q) … n·max(p, q)（firls 在这组频带与等权重下的闭式解），w 为对称 Kaiser 窗（I0 级数），h ← p·h/Σh（补偿求和）。对齐：前补 nz = q − (L_half mod q) 个零（L_half = n·max(p, q)，余数为 0 时补 q 个，同 MATLAB），丢掉前 delay = (L_half + nz)/q 个输出。多相直接求和：y[m] = Σ_i x[i]·h_pad[(m + delay)·q − i·p]，i 递增，Dot2 补偿点积",
+ [{"type":"textbook","cite":"P. P. Vaidyanathan, Multirate Systems and Filter Banks, Prentice Hall 1993, Ch. 4"},
+  {"type":"paper","cite":"J. F. Kaiser, Nonrecursive digital filter design using the I0-sinh window function, Proc. IEEE ISCAS 1974"}],
+ "resample::upfirdn (kernels::filter + kernels::window)","T1",{"max_work":200000000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.RANGE","E.VALIDATION.NON_FINITE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],[],sparse={},ver=V454,backend=BACK_NUM("resample::upfirdn"))
+INT_POS={"type":"integer","minimum":1}
+rs_in=ins("signal.rate.resample",{"x":M,"p":INT_POS,"q":INT_POS,
+ "n":{"type":"integer","minimum":1,"maximum":1000,"default":10,"x-aeoi-provenance":"convention"},
+ "beta":{"type":"number","minimum":0,"maximum":100,"default":5,"x-aeoi-provenance":"convention"},
+ "sample_rate_hz":{"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"user"}},["x","p","q"],
+ {"x-aeoi-shape-constraints":["x：[n] 或 [k, n]（每行一个通道），f64 / c128","y 的最后一维长度为 ⌈n·p/q⌉"]},ver=V454)
+rs_out=outs("signal.rate.resample",{"y":M,"p":{"type":"integer"},"q":{"type":"integer"},"p_given":{"type":"integer"},"q_given":{"type":"integer"},
+ "n":{"type":"integer"},"beta":{"type":"number"},"filter":M,"filter_length":{"type":"integer"},"delay":{"type":"integer"},"leading_zeros":{"type":"integer"},
+ "input_length":{"type":"integer"},"output_length":{"type":"integer"},"channels":{"type":"integer"},
+ "sample_rate_hz":{"type":["number","null"]},"input_sample_rate_hz":{"type":["number","null"]}},
+ ["y","p","q","p_given","q_given","n","beta","filter","filter_length","delay","leading_zeros","input_length","output_length","channels","sample_rate_hz","input_sample_rate_hz"],ver=V454)
+pc=man("stats.multivariate.pca","Principal component analysis","主成分分析（= MATLAB [coeff, score, latent, tsquared, explained, mu] = pca(X)）：X 每行一个观测、每列一个变量；缺省先减去列均值（centered = false 则不减，此时自由度为 n）。coeff 的列是主成分方向（每列绝对值最大的分量为正，同 MATLAB），score = 中心化数据在主成分上的坐标，latent 为主成分方差（降序），explained 为各主成分解释的方差百分比，tsquared 为 Hotelling T²。含 NaN 的行被剔除（MATLAB 'Rows','complete'），在 score 与 tsquared 中以 NaN 行占位。num_components 只截取 coeff 与 score 的列。","analysis",["statistics","pca","principal-component","dimensionality-reduction","svd","multivariate"],
+ ["X 为 [n, p] 实数矩阵，n 为观测数","去掉含 NaN 的行后至少两个观测（中心化时）"],["变量加权（MATLAB 'VariableWeights'）与观测加权（'Weights'）","特征分解或 ALS 算法（'Algorithm'）","非经济尺寸（'Economy', false）"],
+ "列均值：kernels::stats::mean（补偿）；中心化后做单边 Jacobi SVD（kernels::svd，linalg.decomp.svd 的内核），X_c = U·S·Vᵀ；coeff = V 的前 d = min(自由度, p) 列（每列绝对值最大的分量为正，首个优先），score = U·S，latent = s²/自由度，explained = 100·latent/Σlatent；T²：q = #{latent > max(自由度, p)·eps(latent₁)}，T² = Σ_{c ≤ q} score_c²/latent_c",
+ [{"type":"textbook","cite":"I. T. Jolliffe, Principal Component Analysis, 2nd ed., Springer 2002"}],
+ "pca::svd (kernels::svd + kernels::stats)","T1",{"max_elements":4000000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.RANGE","E.VALIDATION.NON_FINITE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.NUMERICAL.RANK_DEFICIENT_DATA"],sparse={},ver=V454,backend=BACK_NUM("pca::svd"))
+pc_in=ins("stats.multivariate.pca",{"X":M,"centered":{"type":"boolean","default":True,"x-aeoi-provenance":"convention"},
+ "num_components":{"type":"integer","minimum":1},"rows":{"enum":["complete","all"],"default":"complete","x-aeoi-provenance":"convention"}},["X"],
+ {"x-aeoi-shape-constraints":["X：[n, p]，行是观测、列是变量"]},ver=V454)
+pc_out=outs("stats.multivariate.pca",{"coeff":M,"score":M,"latent":M,"tsquared":M,"explained":M,"mu":M,"num_components":{"type":"integer"},"components_total":{"type":"integer"},
+ "rank":{"type":"integer"},"dof":{"type":"integer"},"centered":{"type":"boolean"},"n_used":{"type":"integer"},"rows_removed":{"type":"array"}},
+ ["coeff","score","latent","tsquared","explained","mu","num_components","components_total","rank","dof","centered","n_used","rows_removed"],ver=V454)
+B3.update({"signal.rate.resample":(rs,rs_in,rs_out),"stats.multivariate.pca":(pc,pc_in,pc_out)})
+DESC.update({"signal.rate.resample":{"x":"输入信号 [n]，或 [k, n]（每行一个通道）；f64 或 c128","p":"上采样因子（正整数）","q":"下采样因子（正整数）；输出采样率 = 输入 × p/q，p/q 先约分","n":"滤波器每侧覆盖的输入采样数，缺省 10（滤波器长度 2·n·max(p, q) + 1）","beta":"Kaiser 窗参数 β，缺省 5","sample_rate_hz":"输入采样率（Hz，可选）；给出时回显输出采样率"},
+ "stats.multivariate.pca":{"X":"数据矩阵 [n, p]：每行一个观测、每列一个变量；NaN 表示缺失","centered":"是否先减去列均值，缺省 true（= MATLAB 'Centered'）","num_components":"只返回前 k 个主成分的 coeff 与 score（= MATLAB 'NumComponents'）；latent、explained、tsquared 仍是全部","rows":"complete（缺省，剔除含 NaN 的行）或 all（要求没有 NaN）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2150,6 +2187,15 @@ COVERAGE["signal.spectral.xcorr"]={"all_finite":"full","normalized_bounded":"ful
 COVERAGE["calculus.diff.gradient"]={"all_finite":"full"}
 COVERAGE["signal.measure.findpeaks"]={"peaks_are_local_maxima":"full","filters_satisfied":"full","widths_bracket_peaks":"full"}
 COVERAGE["signal.spectral.pwelch"]={"all_finite":"full","psd_nonnegative":"full","power_matches":"full"}
+# v0.4.54: resample, pca
+RECEIPT["signal.rate.resample"]={"method_id":"aeoi:resample:firls-kaiser-upfirdn","assumptions":[A("integers","p、q 为正整数","error:E.VALIDATION.RANGE"),A("finite","x 为有限数","error:E.VALIDATION.NON_FINITE"),A("zeros_outside","记录两端之外的采样视为 0（两端有边缘效应）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","filter_normalized","upfirdn_spot_check"]}
+RECEIPT["stats.multivariate.pca"]={"method_id":"aeoi:pca:svd","assumptions":[A("observations","行是观测、列是变量","caller"),A("enough","去掉 NaN 行后自由度 ≥ 1","error:E.VALIDATION.SHAPE"),A("scale","各变量量纲可比（否则先标准化：PCA 对尺度敏感）","caller")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["coeff_orthonormal","reconstruction","latent_sorted","explained_sums_to_100"]}
+GUARDS["signal.rate.resample"]={"upfirdn_spot_check":["/y"],"filter_normalized":["/y","/filter"]}
+GUARDS["stats.multivariate.pca"]={"coeff_orthonormal":["/coeff","/score"],"reconstruction":["/coeff","/score","/latent"],"latent_sorted":["/latent","/explained"],"explained_sums_to_100":["/explained"]}
+COVERAGE["signal.rate.resample"]={"all_finite":"full","filter_normalized":"full","upfirdn_spot_check":"sampled"}
+COVERAGE["stats.multivariate.pca"]={"coeff_orthonormal":"full","reconstruction":"full","latent_sorted":"full","explained_sums_to_100":"full"}
 # v0.4.52: moments' higher_moments_resolved (SM-10)
 RECEIPT["stats.describe.moments"]["postconditions"]=RECEIPT["stats.describe.moments"]["postconditions"]+["higher_moments_resolved"]
 RECEIPT["stats.describe.moments"]["assumptions"].append(A("spread_resolved","偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义","check:higher_moments_resolved"))
@@ -2208,7 +2254,8 @@ NONFINITE_ALLOWED={
  "stats.describe.quantile":["/median","/quantiles"],
  "stats.regression.regress":["/r","/rint","/stats","/stats_vector","/t","/p_values"],  # skipped rows; p = 1; exact fit
  "stats.distribution.eval":["/values","/support"],    # inv at p = 0, 1; infinite x; NaN in, NaN out; unbounded support
- "stats.test.ttest":["/ci","/p","/tstat"],               # one-sided intervals; zero variance
+ "stats.test.ttest":["/ci","/p","/tstat"],
+ "stats.multivariate.pca":["/score","/tsquared","/explained"],      # NaN rows reinserted; all-zero data               # one-sided intervals; zero variance
 }
 for op,ptrs in NONFINITE_ALLOWED.items():
     RECEIPT[op]["nonfinite_allowed"]=ptrs

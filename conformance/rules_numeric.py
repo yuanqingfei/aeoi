@@ -749,6 +749,90 @@ def rule_ttest(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- signal.rate.resample (v0.4.54, 10.81)
+def _cvals(a):
+    return np.array([complex(v[0], v[1]) if isinstance(v, list) else _f(v) for v in a])
+
+
+def rule_resample(case, env, manifest, req=None, expected=None):
+    from scipy import signal as sg
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    g = _cvals(r["y"]["data"]); w = _cvals(e["y"])
+    if list(r["y"]["shape"]) != list(e["y_shape"]):
+        return [fail("y shape  [RS-2]", f"got {r['y']['shape']}, reference {e['y_shape']}")]
+    sc = max(float(np.max(np.abs(w))), 1e-300) if w.size else 1.0
+    out = [check("y vs the 50-digit truth: |Δ| ≤ 4e-15·max|y|  [RS-4, T1]", float(np.max(np.abs(g - w))) / sc if w.size else 0.0, 4e-15)]
+    gh, wh = np.array([_f(v) for v in r["filter"]["data"]]), np.array(e["filter"])
+    out.append(check("filter vs the truth: |Δ| ≤ 4e-15·max|h|  [RS-3]", float(np.max(np.abs(gh - wh))) / float(np.max(np.abs(wh))) if gh.shape == wh.shape else np.inf, 4e-15))
+    out.append(("p, q (reduced), output_length, delay, leading_zeros exactly  [RS-1, RS-2, RS-3]",
+                all(r.get(k) == e[k] for k in ("p", "q", "output_length", "delay", "leading_zeros")), None, None, f"{[r.get(k) for k in ('p', 'q', 'output_length', 'delay', 'leading_zeros')]}"))
+    # independent, from the request alone: MATLAB's filter with numpy (sinc, kaiser), scipy upfirdn, MATLAB alignment
+    import math as _m
+    p0, q0 = int(req["p"]), int(req["q"]); gg = _m.gcd(p0, q0); p, q = p0 // gg, q0 // gg
+    n = int(req.get("n", 10)); beta = float(req.get("beta", 5.0))
+    x = np.atleast_2d(np.asarray(decode(req["x"])))
+    lx = x.shape[-1]; ly = -(-lx * p // q)
+    out.append(("output length ⌈n_x·p/q⌉ from the request  [RS-2]", r.get("output_length") == ly, None, None, f"got {r.get('output_length')}, ⌈{lx}·{p}/{q}⌉ = {ly}"))
+    if p == 1 and q == 1:
+        ref = x
+    else:
+        P = max(p, q); half = n * P; L = 2 * half + 1
+        h = np.sinc((np.arange(L) - half) / P) / P * np.kaiser(L, beta)
+        h = p * h / np.sum(h)
+        nz = q - half % q; delay = (half + nz) // q
+        hp = np.concatenate([np.zeros(nz), h])
+        ref = np.zeros((x.shape[0], ly), dtype=complex if np.iscomplexobj(x) else float)
+        for c in range(x.shape[0]):
+            full = sg.upfirdn(hp, x[c], p, q)
+            seg = full[delay:delay + ly]
+            ref[c, :len(seg)] = seg
+    gi = g.reshape(ref.shape) if g.size == ref.size else None
+    out.append(check("y vs the runner's own MATLAB filter + scipy upfirdn + MATLAB alignment: |Δ| ≤ 1e-12·max|y|  [RS-3, RS-4]",
+                     float(np.max(np.abs(gi - ref))) / max(float(np.max(np.abs(ref))), 1e-300) if gi is not None else np.inf, 1e-12))
+    return out
+
+
+# ---------------------------------------------------------------- stats.multivariate.pca (v0.4.54, 10.82)
+def rule_pca(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    out = []
+    for k in ("rank", "dof", "components_total", "num_components", "rows_removed"):
+        out.append((f"{k} equals the reference  [PC-2, PC-5]", r.get(k) == e[k], None, None, f"got {r.get(k)!r}, reference {e[k]!r}"))
+    if list(r["coeff"]["shape"]) != list(e["coeff_shape"]) or list(r["score"]["shape"]) != list(e["score_shape"]):
+        return out + [fail("coeff / score shapes  [PC-5]", f"{r['coeff']['shape']} {r['score']['shape']}")]
+    p, k = e["coeff_shape"]; q = min(e["rank"], k)
+    gc = np.array([_f(v) for v in r["coeff"]["data"]]).reshape(p, k); wc = np.array([_f(v) for v in e["coeff"]]).reshape(p, k)
+    gs = np.array([_f(v) for v in r["score"]["data"]]).reshape(e["score_shape"]); ws = np.array([_f(v) for v in e["score"]]).reshape(e["score_shape"])
+    out.append(check("coeff vs the truth (components within the rank): |Δ| ≤ 1e-13  [PC-3]", float(np.max(np.abs(gc[:, :q] - wc[:, :q]))) if q else 0.0, 1e-13))
+    nan_same = np.array_equal(np.isnan(gs), np.isnan(ws))
+    smax = float(np.nanmax(np.abs(ws))) if np.isfinite(ws).any() else 1.0
+    out.append(check("score vs the truth: |Δ| ≤ 1e-13·max|score|  [PC-3]", float(np.nanmax(np.abs(gs[:, :q] - ws[:, :q]))) / smax if q and nan_same else (0.0 if nan_same else np.inf), 1e-13))
+    gl = np.array([_f(v) for v in r["latent"]["data"]]); wl = np.array([_f(v) for v in e["latent"]])
+    out.append(check("latent vs the truth: |Δ| ≤ 1e-14·latent₁  [PC-2]", float(np.max(np.abs(gl - wl))) / max(wl[0], 1e-300) if gl.shape == wl.shape else np.inf, 1e-14))
+    gt = np.array([_f(v) for v in r["tsquared"]["data"]]); wt = np.array([_f(v) for v in e["tsquared"]])
+    out.append(check("tsquared vs the truth: relative ≤ 1e-13 (floor 1)  [PC-4]", float(np.nanmax(np.abs(gt - wt) / np.maximum(np.abs(wt), 1))) if np.array_equal(np.isnan(gt), np.isnan(wt)) else np.inf, 1e-13))
+    # independent, from X alone: centring, numpy SVD with MATLAB's sign rule, reconstruction on the complete rows
+    X = np.asarray(decode(req["X"]), float)
+    keep = ~np.isnan(X).any(axis=1)
+    Xk = X[keep]; cen = req.get("centered", True) is not False
+    mu = Xk.mean(axis=0) if cen else np.zeros(X.shape[1])
+    Xc = Xk - mu
+    dof = Xk.shape[0] - 1 if cen else Xk.shape[0]
+    Un, Sn, Vt = np.linalg.svd(Xc, full_matrices=False)
+    d = min(dof, X.shape[1])
+    lat = Sn[:d] ** 2 / dof
+    out.append(check("latent vs the runner's numpy SVD: relative to latent₁ ≤ 1e-12  [PC-2]", float(np.max(np.abs(gl - lat))) / max(lat[0], 1e-300) if gl.shape == lat.shape else np.inf, 1e-12))
+    gmu = np.array([_f(v) for v in r["mu"]["data"]])
+    out.append(check("mu = column means of the complete rows (runner): |Δ| ≤ 8ε·max|X|  [PC-1]", float(np.max(np.abs(gmu - mu))) / max(float(np.max(np.abs(Xk))), 1e-300), 8 * np.finfo(float).eps))
+    if k == d:
+        rec = gs[keep] @ gc.T + gmu
+        out.append(check("reconstruction score·coeffᵀ + mu = X on the complete rows (runner): ‖Δ‖_F ≤ 1e-12·‖X_c‖_F  [PC-3]", float(np.linalg.norm(rec - Xk)) / max(float(np.linalg.norm(Xc)), 1e-300), 1e-12))
+    sign_ok = all(gc[np.argmax(np.abs(gc[:, c])), c] > 0 for c in range(q))
+    out.append(("each coeff column has its largest |entry| positive (MATLAB)  [PC-3]", sign_ok, None, None, "column signs"))
+    out.append(("NaN rows of score / tsquared exactly at rows_removed  [PC-5]", nan_same and list(np.where(~keep)[0]) == list(r.get("rows_removed", [])), None, None, f"{r.get('rows_removed')}"))
+    return out
+
+
 # ---------------------------------------------------------------- optim.local.fminunc (v0.4.50, 10.78)
 def rule_fminunc(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
@@ -2328,4 +2412,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}

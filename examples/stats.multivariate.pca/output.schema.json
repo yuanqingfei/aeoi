@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.multivariate.pca/0.4.0/output",
+  "type": "object",
+  "required": [
+    "coeff",
+    "score",
+    "latent",
+    "tsquared",
+    "explained",
+    "mu",
+    "num_components",
+    "components_total",
+    "rank",
+    "dof",
+    "centered",
+    "n_used",
+    "rows_removed"
+  ],
+  "properties": {
+    "coeff": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "score": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "latent": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "tsquared": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "explained": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "mu": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "num_components": {
+      "type": "integer"
+    },
+    "components_total": {
+      "type": "integer"
+    },
+    "rank": {
+      "type": "integer"
+    },
+    "dof": {
+      "type": "integer"
+    },
+    "centered": {
+      "type": "boolean"
+    },
+    "n_used": {
+      "type": "integer"
+    },
+    "rows_removed": {
+      "type": "array"
+    }
+  }
+}

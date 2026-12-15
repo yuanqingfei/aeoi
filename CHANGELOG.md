@@ -2,6 +2,46 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.54-draft（2026-12-15）
+
+起因：第 21 批，第 3 层剩下的两个目标：`resample`（10.81）与 A 类新增的 `pca`（10.82）。作者的决定（2026-12-15）：resample 的抗混叠滤波器同 MATLAB（firls × Kaiser）；pca 的输出与约定同 MATLAB。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.81（新） | RS-1 … RS-6：p/q 约分；输出长度 ⌈n·p/q⌉；滤波器 (1/P)·sinc(k/P)·kaiser(L, β)（firls 在这组频带、等权重下的闭式解），Σh = p；MATLAB 的对齐（nz 个前导零，余数为 0 时补 q 个；丢掉前 delay 个输出）；Dot2 多相求和；`upfirdn_spot_check`（抽查，收据最多 spot_checked） |
+| 2 | 10.82（新） | PC-1 … PC-7：行是观测；缺省中心化（DOF = n − 1）；经济尺寸 d = min(DOF, p)；MATLAB 的符号规则；latent、explained、score = U·S；T² 只用 latent > max(DOF, p)·eps(latent₁) 的成分；含 NaN 的行剔除后以 NaN 行占位；num_components 只截 coeff 与 score |
+| 3 | 5.1 | 新警告 `W.NUMERICAL.RANK_DEFICIENT_DATA`（数据的数值列秩小于主成分数，对应 MATLAB 的 ColRankDefX） |
+| 4 | 第 10 章索引、版本 | 两个新 profile；roadmap 97 / 115 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::window` | `sinc`（从 fir1 移入，fir1 逐位不变）、`bessel_i0`、`kaiser` |
+| `aeoi-core::kernels::filter` | `resample_filter`、`resample_alignment`、`upfirdn_window`（Dot2） |
+| `aeoi-numeric::resample`、`pca`（新） | 两个算子；pca 用 `kernels::svd::svd_thin` 与 `kernels::stats::mean`（RI-1） |
+| golden | resample：mpmath 50 位真值（滤波器与精确求和），scipy.signal.upfirdn 交叉核对，19 例（6 例错误）；pca：精确中心化 + mpmath.svd_r，numpy 交叉核对，16 例（6 例错误） |
+| 一致性规则 | `rule_resample`（运行器用 numpy sinc / kaiser 重建 MATLAB 滤波器，scipy upfirdn 独立重算）、`rule_pca`（运行器独立做中心化与 SVD、检查重构、符号规则与 NaN 行）。代理改写 4 种 |
+| 示例 | resample：48 Hz → 72 Hz 的正弦、44.1 kHz → 48 kHz；pca：8 名学生 4 门课成绩、含缺失值 |
+| 测试台 | 工具筛选补“主成分”“降维”“升采样”“降采样”；直接计算加入 `resample`（矩阵按列，同 MATLAB）与 `pca`（NumComponents、Centered、Rows） |
+
+**开发中发现的问题**
+
+- MATLAB 的 `resample` 用 `firls` 设计滤波器，scipy 的 `resample_poly` 用 `firwin`，两者在通带边缘相差约 1e-3。等权重、频带 [0 2fc 2fc 1] 时 firls 的解有闭式：截断的理想低通 2fc·sinc(2fc·k)；已用 scipy.signal.firls 核对，差在 1e-16 量级，所以不必新增通用 firls 内核。
+- MATLAB 对齐的一个边界情况：L_half 是 q 的倍数时，`floor(q − mod(Lhalf, q))` 等于 q（多补 q 个零，而不是 0 个）。golden 用例 `q_multiple_of_half` 专门覆盖这一点。
+- pca 在只有两行数据（DOF = 1）时，MATLAB 的 T² 规则给 q = 0、不发警告；初版实现在这里误发了秩亏警告，golden 抓住后改为只在 DOF > 1 时警告。
+- pca 的 X 要允许 NaN（缺失值），需要在解析数组时声明接受非有限值，框架缺省会拒绝 NaN。
+
+**结果**
+
+- parity：resample 19 例（6 例错误），y 最大偏差为 max|y| 的 3.8e-16，滤波器 8.9e-16，长度与 delay 全部一致；pca 16 例（6 例错误），coeff 4.4e-16，score 为 max|score| 的 1.5e-15，latent 为 latent₁ 的 1.2e-15，T² 相对 1.4e-15。
+- `cargo test --workspace --release` 全部通过（fir1 逐位不变）；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2540 通过 / 0 失败 / 203 跳过（2743 例）。有数值规则的算子 76 / 87（87%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 152 种（新增 4 种）。
+- roadmap：97 / 115（84%），87 个算子，43 个内核。
+
 ## v0.4.53 的后续修正（2026-12-15，不改版本号）
 
 作者审阅第 20 批后决定：

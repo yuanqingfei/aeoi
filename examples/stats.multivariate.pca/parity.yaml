@@ -1,0 +1,27 @@
+# Parity test spec — stats.multivariate.pca 0.5.0 (AEOI v0.4.54-draft)
+operator: stats.multivariate.pca
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, 50 digits", role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_pca.py,
+     golden_store: "golden/mpmath/stats.multivariate.pca/0.4.0/*.json",
+     note: "exact (rational) centring, mpmath.svd_r, MATLAB's sign rule, latent = s²/DOF, Hotelling T² over the components above max(DOF, p)·eps(latent₁). NOT MATLAB output"}
+  - {engine: numpy.linalg.svd, role: cross_check, status: active, note: "V-11 in the generator: latent within the numerical rank agree to 1e-10"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "[coeff, score, latent, tsquared, explained, mu] = pca(X, 'NumComponents', k, 'Centered', c, 'Rows', r)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_resample_pca parity_pca"
+tolerance_class: T1
+compare:
+  coeff: "1e-13 absolute, components within the numerical rank"
+  score: "1e-13 of max|score|, same components; NaN rows exactly where the golden has them"
+  latent: "1e-14 of latent₁"
+  tsquared: "1e-13 relative (floor 1)"
+  explained: "1e-14 of 100"
+  exact: "rank, dof, components_total, num_components, rows_removed, shapes"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_pca)
+  values: "as above, against the golden truth"
+  independent: "the runner recomputes from X alone: centring, numpy SVD with MATLAB's sign rule (latent, explained, coeff of well-separated components), the reconstruction score·coeffᵀ + mu = X on the complete rows, and the NaN-row bookkeeping (PC-3, PC-4)"
+case_families:
+  - {name: "basic_20x4 / tall_50x3 / wide_5x8 (d = n − 1) / integers / mixed_scales", n: 5}
+  - {name: "uncentered (DOF = n)", n: 1}
+  - {name: "nan_rows (rows removed and reinserted as NaN)", n: 1}
+  - {name: "num_components = 2 (coeff, score trimmed; latent, explained, T² full)", n: 1}
+  - {name: "rank_deficient (W.NUMERICAL.RANK_DEFICIENT_DATA) / two_rows (DOF = 1: T² = 0, no warning)", n: 2}
+  - {name: errors, n: 6, expect: "SHAPE ×2 (vector, one row), NON_FINITE ×2 (Inf, NaN with rows = all), RANGE (num_components > d), SCHEMA (num_components = 0)"}

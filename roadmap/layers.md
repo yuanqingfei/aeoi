@@ -1,4 +1,4 @@
-目标共 115 个 MATLAB 函数，已覆盖 95 个（83%），由 85 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 97 个（84%），由 87 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -7,7 +7,7 @@
 | 0 | `bracket` | 已有 | — | kernels::bracket：Brent zeroin（fminbnd 时加 Brent 极小） |
 | 0 | `delaunay` | 待新写 | — | 二维 Delaunay 三角剖分（稳健谓词） |
 | 0 | `diff` | 已有 | — | kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43） |
-| 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt） |
+| 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）；MATLAB resample 的滤波器、对齐与多相求和（v0.4.54） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
 | 0 | `peaks` | 已有 | — | kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43） |
 | 0 | `rk` | 已有 | — | kernels::rk：通用显式 Runge–Kutta 驱动（Butcher 表参数化）；Dormand–Prince 5(4)（同 scipy RK45）与 Bogacki–Shampine 3(2)（同 scipy RK23，v0.4.47）、稠密输出、刚性检测 |
@@ -20,7 +20,7 @@
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
 | 1 | `quad` | 已有 | `sum` | kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换 |
 | 1 | `stats` | 已有 | `sum` | kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46） |
-| 1 | `window` | 已有 | `libm` | kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C） |
+| 1 | `window` | 已有 | `libm` | kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）；sinc、Bessel I0、Kaiser 窗（v0.4.54） |
 | 2 | `cdense` | 已有 | `dense` | kernels::cdense：复数 LU、复数奇异值、复数 QR |
 | 2 | `expm` | 已有 | `dense` | linalg::expm：Padé 缩放平方 |
 | 2 | `linreg` | 已有 | `dense` | kernels::linreg：列缩放 QR 最小二乘、秩检验、精化、hat 对角（polyfit 与 regress 共用，v0.4.50） |
@@ -88,6 +88,7 @@
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
+| 3 | 信号 | resample | `signal.rate.resample` | 已有 | **fir1**, `filter`, `window` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `linreg` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
 | 3 | 多项式、插值、拟合 | makima | `interp.grid.interp1 / interp.grid.spline（makima）` | 已有 | `spline` |
@@ -103,11 +104,10 @@
 | 3 | 线性代数 | lsqminnorm | `linalg.system.lstsq` | 已有 | `dense`, `svd` |
 | 3 | 线性代数 | expm | `linalg.func.expm` | 已有 | `expm` |
 | 3 | 统计 | regress | `stats.regression.regress` | 已有 | `linreg`, `dist` |
+| 3 | 统计 | pca | `stats.multivariate.pca` | 已有 | `svd`, `stats` |
 | 3 | 非线性方程与优化 | fsolve | `nonlinear.system.fsolve` | 已有 | `newton`, `expr` |
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 已有 | `quasi`, `expr` |
 | 3 | 非线性方程与优化 | linprog | `optim.linear.linprog` | 已有 | `lp` |
-| 3 | 信号 | resample | `signal.rate.resample` | 待做 | **fir1**, `filter` |
-| 3 | 统计 | pca | `stats.multivariate.pca` | 待做 | `svd`, `stats` |
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
@@ -172,9 +172,9 @@
 |---|---|---|
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 15 |
-| 信号 | 18 | 15 |
+| 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 11 | 8 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
-| 统计 | 12 | 10 |
-| 合计 | 115 | 95（83%） |
+| 统计 | 12 | 11 |
+| 合计 | 115 | 97（84%） |

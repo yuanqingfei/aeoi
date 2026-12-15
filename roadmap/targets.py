@@ -35,7 +35,7 @@ KERNELS = [
     ("fft",      "done",    ["libm"],                 "kernels::fft：基 2 / 混合基 / Bluestein"),
     ("expr",     "done",    ["libm"],                 "aeoi-numeric::expr：表达式求值与自动微分"),
     ("poly",     "done",    ["eig", "sum"],           "aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径"),
-    ("filter",   "done",    [],                       "kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）"),
+    ("filter",   "done",    [],                       "kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）；MATLAB resample 的滤波器、对齐与多相求和（v0.4.54）"),
     ("lp",       "done",    ["dense"],                "kernels::lp：单纯形"),
     ("qp",       "done",    ["lp", "dense"],          "kernels::qp：有效集 QP"),
     ("expm",     "done",    ["dense"],                "linalg::expm：Padé 缩放平方"),
@@ -59,7 +59,7 @@ KERNELS = [
     ("dist",     "done",    ["bracket"],      "kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50）"),
     ("stiff",    "new",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
     ("bvp",      "new",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
-    ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）"),
+    ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）；sinc、Bessel I0、Kaiser 窗（v0.4.54）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
     ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("qz",       "new",     ["dense", "schur"],       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（2026-12-13 加入）"),
@@ -157,7 +157,7 @@ add("信号", [
     ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
-    ("resample",  "signal.rate.resample",      "todo", ["op:fir1", "filter"]),  # 进行中：会话 0112VEKm（2026-12-15），与 pca 同批
+    ("resample",  "signal.rate.resample",      "done", ["op:fir1", "filter", "window"]),
     ("decimate",  "signal.rate.decimate",      "todo", ["iir", "op:filtfilt"]),
     ("findpeaks", "signal.measure.findpeaks",  "done", ["peaks"]),
 ])
@@ -207,7 +207,7 @@ add("统计", [
     ("cov/corrcoef","stats.describe.cov",      "done", ["stats", "sum", "eig"]),
     ("histcounts","stats.describe.histcounts", "done", ["stats"]),
     ("regress",   "stats.regression.regress",  "done", ["linreg", "dist"]),
-    ("pca",       "stats.multivariate.pca",    "todo", ["svd", "stats"]),  # A 类（作者 2026-12-13）；进行中：会话 0112VEKm（2026-12-15），与 resample 同批
+    ("pca",       "stats.multivariate.pca",    "done", ["svd", "stats"]),  # A 类（作者 2026-12-13）
     ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "done", ["dist"]),  # A 类
     ("ttest/ttest2","stats.test.ttest",        "done", ["dist", "stats"]),  # A 类
     ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "done", ["stats"]),  # B 类

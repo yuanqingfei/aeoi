@@ -1,0 +1,10 @@
+{
+  "signal.rate.resample": {
+    "cases": 19,
+    "error_cases": 6,
+    "worst_y_relative_to_max": 3.804674428320124e-16,
+    "worst_filter_relative_to_max": 8.882795141458188e-16
+  },
+  "reference": "mpmath 50 digits (MATLAB resample algorithm: firls × kaiser, upfirdn, delay compensation); scipy.signal.upfirdn cross-check. Not MATLAB.",
+  "tolerance": "y and filter: 4e-15 relative to their max |value|; p, q, lengths, delay exact"
+}

@@ -193,7 +193,7 @@ graph BT
 
 ## 3. 信号
 
-14 个算子（覆盖本类 15 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
+15 个算子（覆盖本类 16 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
 
 ```mermaid
 graph BT
@@ -210,6 +210,7 @@ graph BT
   o_signal_spectral_spectrogram(["spectrogram"]):::op
   o_signal_spectral_hilbert(["hilbert"]):::op
   o_signal_design_fir1(["fir1"]):::op
+  o_signal_rate_resample(["resample"]):::op
   o_signal_measure_findpeaks(["findpeaks"]):::op
   libm["libm"]:::done
   sum["sum"]:::done
@@ -245,6 +246,9 @@ graph BT
   o_signal_spectral_hilbert --> fft
   o_signal_spectral_hilbert --> freqresp
   o_signal_design_fir1 --> window
+  o_signal_rate_resample --> o_signal_design_fir1
+  o_signal_rate_resample --> filter
+  o_signal_rate_resample --> window
   o_signal_measure_findpeaks --> peaks
   dense --> sum
   cdense --> dense
@@ -420,7 +424,7 @@ graph BT
 
 ## 7. 统计
 
-7 个算子（覆盖本类 10 / 12 个目标函数），用到 9 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
+8 个算子（覆盖本类 11 / 12 个目标函数），用到 10 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
 
 ```mermaid
 graph BT
@@ -429,11 +433,13 @@ graph BT
   o_stats_describe_cov(["cov/corrcoef"]):::op
   o_stats_describe_histcounts(["histcounts"]):::op
   o_stats_regression_regress(["regress"]):::op
+  o_stats_multivariate_pca(["pca"]):::op
   o_stats_distribution_eval(["normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf"]):::op
   o_stats_test_ttest(["ttest/ttest2"]):::op
   sum["sum"]:::done
   dense["dense"]:::done
   cdense["cdense"]:::done
+  svd["svd"]:::done
   schur["schur"]:::done
   eig["eig"]:::done
   bracket["bracket"]:::done
@@ -448,11 +454,14 @@ graph BT
   o_stats_describe_histcounts --> stats
   o_stats_regression_regress --> dist
   o_stats_regression_regress --> linreg
+  o_stats_multivariate_pca --> stats
+  o_stats_multivariate_pca --> svd
   o_stats_distribution_eval --> dist
   o_stats_test_ttest --> dist
   o_stats_test_ttest --> stats
   dense --> sum
   cdense --> dense
+  svd --> dense
   schur --> dense
   eig --> schur
   eig --> cdense

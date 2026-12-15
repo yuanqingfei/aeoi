@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.rate.resample/0.4.0/output",
+  "type": "object",
+  "required": [
+    "y",
+    "p",
+    "q",
+    "p_given",
+    "q_given",
+    "n",
+    "beta",
+    "filter",
+    "filter_length",
+    "delay",
+    "leading_zeros",
+    "input_length",
+    "output_length",
+    "channels",
+    "sample_rate_hz",
+    "input_sample_rate_hz"
+  ],
+  "properties": {
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "p": {
+      "type": "integer"
+    },
+    "q": {
+      "type": "integer"
+    },
+    "p_given": {
+      "type": "integer"
+    },
+    "q_given": {
+      "type": "integer"
+    },
+    "n": {
+      "type": "integer"
+    },
+    "beta": {
+      "type": "number"
+    },
+    "filter": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "filter_length": {
+      "type": "integer"
+    },
+    "delay": {
+      "type": "integer"
+    },
+    "leading_zeros": {
+      "type": "integer"
+    },
+    "input_length": {
+      "type": "integer"
+    },
+    "output_length": {
+      "type": "integer"
+    },
+    "channels": {
+      "type": "integer"
+    },
+    "sample_rate_hz": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "input_sample_rate_hz": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}

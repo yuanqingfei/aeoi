@@ -1,0 +1,57 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.rate.resample",
+ "operator_version": "0.4.0",
+ "case_family": "identity",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    7
+   ],
+   "data": [
+    0.7316942470128112,
+    0.5894018878768754,
+    0.6655781156079834,
+    -0.2801781654653195,
+    1.0387965015282092,
+    -0.265574991085672,
+    -2.3659887923290928
+   ]
+  },
+  "p": 5,
+  "q": 5
+ },
+ "reference_env": {
+  "engine": "mpmath 50 digits (sinc, besseli, exact upfirdn sums); scipy.signal.upfirdn as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261215,
+  "note": "NOT MATLAB output; MATLAB's resample algorithm (firls × kaiser, upfirdn, delay compensation) reimplemented"
+ },
+ "expected": {
+  "y": [
+   0.7316942470128112,
+   0.5894018878768754,
+   0.6655781156079834,
+   -0.2801781654653195,
+   1.0387965015282092,
+   -0.265574991085672,
+   -2.3659887923290928
+  ],
+  "y_shape": [
+   7
+  ],
+  "p": 1,
+  "q": 1,
+  "output_length": 7,
+  "delay": 0,
+  "leading_zeros": 0,
+  "filter": [
+   1.0
+  ],
+  "sample_rate_hz": null
+ }
+}

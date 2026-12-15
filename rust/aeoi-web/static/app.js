@@ -501,6 +501,10 @@ const FN = {
   skewness: { tool: "stats_describe_moments", build: (a) => ({ ...statArgs([a[0]]), ...(a[1] && M.isNum(a[1]) && a[1].re[0] === 0 ? { bias_correction: true } : {}) }), out: (r) => [fromAeoi(r.skewness)] },
   kurtosis: { tool: "stats_describe_moments", build: (a) => ({ ...statArgs([a[0]]), ...(a[1] && M.isNum(a[1]) && a[1].re[0] === 0 ? { bias_correction: true } : {}) }), out: (r) => [fromAeoi(r.kurtosis)] },
   mode: { tool: "stats_describe_moments", build: (a) => statArgs(a), out: (r) => [fromAeoi(r.mode), fromAeoi(r.mode_count)] },
+  // MATLAB resamples the columns of a matrix; the tool takes rows as channels, so a matrix goes over transposed
+  resample: { tool: "signal_rate_resample", build: (a) => ({ x: a[0].r > 1 && a[0].c > 1 ? toAeoi(transpose(a[0])) : toAeoi(a[0], true), p: sval(a[1], "p"), q: sval(a[2], "q"), ...(a[3] ? { n: sval(a[3], "n") } : {}), ...(a[4] ? { beta: sval(a[4], "beta") } : {}) }),
+    out: (r, n, a) => [a[0].r > 1 ? transpose(fromAeoi(r.y)) : fromAeoi(r.y), fromAeoi(r.filter)] },
+  pca: { tool: "stats_multivariate_pca", build: (a) => ({ X: toAeoi(a[0]), ...nameValuePca(a) }), out: (r) => [fromAeoi(r.coeff), fromAeoi(r.score), fromAeoi(r.latent, "col"), fromAeoi(r.tsquared, "col"), fromAeoi(r.explained, "col"), fromAeoi(r.mu)] },
   ttest: { tool: "stats_test_ttest", build: (a) => ttestArgs(a, false), out: ttestOut },
   ttest2: { tool: "stats_test_ttest", build: (a) => ttestArgs(a, true), out: ttestOut },
 };
@@ -529,6 +533,13 @@ function statArgs(a) {
   for (const v of a.slice(1)) { const s = strArg(v); if (s === "omitnan" || s === "includenan") o.nanflag = s; else if (M.isNum(v) && v.r * v.c === 1) o.dim = v.re[0]; }
   return o;
 }
+function nameValuePca(a) {
+  const nv = nameValue(a, 1), o = {};
+  if (nv.numcomponents) o.num_components = sval(nv.numcomponents, "NumComponents");
+  if (nv.centered) o.centered = sval(nv.centered, "Centered") !== 0;
+  if (nv.rows) o.rows = strArg(nv.rows);
+  return o;
+}
 function ttestArgs(a, two) {
   const nums = []; let k = 0;
   while (k < a.length && !strArg(a[k])) nums.push(a[k++]);
@@ -548,7 +559,7 @@ function ttestOut(r) {
 
 const MATLAB_HELP = "直接计算支持：矩阵 [1 2; 3 4]、变量赋值、a:s:b、+ − * / ^ .* ./ .^ '、A\\b，以及 " +
   "inv det eig svd rank pinv cond norm chol lu qr schur expm roots polyval polyfit conv fft ifft trapz interp1 " +
-  "mean std var skewness kurtosis mode median quantile prctile cov corrcoef ttest ttest2、normcdf / tinv / chi2cdf / fcdf / binocdf / poisscdf 等分布函数；" +
+  "mean std var skewness kurtosis mode median quantile prctile cov corrcoef ttest ttest2 pca resample、normcdf / tinv / chi2cdf / fcdf / binocdf / poisscdf 等分布函数；" +
   "本地函数 zeros ones eye linspace diag sqrt exp log sin cos abs 等；format short / format long。";
 
 const workspace = new Map();

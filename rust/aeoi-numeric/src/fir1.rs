@@ -83,14 +83,7 @@ fn parse_symmetry(args: &Value, default: Symmetry) -> Result<Symmetry, OpError> 
     }
 }
 
-fn sinc(x: f64) -> f64 {
-    if x == 0.0 {
-        1.0
-    } else {
-        let px = std::f64::consts::PI * x;
-        libm::sin(px) / px
-    }
-}
+use aeoi_core::kernels::window::sinc;
 
 /// Ideal windowed-sinc impulse of length n+1 (order n) at normalised cutoffs (1 = Nyquist).
 fn ideal(n: usize, kind: Kind, edges: &[f64]) -> Vec<f64> {

@@ -1,0 +1,286 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.rate.resample",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "y": {
+      "dtype": "f64",
+      "shape": [
+        72
+      ],
+      "data": [
+        4.188078362365956e-18,
+        0.2329787332028736,
+        0.5170396273803938,
+        0.7075354106304605,
+        0.8589665588493731,
+        0.9727938756256902,
+        1.000606173553778,
+        0.9634015193135709,
+        0.8690496569521509,
+        0.7075354106304605,
+        0.49884150227038876,
+        0.2596079328541643,
+        4.0682432645055646e-19,
+        -0.2598334004427628,
+        -0.5004713415766645,
+        -0.7075354106304605,
+        -0.8671071662101281,
+        -0.9670240366354818,
+        -1.000606173553778,
+        -0.9670240366354818,
+        -0.8671071662101281,
+        -0.7075354106304605,
+        -0.5004713415766645,
+        -0.25925067788298817,
+        -3.4211388289180104e-49,
+        0.25925067788298817,
+        0.5004713415766645,
+        0.7075354106304605,
+        0.8671071662101281,
+        0.9670240366354818,
+        1.000606173553778,
+        0.9670240366354818,
+        0.8671071662101281,
+        0.7075354106304605,
+        0.5004713415766645,
+        0.25925067788298817,
+        3.4211388289180104e-49,
+        -0.25925067788298817,
+        -0.5004713415766645,
+        -0.7075354106304605,
+        -0.8671071662101281,
+        -0.9670240366354818,
+        -1.000606173553778,
+        -0.9670240366354818,
+        -0.8671071662101281,
+        -0.7075354106304605,
+        -0.5004713415766645,
+        -0.25925067788298817,
+        -3.4211388289180104e-49,
+        0.25925067788298817,
+        0.5004713415766645,
+        0.7075354106304605,
+        0.8671071662101281,
+        0.9670240366354818,
+        1.000606173553778,
+        0.9670240366354818,
+        0.8671071662101281,
+        0.7075354106304605,
+        0.5004713415766645,
+        0.2598334004427628,
+        -4.0682432645055646e-19,
+        -0.2596079328541643,
+        -0.49884150227038876,
+        -0.7075354106304605,
+        -0.8690496569521509,
+        -0.9634015193135709,
+        -1.000606173553778,
+        -0.9727938756256902,
+        -0.8589665588493731,
+        -0.7075354106304605,
+        -0.5170396273803938,
+        -0.2329787332028736
+      ]
+    },
+    "p": 3,
+    "q": 2,
+    "p_given": 3,
+    "q_given": 2,
+    "n": 10,
+    "beta": 5.0,
+    "filter": {
+      "dtype": "f64",
+      "shape": [
+        61
+      ],
+      "data": [
+        -1.4319211288697623e-18,
+        -0.0015227274306600937,
+        -0.0021514845240351017,
+        3.708928442280598e-18,
+        0.003827492783652609,
+        0.004908977260882872,
+        -6.988910029331005e-18,
+        -0.007655070624446134,
+        -0.009363497723173422,
+        1.1213896427931256e-17,
+        0.013579268104075656,
+        0.01614824124021032,
+        -1.6183460840100997e-17,
+        -0.02240186578079134,
+        -0.026187339432258417,
+        2.1564175676122334e-17,
+        0.035422909390598674,
+        0.04107201093341544,
+        -2.6921741437198587e-17,
+        -0.05519546524492621,
+        -0.06415748892890792,
+        3.1772017930544446e-17,
+        0.08802311522562582,
+        0.10452401639616771,
+        -3.5643573950958176e-17,
+        -0.1554842755609362,
+        -0.1987897163253775,
+        3.814197493328886e-17,
+        0.40965664542719304,
+        0.8254431680368013,
+        1.000606173553778,
+        0.8254431680368013,
+        0.40965664542719304,
+        3.814197493328886e-17,
+        -0.1987897163253775,
+        -0.1554842755609362,
+        -3.5643573950958176e-17,
+        0.10452401639616771,
+        0.08802311522562582,
+        3.1772017930544446e-17,
+        -0.06415748892890792,
+        -0.05519546524492621,
+        -2.6921741437198587e-17,
+        0.04107201093341544,
+        0.035422909390598674,
+        2.1564175676122334e-17,
+        -0.026187339432258417,
+        -0.02240186578079134,
+        -1.6183460840100997e-17,
+        0.01614824124021032,
+        0.013579268104075656,
+        1.1213896427931256e-17,
+        -0.009363497723173422,
+        -0.007655070624446134,
+        -6.988910029331005e-18,
+        0.004908977260882872,
+        0.003827492783652609,
+        3.708928442280598e-18,
+        -0.0021514845240351017,
+        -0.0015227274306600937,
+        -1.4319211288697623e-18
+      ]
+    },
+    "filter_length": 61,
+    "delay": 16,
+    "leading_zeros": 2,
+    "input_length": 48,
+    "output_length": 72,
+    "channels": 1,
+    "sample_rate_hz": 72.0,
+    "input_sample_rate_hz": 48.0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": null,
+    "error_estimate": {
+      "basis": "每个输出是有限项的补偿点积（Dot2）：|误差| ≲ 2u·|y| + O(u²)·Σ|项|；滤波器与 MATLAB 的差别只在舍入（firls 在这组频带上的闭式解、Kaiser 窗的 I0 级数）"
+    },
+    "checks": {
+      "all_finite": true,
+      "filter_normalized": true,
+      "upfirdn_spot_check": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "filter_sum": 3.0,
+      "spot_checked_outputs": 8,
+      "ratio": 1.5
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:resample:firls-kaiser-upfirdn",
+      "routine": "resample::upfirdn",
+      "provenance": "aeoi://operators/signal.rate.resample/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "integers",
+        "statement": "p、q 为正整数",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "finite",
+        "statement": "x 为有限数",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "zeros_outside",
+        "statement": "记录两端之外的采样视为 0（两端有边缘效应）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "每个输出是有限项的补偿点积（Dot2）：|误差| ≲ 2u·|y| + O(u²)·Σ|项|；滤波器与 MATLAB 的差别只在舍入（firls 在这组频带上的闭式解、Kaiser 窗的 I0 级数）"
+    },
+    "evidence": {
+      "claim": "spot_checked",
+      "postconditions": {
+        "all_finite": true,
+        "filter_normalized": true,
+        "upfirdn_spot_check": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "filter_normalized": "full",
+        "upfirdn_spot_check": "sampled"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:db835f04b2e9948409623c8fb1e789ed9a72bbf90a6b688099406cff72d29f46",
+      "result": "sha256:aa6da1893616871eaf09a1c1008b7ca4f78e9a26b8a5ed887778b3606b071039",
+      "output_hash": "sha256:e5e50455cd7d0f97a3d411261654242fbcbb8c3d3f80b050a9a5dacf9bf0fd9e",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.rate.resample@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:a082b867809ece97df5879778d99627def1a86318a3073f8b7b693ff344c8937",
+    "output_hash": "sha256:e5e50455cd7d0f97a3d411261654242fbcbb8c3d3f80b050a9a5dacf9bf0fd9e",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.263823
+  }
+}

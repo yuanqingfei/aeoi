@@ -1,0 +1,151 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.rate.resample",
+  "version": "0.5.0",
+  "title": "Rational-factor resampling",
+  "description": "有理倍数重采样（= MATLAB resample(x, p, q, n, beta)）：输出采样率 = 输入 × p / q，输出长度 ⌈n_x·p/q⌉。抗混叠滤波器同 MATLAB：firls(2·n·max(p, q), [0 2fc 2fc 1], [1 1 0 0]) 乘 kaiser(L, β)，fc = 1/(2·max(p, q))，缩放到 Σh = p（缺省 n = 10、β = 5）；upfirdn 后去掉线性相位延迟，输入与输出在时间上对齐。p/q 先约分。x 为 [n] 或 [k, n]（每行一个通道；MATLAB 按列）。假定记录两端之外的采样为 0，所以两端约 n 个输入采样宽的范围内有边缘效应。",
+  "category": "analysis",
+  "tags": [
+    "signal",
+    "resample",
+    "sample-rate",
+    "upsample",
+    "downsample",
+    "polyphase",
+    "anti-aliasing"
+  ],
+  "applicability": {
+    "preconditions": [
+      "p、q 为正整数",
+      "x 为有限数值"
+    ],
+    "not_for": [
+      "非均匀采样的重采样（MATLAB resample(x, tx)）",
+      "自定义滤波器（MATLAB resample(x, p, q, b)）",
+      "n = 0 的零阶保持"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "滤波器：h_k = (1/max(p, q))·sinc(k/max(p, q))·w_k，k = −n·max(p, q) … n·max(p, q)（firls 在这组频带与等权重下的闭式解），w 为对称 Kaiser 窗（I0 级数），h ← p·h/Σh（补偿求和）。对齐：前补 nz = q − (L_half mod q) 个零（L_half = n·max(p, q)，余数为 0 时补 q 个，同 MATLAB），丢掉前 delay = (L_half + nz)/q 个输出。多相直接求和：y[m] = Σ_i x[i]·h_pad[(m + delay)·q − i·p]，i 递增，Dot2 补偿点积",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "P. P. Vaidyanathan, Multirate Systems and Filter Banks, Prentice Hall 1993, Ch. 4"
+      },
+      {
+        "type": "paper",
+        "cite": "J. F. Kaiser, Nonrecursive digital filter design using the I0-sinh window function, Proc. IEEE ISCAS 1974"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "resample::upfirdn",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_work": 200000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.rate.resample/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "signal_rate_resample",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:resample:firls-kaiser-upfirdn",
+    "assumptions": [
+      {
+        "id": "integers",
+        "statement": "p、q 为正整数",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "finite",
+        "statement": "x 为有限数",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "zeros_outside",
+        "statement": "记录两端之外的采样视为 0（两端有边缘效应）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "all_finite",
+      "filter_normalized",
+      "upfirdn_spot_check"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "filter_normalized": "full",
+      "upfirdn_spot_check": "sampled"
+    },
+    "guards": {
+      "upfirdn_spot_check": [
+        "/y"
+      ],
+      "filter_normalized": [
+        "/y",
+        "/filter"
+      ]
+    }
+  }
+}

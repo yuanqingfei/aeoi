@@ -1,0 +1,44 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.multivariate.pca",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.NON_FINITE",
+    "category": "validation",
+    "retryable": true,
+    "message": "rows = all，但第 3 行含 NaN。",
+    "agent_hint": "去掉 rows（缺省 complete 会剔除含 NaN 的行），或先补齐缺失值。",
+    "details": {
+      "path": "/X/data/12"
+    },
+    "remediation": [
+      {
+        "id": "complete_rows",
+        "kind": "modify_input",
+        "description": "改用 rows = complete，剔除含 NaN 的行",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "remove",
+            "path": "/rows"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 0.08175099999999999
+  }
+}

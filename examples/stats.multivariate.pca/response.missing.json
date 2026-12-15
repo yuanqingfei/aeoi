@@ -1,0 +1,236 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.multivariate.pca",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+  },
+  "request_id": null,
+  "result": {
+    "coeff": {
+      "dtype": "f64",
+      "shape": [
+        4,
+        2
+      ],
+      "data": [
+        0.5325907030639915,
+        0.6695279597881613,
+        0.5281679813847298,
+        0.17184811302265182,
+        -0.5240342410949818,
+        0.380846270112159,
+        -0.40345240191352216,
+        0.6141308131449783
+      ]
+    },
+    "score": {
+      "dtype": "f64",
+      "shape": [
+        8,
+        2
+      ],
+      "data": [
+        12.195295875602099,
+        5.4071256793101625,
+        14.68496437306112,
+        -4.291605499559508,
+        -11.00270549375653,
+        2.5826544092730126,
+        "NaN",
+        "NaN",
+        24.773020198214756,
+        -1.7852323917959518,
+        -20.553747894166925,
+        1.2434891080631256,
+        10.214820566027491,
+        -0.009769208457532477,
+        -30.311647624982037,
+        -3.1466620968333627
+      ]
+    },
+    "latent": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        424.1217619148728,
+        11.493314552852148,
+        6.3424060389013475,
+        1.2806127314691012
+      ]
+    },
+    "tsquared": {
+      "dtype": "f64",
+      "shape": [
+        8
+      ],
+      "data": [
+        3.974084518821404,
+        4.139133193013371,
+        2.9507621986460055,
+        "NaN",
+        3.8419304101011402,
+        3.065598605881613,
+        1.3662232161662946,
+        4.66226785737017
+      ]
+    },
+    "explained": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        95.68711860993045,
+        2.5930340095605393,
+        1.4309252988496803,
+        0.28892208165933725
+      ]
+    },
+    "mu": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        81.85714285714286,
+        80.28571428571429,
+        74.42857142857143,
+        77.28571428571429
+      ]
+    },
+    "num_components": 2,
+    "components_total": 4,
+    "rank": 4,
+    "dof": 6,
+    "centered": true,
+    "n_used": 7,
+    "rows_removed": [
+      3
+    ]
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "reconstruction_frobenius": 3.1617779525787813e-14,
+      "relative": 6.131083086892414e-16
+    },
+    "condition": null,
+    "error_estimate": {
+      "basis": "latent 的相对误差约 u·σ₁²/σ_k²；第 k 个主成分方向的误差约 u·σ₁/gap_k（gap_k 为 σ_k 与相邻奇异值之差）。相邻 latent 很接近时，这两个方向只有张成的子空间可靠"
+    },
+    "checks": {
+      "coeff_orthonormal": true,
+      "reconstruction": true,
+      "latent_sorted": true,
+      "explained_sums_to_100": true
+    },
+    "accuracy_grade": "A",
+    "credentials": null,
+    "derived": {
+      "orthonormality_error": 6.661338147750939e-16,
+      "singular_values": [
+        50.445322592776,
+        8.3042090121283,
+        6.168827784385627,
+        2.7719445140216292
+      ]
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:pca:svd",
+      "routine": "pca::svd",
+      "provenance": "aeoi://operators/stats.multivariate.pca/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "observations",
+        "statement": "行是观测、列是变量",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "enough",
+        "statement": "去掉 NaN 行后自由度 ≥ 1",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "scale",
+        "statement": "各变量量纲可比（否则先标准化：PCA 对尺度敏感）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "latent 的相对误差约 u·σ₁²/σ_k²；第 k 个主成分方向的误差约 u·σ₁/gap_k（gap_k 为 σ_k 与相邻奇异值之差）。相邻 latent 很接近时，这两个方向只有张成的子空间可靠"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "coeff_orthonormal": true,
+        "reconstruction": true,
+        "latent_sorted": true,
+        "explained_sums_to_100": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "A",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "coeff_orthonormal": "full",
+        "reconstruction": "full",
+        "latent_sorted": "full",
+        "explained_sums_to_100": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:3ca5ce4806fcd6e5b19cd410d2075cc75ea5f9457d2e483fd656a3792610b450",
+      "result": "sha256:467efb1d57a1d60be014faeec297e44379049f692478017e59f279159ed8d5eb",
+      "output_hash": "sha256:7450a8e59284584801c9245af976971cf5bc7c94712e0848c662c2a5cf918180",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.multivariate.pca@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:c63fd43208a6291f5cd137ddaeea97b5ac43b42c23ce785909a35612fcf97b94",
+    "output_hash": "sha256:7450a8e59284584801c9245af976971cf5bc7c94712e0848c662c2a5cf918180",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.32219600000000004
+  }
+}

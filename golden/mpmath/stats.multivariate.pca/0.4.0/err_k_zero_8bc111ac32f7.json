@@ -1,0 +1,46 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.multivariate.pca",
+ "operator_version": "0.4.0",
+ "case_family": "err_k_zero",
+ "request": {
+  "X": {
+   "dtype": "f64",
+   "shape": [
+    6,
+    3
+   ],
+   "data": [
+    1.2323567611650368,
+    0.4906005357632704,
+    2.1144136747471958,
+    0.730620927236572,
+    -0.27993962498903585,
+    -0.33956789217422845,
+    0.0030837697519076434,
+    0.14757475030181125,
+    0.28050356113833363,
+    1.6312023679741026,
+    0.6687073727864574,
+    -0.339554242098019,
+    -0.8467422379774515,
+    -1.5103959287846374,
+    0.7581479088881292,
+    -1.1308542822608292,
+    0.6642492812890789,
+    -0.630040893577019
+   ]
+  },
+  "num_components": 0
+ },
+ "reference_env": {
+  "engine": "mpmath 50 digits (exact centring, svd_r); numpy.linalg.svd as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261215,
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.SCHEMA"
+}

@@ -1,0 +1,165 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.multivariate.pca",
+  "version": "0.5.0",
+  "title": "Principal component analysis",
+  "description": "主成分分析（= MATLAB [coeff, score, latent, tsquared, explained, mu] = pca(X)）：X 每行一个观测、每列一个变量；缺省先减去列均值（centered = false 则不减，此时自由度为 n）。coeff 的列是主成分方向（每列绝对值最大的分量为正，同 MATLAB），score = 中心化数据在主成分上的坐标，latent 为主成分方差（降序），explained 为各主成分解释的方差百分比，tsquared 为 Hotelling T²。含 NaN 的行被剔除（MATLAB 'Rows','complete'），在 score 与 tsquared 中以 NaN 行占位。num_components 只截取 coeff 与 score 的列。",
+  "category": "analysis",
+  "tags": [
+    "statistics",
+    "pca",
+    "principal-component",
+    "dimensionality-reduction",
+    "svd",
+    "multivariate"
+  ],
+  "applicability": {
+    "preconditions": [
+      "X 为 [n, p] 实数矩阵，n 为观测数",
+      "去掉含 NaN 的行后至少两个观测（中心化时）"
+    ],
+    "not_for": [
+      "变量加权（MATLAB 'VariableWeights'）与观测加权（'Weights'）",
+      "特征分解或 ALS 算法（'Algorithm'）",
+      "非经济尺寸（'Economy', false）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "列均值：kernels::stats::mean（补偿）；中心化后做单边 Jacobi SVD（kernels::svd，linalg.decomp.svd 的内核），X_c = U·S·Vᵀ；coeff = V 的前 d = min(自由度, p) 列（每列绝对值最大的分量为正，首个优先），score = U·S，latent = s²/自由度，explained = 100·latent/Σlatent；T²：q = #{latent > max(自由度, p)·eps(latent₁)}，T² = Σ_{c ≤ q} score_c²/latent_c",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "I. T. Jolliffe, Principal Component Analysis, 2nd ed., Springer 2002"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "pca::svd",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_elements": 4000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.multivariate.pca/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.RANK_DEFICIENT_DATA"
+  ],
+  "mcp": {
+    "tool_name": "stats_multivariate_pca",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:pca:svd",
+    "assumptions": [
+      {
+        "id": "observations",
+        "statement": "行是观测、列是变量",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "enough",
+        "statement": "去掉 NaN 行后自由度 ≥ 1",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "scale",
+        "statement": "各变量量纲可比（否则先标准化：PCA 对尺度敏感）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "coeff_orthonormal",
+      "reconstruction",
+      "latent_sorted",
+      "explained_sums_to_100"
+    ],
+    "coverage": {
+      "coeff_orthonormal": "full",
+      "reconstruction": "full",
+      "latent_sorted": "full",
+      "explained_sums_to_100": "full"
+    },
+    "guards": {
+      "coeff_orthonormal": [
+        "/coeff",
+        "/score"
+      ],
+      "reconstruction": [
+        "/coeff",
+        "/score",
+        "/latent"
+      ],
+      "latent_sorted": [
+        "/latent",
+        "/explained"
+      ],
+      "explained_sums_to_100": [
+        "/explained"
+      ]
+    },
+    "nonfinite_allowed": [
+      "/score",
+      "/tsquared",
+      "/explained"
+    ]
+  }
+}

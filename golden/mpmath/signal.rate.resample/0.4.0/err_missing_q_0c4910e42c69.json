@@ -1,0 +1,31 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.rate.resample",
+ "operator_version": "0.4.0",
+ "case_family": "err_missing_q",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "p": 2
+ },
+ "reference_env": {
+  "engine": "mpmath 50 digits (sinc, besseli, exact upfirdn sums); scipy.signal.upfirdn as V-11 cross-check",
+  "mpmath": "1.4.1",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "python": "3.13.18",
+  "seed": 20261215,
+  "note": "NOT MATLAB output; MATLAB's resample algorithm (firls × kaiser, upfirdn, delay compensation) reimplemented"
+ },
+ "expected_error": "E.VALIDATION.SCHEMA"
+}

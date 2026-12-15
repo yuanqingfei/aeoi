@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.rate.resample/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "p",
+    "q"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "输入信号 [n]，或 [k, n]（每行一个通道）；f64 或 c128"
+    },
+    "p": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "上采样因子（正整数）"
+    },
+    "q": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "下采样因子（正整数）；输出采样率 = 输入 × p/q，p/q 先约分"
+    },
+    "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 10,
+      "x-aeoi-provenance": "convention",
+      "description": "滤波器每侧覆盖的输入采样数，缺省 10（滤波器长度 2·n·max(p, q) + 1）"
+    },
+    "beta": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 5,
+      "x-aeoi-provenance": "convention",
+      "description": "Kaiser 窗参数 β，缺省 5"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "x-aeoi-provenance": "user",
+      "description": "输入采样率（Hz，可选）；给出时回显输出采样率"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x：[n] 或 [k, n]（每行一个通道），f64 / c128",
+    "y 的最后一维长度为 ⌈n·p/q⌉"
+  ]
+}

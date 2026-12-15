@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 85 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 87 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -91,7 +91,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（85 个）
+## 算子目录（87 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -124,7 +124,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_math_care / control_math_dare | care / icare、dare / idare | A, B, Q, R | Q 可以不定 |
 | control_math_lyap | lyap / dlyap | A, Q | 离散方程用 type = "discrete" |
 
-### 信号处理（14）
+### 信号处理（15）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | signal_spectral_fft | fft / ifft / fft2 / ifft2 | x | 缺省 backward 归一化，给出频率轴；dimension = 1（缺省，可选单边谱）或 2（二维 fft2/ifft2，可选 n2 = [m, n]，另给行向频率轴 frequency_row） |
@@ -141,6 +141,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | signal_filter_conv | conv | u, v | 也是多项式乘法；shape full / same / valid，same 同 MATLAB（与 numpy 不同）；补偿求和，相消也准；只收实数 |
 | signal_filter_filtfilt | filtfilt | x + 滤波器 | 零相位滤波；两端按 MATLAB 的方式奇延拓 |
 | signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
+| signal_rate_resample | resample | x, p, q | 滤波器同 MATLAB（firls × Kaiser，n = 10、β = 5），输出长度 ⌈n·p/q⌉；x 每行一个通道；两端有边缘效应 |
 
 ### 线性代数（16）
 | 工具 | MATLAB | 必填 | 要点 |
@@ -196,7 +197,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | optim_local_fminunc | fminunc | unknowns, objective, x0 | BFGS，梯度由自动微分；收敛后检查不是鞍点；目标低于 −1e20 报无下界 |
 | optim_scalar_fminbnd | fminbnd | expression, interval | 求得极小后在 101 个点上探测更低的值 |
 
-### 统计（7）
+### 统计（8）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | stats_describe_moments | mean / std / var / skewness / kurtosis / mode | x | 缺省 includenan，样本方差除以 n−1；偏度、峰度同 MATLAB（缺省有偏，峰度不减 3，bias_correction = true 为无偏）；众数忽略 NaN、并列取最小 |
@@ -206,6 +207,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | stats_regression_regress | regress | y, X | 同 MATLAB 的 b、bint、r、rint、stats，另给标准误、t、p 值；X 自带常数列；含 NaN 的行跳过；列共线报 RANK_DEFICIENT |
 | stats_distribution_eval | normpdf / normcdf / norminv、tcdf / tinv、chi2cdf、fcdf、expcdf、gamcdf、betacdf、binocdf、poisscdf 及其 pdf / inv | distribution, function, x（inv 用 p） | 九种分布；tail = upper 直接算上尾，保持相对精度；参数约定同 MATLAB；离散分位数是满足 F(k) ≥ p 的最小整数 |
 | stats_test_ttest | ttest / ttest2 | x（成对或两样本另给 y） | 只给 x 为单样本，给 y 为成对，test = two_sample 为 ttest2（vartype = unequal 即 Welch）；返回 h、p、ci、tstat、df、sd；NaN 忽略 |
+| stats_multivariate_pca | pca | X（行是观测） | 同 MATLAB 的 coeff、score、latent、tsquared、explained、mu；每列 coeff 绝对值最大的分量为正；含 NaN 的行剔除；变量量纲不同时先标准化 |
 
 ## 典型流程
 

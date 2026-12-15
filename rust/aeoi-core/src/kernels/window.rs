@@ -1,4 +1,4 @@
-//! Named window functions (spec 10.64 FI-2, 10.65; v0.4.41).
+//! Named window functions (spec 10.64 FI-2, 10.65; v0.4.41); sinc, Bessel I0 and the Kaiser window (v0.4.54, resample).
 //!
 //! Symmetric length M: w[k] = f(k/(M−1)), k = 0..M−1; M = 1 is [1]. Periodic length M (M ≥ 2) is the
 //! first M samples of a symmetric window of length M + 1 (scipy `sym=False` / `get_window(fftbins=True)`).
@@ -44,6 +44,54 @@ impl WindowKind {
             Self::Bartlett => "bartlett",
         }
     }
+}
+
+/// Normalised sinc, sin(πx)/(πx), sinc(0) = 1 (MATLAB sinc). Shared by fir1 and resample (RI-1).
+pub fn sinc(x: f64) -> f64 {
+    if x == 0.0 {
+        1.0
+    } else {
+        let px = std::f64::consts::PI * x;
+        libm::sin(px) / px
+    }
+}
+
+/// Modified Bessel function of the first kind, order 0: the power series Σ ((x/2)^k / k!)², summed until a term
+/// no longer changes the sum (all terms positive, so the relative error is a few u). Callers keep |x| ≤ 700.
+pub fn bessel_i0(x: f64) -> f64 {
+    let q = 0.25 * x * x;
+    let (mut term, mut sum) = (1.0f64, 1.0f64);
+    let mut k = 1.0f64;
+    loop {
+        term *= q / (k * k);
+        let next = sum + term;
+        if next == sum {
+            return sum;
+        }
+        sum = next;
+        k += 1.0;
+    }
+}
+
+/// Symmetric Kaiser window of length n (MATLAB kaiser(n, beta)): w[k] = I0(β·sqrt(1 − (2k/(n−1) − 1)²)) / I0(β).
+/// Computed for k ≤ (n−1)/2 and mirrored, so it is exactly symmetric. Used by resample (v0.4.54).
+pub fn kaiser(n: usize, beta: f64) -> Vec<f64> {
+    if n == 0 {
+        return Vec::new();
+    }
+    if n == 1 {
+        return vec![1.0];
+    }
+    let den = bessel_i0(beta);
+    let m = (n - 1) as f64;
+    let mut w = vec![0.0; n];
+    for k in 0..n.div_ceil(2) {
+        let r = 2.0 * k as f64 / m - 1.0;
+        let v = bessel_i0(beta * libm::sqrt((1.0 - r * r).max(0.0))) / den;
+        w[k] = v;
+        w[n - 1 - k] = v;
+    }
+    w
 }
 
 /// Length-`n` window. `n = 0` returns an empty vector (callers reject that).

@@ -119,3 +119,60 @@ pub fn odd_extend(x: &[f64], nfact: usize) -> Vec<f64> {
     }
     ext
 }
+
+/// MATLAB resample(x, p, q, n, beta) filter (v0.4.54, spec 10.81): firls(2·n·max(p, q), [0 2fc 2fc 1], [1 1 0 0])
+/// with fc = 1/(2·max(p, q)) — for equal weights and these bands firls is the truncated ideal low-pass
+/// h_k = 2fc·sinc(2fc·k), k = −n·max(p, q) … n·max(p, q) — times kaiser(L, beta), scaled so Σh = p (compensated sum).
+pub fn resample_filter(p: usize, q: usize, n: usize, beta: f64) -> Vec<f64> {
+    let pq = p.max(q);
+    let half = n * pq;
+    let len = 2 * half + 1;
+    let w = super::window::kaiser(len, beta);
+    let fc2 = 1.0 / pq as f64;
+    let mut h: Vec<f64> = (0..len).map(|k| fc2 * super::window::sinc(fc2 * (k as f64 - half as f64)) * w[k]).collect();
+    let mut acc = super::sum::Neumaier::default();
+    for &v in &h {
+        acc.add(v);
+    }
+    let s = acc.value();
+    for v in h.iter_mut() {
+        *v = p as f64 * *v / s;
+    }
+    h
+}
+
+/// MATLAB resample's alignment for a filter of length `len` (odd): `nz` leading zeros so that the downsampling
+/// by q hits the centre tap, and the number of leading output samples dropped (`delay`).
+pub fn resample_alignment(len: usize, q: usize) -> (usize, usize) {
+    let lhalf = (len - 1) / 2;
+    let nz = q - lhalf % q; // MATLAB floor(q − mod(Lhalf, q)): q when Lhalf is a multiple of q
+    let delay = (lhalf + nz) / q;
+    (nz, delay)
+}
+
+/// Output samples `first .. first + count` of upfirdn(x, h_padded, p, q) (upsample by p, filter, downsample by q),
+/// where h_padded is `nz` zeros followed by `h` (and zeros beyond). y[m] = Σ_i x[i]·h_padded[m·q − i·p], summed in
+/// increasing i with Dot2 (compensated dot product).
+pub fn upfirdn_window(x: &[f64], h: &[f64], nz: usize, p: usize, q: usize, first: usize, count: usize) -> Vec<f64> {
+    let lh = h.len() + nz;
+    (first..first + count)
+        .map(|m| {
+            let t = m * q; // index into the upsampled-and-filtered sequence
+            // terms with 0 ≤ t − i·p < lh  ⇔  i ∈ [ceil((t − lh + 1)/p), floor(t/p)]
+            let i_hi = (t / p).min(x.len().saturating_sub(1));
+            let i_lo = if t + 1 > lh { (t + 1 - lh).div_ceil(p) } else { 0 };
+            let mut acc = super::sum::Dot2::default();
+            if x.is_empty() || i_lo > i_hi {
+                return 0.0;
+            }
+            for i in i_lo..=i_hi {
+                let k = t - i * p;
+                if k >= nz {
+                    acc.add_prod(x[i], h[k - nz]);
+                }
+            }
+            let (hi, lo) = acc.hi_lo();
+            hi + lo
+        })
+        .collect()
+}

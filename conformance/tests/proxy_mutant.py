@@ -882,6 +882,34 @@ def m_spline_makima_slopes_perturbed(r): # makima slopes nudged away from Moler�
             d[len(d) // 2] = float(d[len(d) // 2]) + 0.05 * max(1.0, max(abs(float(v)) for v in d))
 
 
+def m_resample_shift(r):                 # delay compensation off by one output sample
+    d = r["y"]["data"]
+    if len(d) > 1 and r.get("p", 1) * r.get("q", 1) > 1:
+        sh = r["y"]["shape"]
+        L = sh[-1]
+        rows = [d[i * L:(i + 1) * L] for i in range(len(d) // L)]
+        r["y"]["data"] = [v for row in rows for v in (row[1:] + row[:1])]
+
+
+def m_resample_gain(r):                  # filter normalised to Σh = 1 instead of p (output scaled by 1/p)
+    p = r.get("p", 1)
+    if p > 1:
+        r["y"]["data"] = [[v[0] / p, v[1] / p] if isinstance(v, list) else (v / p if isinstance(v, (int, float)) else v) for v in r["y"]["data"]]
+
+
+def m_pca_sign(r):                       # first component with the opposite sign (sign rule ignored)
+    p, k = r["coeff"]["shape"]
+    r["coeff"]["data"] = [(-v if (i % k == 0 and isinstance(v, (int, float))) else v) for i, v in enumerate(r["coeff"]["data"])]
+    n, k2 = r["score"]["shape"]
+    r["score"]["data"] = [(-v if (i % k2 == 0 and isinstance(v, (int, float))) else v) for i, v in enumerate(r["score"]["data"])]
+
+
+def m_pca_latent_n(r):                   # latent divided by n instead of DOF = n − 1
+    dof = r.get("dof", 1)
+    if r.get("centered", True) and dof >= 1:
+        r["latent"]["data"] = [v * dof / (dof + 1) if isinstance(v, (int, float)) else v for v in r["latent"]["data"]]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1023,6 +1051,10 @@ MUTANTS = {
     "dist_inv_shifted": ("stats.distribution.eval", m_dist_inv_shifted),
     "ttest_ci_about_zero": ("stats.test.ttest", m_ttest_ci_about_zero),
     "ttest_welch_pooled_dof": ("stats.test.ttest", m_ttest_welch_pooled_dof),
+    "resample_shift": ("signal.rate.resample", m_resample_shift),
+    "resample_gain": ("signal.rate.resample", m_resample_gain),
+    "pca_sign": ("stats.multivariate.pca", m_pca_sign),
+    "pca_latent_n": ("stats.multivariate.pca", m_pca_latent_n),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

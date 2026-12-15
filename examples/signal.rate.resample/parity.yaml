@@ -1,0 +1,24 @@
+# Parity test spec — signal.rate.resample 0.5.0 (AEOI v0.4.54-draft)
+operator: signal.rate.resample
+references:
+  - {engine: mpmath, version: "mpmath 1.4.1, 50 digits", role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_resample.py,
+     golden_store: "golden/mpmath/signal.rate.resample/0.4.0/*.json",
+     note: "MATLAB's resample algorithm reimplemented at 50 digits: filter (1/P)·sinc(k/P)·kaiser(L, β) (firls on [0 2fc 2fc 1] with equal weights is this truncated ideal low-pass; checked against scipy.signal.firls), Σh = p, MATLAB alignment (nz, delay), exact upfirdn sums. NOT MATLAB output"}
+  - {engine: scipy.signal.upfirdn, role: cross_check, status: active, note: "V-11 in the generator: same f64 filter, MATLAB alignment, ≤ 1e-13 of max|y|"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "y = resample(x, p, q, n, beta) (columns); [y, b] = resample(...) for the filter"}
+runner: "cargo test --release -p aeoi-numeric --test parity_resample_pca parity_resample"
+tolerance_class: T1
+compare:
+  y: "4e-15 relative to max|y|"
+  filter: "4e-15 relative to max|h|"
+  exact: "p, q (reduced), output_length, delay, leading_zeros, y shape"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_resample)
+  y: "as above, against the golden truth"
+  independent: "the runner rebuilds the MATLAB filter from p, q, n, beta (numpy sinc, numpy.kaiser) and recomputes y with scipy.signal.upfirdn and the MATLAB alignment (1e-12 of max|y|); output length ⌈n·p/q⌉ from the request (RS-2, RS-3)"
+case_families:
+  - {name: "up2 / down3 / three_halves_sine / two_thirds / reduced_ratio", n: 5}
+  - {name: "identity (p = q after reduction: y = x)", n: 1}
+  - {name: "short_n_rect (n = 5, β = 0) / beta_high (β = 12)", n: 2}
+  - {name: "multichannel [3, n] / complex / very_short (3 samples)", n: 3}
+  - {name: "audio_like (160/147, n = 3) / q_multiple_of_half (L_half mod q = 0: MATLAB pads q zeros)", n: 2}
+  - {name: errors, n: 6, expect: "SCHEMA ×4 (p = 0, p = 1.5, n = 0, missing q), NON_FINITE (NaN), SHAPE (3-D)"}

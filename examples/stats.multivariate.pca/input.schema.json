@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.multivariate.pca/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "X"
+  ],
+  "properties": {
+    "X": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "数据矩阵 [n, p]：每行一个观测、每列一个变量；NaN 表示缺失"
+    },
+    "centered": {
+      "type": "boolean",
+      "default": true,
+      "x-aeoi-provenance": "convention",
+      "description": "是否先减去列均值，缺省 true（= MATLAB 'Centered'）"
+    },
+    "num_components": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "只返回前 k 个主成分的 coeff 与 score（= MATLAB 'NumComponents'）；latent、explained、tsquared 仍是全部"
+    },
+    "rows": {
+      "enum": [
+        "complete",
+        "all"
+      ],
+      "default": "complete",
+      "x-aeoi-provenance": "convention",
+      "description": "complete（缺省，剔除含 NaN 的行）或 all（要求没有 NaN）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "X：[n, p]，行是观测、列是变量"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "stats.multivariate.pca": {
+    "cases": 16,
+    "error_cases": 6,
+    "worst": {
+      "coeff": 4.440892098500626e-16,
+      "explained": 2.1316282072803005e-16,
+      "latent": 1.2287375614414932e-15,
+      "mu": 0.0,
+      "score": 1.4977755164241192e-15,
+      "tsquared": 1.3877787807814457e-15
+    }
+  },
+  "reference": "mpmath 50 digits (exact centring, svd_r, MATLAB sign rule); numpy.linalg.svd cross-check. Not MATLAB.",
+  "tolerance": "coeff 1e-13 absolute, score 1e-13 of max|score| (components within the numerical rank), latent 1e-14 of latent₁, tsquared 1e-13 relative (floor 1), explained 1e-14 of 100, mu 4ε relative"
+}
