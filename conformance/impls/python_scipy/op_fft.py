@@ -16,7 +16,7 @@ import aeoi_common as C
 from aeoi_common import Fail
 
 OP_ID = "signal.spectral.fft"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 METHOD_ID = "pyscipy:fft:mixed-radix-dit+bluestein"
 MAX_INPUT = 10_000_000
 MAX_OUTPUT = 10_000_000
@@ -204,8 +204,16 @@ def _manifest():
                  "exactness": {"class": "approximate", "bound_kind": "a_priori"},
                  "postconditions": ["parseval", "dft_spot_check", "all_finite"],
                  "coverage": {"parseval": "full", "dft_spot_check": "sampled", "all_finite": "full"},
-                 "guards": {"parseval": ["/X"], "dft_spot_check": ["/X"], "all_finite": ["/X"]}},
+                 "guards": {"parseval": ["/X"], "dft_spot_check": ["/X", "/frequency", "/frequency_row"], "all_finite": ["/X"]}},
     )
+
+
+def _scale_1d(n, inverse, norm):
+    if norm == "ortho":
+        return 1.0 / math.sqrt(n)
+    if (norm == "backward" and inverse) or (norm == "forward" and not inverse):
+        return 1.0 / n
+    return 1.0
 
 
 class FFT(C.Operator):
@@ -220,14 +228,39 @@ class FFT(C.Operator):
         if len(x.shape) not in (1, 2):
             raise Fail("E.VALIDATION.SHAPE", f"x 的形状 {x.shape} 不支持：只接受 [n] 或 [m, n]（FT-2）", "/x/shape",
                        {"shape": x.shape}, [C.ask_user("把数据整理成 [n] 或 [m, n]（每行一个通道）")])
+        dim = args.get("dimension", 1)
+        dim_given = "dimension" in args
+        if dim == 1 and "n2" in args:
+            op = "replace" if dim_given else "add"
+            raise Fail("E.VALIDATION.OPTION_CONFLICT", "n2 只用于二维变换（dimension = 2）", "/n2",
+                       {"conflicting_fields": ["n2", "dimension"], "mode": "1d", "mode_given": dim_given},
+                       [C.ask_user("确认做一维还是二维变换"),
+                        C.patch_remedy("use_2d", "设 dimension = 2", [{"op": op, "path": "/dimension", "value": 2}], confidence="medium", confirm=True),
+                        C.patch_remedy("remove_n2", "删除 n2", [{"op": "remove", "path": "/n2"}], confidence="medium", confirm=True)])
+        if dim == 2:
+            if len(x.shape) != 2:
+                raise Fail("E.VALIDATION.SHAPE", f"dimension = 2 要求 x 为二维矩阵 [m, n]，这里 shape = {x.shape}", "/x/shape",
+                           {"shape": x.shape}, [C.ask_user("把 x 写成二维矩阵 [m, n] 或改用 dimension = 1")])
+            if "n" in args:
+                cf = ["n", "n2"] if "n2" in args else ["n", "dimension"]
+                raise Fail("E.VALIDATION.OPTION_CONFLICT", "二维变换不能给标量 n，请用 n2 = [m, n]", "/n",
+                           {"conflicting_fields": cf, "mode": "2d", "mode_given": True},
+                           [C.patch_remedy("remove_n", "删除 n", [{"op": "remove", "path": "/n"}], confidence="medium", confirm=True)])
         L = x.shape[-1]
-        n = args.get("n", L)
-        if n < 1:
-            raise Fail("E.VALIDATION.SHAPE", "x 的最后一维长度为 0，且没有给出 n", "/x/shape", {"shape": x.shape})
+        if dim == 2:
+            m_fft, n = (int(args["n2"][0]), int(args["n2"][1])) if "n2" in args else (x.shape[0], x.shape[1])
+        else:
+            m_fft, n = (1 if len(x.shape) == 1 else x.shape[0]), args.get("n", L)
+        if n < 1 or m_fft < 1:
+            raise Fail("E.VALIDATION.SHAPE", "变换长度为 0", "/x/shape", {"shape": x.shape})
         direction = args.get("direction", "forward")
         normalization = args.get("normalization", "backward")
         sides = args.get("sides", "two")
         complex_in = x.dtype == "c128"
+        if dim == 2 and sides == "one":
+            raise Fail("E.VALIDATION.OPTION_CONFLICT", "二维变换（dimension = 2）不支持 sides = one", "/sides",
+                       {"conflicting_fields": ["sides", "dimension"], "mode": "2d", "mode_given": True},
+                       [C.patch_remedy("two_sided", "去掉 sides，返回二维双边谱", [{"op": "remove", "path": "/sides"}], confidence="high", confirm=False)])
         if sides == "one" and (complex_in or direction == "inverse"):
             fields = ["sides"] + (["x"] if complex_in else []) + (["direction"] if direction == "inverse" else [])
             why = "复数输入（dtype c128）" if complex_in else "逆变换"
@@ -237,12 +270,12 @@ class FFT(C.Operator):
                        [C.patch_remedy("two_sided", "去掉 sides，返回双边谱", [{"op": "remove", "path": "/sides"}],
                                        confidence="high", confirm=False)],
                        agent_hint="去掉 sides 得到双边谱；实数信号的单边谱要用 f64 数据做正变换")
-        m = 1 if len(x.shape) == 1 else x.shape[0]
+        m_in = 1 if len(x.shape) == 1 else x.shape[0]
         n_out = n // 2 + 1 if sides == "one" else n
-        if m * n_out > MAX_OUTPUT or m * n > MAX_INPUT:
-            raise Fail("E.RESOURCE.INPUT_TOO_LARGE", f"变换规模 m·n = {m * n} 超过上限", "/n", {"limit": MAX_INPUT},
+        if m_fft * n_out > MAX_OUTPUT or max(m_in, m_fft) * max(L, n) > MAX_INPUT:
+            raise Fail("E.RESOURCE.INPUT_TOO_LARGE", f"变换规模 {m_fft * n} 超过上限", "/n", {"limit": MAX_INPUT},
                        [C.ask_user("缩短变换长度或分段处理")])
-        return dict(x=x, n=n, L=L, m=m, direction=direction, normalization=normalization, sides=sides,
+        return dict(x=x, dim=dim, m_fft=m_fft, n=n, L=L, m=m_in, direction=direction, normalization=normalization, sides=sides,
                     complex_in=complex_in, fs=args.get("sample_rate_hz"), n_out=n_out)
 
     def estimate(self, P):
@@ -258,15 +291,87 @@ class FFT(C.Operator):
             xr, xi = vals.real.astype(np.float64), vals.imag.astype(np.float64)
         else:
             xr, xi = vals.astype(np.float64), np.zeros(vals.shape)
+        inverse = P["direction"] == "inverse"
+        norm = P["normalization"]
+        fs = P["fs"]
+        unit = "Hz" if fs is not None else "cycles/sample"
+        if P["dim"] == 2:
+            m_fft = P["m_fft"]
+            ar = np.zeros((m_fft, n), dtype=np.float64)
+            ai = np.zeros((m_fft, n), dtype=np.float64)
+            mr, mc = min(m_fft, xr.shape[0]), min(n, L)
+            ar[:mr, :mc] = xr[:mr, :mc]
+            ai[:mr, :mc] = xi[:mr, :mc]
+            sc_col = _scale_1d(n, inverse, norm)
+            sc_row = _scale_1d(m_fft, inverse, norm)
+            sc2 = sc_row * sc_col
+            br, bi = transform(ar, ai, inverse)
+            if sc_col != 1.0:
+                br, bi = br * sc_col, bi * sc_col
+            tr, ti = transform(np.ascontiguousarray(br.T), np.ascontiguousarray(bi.T), inverse)
+            if sc_row != 1.0:
+                tr, ti = tr * sc_row, ti * sc_row
+            Xr, Xi = np.ascontiguousarray(tr.T), np.ascontiguousarray(ti.T)
+            kc = np.arange(n); kk_c = np.where(kc < (n + 1) // 2, kc, kc - n).astype(np.float64)
+            kr = np.arange(m_fft); kk_r = np.where(kr < (m_fft + 1) // 2, kr, kr - m_fft).astype(np.float64)
+            freq_c = (kk_c * fs) / n if fs is not None else kk_c / n
+            freq_r = (kk_r * fs) / m_fft if fs is not None else kk_r / m_fft
+            lg = (math.ceil(math.log2(m_fft)) if m_fft > 1 else 0) + (math.ceil(math.log2(n)) if n > 1 else 0)
+            tol = 64 * (lg + 1) * C.U
+            e_in = math.fsum((ar * ar).ravel().tolist() + (ai * ai).ravel().tolist())
+            e_out = math.fsum((Xr * Xr + Xi * Xi).ravel().tolist())
+            ref = sc2 * sc2 * (m_fft * n) * e_in
+            parseval_rel = abs(e_out - ref) / ref if ref > 0 else (0.0 if e_out == 0 else math.inf)
+            rb = sorted({b for b in (0, 1, m_fft - 1, m_fft // 2, m_fft // 3, m_fft // 4, (2 * m_fft) // 3, (3 * m_fft) // 4) if 0 <= b < m_fft})
+            cb = sorted({b for b in (0, 1, n - 1, n // 2, n // 3, n // 4, (2 * n) // 3, (3 * n) // 4) if 0 <= b < n})
+            pairs = sorted({(0, 0), (m_fft - 1, n - 1), (rb[len(rb) // 2], 0), (0, cb[len(cb) // 2])} | {(rb[t % len(rb)], cb[(t * 3 + 1) % len(cb)]) for t in range(max(len(rb), len(cb)))})[:8]
+            cr, sr = _twiddles(m_fft); cc, sc_tw = _twiddles(n)
+            sgn = 1.0 if inverse else -1.0
+            absum = math.fsum(np.hypot(ar, ai).ravel().tolist())
+            spot_rel = 0.0
+            jr = np.arange(m_fft); jc = np.arange(n)
+            for pr, pc in pairs:
+                ixr = (jr * pr) % m_fft; ixc = (jc * pc) % n
+                wrr, wri = cr[ixr][:, None], (sgn * sr[ixr])[:, None]
+                wcr, wci = cc[ixc][None, :], (sgn * sc_tw[ixc])[None, :]
+                wr, wi = _cmul(wrr, wri, wcr, wci)
+                dr_m, di_m = _cmul(ar, ai, wr, wi)
+                dr = math.fsum(dr_m.ravel().tolist()) * sc2
+                di = math.fsum(di_m.ravel().tolist()) * sc2
+                diff = math.hypot(Xr[pr, pc] - dr, Xi[pr, pc] - di)
+                den = sc2 * absum
+                spot_rel = max(spot_rel, diff / den if den > 0 else (0.0 if diff == 0 else math.inf))
+            finite = bool(np.all(np.isfinite(Xr)) and np.all(np.isfinite(Xi)))
+            blue = _uses_bluestein(m_fft) or _uses_bluestein(n)
+            bound = (30.0 if blue else 10.0) * max(1, lg) * C.U
+            result = {
+                "X": C.dense_c128(Xr, Xi),
+                "frequency": {"unit": unit, "value": C.dense_f64(freq_c)},
+                "frequency_row": {"unit": unit, "value": C.dense_f64(freq_r)},
+                "n": n, "n2": [m_fft, n], "dimension": 2,
+                "direction": P["direction"], "normalization": norm, "sides": "two",
+                "input_length": L, "input_shape": [P["m"], L],
+                "frequency_resolution": {"unit": unit, "value": (fs / n) if fs is not None else 1.0 / n},
+                "frequency_row_resolution": {"unit": unit, "value": (fs / m_fft) if fs is not None else 1.0 / m_fft},
+            }
+            trust = {
+                "convergence": {"applicable": False},
+                "residual": {"parseval_rel": parseval_rel, "dft_spot_rel": spot_rel,
+                             "definition": "二维 Parseval 与抽查频点直接 DFT"},
+                "condition": {"n": n, "n2": [m_fft, n], "complex_input": P["complex_in"], "bluestein": blue},
+                "error_estimate": {"X_rel_normwise": bound, "basis": "两次一维变换的先验估计"},
+                "checks": {"parseval": bool(parseval_rel <= tol), "dft_spot_check": bool(spot_rel <= tol), "all_finite": finite},
+                "accuracy_grade": "C", "credentials": None,
+                "derived": {"scale": sc2, "spot_bins": [list(p) for p in pairs], "tolerance": tol},
+            }
+            return result, trust, []
         # FT-2: truncate or zero-pad at the end
         if n <= L:
             xr, xi = xr[:, :n].copy(), xi[:, :n].copy()
         else:
             xr = np.concatenate([xr, np.zeros((xr.shape[0], n - L))], axis=1)
             xi = np.concatenate([xi, np.zeros((xi.shape[0], n - L))], axis=1)
-        inverse = P["direction"] == "inverse"
         Xr, Xi = transform(xr, xi, inverse)
-        norm = P["normalization"]
         # FT-1 scale factor of the requested direction
         if norm == "ortho":
             sq = math.sqrt(n)
@@ -280,14 +385,12 @@ class FFT(C.Operator):
         n_out = P["n_out"]
         Xr, Xi = Xr[:, :n_out], Xi[:, :n_out]     # FT-3: one-sided is a prefix of the same transform
         # FT-4 frequency axis
-        fs = P["fs"]
         k = np.arange(n_out)
         if P["sides"] == "two":
             kk = np.where(k < (n + 1) // 2, k, k - n).astype(np.float64)
         else:
             kk = k.astype(np.float64)
         freq = (kk * fs) / n if fs is not None else kk / n
-        unit = "Hz" if fs is not None else "cycles/sample"
         # FT-6 post-conditions
         lg = math.ceil(math.log2(n)) if n > 1 else 0
         tol = 64 * (lg + 1) * C.U
@@ -332,7 +435,7 @@ class FFT(C.Operator):
         result = {
             "X": C.dense_c128(Xr.reshape(out_shape), Xi.reshape(out_shape)),
             "frequency": {"unit": unit, "value": C.dense_f64(freq)},
-            "n": n, "direction": P["direction"], "normalization": norm, "sides": P["sides"], "input_length": L,
+            "n": n, "dimension": 1, "direction": P["direction"], "normalization": norm, "sides": P["sides"], "input_length": L,
             "frequency_resolution": {"unit": unit, "value": (fs / n) if fs is not None else 1.0 / n},
         }
         trust = {

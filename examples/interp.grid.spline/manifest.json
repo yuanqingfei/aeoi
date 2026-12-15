@@ -1,16 +1,17 @@
 {
   "spec": "aeoi/0.4",
   "id": "interp.grid.spline",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Piecewise-cubic interpolant (pp form)",
-  "description": "分段三次插值多项式（= MATLAB spline 与 pchip）：给定严格递增的 x 与数据 y，返回 pp 形式（breaks 与每段系数，MATLAB mkpp 的次序）和节点斜率。method = spline（缺省，not-a-knot；给 end_slopes 则为固定端点斜率的样条，= MATLAB spline(x, [s0 y sn])）或 pchip（保形）。可选在 xq 上求值及 1、2 阶导数；范围外规则同 interp1（缺省报错）。",
+  "description": "分段三次插值多项式（= MATLAB spline、pchip 与 makima）：给定严格递增的 x 与数据 y，返回 pp 形式（breaks 与每段系数，MATLAB mkpp 的次序）和节点斜率。method = spline（缺省，not-a-knot；给 end_slopes 则为固定端点斜率的样条，= MATLAB spline(x, [s0 y sn])）、pchip（保形）或 makima（修正 Akima）。可选在 xq 上求值及 1、2 阶导数；范围外规则同 interp1（缺省报错）。",
   "category": "analysis",
   "tags": [
     "interpolation",
     "spline",
     "pchip",
     "pp",
-    "derivative"
+    "derivative",
+    "makima"
   ],
   "applicability": {
     "preconditions": [
@@ -21,7 +22,7 @@
     "not_for": [
       "平滑样条与拟合（csaps、有噪声数据）",
       "周期样条与二阶导端点条件",
-      "makima、B 样条形式（spapi）",
+      "B 样条形式（spapi）",
       "pp 的积分（ppint）"
     ],
     "siso_only": false
@@ -41,6 +42,11 @@
       {
         "type": "textbook",
         "cite": "C. Moler, Numerical Computing with MATLAB, SIAM 2004, §3（pchip、spline）"
+      },
+      {
+        "type": "paper",
+        "cite": "H. Akima, A new method of interpolation and smooth curve fitting based on local procedures, J. ACM 17(4), 1970; C. Moler, C. Ionita, Makima piecewise cubic interpolation, MathWorks Cleve's Corner, 2019",
+        "doi": "10.1145/321607.321609"
       }
     ],
     "clean_room": {
@@ -87,7 +93,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/interp.grid.spline/0.5.0/credentials",
+  "credentials": "aeoi://operators/interp.grid.spline/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

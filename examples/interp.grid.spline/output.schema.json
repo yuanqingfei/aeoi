@@ -20,14 +20,16 @@
     "method": {
       "enum": [
         "spline",
-        "pchip"
+        "pchip",
+        "makima"
       ]
     },
     "end_conditions": {
       "enum": [
         "not-a-knot",
         "clamped",
-        "pchip"
+        "pchip",
+        "makima"
       ]
     },
     "yq": {

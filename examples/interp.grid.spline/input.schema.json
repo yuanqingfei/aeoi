@@ -19,11 +19,12 @@
     "method": {
       "enum": [
         "spline",
-        "pchip"
+        "pchip",
+        "makima"
       ],
       "default": "spline",
       "x-aeoi-provenance": "convention",
-      "description": "spline（缺省，not-a-knot 三次样条，= MATLAB spline）或 pchip（保形，不过冲，= MATLAB pchip）"
+      "description": "spline（缺省，not-a-knot 三次样条，= MATLAB spline）、pchip（保形，不过冲，= MATLAB pchip）或 makima（修正 Akima，平坦段不过冲，= MATLAB makima）"
     },
     "end_slopes": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",

@@ -1,14 +1,17 @@
 {
   "spec": "aeoi/0.4",
   "id": "signal.spectral.fft",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Discrete Fourier transform",
-  "description": "计算离散傅里叶变换（正变换或逆变换），并给出每个频点对应的频率。约定全部显式：符号 e^{−2πi·jk/n}、归一化（backward 缺省，与 MATLAB fft/ifft、numpy.fft 相同）、双边或单边、频率轴顺序（numpy fftfreq）。",
+  "description": "计算一维或二维离散傅里叶变换（= MATLAB fft / ifft / fft2 / ifft2），并给出每个频点对应的频率。约定全部显式：符号 e^{−2πi·jk/n}、归一化（backward 缺省，与 MATLAB、numpy.fft 相同）、双边或单边、频率轴顺序（numpy fftfreq）。dimension = 1（缺省）沿最后一维变换；dimension = 2 对二维矩阵 [m, n] 先沿行后沿列做二维变换（可选 n2 = [m_fft, n_fft] 截断或补零）。",
   "category": "analysis",
   "tags": [
     "signal",
     "spectral",
-    "fft"
+    "fft",
+    "ifft",
+    "fft2",
+    "ifft2"
   ],
   "applicability": {
     "preconditions": [
@@ -91,7 +94,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/signal.spectral.fft/0.5.0/credentials",
+  "credentials": "aeoi://operators/signal.spectral.fft/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -161,7 +164,8 @@
       ],
       "dft_spot_check": [
         "/X",
-        "/frequency"
+        "/frequency",
+        "/frequency_row"
       ]
     }
   }

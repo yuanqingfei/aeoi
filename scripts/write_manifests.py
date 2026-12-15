@@ -1809,6 +1809,43 @@ pw_out["properties"]["method"]={"enum":["welch","periodogram"]}
 pw_out["required"]=pw_out["required"]+["method"]
 DESC["signal.spectral.pwelch"]["method"]="welch（缺省，分段平均）或 periodogram（= MATLAB periodogram：整段一次，不得给 noverlap 或整数段长，缺省矩形窗，窗向量长度须等于 n）"
 
+# ---- v0.4.53 (batch 20, added targets B / TG-1): fft2 / ifft2 in signal.spectral.fft,
+# makima in interp.grid.interp1 and interp.grid.spline. MINOR (G-2), see EXTRA_BUMP_53.
+fft["description"]="计算一维或二维离散傅里叶变换（= MATLAB fft / ifft / fft2 / ifft2），并给出每个频点对应的频率。约定全部显式：符号 e^{−2πi·jk/n}、归一化（backward 缺省，与 MATLAB、numpy.fft 相同）、双边或单边、频率轴顺序（numpy fftfreq）。dimension = 1（缺省）沿最后一维变换；dimension = 2 对二维矩阵 [m, n] 先沿行后沿列做二维变换（可选 n2 = [m_fft, n_fft] 截断或补零）。"
+fft["tags"]=fft["tags"]+["ifft","fft2","ifft2"]
+fft_in["properties"]["dimension"]={"enum":[1,2],"default":1,"x-aeoi-provenance":"convention"}
+fft_in["properties"]["n2"]={"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2}
+fft_in["x-aeoi-shape-constraints"]=["dimension = 1：x 为 [n] 或 [m, n]，沿最后一维变换","dimension = 2：x 为 [m, n]，沿两维变换（n2 = [m_fft, n_fft]）"]
+fft_out["properties"].update({
+ "dimension":{"enum":[1,2],"description":"1（沿最后一维）或 2（二维 fft2/ifft2）"},
+ "n2":{"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2,"description":"二维变换实际尺寸 [m_fft, n_fft]（dimension = 2）"},
+ "input_shape":{"type":"array","items":{"type":"integer","minimum":1},"minItems":2,"maxItems":2,"description":"二维输入原尺寸 [m, n]（dimension = 2）"},
+ "frequency_row":dict(Q,description="行向（第 0 轴，长 m_fft）每个频点的频率（dimension = 2）"),
+ "frequency_row_resolution":dict(Q,description="行向相邻频点间隔 fs/m_fft（dimension = 2）")})
+fft_out["required"]=fft_out["required"]+["dimension"]
+DESC["signal.spectral.fft"].update({
+ "x":"要变换的序列或矩阵：f64 或 c128，dimension = 1 时 [n] 或 [m, n]（m 个通道，沿最后一维变换）；dimension = 2 时二维矩阵 [m, n]。长数据可用 b64 或 ref 编码",
+ "n":"一维变换长度（只用于 dimension = 1）。缺省为 x 最后一维的长度；更短则截断，更长则在末尾补零（= MATLAB fft(x, n)）",
+ "dimension":"1（缺省，= MATLAB fft / ifft，沿最后一维）或 2（= MATLAB fft2 / ifft2，二维变换，要求 x 为 [m, n]，双边谱）",
+ "n2":"二维变换尺寸 [m_fft, n_fft]（只用于 dimension = 2，= MATLAB fft2(X, m, n)）；缺省为 x 的 [m, n]，更短截断、更长在末尾补零"})
+
+MAKIMA_REF={"type":"paper","cite":"H. Akima, A new method of interpolation and smooth curve fitting based on local procedures, J. ACM 17(4), 1970; C. Moler, C. Ionita, Makima piecewise cubic interpolation, MathWorks Cleve's Corner, 2019","doi":"10.1145/321607.321609"}
+itp["description"]="一维插值：给定严格递增的采样点 x 与数据 y，求查询点 xq 上的值。方法 linear（缺省）、nearest、previous、next、pchip（保形三次）、makima（修正 Akima 三次）、spline（not-a-knot 三次样条），与 MATLAB interp1 的同名方法相同。查询点超出数据范围时缺省报错，由调用方显式选择 nan、clamp 或 extrapolate。"
+itp["tags"]=itp["tags"]+["makima"]
+itp["provenance"]["references"]=itp["provenance"]["references"]+[MAKIMA_REF]
+itp_in["properties"]["method"]["enum"]=["linear","nearest","previous","next","pchip","makima","spline"]
+itp_out["properties"]["method"]["enum"]=["linear","nearest","previous","next","pchip","makima","spline"]
+DESC["interp.grid.interp1"]["method"]="linear（缺省）、nearest（中点归右）、previous、next、pchip（保形三次，不过冲）、makima（修正 Akima 三次，平坦段不过冲、比 pchip 平滑）、spline（not-a-knot 三次样条，C²，可能过冲）"
+
+spl["description"]="分段三次插值多项式（= MATLAB spline、pchip 与 makima）：给定严格递增的 x 与数据 y，返回 pp 形式（breaks 与每段系数，MATLAB mkpp 的次序）和节点斜率。method = spline（缺省，not-a-knot；给 end_slopes 则为固定端点斜率的样条，= MATLAB spline(x, [s0 y sn])）、pchip（保形）或 makima（修正 Akima）。可选在 xq 上求值及 1、2 阶导数；范围外规则同 interp1（缺省报错）。"
+spl["tags"]=spl["tags"]+["makima"]
+spl["applicability"]["not_for"]=["平滑样条与拟合（csaps、有噪声数据）","周期样条与二阶导端点条件","B 样条形式（spapi）","pp 的积分（ppint）"]
+spl["provenance"]["references"]=spl["provenance"]["references"]+[MAKIMA_REF]
+spl_in["properties"]["method"]["enum"]=["spline","pchip","makima"]
+spl_out["properties"]["method"]["enum"]=["spline","pchip","makima"]
+spl_out["properties"]["end_conditions"]["enum"]=["not-a-knot","clamped","pchip","makima"]
+DESC["interp.grid.spline"]["method"]="spline（缺省，not-a-knot 三次样条，= MATLAB spline）、pchip（保形，不过冲，= MATLAB pchip）或 makima（修正 Akima，平坦段不过冲，= MATLAB makima）"
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2091,7 +2128,7 @@ GUARDS["signal.filter.filter"]={"difference_equation":["/y","/zf"]}
 GUARDS["fit.poly.polyfit"]={"backward_stable":["/p","/std_errors"]}
 GUARDS["linalg.decomp.eig"]={"residual_small":["/values","/vectors"],"orthonormal":["/vectors"]}
 GUARDS["linalg.decomp.svd"]={"reconstructs":["/s","/U","/V","/rank","/cond2"],"orthonormal_u":["/U"],"orthonormal_v":["/V"]}
-GUARDS["signal.spectral.fft"]={"parseval":["/X"],"dft_spot_check":["/X","/frequency"]}
+GUARDS["signal.spectral.fft"]={"parseval":["/X"],"dft_spot_check":["/X","/frequency","/frequency_row"]}
 GUARDS["control.design.pidtune"]={"target_met":["/controller","/gains","/gains_standard"],"sub_operator_checks":["/achieved"]}
 COVERAGE["control.lti.nyquist"]={"winding_consistent":"sampled"}
 GUARDS["control.lti.nyquist"]={"all_finite":["/real","/imag"],"winding_consistent":["/encirclements","/open_loop_unstable_poles","/closed_loop_unstable_poles","/closed_loop_stable"]}
@@ -2202,12 +2239,15 @@ EXTRA_BUMP_42={op:_bump_patch for op in ("control.design.lqr","control.design.dl
 EXTRA_BUMP_47={"ode.ivp.solve":_bump_minor}
 # v0.4.52: moments gains skewness / kurtosis / mode (+ bias_correction), pwelch gains method = periodogram — MINOR (G-2).
 EXTRA_BUMP_52={"stats.describe.moments":_bump_minor,"signal.spectral.pwelch":_bump_minor}
+# v0.4.53: fft gains dimension / n2 (+ frequency_row), interp1 and spline gain method = makima — MINOR (G-2).
+EXTRA_BUMP_53={"signal.spectral.fft":_bump_minor,"interp.grid.interp1":_bump_minor,"interp.grid.spline":_bump_minor}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])
     if op in EXTRA_BUMP_42: m["version"]=EXTRA_BUMP_42[op](m["version"])
     if op in EXTRA_BUMP_47: m["version"]=EXTRA_BUMP_47[op](m["version"])
     if op in EXTRA_BUMP_52: m["version"]=EXTRA_BUMP_52[op](m["version"])
+    if op in EXTRA_BUMP_53: m["version"]=EXTRA_BUMP_53[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

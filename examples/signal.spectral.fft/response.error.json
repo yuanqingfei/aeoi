@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "signal.spectral.fft",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": null,
@@ -23,7 +23,9 @@
       "conflicting_fields": [
         "sides",
         "x"
-      ]
+      ],
+      "mode": "complex_input",
+      "mode_given": true
     },
     "remediation": [
       {

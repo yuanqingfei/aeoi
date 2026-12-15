@@ -46,7 +46,7 @@ pub const GROUPS: &[Group] = &[
         title: "信号处理（FFT、功率谱、滤波器设计与滤波、卷积、相关、峰值、时频分析、希尔伯特变换）",
         prefixes: &["signal."],
         phrases: &["信号", "滤波", "巴特沃斯", "切比雪夫", "椭圆滤波", "频谱", "傅里叶", "功率谱", "周期图", "窗函数", "卷积", "互相关", "自相关", "峰值", "时频", "包络", "采样率", "采样频率", "重采样", "抽取", "截止频率", "通带", "阻带"],
-        words: &["fft", "ifft", "fft2", "filter", "filtfilt", "butter", "cheby1", "cheby2", "ellip", "fir1", "freqz", "iir", "fir", "psd", "pwelch", "periodogram", "spectrogram", "window", "hann", "hamming", "conv", "xcorr", "findpeaks", "hilbert", "resample", "decimate", "signal"],
+        words: &["fft", "ifft", "fft2", "ifft2", "filter", "filtfilt", "butter", "cheby1", "cheby2", "ellip", "fir1", "freqz", "iir", "fir", "psd", "pwelch", "periodogram", "spectrogram", "window", "hann", "hamming", "conv", "xcorr", "findpeaks", "hilbert", "resample", "decimate", "signal"],
     },
     Group {
         id: "fit",

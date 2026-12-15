@@ -127,7 +127,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 ### 信号处理（14）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
-| signal_spectral_fft | fft / ifft | x | 缺省 backward 归一化，可选单边谱，给出频率轴 |
+| signal_spectral_fft | fft / ifft / fft2 / ifft2 | x | 缺省 backward 归一化，给出频率轴；dimension = 1（缺省，可选单边谱）或 2（二维 fft2/ifft2，可选 n2 = [m, n]，另给行向频率轴 frequency_row） |
 | signal_spectral_pwelch | pwelch / periodogram | x | 缺省 periodic Hamming 窗；不去趋势；method = periodogram 即 MATLAB periodogram（整段、缺省矩形窗） |
 | signal_spectral_spectrogram | spectrogram | x | 参数与缺省同 pwelch；返回复数 STFT s 与每段 PSD p（均为 [频点, 段]，同 MATLAB）、frequency、段中心 time |
 | signal_spectral_hilbert | hilbert | x | 返回解析信号 z（不是 H{x} 本身）、包络、展开相位；给 sample_rate_hz 才有瞬时频率；只收实数；两端有周期延拓失真 |
@@ -169,8 +169,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | fit_poly_roots | roots | p | 每个根带包含半径；重根和密集根簇单独报告 |
 | fit_poly_polyfit | polyfit | x, y, degree | 病态时建议用 center_scale |
 | fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0 | LM 算法，无约束 |
-| interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、spline |
-| interp_grid_spline | spline / pchip | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
+| interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、makima（修正 Akima，平坦段不过冲）、spline |
+| interp_grid_spline | spline / pchip / makima | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；spline 可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
 | interp_grid_interp2 | interp2 | x, y, v, xq, yq | v 为 [len(y), len(x)]；方法 linear / nearest / cubic（要求等距）/ spline；query = grid 时结果为 [len(yq), len(xq)] |
 
 ### 方程求解、积分与 ODE（6）

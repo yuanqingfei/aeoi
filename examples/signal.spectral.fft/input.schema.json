@@ -9,12 +9,12 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "要变换的序列：f64 或 c128，形状 [n] 或 [m, n]（m 个通道，沿最后一维变换，与 lsim 的 [nu, nt] 相同）。长数据可用 b64 或 ref 编码"
+      "description": "要变换的序列或矩阵：f64 或 c128，dimension = 1 时 [n] 或 [m, n]（m 个通道，沿最后一维变换）；dimension = 2 时二维矩阵 [m, n]。长数据可用 b64 或 ref 编码"
     },
     "n": {
       "type": "integer",
       "minimum": 1,
-      "description": "变换长度。缺省为 x 最后一维的长度；更短则截断，更长则在末尾补零（= MATLAB fft(x, n)）"
+      "description": "一维变换长度（只用于 dimension = 1）。缺省为 x 最后一维的长度；更短则截断，更长则在末尾补零（= MATLAB fft(x, n)）"
     },
     "direction": {
       "enum": [
@@ -53,9 +53,29 @@
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "dimension": {
+      "enum": [
+        1,
+        2
+      ],
+      "default": 1,
+      "x-aeoi-provenance": "convention",
+      "description": "1（缺省，= MATLAB fft / ifft，沿最后一维）或 2（= MATLAB fft2 / ifft2，二维变换，要求 x 为 [m, n]，双边谱）"
+    },
+    "n2": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "二维变换尺寸 [m_fft, n_fft]（只用于 dimension = 2，= MATLAB fft2(X, m, n)）；缺省为 x 的 [m, n]，更短截断、更长在末尾补零"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 或 [m, n]，沿最后一维变换"
+    "dimension = 1：x 为 [n] 或 [m, n]，沿最后一维变换",
+    "dimension = 2：x 为 [m, n]，沿两维变换（n2 = [m_fft, n_fft]）"
   ]
 }

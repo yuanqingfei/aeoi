@@ -1,4 +1,4 @@
-目标共 115 个 MATLAB 函数，已覆盖 93 个（81%），由 85 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 95 个（83%），由 85 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -60,6 +60,7 @@
 | 1 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 已有 | `diff` |
 | 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | 待做 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
+| 2 | 信号 | fft2/ifft2 | `signal.spectral.fft（二维）` | 已有 | `fft` |
 | 2 | 信号 | conv | `signal.filter.conv` | 已有 | `conv`, `sum` |
 | 2 | 信号 | xcorr | `signal.spectral.xcorr` | 已有 | `conv`, `sum` |
 | 2 | 信号 | pwelch | `signal.spectral.pwelch` | 已有 | `window`, `fft` |
@@ -87,9 +88,9 @@
 | 2 | 非线性方程与优化 | fzero | `nonlinear.root.fzero` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminbnd | `optim.scalar.fminbnd` | 已有 | `bracket`, `expr` |
 | 2 | 非线性方程与优化 | fminsearch | `optim.local.fminsearch` | 已有 | `expr` |
-| 2 | 信号 | fft2/ifft2 | `signal.spectral.fft（二维）` | 待做 | `fft` |
 | 3 | 多项式、插值、拟合 | polyfit | `fit.poly.polyfit` | 已有 | `linreg` |
 | 3 | 多项式、插值、拟合 | interp1 | `interp.grid.interp1` | 已有 | `spline` |
+| 3 | 多项式、插值、拟合 | makima | `interp.grid.interp1 / interp.grid.spline（makima）` | 已有 | `spline` |
 | 3 | 多项式、插值、拟合 | spline/pchip | `interp.grid.spline` | 已有 | `spline` |
 | 3 | 多项式、插值、拟合 | interp2 | `interp.grid.interp2` | 已有 | `spline` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
@@ -106,7 +107,6 @@
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 已有 | `quasi`, `expr` |
 | 3 | 非线性方程与优化 | linprog | `optim.linear.linprog` | 已有 | `lp` |
 | 3 | 信号 | resample | `signal.rate.resample` | 待做 | **fir1**, `filter` |
-| 3 | 多项式、插值、拟合 | makima | `interp.grid.interp1 / interp.grid.spline（makima）` | 待做 | `spline` |
 | 3 | 统计 | pca | `stats.multivariate.pca` | 待做 | `svd`, `stats` |
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
@@ -172,9 +172,9 @@
 |---|---|---|
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 15 |
-| 信号 | 18 | 14 |
-| 多项式、插值、拟合 | 11 | 7 |
+| 信号 | 18 | 15 |
+| 多项式、插值、拟合 | 11 | 8 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
 | 统计 | 12 | 10 |
-| 合计 | 115 | 93（81%） |
+| 合计 | 115 | 95（83%） |

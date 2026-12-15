@@ -2,6 +2,42 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.53-draft（2026-12-15）
+
+起因：第 20 批，第 2 层最后一个目标与第 3 层 B 类目标（已有算子的选项，TG-1）：二维傅里叶变换 `fft2 / ifft2` 进 `signal.spectral.fft`（10.17），修正 Akima 三次插值 `makima` 进 `interp.grid.interp1`（10.20）与 `interp.grid.spline`（10.75）。作者的决定（2026-12-14）：`fft` 增加 `dimension: 1 | 2`（缺省 1）与可选二维尺寸 `n2: [m_fft, n_fft]`，先沿行再沿列变换，额外返回行向频率轴 `frequency_row`；`makima` 写入共享内核 `kernels::spline::makima_slopes`，同时加入 `interp1` 与 `spline`（与 `end_slopes` 互斥，`spline_c2` 与 `local_bounds` 置 `null`）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.17 FT-7（新） | 二维 DFT（`dimension = 2`）：要求二维输入 `[m_in, n_in]`，`n2 = [m_fft, n_fft]` 截断或补零，与标量 `n` 及 `sides = one` 报 `OPTION_CONFLICT`（F-8）；先沿行后沿列各调 `kernels::fft` 并乘各轴缩放因子；输出 `n2`、`input_shape`、`frequency_row`、`frequency_row_resolution`；二维 Parseval 与分解旋转因子双层补偿求和直接 DFT 抽查 |
+| 2 | 10.20 IP-2、IP-5、IP-6 | `method = makima`（Moler & Ionita 2019）：`n = 2` 退化为直线，两端二次外推补虚拟弦斜率，权重 `|Δm| + |Σm|/2`，`w₁ + w₂ = 0` 时 `s_k = 0`；不采用 scipy 沿袭经典 Akima 的 `1e-9·max(w₁ + w₂)` 全局截断；`local_bounds` 与 `spline_c2` 置 `null` |
+| 3 | 10.75 SP-1、SP-2、SP-5、SP-6 | `method = makima`（与 `interp1` 同一内核，RI-1），`end_conditions = makima`，与 `end_slopes` 冲突报 `OPTION_CONFLICT` |
+| 4 | 第 10 章索引、版本 | `fft`、`interp1`、`spline` 升为 0.6.0（MINOR，G-2）；roadmap 95 / 115（83%） |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::spline` | 新增 `makima_slopes` |
+| `aeoi-numeric::fft`、`interp1`、`pp` | `fft` 二维模式（`dimension = 2`、`n2`）；`interp1` 与 `spline` 增加 `method = makima` |
+| `conformance/impls/python_scipy` | `op_fft.py`、`op_interp1.py` 同步升至 0.6.0 并实现 `dimension = 2` 与 `makima` |
+| golden | `fft` 新增 17 例（13 例成功含 2 例 mpmath 50 位直接二维 DFT、4 例错误）；`interp1` 新增 11 例 `makima`（50 位 mpmath 与 scipy `CubicHermiteSpline` 交叉核对，含三点平坦台阶、斜坡轻微过冲、10¹² 跨度局部性用例）；`spline` 新增 9 例 `makima`（1 例错误） |
+| 一致性规则 | `rule_fft` 二维分支（Frobenius 范数、双轴频率、二维 Parseval 独立重算）；`rule_interp1`（makima 不查区间界）；`rule_spline`（由请求的 x、y 独立重算 makima 斜率）。代理改写新增 4 种 |
+| 示例与测试台 | `fft` 二维平面波示例、`interp1` 与 `spline` 的 `makima` 台阶示例；`aeoi-bridge::select` 补 `ifft2`；网页直接计算 `FN` 加入 `fft2`、`ifft2`、`spline`、`pchip`、`makima` |
+
+**开发中发现的问题**
+
+- scipy `Akima1DInterpolator(method="makima")`（1.13 引入）沿用了经典 Akima 实现中的全局截断 `w₁ + w₂ ≤ 1e-9·max(w₁ + w₂)`，未过阈值时回退到 `0.5·(m_{k+1} + m_{k−2})`。`makima` 的修正权重本身已消除了非零等斜率处的 `0/0` 奇异（`w₁ + w₂ = 0` 当且仅当相邻四个弦斜率全为 0）；保留全局截断会让本应只依赖 5 点局部模板的插值失去局部性——序列远处出现一个 10¹² 尖峰时，平缓区的斜率会被静默改掉。此外 scipy 1.13–1.14 在 `n = 2` 时未初始化虚拟斜率槽位。规范按 Moler & Ionita 原定义只对 `w₁ + w₂ = 0` 置 `s_k = 0`，`n = 2` 退化为直线，并用 10¹² 跨度 golden 用例专门锁定局部性。
+- 单一二维平面波的二维频谱中绝大部分行为全 0；若沿用一维多通道“逐行除以该行参考范数”的比较方式，全 0 行上的舍入噪声会被除以 `DBL_MIN` 而误报失败。二维模式改为按整个频谱矩阵的 Frobenius 范数比较。
+
+**结果**
+
+- parity：`fft` 61 例（12 例错误），与 numpy 最大相对差 1.0e-15，与 mpmath 50 位真值 5.3e-16；`interp1` 67 例（12 例错误，34 例与参考逐位相同），最大偏差 3.0e-16·max(1, max|y|)；`spline` 35 例（8 例错误），系数、斜率、值、导数与参考最大相对差 ≤ 1.1e-15。
+- `cargo test --workspace --release` 全部通过；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2490 通过 / 0 失败 / 203 跳过（2693 例）；Python 第二实现 19 个算子 764 通过 / 0 失败 / 3 跳过。有数值规则的算子 74 / 85（87%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 148 种（新增 4 种）。
+
 ## 网页测试台：按问题筛选工具、重试说明、直接计算的提示（2026-12-13，不改规范版本号）
 
 起因：作者问截图里的“空回合”是不是问题。那是 Gemini 3.1 flash-lite 把函数调用写成 `call:default_api:linalg_matrix_inv{…}` 被服务商退回（`MALFORMED_FUNCTION_CALL`），测试台重试后得到正确结果；但每一步都重发 85 个工具的声明（约 9 万输入 token），重试让一次求逆花了 18 万 token。作者同意按问题筛选工具，并保留直接计算模式里补充的提示。

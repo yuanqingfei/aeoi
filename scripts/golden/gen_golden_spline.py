@@ -9,7 +9,8 @@ polynomial itself (V-11, independent of scipy). NOT MATLAB output.
 import hashlib, json, os, platform, shutil
 import numpy as np
 import scipy
-from scipy.interpolate import CubicSpline, PchipInterpolator
+import mpmath as mp
+from scipy.interpolate import CubicHermiteSpline, CubicSpline, PchipInterpolator
 
 SEED = 20261210
 rng = np.random.default_rng(SEED)
@@ -45,6 +46,28 @@ def flat(a):
     return [float(v) if np.isfinite(v) else "NaN" for v in np.asarray(a, float).ravel()]
 
 
+def makima_slopes_mp(x, y):
+    """50-digit exact Moler–Ionita (2019) modified Akima slopes."""
+    mp.mp.dps = 50
+    xs = [mp.mpf(float(v)) for v in x]; ys = [mp.mpf(float(v)) for v in y]
+    n = len(xs)
+    if n == 2:
+        m0 = (ys[1] - ys[0]) / (xs[1] - xs[0])
+        return [m0, m0]
+    m = [mp.mpf(0)] * (n + 3)
+    for k in range(n - 1):
+        m[k + 2] = (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k])
+    m[1] = 2 * m[2] - m[3]; m[0] = 2 * m[1] - m[2]
+    m[n + 1] = 2 * m[n] - m[n - 1]; m[n + 2] = 2 * m[n + 1] - m[n]
+    d = []
+    for k in range(n):
+        w1 = abs(m[k + 3] - m[k + 2]) + abs(m[k + 3] + m[k + 2]) / 2
+        w2 = abs(m[k + 1] - m[k]) + abs(m[k + 1] + m[k]) / 2
+        w12 = w1 + w2
+        d.append(mp.mpf(0) if w12 == 0 else (w1 * m[k + 1] + w2 * m[k + 2]) / w12)
+    return d
+
+
 def case(family, x, y, method="spline", end_slopes=None, xq=None, deriv=None, extrap=None, exact=None, warn=None):
     x = np.asarray(x, float); Y = np.asarray(y, float); Y2 = np.atleast_2d(Y)
     req = {"x": enc(x), "y": enc(Y)}
@@ -61,6 +84,9 @@ def case(family, x, y, method="spline", end_slopes=None, xq=None, deriv=None, ex
     for r, yy in enumerate(Y2):
         if method == "pchip":
             p = PchipInterpolator(x, yy, extrapolate=True)
+        elif method == "makima":
+            sl_mp = makima_slopes_mp(x, yy)
+            p = CubicHermiteSpline(x, yy, [float(s) for s in sl_mp], extrapolate=True)
         elif E is not None:
             p = CubicSpline(x, yy, bc_type=((1, E[r, 0]), (1, E[r, 1])), extrapolate=True)
         else:
@@ -79,8 +105,9 @@ def case(family, x, y, method="spline", end_slopes=None, xq=None, deriv=None, ex
                 outs[k].append(v)
     one = Y.ndim == 1
     sq = (lambda a: a[0]) if one else (lambda a: np.array(a))
+    end_c = method if method in ("pchip", "makima") else ("clamped" if E is not None else "not-a-knot")
     exp = {"coefs": flat(sq(coefs)), "coefs_shape": list(np.shape(sq(coefs))), "slopes": flat(sq(slopes)),
-           "y_scale": float(np.max(np.abs(Y2))), "end_conditions": "pchip" if method == "pchip" else ("clamped" if E is not None else "not-a-knot")}
+           "y_scale": float(np.max(np.abs(Y2))), "end_conditions": end_c}
     if xq is not None:
         for k, name in enumerate(["yq", "dyq", "d2yq"][: d + 1]):
             exp[name] = flat(sq(outs[k]))
@@ -140,4 +167,22 @@ save("err_not_increasing", {"x": enc([0.0, 2.0, 1.0]), "y": y3}, expected_error=
 save("err_out_of_range", {"x": v3, "y": y3, "xq": enc([2.5])}, expected_error="E.DOMAIN.EXTRAPOLATION_REQUIRED")
 save("err_columns", {"x": v3, "y": enc(np.zeros((3, 2)))}, expected_error="E.VALIDATION.SHAPE")
 save("err_bad_derivative", {"x": v3, "y": y3, "xq": enc([1.0]), "derivatives": 3}, expected_error="E.VALIDATION.SCHEMA")
+
+# --- v0.4.53: method = makima
+rng_mk = np.random.default_rng(20261214)
+x_mk = np.sort(np.concatenate([[0.0, 10.0], rng_mk.uniform(0.0, 10.0, 8)]))
+y_mk = np.sin(x_mk) + 0.1 * x_mk
+q_mk = np.concatenate([rng_mk.uniform(0.0, 10.0, 12), x_mk[[0, 4, 9]]])
+case("makima_random", x_mk, y_mk, method="makima", xq=q_mk, deriv=2)
+case("makima_pp_only", x_mk, y_mk, method="makima")
+case("makima_flat_step", np.arange(1.0, 8.0), [-1.0, -1.0, -1.0, 0.0, 1.0, 1.0, 1.0], method="makima", xq=np.linspace(1.0, 7.0, 25), deriv=1)
+ql_mk = rng_mk.uniform(0.0, 10.0, 6)
+case("makima_line_exact", x_mk, lin(x_mk), method="makima", xq=ql_mk, deriv=2,
+     exact={"yq_exact": flat(lin(ql_mk)), "dyq_exact": flat(np.full(6, 2.5)), "d2yq_exact": flat(np.zeros(6))})
+case("makima_two_points", [0.0, 2.0], [1.0, 5.0], method="makima", xq=[0.5, 1.5], deriv=2,
+     exact={"yq_exact": [2.0, 4.0], "dyq_exact": [2.0, 2.0], "d2yq_exact": [0.0, 0.0]})
+case("makima_three_points", [0.0, 1.0, 3.0], [1.0, 0.0, 4.0], method="makima", xq=[0.4, 2.2], deriv=1)
+case("makima_multichannel", x_mk, np.vstack([y_mk, np.cos(x_mk)]), method="makima", xq=[0.5, 5.0, 9.5], deriv=1)
+case("makima_extrapolate", x_mk[:6], y_mk[:6], method="makima", xq=[-0.5, 1.0, float(x_mk[5]) + 0.5], deriv=1, extrap="extrapolate", warn="W.ACCURACY.EXTRAPOLATED")
+save("err_makima_end_slopes", {"x": v3, "y": y3, "method": "makima", "end_slopes": enc([0.0, 0.0])}, expected_error="E.VALIDATION.OPTION_CONFLICT")
 print(f"{OP}: {count} cases")

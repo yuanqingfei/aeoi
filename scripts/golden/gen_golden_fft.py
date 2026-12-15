@@ -138,6 +138,90 @@ save("python-control", "nonfinite", {"x": {"dtype": "f64", "shape": [3], "data":
 save("python-control", "n_zero", {"x": enc(np.ones(4)), "n": 0}, expected_error="E.VALIDATION.SCHEMA")
 save("python-control", "missing_x", {"n": 4}, expected_error="E.VALIDATION.SCHEMA")
 save("python-control", "bad_normalization", {"x": enc(np.ones(4)), "normalization": "unitary"}, expected_error="E.VALIDATION.SCHEMA")
+
+# ---- v0.4.53: 2-D transform (fft2 / ifft2, dimension = 2, FT-7)
+rng2 = np.random.default_rng(20261214)
+
+
+def ref_numpy2(x, n2=None, direction="forward", norm="backward", fs=None):
+    x = np.asarray(x)
+    s = tuple(n2) if n2 is not None else x.shape
+    X = (np.fft.ifft2 if direction == "inverse" else np.fft.fft2)(x, s=s, norm=norm)
+    fc = np.fft.fftfreq(s[1], d=1.0 / (fs or 1.0))
+    fr = np.fft.fftfreq(s[0], d=1.0 / (fs or 1.0))
+    return X, fc, fr, list(s)
+
+
+def expected_of2(X, fc, fr, s, x, direction, norm, fs):
+    X = np.asarray(X)
+    return {"X": [[float(z.real), float(z.imag)] for z in X.ravel()], "shape": list(X.shape),
+            "frequency": [float(v) for v in fc], "frequency_row": [float(v) for v in fr],
+            "frequency_unit": "Hz" if fs else "cycles/sample",
+            "n": int(s[1]), "n2": [int(s[0]), int(s[1])], "dimension": 2,
+            "input_length": int(np.shape(x)[1]), "input_shape": [int(np.shape(x)[0]), int(np.shape(x)[1])],
+            "direction": direction, "normalization": norm, "sides": "two"}
+
+
+def case2(family, x, n2=None, direction=None, norm=None, fs=None):
+    req = {"x": enc(x), "dimension": 2}
+    if n2 is not None: req["n2"] = list(n2)
+    if direction is not None: req["direction"] = direction
+    if norm is not None: req["normalization"] = norm
+    if fs is not None: req["sample_rate_hz"] = fs
+    X, fc, fr, s = ref_numpy2(x, n2, direction or "forward", norm or "backward", fs)
+    save("python-control", family, req, expected_of2(X, fc, fr, s, x, direction or "forward", norm or "backward", fs))
+
+
+def mp_dft2(x, inverse, norm):
+    mp.mp.dps = 50
+    x = np.asarray(x)
+    m, n = x.shape
+    sgn = 1 if inverse else -1
+    sc = lambda L: {"backward": (mp.mpf(1) / L if inverse else mp.mpf(1)),
+                    "ortho": 1 / mp.sqrt(L),
+                    "forward": (mp.mpf(1) if inverse else mp.mpf(1) / L)}[norm]
+    s = sc(m) * sc(n)
+    A = [[mp.mpc(complex(x[r, c])) for c in range(n)] for r in range(m)]
+    out = np.zeros((m, n), dtype=complex)
+    for kr in range(m):
+        for kc in range(n):
+            tot = mp.fsum(
+                A[r][c] * mp.expjpi(sgn * 2 * (mp.mpf((r * kr) % m) / m + mp.mpf((c * kc) % n) / n))
+                for r in range(m) for c in range(n)
+            )
+            out[kr, kc] = complex(s * tot)
+    return out
+
+
+def case2_mp(family, x, direction="forward", norm="backward"):
+    x = np.asarray(x)
+    req = {"x": enc(x), "dimension": 2}
+    if direction != "forward": req["direction"] = direction
+    if norm != "backward": req["normalization"] = norm
+    Xc = mp_dft2(x, direction == "inverse", norm)
+    Xnp, _, _, _ = ref_numpy2(x, direction=direction, norm=norm)
+    assert np.linalg.norm(Xc - Xnp) / max(np.linalg.norm(Xc), 1e-30) < 1e-13, family
+    m, n = x.shape
+    save("mpmath", family, req, expected_of2(Xc, np.fft.fftfreq(n), np.fft.fftfreq(m), [m, n], x, direction, norm, None))
+
+
+rr, cc = np.meshgrid(np.arange(8), np.arange(12), indexing="ij")
+case2("fft2_single_wave", np.cos(2 * np.pi * (2 * rr / 8.0 + 3 * cc / 12.0)), fs=120.0)
+imp2 = np.zeros((8, 8)); imp2[0, 0] = 1.0
+case2("fft2_impulse", imp2)
+case2("fft2_real_pow2", rng2.normal(size=(16, 32)))
+case2("fft2_composite_prime", rng2.normal(size=(15, 17)))
+xc2 = rng2.normal(size=(12, 10)) + 1j * rng2.normal(size=(12, 10))
+for norm in ("backward", "ortho", "forward"):
+    case2("fft2_norm_forward", xc2, norm=norm)
+    case2("fft2_norm_inverse", xc2, direction="inverse", norm=norm)
+case2("fft2_pad_truncate", rng2.normal(size=(10, 14)), n2=[16, 8])
+case2_mp("fft2_exact_real", rng2.normal(size=(7, 9)))
+case2_mp("fft2_exact_complex_inverse_ortho", rng2.normal(size=(5, 6)) + 1j * rng2.normal(size=(5, 6)), direction="inverse", norm="ortho")
+save("python-control", "fft2_1d_input", {"x": enc(np.ones(8)), "dimension": 2}, expected_error="E.VALIDATION.SHAPE")
+save("python-control", "fft2_one_sided", {"x": enc(np.ones((4, 4))), "dimension": 2, "sides": "one"}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("python-control", "fft2_scalar_n", {"x": enc(np.ones((4, 4))), "dimension": 2, "n": 8}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("python-control", "fft2_n2_in_1d", {"x": enc(np.ones((4, 4))), "n2": [8, 8]}, expected_error="E.VALIDATION.OPTION_CONFLICT")
 print("fft golden:", count)
 
 # ---- published examples
@@ -145,8 +229,10 @@ E = f"examples/{OP}"
 fs_ex = 1000.0
 t_ex = np.arange(100) / fs_ex
 x_ex = np.sin(2 * np.pi * 50 * t_ex) + 0.5 * np.sin(2 * np.pi * 120 * t_ex)
+x2_ex = np.cos(2 * np.pi * (rr / 8.0 + 2 * cc / 12.0))
 ex = {"request.json": {"x": enc(x_ex), "sample_rate_hz": fs_ex, "sides": "one"},
       "request.complex.json": {"x": enc(np.exp(2j * np.pi * 2 * np.arange(8) / 8)), "normalization": "ortho"},
+      "request.fft2.json": {"x": enc(x2_ex), "dimension": 2},
       "request.error.json": {"x": enc(np.exp(2j * np.pi * 2 * np.arange(8) / 8)), "sides": "one"}}
 ref = {"note": "numpy.fft (pocketfft); NOT MATLAB output"}
 for name, req in ex.items():
@@ -155,5 +241,7 @@ X1, f1, _ = ref_numpy(x_ex, sides="one", fs=fs_ex)
 ref["request.json"] = {"X": [[float(z.real), float(z.imag)] for z in X1], "frequency": [float(v) for v in f1]}
 X2, f2, _ = ref_numpy(np.exp(2j * np.pi * 2 * np.arange(8) / 8), norm="ortho")
 ref["request.complex.json"] = {"X": [[float(z.real), float(z.imag)] for z in X2], "frequency": [float(v) for v in f2]}
+X2d, fc2, fr2, _ = ref_numpy2(x2_ex)
+ref["request.fft2.json"] = {"X": [[float(z.real), float(z.imag)] for z in X2d.ravel()], "frequency": [float(v) for v in fc2], "frequency_row": [float(v) for v in fr2]}
 open(f"{E}/reference.python-control.json", "w").write(json.dumps(ref, indent=1) + "\n")
 print("fft examples →", E)

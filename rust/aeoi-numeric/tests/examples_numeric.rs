@@ -39,13 +39,17 @@ fn fft_example() {
     let op = "signal.spectral.fft";
     let dir = format!("examples/{op}");
     let rf = read(&format!("{dir}/reference.python-control.json"));
-    for (rq, rs) in [("request.json", "response.success.json"), ("request.complex.json", "response.complex.json")] {
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.complex.json", "response.complex.json"), ("request.fft2.json", "response.fft2.json")] {
         let env = call(op, &read(&format!("{dir}/{rq}")));
         assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
         assert_eq!(env["operator"]["build"].as_str().unwrap().split(' ').next(), Some("aeoi-numeric"), "build names the implementing crate");
         assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
         assert!(cmax(&env["result"]["X"]["data"], &rf[rq]["X"]) <= 1e-12, "{rq}: X vs numpy");
         assert_eq!(env["result"]["frequency"]["value"]["data"].as_array().unwrap().len(), rf[rq]["frequency"].as_array().unwrap().len());
+        if rq == "request.fft2.json" {
+            assert_eq!(env["result"]["dimension"], 2);
+            assert_eq!(env["result"]["frequency_row"]["value"]["data"].as_array().unwrap().len(), rf[rq]["frequency_row"].as_array().unwrap().len());
+        }
     }
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
@@ -129,7 +133,7 @@ fn interp1_example() {
     let op = "interp.grid.interp1";
     let dir = format!("examples/{op}");
     let rf = read(&format!("{dir}/reference.python-control.json"));
-    for (rq, rs) in [("request.json", "response.success.json"), ("request.spline.json", "response.spline.json")] {
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.makima.json", "response.makima.json"), ("request.spline.json", "response.spline.json")] {
         let env = call(op, &read(&format!("{dir}/{rq}")));
         assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
         assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
@@ -141,7 +145,7 @@ fn interp1_example() {
         let (lo, hi) = got.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), &v| (a.min(v), b.max(v)));
         if rq == "request.json" {
             assert!(lo >= 0.0 && hi <= 4.0, "pchip stays in the data range");
-        } else {
+        } else if rq == "request.spline.json" {
             assert!(lo < 0.0 && hi > 4.0, "spline overshoots on step data");
         }
     }
@@ -879,14 +883,16 @@ fn integral2_example() {
 fn spline_example() {
     let op = "interp.grid.spline";
     let dir = format!("examples/{op}");
-    for (rq, rs) in [("request.json", "response.success.json"), ("request.pchip.json", "response.pchip.json")] {
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.pchip.json", "response.pchip.json"), ("request.makima.json", "response.makima.json")] {
         let env = call(op, &read(&format!("{dir}/{rq}")));
         assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
         assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
         assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
     }
-    let p = call(op, &read(&format!("{dir}/request.pchip.json")));
-    assert!(p["result"]["yq"]["data"].as_array().unwrap().iter().all(|v| (0.0..=1.0).contains(&v.as_f64().unwrap())), "pchip does not overshoot");
+    for rq in ["request.pchip.json", "request.makima.json"] {
+        let p = call(op, &read(&format!("{dir}/{rq}")));
+        assert!(p["result"]["yq"]["data"].as_array().unwrap().iter().all(|v| (0.0..=1.0).contains(&v.as_f64().unwrap())), "{rq} does not overshoot on 3-flat step");
+    }
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
     assert_eq!(e["error"]["details"]["conflicting_fields"], serde_json::json!(["method", "end_slopes"]));

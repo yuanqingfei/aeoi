@@ -82,7 +82,12 @@ fn parity_spline() {
         assert_eq!(env["trust"]["checks"]["pieces_interpolate"], true, "{fam}: {}", env["trust"]["residual"]);
         if r["method"] == "spline" {
             assert_eq!(env["trust"]["checks"]["spline_c2"], true, "{fam}: {}", env["trust"]["residual"]);
+            assert!(env["trust"]["checks"]["local_bounds"].is_null(), "{fam}");
+        } else if r["method"] == "makima" {
+            assert!(env["trust"]["checks"]["spline_c2"].is_null(), "{fam}");
+            assert!(env["trust"]["checks"]["local_bounds"].is_null(), "{fam}");
         } else if r.get("yq").is_some() {
+            assert!(env["trust"]["checks"]["spline_c2"].is_null(), "{fam}");
             assert_eq!(env["trust"]["checks"]["local_bounds"], true, "{fam}");
         }
         let codes: Vec<&str> = env["warnings"].as_array().unwrap().iter().map(|w| w["code"].as_str().unwrap()).collect();

@@ -856,6 +856,32 @@ def m_pwelch_method_echo(r):             # method echo always "welch"
         r["method"] = "welch"
 
 
+def m_fft2_row_freq_shifted(r):          # fftshift applied to frequency_row on 2-D FFT
+    if r.get("dimension") == 2 and "frequency_row" in r:
+        d = r["frequency_row"]["value"]["data"]
+        k = len(d) // 2
+        r["frequency_row"]["value"]["data"] = d[k:] + d[:k]
+
+
+def m_fft2_1d_scale(r):                  # 2-D inverse/ortho uses 1-D factor instead of (m*n)
+    if r.get("dimension") == 2 and (r.get("direction") == "inverse" or r.get("normalization") != "backward"):
+        m = r["n2"][0]
+        fac = m ** 0.5 if r.get("normalization") == "ortho" else float(m)
+        r["X"]["data"] = [[z[0] * fac, z[1] * fac] for z in r["X"]["data"]]
+
+
+def m_interp1_makima_as_pchip(r):        # makima mis-echoed as pchip
+    if r.get("method") == "makima":
+        r["method"] = "pchip"
+
+
+def m_spline_makima_slopes_perturbed(r): # makima slopes nudged away from Moler–Ionita weights
+    if r.get("method") == "makima" and "slopes" in r:
+        d = r["slopes"]["data"]
+        if len(d) >= 3:
+            d[len(d) // 2] = float(d[len(d) // 2]) + 0.05 * max(1.0, max(abs(float(v)) for v in d))
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1001,6 +1027,10 @@ MUTANTS = {
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),
     "pwelch_method_echo": ("signal.spectral.pwelch", m_pwelch_method_echo),
+    "fft2_row_freq_shifted": ("signal.spectral.fft", m_fft2_row_freq_shifted),
+    "fft2_1d_scale": ("signal.spectral.fft", m_fft2_1d_scale),
+    "interp1_makima_as_pchip": ("interp.grid.interp1", m_interp1_makima_as_pchip),
+    "spline_makima_slopes_perturbed": ("interp.grid.spline", m_spline_makima_slopes_perturbed),
 }
 
 

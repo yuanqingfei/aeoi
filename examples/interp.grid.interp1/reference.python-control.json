@@ -1,5 +1,5 @@
 {
- "note": "scipy PchipInterpolator / CubicSpline(not-a-knot); NOT MATLAB output",
+ "note": "scipy PchipInterpolator / CubicHermiteSpline (makima, cross-checked at 50 digits) / CubicSpline(not-a-knot); NOT MATLAB output",
  "request.json": {
   "yq": [
    0.0,
@@ -12,6 +12,21 @@
    2.5,
    4.0,
    4.0,
+   4.0
+  ]
+ },
+ "request.makima.json": {
+  "yq": [
+   0.0,
+   -0.109375,
+   0.0,
+   0.46875,
+   1.0,
+   1.0,
+   1.0,
+   2.40625,
+   4.0,
+   4.328125,
    4.0
   ]
  },

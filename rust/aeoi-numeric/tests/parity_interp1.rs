@@ -66,6 +66,9 @@ fn parity_interp1() {
         if method == "spline" {
             assert_eq!(env["trust"]["checks"]["spline_c2"], true, "{fam}: spline_c2 {}", env["trust"]);
             assert!(env["trust"]["checks"]["local_bounds"].is_null(), "{fam}: local_bounds should be null {}", env["trust"]);
+        } else if method == "makima" {
+            assert!(env["trust"]["checks"]["spline_c2"].is_null(), "{fam}: spline_c2 should be null {}", env["trust"]);
+            assert!(env["trust"]["checks"]["local_bounds"].is_null(), "{fam}: local_bounds should be null {}", env["trust"]);
         } else {
             assert!(env["trust"]["checks"]["spline_c2"].is_null(), "{fam}: spline_c2 should be null {}", env["trust"]);
             assert_eq!(env["trust"]["checks"]["local_bounds"], true, "{fam}: local_bounds {}", env["trust"]);

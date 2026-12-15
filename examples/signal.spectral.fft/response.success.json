@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "signal.spectral.fft",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -284,6 +284,7 @@
       }
     },
     "n": 100,
+    "dimension": 1,
     "direction": "forward",
     "normalization": "backward",
     "sides": "one",
@@ -339,7 +340,7 @@
     "method": {
       "id": "aeoi:fft:kernels-mixed-radix",
       "routine": "fft::transform",
-      "provenance": "aeoi://operators/signal.spectral.fft/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/signal.spectral.fft/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -390,14 +391,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:d0de90d3c09d5dda43d9c5ea9fc2610d3c82b9bc17680d9c65774cfff56375b6",
-      "result": "sha256:ffbecb03110c4eb5e06cb75dc7a47fee25123a691e673357bab0007adb1fd7b5",
-      "output_hash": "sha256:cdc0bbcef66028e3df83f5044a369c3aa4d1b2f60b136a89c0e47603046ea8ae",
+      "request": "sha256:fc24b427f783eb2822f2b5df70e7d15eda56fd6089de20c03b5486accccbf192",
+      "result": "sha256:b7c46248d381b98056b37eb20b444f793ee59936697da0c18da8d21e6e7f416b",
+      "output_hash": "sha256:f7df90570cbeb515f6862472b7de61421db47631e015768d170308a437f0c029",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of signal.spectral.fft@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of signal.spectral.fft@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -412,8 +413,8 @@
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T1",
-    "input_hash": "sha256:a19068046629f070a4e02a83d7197d6e35d0a4a5b8733a2c4ca28c8608670a4a",
-    "output_hash": "sha256:cdc0bbcef66028e3df83f5044a369c3aa4d1b2f60b136a89c0e47603046ea8ae",
+    "input_hash": "sha256:356ba6897a40365073e4a5ad8cf459779839a9ad9b77832fe00a5bb5ffd3596c",
+    "output_hash": "sha256:f7df90570cbeb515f6862472b7de61421db47631e015768d170308a437f0c029",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -427,6 +428,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.227056
+    "wall_ms": 65.465045
   }
 }

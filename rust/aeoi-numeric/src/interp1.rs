@@ -2,13 +2,14 @@
 //!
 //! Methods: linear (numpy.interp arithmetic), nearest (ties → right neighbour, scipy "nearest-up": choose
 //! x[i+1] iff xq ≥ x[i]/2 + x[i+1]/2), previous, next, pchip (Fritsch–Butland slopes, scipy
-//! PchipInterpolator = MATLAB pchip), spline (cubic, not-a-knot ends = MATLAB spline / scipy CubicSpline).
+//! PchipInterpolator = MATLAB pchip), makima (Moler–Ionita modified Akima = MATLAB makima, v0.4.53),
+//! spline (cubic, not-a-knot ends = MATLAB spline / scipy CubicSpline).
 //! Cubic pieces are evaluated like scipy PPoly: c = [t/h, (m − s_i)/h − t, s_i, y_i], t = (s_i + s_{i+1} − 2m)/h,
 //! p = ((c0·d + c1)·d + c2)·d + c3, d = xq − x_i. A query equal to a node returns that node's y exactly.
 //! Outside [x_0, x_{n−1}]: extrapolation = error (default, author's decision 2026-11-25) | nan | clamp |
 //! extrapolate (linear/cubic: the end piece continued; nearest/previous/next: the end value).
 use aeoi_core::error::{modify_input, OpError, Warning};
-use aeoi_core::kernels::spline::{c2_rel, coeffs, horner, interval, pchip_slopes, piece_end_rel, spline_slopes};
+use aeoi_core::kernels::spline::{c2_rel, coeffs, horner, interval, makima_slopes, pchip_slopes, piece_end_rel, spline_slopes};
 use aeoi_core::matrix::{parse_array, Array, Elems};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Value};
@@ -24,6 +25,7 @@ enum Method {
     Previous,
     Next,
     Pchip,
+    Makima,
     Spline,
 }
 impl Method {
@@ -34,11 +36,15 @@ impl Method {
             Method::Previous => "previous",
             Method::Next => "next",
             Method::Pchip => "pchip",
+            Method::Makima => "makima",
             Method::Spline => "spline",
         }
     }
     fn cubic(self) -> bool {
-        matches!(self, Method::Pchip | Method::Spline)
+        matches!(self, Method::Pchip | Method::Makima | Method::Spline)
+    }
+    fn has_local_bounds(self) -> bool {
+        !matches!(self, Method::Spline | Method::Makima)
     }
 }
 
@@ -168,7 +174,7 @@ fn eval_one(x: &[f64], y: &[f64], s: Option<&[f64]>, method: Method, extrap: Ext
         }
         Method::Previous => y[i],
         Method::Next => y[i + 1],
-        Method::Pchip | Method::Spline => horner(&coeffs(x, y, s.unwrap(), i), v - x[i]),
+        Method::Pchip | Method::Makima | Method::Spline => horner(&coeffs(x, y, s.unwrap(), i), v - x[i]),
     }
 }
 
@@ -188,6 +194,7 @@ impl Operator for Interp1 {
             "previous" => Method::Previous,
             "next" => Method::Next,
             "pchip" => Method::Pchip,
+            "makima" => Method::Makima,
             "spline" => Method::Spline,
             _ => Method::Linear,
         };
@@ -217,7 +224,8 @@ impl Operator for Interp1 {
         for y in &i.ys {
             let s: Option<Vec<f64>> = match i.method {
                 Method::Pchip => Some(pchip_slopes(&i.x, y)),
-                Method::Spline => Some(spline_slopes(&i.x, y).ok_or_else(|| OpError::new("E.NUMERICAL.SINGULAR", "三次样条的斜率方程组奇异（采样点间距异常）。", "检查 x 是否有极近的重复点；或改用 pchip/linear。").path("/x"))?),
+                Method::Makima => Some(makima_slopes(&i.x, y)),
+                Method::Spline => Some(spline_slopes(&i.x, y).ok_or_else(|| OpError::new("E.NUMERICAL.SINGULAR", "三次样条的斜率方程组奇异（采样点间距异常）。", "检查 x 是否有极近的重复点；或改用 pchip/makima/linear。").path("/x"))?),
                 _ => None,
             };
             if let Some(s) = &s {
@@ -228,7 +236,7 @@ impl Operator for Interp1 {
             }
             for &v in &i.xq {
                 let r = eval_one(&i.x, y, s.as_deref(), i.method, i.extrap, v);
-                if i.method != Method::Spline && v >= i.x[0] && v <= i.x[n - 1] {
+                if i.method.has_local_bounds() && v >= i.x[0] && v <= i.x[n - 1] {
                     let k = interval(&i.x, v);
                     let (a, b) = (y[k].min(y[k + 1]), y[k].max(y[k + 1]));
                     let slack = 4.0 * U * (a.abs().max(b.abs()));
@@ -248,7 +256,7 @@ impl Operator for Interp1 {
             "all_finite": finite,
             "pieces_interpolate": node_err <= tol,
             "spline_c2": if i.method == Method::Spline { json!(c2_err <= 1e3 * tol) } else { Value::Null },
-            "local_bounds": if i.method != Method::Spline { json!(shape_viol == 0) } else { Value::Null },
+            "local_bounds": if i.method.has_local_bounds() { json!(shape_viol == 0) } else { Value::Null },
         });
         if i.n_out > 0 && i.extrap == Extrap::Extrapolate {
             warnings.push(Warning::new("W.ACCURACY.EXTRAPOLATED", format!("{} 个查询点在数据范围外，按 {} 的端点那一段外推；外推值没有数据支持，误差无界。", i.n_out, i.method.name())).path("/xq"));
@@ -268,7 +276,7 @@ impl Operator for Interp1 {
             "checks": checks,
             "accuracy_grade": "B",
             "credentials": Value::Null,
-            "derived": {"local_bounds_violations": shape_viol, "local_bounds_applies": i.method != Method::Spline, "spline_c2_applies": i.method == Method::Spline}
+            "derived": {"local_bounds_violations": shape_viol, "local_bounds_applies": i.method.has_local_bounds(), "spline_c2_applies": i.method == Method::Spline}
         });
         Ok(Output { result, trust, warnings })
     }
@@ -352,5 +360,19 @@ mod tests {
         assert_eq!(env["trust"]["checks"]["local_bounds"], true);
         let r = yq(&env);
         assert!(r.windows(2).all(|w| w[1] >= w[0] - 1e-15));
+    }
+
+    #[test]
+    fn makima_avoids_flat_overshoot() {
+        let x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+        let y = [-1.0, -1.0, -1.0, 0.0, 1.0, 1.0, 1.0];
+        let q: Vec<f64> = (10..=70).map(|t| t as f64 * 0.1).collect();
+        let env = call(json!({"x": v(&x), "y": v(&y), "xq": v(&q), "method": "makima"}));
+        assert_eq!(env["status"], "ok", "{}", env["error"]);
+        assert!(env["trust"]["checks"]["spline_c2"].is_null());
+        assert!(env["trust"]["checks"]["local_bounds"].is_null());
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified");
+        let r = yq(&env);
+        assert!(r.iter().all(|&t| (-1.0 - 1e-15..=1.0 + 1e-15).contains(&t)), "makima flat step stays in [-1, 1]: {r:?}");
     }
 }

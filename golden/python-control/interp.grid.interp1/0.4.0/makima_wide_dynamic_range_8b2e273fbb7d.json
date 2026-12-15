@@ -1,0 +1,75 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "interp.grid.interp1",
+ "operator_version": "0.4.0",
+ "case_family": "makima_wide_dynamic_range",
+ "request": {
+  "x": {
+   "dtype": "f64",
+   "shape": [
+    9
+   ],
+   "data": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0
+   ]
+  },
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    9
+   ],
+   "data": [
+    0.0,
+    1.0,
+    3.0,
+    2.0,
+    0.0,
+    0.0,
+    0.0,
+    1000000000000.0,
+    0.0
+   ]
+  },
+  "xq": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    0.5,
+    1.5,
+    2.5,
+    3.5
+   ]
+  },
+  "method": "makima"
+ },
+ "reference_env": {
+  "engine": "numpy.interp / scipy.interpolate (interp1d nearest-up, previous, next; PchipInterpolator; CubicSpline not-a-knot)",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "seed": 20261125,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "yq": [
+   0.384375,
+   2.1,
+   2.7548076923076925,
+   0.8076923076923077
+  ],
+  "shape": [
+   4
+  ],
+  "y_scale": 1000000000000.0
+ }
+}

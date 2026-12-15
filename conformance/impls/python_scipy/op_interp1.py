@@ -13,7 +13,7 @@ import aeoi_common as C
 from aeoi_common import Fail
 
 OP_ID = "interp.grid.interp1"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 METHOD_ID = "pyscipy:interp1:piecewise+dgtsv-spline"
 MAX_POINTS = 10_000_000
 EXTRAP_PATCHES = [("nan", "范围外给 NaN（标成缺失）", "medium"), ("clamp", "范围外取最近端点的值", "medium"),
@@ -93,6 +93,22 @@ def _pchip_slopes(x, y):
     s[0] = edge(h[0], h[1], d[0], d[1])
     s[-1] = edge(h[-1], h[-2], d[-1], d[-2])
     return s
+
+
+def _makima_slopes(x, y):
+    n = len(x)
+    if n == 2:
+        m0 = (y[1] - y[0]) / (x[1] - x[0])
+        return np.array([m0, m0], dtype=float)
+    m = np.zeros(n + 3, dtype=float)
+    m[2:-2] = np.diff(y) / np.diff(x)
+    m[1] = 2.0 * m[2] - m[3]; m[0] = 2.0 * m[1] - m[2]
+    m[-2] = 2.0 * m[-3] - m[-4]; m[-1] = 2.0 * m[-2] - m[-3]
+    w1 = np.abs(m[3:] - m[2:-1]) + 0.5 * np.abs(m[3:] + m[2:-1])
+    w2 = np.abs(m[1:-2] - m[:-3]) + 0.5 * np.abs(m[1:-2] + m[:-3])
+    w12 = w1 + w2
+    safe = np.where(w12 == 0.0, 1.0, w12)
+    return np.where(w12 == 0.0, 0.0, (w1 / safe) * m[1:-2] + (w2 / safe) * m[2:-1])
 
 
 def _spline_slopes(x, y):
@@ -224,7 +240,8 @@ class Interp1(C.Operator):
         below = xq < x[0]
         above = xq > x[-1]
         out = np.empty((k, q))
-        cubic = method in ("pchip", "spline")
+        cubic = method in ("pchip", "makima", "spline")
+        has_lb = method not in ("spline", "makima")
         piece_rel = 0.0
         c2_rel = 0.0
         lb_viol = 0
@@ -244,7 +261,7 @@ class Interp1(C.Operator):
             elif method == "next":
                 v = np.where(xq > xi, yi1, yi)
             else:
-                s = _pchip_slopes(x, y) if method == "pchip" else _spline_slopes(x, y)
+                s = _pchip_slopes(x, y) if method == "pchip" else (_makima_slopes(x, y) if method == "makima" else _spline_slopes(x, y))
                 c0, c1, c2, c3 = _hermite_coeffs(x, y, s)
                 dd = xq - xi
                 v = ((c0[idx] * dd + c1[idx]) * dd + c2[idx]) * dd + c3[idx]
@@ -269,8 +286,8 @@ class Interp1(C.Operator):
                 v = np.where(below, y[0], np.where(above, y[-1], v))
             elif extrap == "extrapolate" and method in ("nearest", "previous", "next"):
                 v = np.where(below, y[0], np.where(above, y[-1], v))
-            # IP-5 local_bounds (in range points; not for spline)
-            if method != "spline":
+            # IP-5 local_bounds (in range points; not for spline / makima)
+            if has_lb:
                 inside = ~(below | above)
                 lo = np.minimum(yi, yi1)
                 hi = np.maximum(yi, yi1)
@@ -297,9 +314,9 @@ class Interp1(C.Operator):
             "error_estimate": None,
             "checks": {"pieces_interpolate": bool(piece_rel <= 64 * C.U),
                        "spline_c2": (bool(c2_rel <= 6.4e4 * C.U) if method == "spline" else None),
-                       "local_bounds": (bool(lb_viol == 0) if method != "spline" else None), "all_finite": finite},
+                       "local_bounds": (bool(lb_viol == 0) if has_lb else None), "all_finite": finite},
             "accuracy_grade": "C", "credentials": None,
-            "derived": {"local_bounds_applies": method != "spline", "local_bounds_violations": lb_viol,
+            "derived": {"local_bounds_applies": has_lb, "local_bounds_violations": lb_viol,
                         "pieces_interpolate_applies": cubic, "spline_c2_applies": method == "spline"},
         }
         return result, trust, warnings

@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.52-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.53-draft
 
-> 状态：Draft v0.4.52 · 2026-12-13 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.53 · 2026-12-14 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -804,10 +804,10 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.14 | 具名角色与 `control.analysis.loopsens` | [`profiles/10.14-loopsens.md`](profiles/10.14-loopsens.md) |
 | 10.15 | `control.lti.lsim`：任意输入的响应 | [`profiles/10.15-lsim.md`](profiles/10.15-lsim.md) |
 | 10.16 | `control.design.pidtune`：按穿越频率与相位裕度整定 PI/PID | [`profiles/10.16-pidtune.md`](profiles/10.16-pidtune.md) |
-| 10.17 | `signal.spectral.fft`：离散傅里叶变换 | [`profiles/10.17-fft.md`](profiles/10.17-fft.md) |
+| 10.17 | `signal.spectral.fft`：一维与二维离散傅里叶变换（fft / ifft；v0.4.53 起 `dimension = 2` 为 fft2 / ifft2） | [`profiles/10.17-fft.md`](profiles/10.17-fft.md) |
 | 10.18 | `ode.ivp.solve`：常微分方程初值问题（ode45；v0.4.47 起 `method = ode23`） | [`profiles/10.18-ode.md`](profiles/10.18-ode.md) |
 | 10.19 | `linalg.system.solve`：线性方程组 | [`profiles/10.19-linsolve.md`](profiles/10.19-linsolve.md) |
-| 10.20 | `interp.grid.interp1`：一维插值 | [`profiles/10.20-interp1.md`](profiles/10.20-interp1.md) |
+| 10.20 | `interp.grid.interp1`：一维插值（含 pchip、makima、spline） | [`profiles/10.20-interp1.md`](profiles/10.20-interp1.md) |
 | 10.21 | `fit.poly.polyfit`：多项式拟合 | [`profiles/10.21-polyfit.md`](profiles/10.21-polyfit.md) |
 | 10.22 | `linalg.decomp.eig`：特征值与特征向量 | [`profiles/10.22-eig.md`](profiles/10.22-eig.md) |
 | 10.23 | `linalg.decomp.svd`：奇异值分解 | [`profiles/10.23-svd.md`](profiles/10.23-svd.md) |
@@ -862,7 +862,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.72 | `stats.describe.cov`：协方差矩阵与相关系数矩阵（cov、corrcoef；行是观测） | [`profiles/10.72-cov.md`](profiles/10.72-cov.md) |
 | 10.73 | `stats.describe.histcounts`：直方图计数（nbins 或 edges，六种归一化） | [`profiles/10.73-histcounts.md`](profiles/10.73-histcounts.md) |
 | 10.74 | `calculus.quadrature.integral2`：二重积分（嵌套一维自适应；y 的积分限可以是 x 的表达式） | [`profiles/10.74-integral2.md`](profiles/10.74-integral2.md) |
-| 10.75 | `interp.grid.spline`：分段三次插值多项式（MATLAB spline / pchip 的 pp 形式、端点斜率、导数） | [`profiles/10.75-spline.md`](profiles/10.75-spline.md) |
+| 10.75 | `interp.grid.spline`：分段三次插值多项式（MATLAB spline / pchip / makima 的 pp 形式、端点斜率、导数） | [`profiles/10.75-spline.md`](profiles/10.75-spline.md) |
 | 10.76 | `interp.grid.interp2`：二维网格插值（meshgrid 布局；linear / nearest / cubic / spline） | [`profiles/10.76-interp2.md`](profiles/10.76-interp2.md) |
 | 10.77 | `stats.regression.regress`：多元线性回归（MATLAB regress 全套统计量，t / F 分布内核） | [`profiles/10.77-regress.md`](profiles/10.77-regress.md) |
 | 10.78 | `optim.local.fminunc`：无约束光滑最小化（BFGS + 强 Wolfe 线搜索，自动微分梯度，鞍点检查） | [`profiles/10.78-fminunc.md`](profiles/10.78-fminunc.md) |

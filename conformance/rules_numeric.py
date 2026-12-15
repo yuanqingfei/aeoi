@@ -34,15 +34,44 @@ def rule_fft(case, env, manifest, req=None, expected=None):
     if gX.shape != shape:
         return [fail("X: shape [n_out] or [m, n_out]", f"got {gX.shape}, reference {shape}")]
     wX = np.array([complex(z[0], z[1]) for z in e["X"]]).reshape(shape)
+    dim = int(req.get("dimension", 1))
     n = int(e["n"])
+    gf, wf = arr(r["frequency"]).ravel(), np.array(e["frequency"], dtype=float)
+    ef = float(np.max(np.where(wf == 0, np.abs(gf - wf) / np.finfo(float).tiny * (gf != wf), np.abs(gf - wf) / np.maximum(np.abs(wf), 1e-300)))) if gf.shape == wf.shape else np.inf
+    if dim == 2:
+        m_fft, n_fft = [int(t) for t in e["n2"]]
+        lg = np.ceil(np.log2(max(m_fft, 2))) + np.ceil(np.log2(max(n_fft, 2)))
+        tol = 1e-12 * (lg + 1)
+        ex = float(np.linalg.norm(gX - wX) / max(np.linalg.norm(wX), np.finfo(float).tiny))
+        gfr = arr(r["frequency_row"]).ravel() if "frequency_row" in r else np.array([])
+        wfr = np.array(e["frequency_row"], dtype=float)
+        efr = float(np.max(np.where(wfr == 0, np.abs(gfr - wfr) / np.finfo(float).tiny * (gfr != wfr), np.abs(gfr - wfr) / np.maximum(np.abs(wfr), 1e-300)))) if gfr.shape == wfr.shape else np.inf
+        out = [check("X (2-D): ‖ΔX‖_F / ‖X_ref‖_F ≤ 1e-12·(⌈log2 m⌉ + ⌈log2 n⌉ + 1)  [FT-7]", ex, tol),
+               check("frequency: |Δ| / |f_ref| ≤ 4ε", ef, 4 * np.finfo(float).eps),
+               check("frequency_row: |Δ| / |f_row_ref| ≤ 4ε  [FT-7]", efr, 4 * np.finfo(float).eps),
+               ("frequency and frequency_row units equal the reference  [FT-7]", r["frequency"].get("unit") == e["frequency_unit"] and r.get("frequency_row", {}).get("unit") == e["frequency_unit"], None, None, f"got {r['frequency'].get('unit')}, {r.get('frequency_row', {}).get('unit')}"),
+               ("dimension = 2, n2 and input_shape echo the request  [FT-7, O-1]", r.get("dimension") == 2 and r.get("n2") == e["n2"] and r.get("input_shape") == e["input_shape"], None, None, f"got dim={r.get('dimension')}, n2={r.get('n2')}, input_shape={r.get('input_shape')}")]
+        for k in ("n", "input_length", "direction", "normalization", "sides"):
+            out.append((f"{k} equals the reference  [CF-6, O-1 echo]", r.get(k) == e[k], None, None, f"got {r.get(k)!r}, reference {e[k]!r}"))
+        x = np.asarray(decode(req["x"]))
+        xp = np.zeros((m_fft, n_fft), dtype=complex)
+        mr, mc = min(m_fft, x.shape[0]), min(n_fft, x.shape[1])
+        xp[:mr, :mc] = x[:mr, :mc]
+        inv = e["direction"] == "inverse"; norm = e["normalization"]
+        sc_ax = lambda L: {"ortho": 1 / np.sqrt(L)}.get(norm, 1.0 / L if (norm == "forward") != inv else 1.0)
+        sc2 = sc_ax(m_fft) * sc_ax(n_fft)
+        want = sc2 * sc2 * (m_fft * n_fft) * float(np.sum(np.abs(xp) ** 2))
+        got = float(np.sum(np.abs(gX) ** 2))
+        worst = abs(got - want) / want if want > 0 else abs(got)
+        out.append(check("Parseval, recomputed by the runner from x and the returned X ≤ 64·(⌈log2 m⌉ + ⌈log2 n⌉ + 1)·u  [FT-7]", worst, 64 * (lg + 1) * U))
+        return out
     tol = 1e-12 * (np.ceil(np.log2(max(n, 2))) + 1)
     g2, w2 = np.atleast_2d(gX), np.atleast_2d(wX)
     ex = max(np.linalg.norm(a - b) / max(np.linalg.norm(b), np.finfo(float).tiny) for a, b in zip(g2, w2))
-    gf, wf = arr(r["frequency"]).ravel(), np.array(e["frequency"], dtype=float)
-    ef = float(np.max(np.where(wf == 0, np.abs(gf - wf) / np.finfo(float).tiny * (gf != wf), np.abs(gf - wf) / np.maximum(np.abs(wf), 1e-300)))) if gf.shape == wf.shape else np.inf
     out = [check("X: per channel ‖ΔX‖₂ / ‖X_ref‖₂ ≤ 1e-12·(⌈log2 n⌉ + 1)", ex, tol),
            check("frequency: |Δ| / |f_ref| ≤ 4ε", ef, 4 * np.finfo(float).eps),
-           ("frequency.unit equals the reference", r["frequency"].get("unit") == e["frequency_unit"], None, None, f"got {r['frequency'].get('unit')}")]
+           ("frequency.unit equals the reference", r["frequency"].get("unit") == e["frequency_unit"], None, None, f"got {r['frequency'].get('unit')}"),
+           ("dimension = 1 echoed  [O-1]", r.get("dimension") == 1, None, None, f"got {r.get('dimension')!r}")]
     for k in ("n", "input_length", "direction", "normalization", "sides"):
         out.append((f"{k} equals the reference  [CF-6, O-1 echo]", r.get(k) == e[k], None, None, f"got {r.get(k)!r}, reference {e[k]!r}"))
     # Parseval, recomputed by the runner from the request's x and the returned X (no reference value)
@@ -169,7 +198,7 @@ def rule_interp1(case, env, manifest, req=None, expected=None):
             hit = np.nonzero(x == v)[0]
             if hit.size and gg[t] != yy[hit[0]]:
                 viol += 1
-            elif not hit.size and method != "spline":
+            elif not hit.size and method not in ("spline", "makima"):
                 k = min(max(int(np.searchsorted(x, v, side="right")) - 1, 0), len(x) - 2)
                 lo, hi = min(yy[k], yy[k + 1]), max(yy[k], yy[k + 1])
                 slack = 4 * U * max(abs(lo), abs(hi))
@@ -179,12 +208,28 @@ def rule_interp1(case, env, manifest, req=None, expected=None):
             check("yq: |Δ| ≤ 1e-12·max(1, max|y|)  [T1]", d, 1e-12),
             ("method and extrapolation echo the request  [O-1]", r.get("method") == method and r.get("extrapolation") == extrap, None, None, f"got {r.get('method')}, {r.get('extrapolation')}"),
             ("out_of_range_count recomputed from x and xq", r.get("out_of_range_count") == int(outside.sum()), None, None, f"got {r.get('out_of_range_count')}, want {int(outside.sum())}"),
-            check("node hits exact, values within the interval's end values (not spline), clamp outside — recomputed from the request", float(viol), 0.0)]
+            check("node hits exact, values within the interval's end values (not spline/makima), clamp outside — recomputed from the request", float(viol), 0.0)]
 
 
-# ---------------------------------------------------------------- interp.grid.spline (v0.4.48, 10.75)
+# ---------------------------------------------------------------- interp.grid.spline (v0.4.48, 10.75; makima v0.4.53)
 def _nanarr(v):
     return np.array([np.nan if t == "NaN" else t for t in v], dtype=float)
+
+
+def _makima_slopes_np(x, y):
+    n = len(x)
+    if n == 2:
+        m0 = (y[1] - y[0]) / (x[1] - x[0])
+        return np.array([m0, m0], dtype=float)
+    m = np.zeros(n + 3, dtype=float)
+    m[2:-2] = np.diff(y) / np.diff(x)
+    m[1] = 2.0 * m[2] - m[3]; m[0] = 2.0 * m[1] - m[2]
+    m[-2] = 2.0 * m[-3] - m[-4]; m[-1] = 2.0 * m[-2] - m[-3]
+    w1 = np.abs(m[3:] - m[2:-1]) + 0.5 * np.abs(m[3:] + m[2:-1])
+    w2 = np.abs(m[1:-2] - m[:-3]) + 0.5 * np.abs(m[1:-2] + m[:-3])
+    w12 = w1 + w2
+    safe = np.where(w12 == 0.0, 1.0, w12)
+    return np.where(w12 == 0.0, 0.0, (w1 / safe) * m[1:-2] + (w2 / safe) * m[2:-1])
 
 
 def rule_spline(case, env, manifest, req=None, expected=None):
@@ -200,6 +245,9 @@ def rule_spline(case, env, manifest, req=None, expected=None):
            ("end_conditions and method echo the request  [SP-5, O-1]", r.get("end_conditions") == e["end_conditions"] and r.get("method") == req.get("method", "spline"), None, None, f"got {r.get('method')}, {r.get('end_conditions')}")]
     sl = arr(r["slopes"]).ravel(); ws = _nanarr(e["slopes"])
     out.append(check("slopes vs reference: |Δ| ≤ 1e-11·max|slopes|  [SP-2]", float(np.max(np.abs(sl - ws))) / max(1.0, float(np.max(np.abs(ws)))), 1e-11))
+    if req.get("method") == "makima":
+        smk = np.concatenate([_makima_slopes_np(x, yy) for yy in Y])
+        out.append(check("makima slopes recomputed from x and y  [SP-2]", float(np.max(np.abs(sl - smk))) / max(1.0, float(np.max(np.abs(smk)))), 1e-12))
     # independent: each piece rebuilt from the returned coefficients reproduces y at both ends
     C = c.reshape(len(Y), len(x) - 1, 4)
     worst = 0.0

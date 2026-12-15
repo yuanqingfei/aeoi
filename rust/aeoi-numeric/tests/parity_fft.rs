@@ -40,19 +40,40 @@ fn parity_fft() {
             let r = &env["result"];
             let x = &case["expected"];
             assert_eq!(r["X"]["shape"], x["shape"], "{fam}");
+            let dim = case["request"].get("dimension").and_then(|v| v.as_u64()).unwrap_or(1);
+            assert_eq!(r["dimension"], json!(dim), "{fam}: dimension");
             for k in ["n", "input_length", "direction", "normalization", "sides"] {
                 assert_eq!(r[k], x[k], "{fam}: {k}");
             }
             assert_eq!(r["frequency"]["unit"], x["frequency_unit"], "{fam}");
             let (got, want) = (cvec(&r["X"]["data"]), cvec(&x["X"]));
-            let nout = *x["shape"].as_array().unwrap().last().unwrap().as_u64().as_ref().unwrap() as usize;
-            let n = x["n"].as_u64().unwrap() as f64;
-            let tol = 1e-12 * ((n.max(2.0)).log2().ceil() + 1.0);
-            for (g, w) in got.chunks(nout).zip(want.chunks(nout)) {
-                let d: f64 = g.iter().zip(w).map(|(a, b)| (a - b).norm_sqr()).sum::<f64>().sqrt();
-                let s: f64 = w.iter().map(|b| b.norm_sqr()).sum::<f64>().sqrt().max(f64::MIN_POSITIVE);
-                assert!(d / s <= tol, "{engine} {fam}: X rel {:e} > {tol:e}", d / s);
+            if dim == 2 {
+                assert_eq!(r["n2"], x["n2"], "{fam}: n2");
+                assert_eq!(r["input_shape"], x["input_shape"], "{fam}: input_shape");
+                assert_eq!(r["frequency_row"]["unit"], x["frequency_unit"], "{fam}: frequency_row unit");
+                let m = x["n2"][0].as_u64().unwrap() as f64;
+                let n = x["n2"][1].as_u64().unwrap() as f64;
+                let lg = (m.max(2.0)).log2().ceil() + (n.max(2.0)).log2().ceil();
+                let tol = 1e-12 * (lg + 1.0);
+                let d: f64 = got.iter().zip(&want).map(|(a, b)| (a - b).norm_sqr()).sum::<f64>().sqrt();
+                let s: f64 = want.iter().map(|b| b.norm_sqr()).sum::<f64>().sqrt().max(f64::MIN_POSITIVE);
+                assert!(d / s <= tol, "{engine} {fam}: 2D X rel {:e} > {tol:e}", d / s);
                 ex = ex.max(d / s);
+                let (gfr, wfr) = (fvec(&r["frequency_row"]["value"]["data"]), fvec(&x["frequency_row"]));
+                assert_eq!(gfr.len(), wfr.len(), "{fam}: frequency_row len");
+                let efr = gfr.iter().zip(&wfr).map(|(a, b)| (a - b).abs() / b.abs().max(1e-300)).fold(0.0, f64::max);
+                assert!(efr <= 4.0 * f64::EPSILON, "{fam}: frequency_row {efr:e}");
+                ef = ef.max(efr);
+            } else {
+                let nout = *x["shape"].as_array().unwrap().last().unwrap().as_u64().as_ref().unwrap() as usize;
+                let n = x["n"].as_u64().unwrap() as f64;
+                let tol = 1e-12 * ((n.max(2.0)).log2().ceil() + 1.0);
+                for (g, w) in got.chunks(nout).zip(want.chunks(nout)) {
+                    let d: f64 = g.iter().zip(w).map(|(a, b)| (a - b).norm_sqr()).sum::<f64>().sqrt();
+                    let s: f64 = w.iter().map(|b| b.norm_sqr()).sum::<f64>().sqrt().max(f64::MIN_POSITIVE);
+                    assert!(d / s <= tol, "{engine} {fam}: X rel {:e} > {tol:e}", d / s);
+                    ex = ex.max(d / s);
+                }
             }
             let (gf, wf) = (fvec(&r["frequency"]["value"]["data"]), fvec(&x["frequency"]));
             assert_eq!(gf.len(), wf.len(), "{fam}");

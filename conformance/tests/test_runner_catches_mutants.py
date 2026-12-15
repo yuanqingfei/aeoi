@@ -162,6 +162,10 @@ PROXY_EXPECT = {
     "moments_mode_count_off": ("stats.describe.moments", "SM-9"),
     "pwelch_method_echo": ("signal.spectral.pwelch", "PW-7"),
     "pwelch_freq_shifted": ("signal.spectral.pwelch", "FT-4 grid"),
+    "fft2_row_freq_shifted": ("signal.spectral.fft", "FT-7"),
+    "fft2_1d_scale": ("signal.spectral.fft", "Parseval, recomputed by the runner"),
+    "interp1_makima_as_pchip": ("interp.grid.interp1", "O-1"),
+    "spline_makima_slopes_perturbed": ("interp.grid.spline", "makima slopes recomputed"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

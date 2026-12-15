@@ -1,0 +1,166 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "interp.grid.interp1",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "yq": {
+      "dtype": "f64",
+      "shape": [
+        11
+      ],
+      "data": [
+        0.0,
+        -0.109375,
+        0.0,
+        0.46875,
+        1.0,
+        1.0,
+        1.0,
+        2.40625,
+        4.0,
+        4.328125,
+        4.0
+      ]
+    },
+    "method": "makima",
+    "extrapolation": "error",
+    "out_of_range_count": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "piece_end_rel": 0.0,
+      "spline_c2_rel": null,
+      "definition": "每段三次多项式在右端点处与数据之差 / (|y_k| + |y_{k+1}| + (|s_k| + |s_{k+1}|)·h)；样条：内部节点两侧二阶导之差 / 全局尺度（最大的二阶导项与 max|y|/max(h)² 中的较大者）"
+    },
+    "condition": {
+      "n": 6,
+      "min_spacing": 1.0
+    },
+    "error_estimate": {
+      "kind": "rounding_only",
+      "note": "只含舍入误差（相对量级 ~10u）；插值本身相对未知函数的误差取决于数据，算子无法估计"
+    },
+    "checks": {
+      "all_finite": true,
+      "pieces_interpolate": true,
+      "spline_c2": null,
+      "local_bounds": null
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "local_bounds_violations": 0,
+      "local_bounds_applies": false,
+      "spline_c2_applies": false
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:interp1:piecewise",
+      "routine": "interp1::eval",
+      "provenance": "aeoi://operators/interp.grid.interp1/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "strictly_increasing",
+        "statement": "x 严格递增",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "in_range",
+        "statement": "查询点在数据范围内，或调用方显式选择了范围外的处理",
+        "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
+      },
+      {
+        "id": "model",
+        "statement": "插值反映的是数据之间的一种约定曲线（方法决定），不是真实函数；与真实函数的误差算子无法估计",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "channels",
+        "statement": "y 每行一个通道",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "pieces_interpolate": true,
+        "spline_c2": null,
+        "local_bounds": null
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "pieces_interpolate": "full",
+        "spline_c2": "full",
+        "local_bounds": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:e8d750240eabefb21810f7e57a38f6f9036bbed79394bea41ab68aee6ccf785d",
+      "result": "sha256:dbb948a65609b6588869c5827191a1943838b43a2f8048524359811398d48994",
+      "output_hash": "sha256:5d09f57d1448cbece79354e3d9d5238a60c7b8ec6a5f0edb962e6339af10bad9",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of interp.grid.interp1@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:c47cdd6e107cb6a00f77690922850ef1fb3fa54fe0735e4c9058da42da9d21df",
+    "output_hash": "sha256:5d09f57d1448cbece79354e3d9d5238a60c7b8ec6a5f0edb962e6339af10bad9",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 41.993079
+  }
+}

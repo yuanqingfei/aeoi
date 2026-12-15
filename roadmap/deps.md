@@ -193,11 +193,11 @@ graph BT
 
 ## 3. 信号
 
-14 个算子（覆盖本类 14 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
+14 个算子（覆盖本类 15 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
 
 ```mermaid
 graph BT
-  o_signal_spectral_fft(["fft/ifft"]):::op
+  o_signal_spectral_fft(["fft/ifft / fft2/ifft2"]):::op
   o_signal_filter_filter(["filter"]):::op
   o_signal_design_butter(["butter"]):::op
   o_signal_design_cheby1(["cheby1/cheby2"]):::op
@@ -271,15 +271,15 @@ graph BT
 
 ## 4. 多项式、插值、拟合
 
-7 个算子（覆盖本类 7 / 11 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
+7 个算子（覆盖本类 8 / 11 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
 
 ```mermaid
 graph BT
   o_fit_poly_polyfit(["polyfit"]):::op
   o_fit_poly_polyval(["polyval"]):::op
   o_fit_poly_roots(["roots"]):::op
-  o_interp_grid_interp1(["interp1"]):::op
-  o_interp_grid_spline(["spline/pchip"]):::op
+  o_interp_grid_interp1(["interp1 / makima"]):::op
+  o_interp_grid_spline(["makima / spline/pchip"]):::op
   o_interp_grid_interp2(["interp2"]):::op
   o_fit_nonlinear_lsqcurvefit(["lsqcurvefit"]):::op
   libm["libm"]:::done

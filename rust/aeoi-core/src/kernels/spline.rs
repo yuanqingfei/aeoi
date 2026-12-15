@@ -1,8 +1,9 @@
 //! Piecewise-cubic interpolation kernel: pchip slopes (Fritsch–Butland, scipy PchipInterpolator = MATLAB
-//! pchip), not-a-knot cubic spline slopes (scipy CubicSpline = MATLAB spline) with a LAPACK dgtsv
-//! tridiagonal solve, Hermite coefficients in scipy PPoly order, and interval search. Shared by interp1,
-//! spline and interp2 (spec 11.5 RI-1). v0.4.48: clamped (complete) spline slopes, derivatives of a piece,
-//! the residual checks of interp1 (moved here unchanged), and Keys cubic convolution (MATLAB interp2 'cubic').
+//! pchip), makima slopes (Moler–Ionita modified Akima, MATLAB makima; v0.4.53), not-a-knot cubic spline slopes
+//! (scipy CubicSpline = MATLAB spline) with a LAPACK dgtsv tridiagonal solve, Hermite coefficients in scipy PPoly
+//! order, and interval search. Shared by interp1, spline and interp2 (spec 11.5 RI-1). v0.4.48: clamped (complete)
+//! spline slopes, derivatives of a piece, the residual checks of interp1 (moved here unchanged), and Keys cubic
+//! convolution (MATLAB interp2 'cubic').
 
 /// LAPACK dgtsv (tridiagonal, partial pivoting), single right-hand side. dl, d, du are overwritten.
 pub fn gtsv(mut dl: Vec<f64>, mut d: Vec<f64>, mut du: Vec<f64>, mut b: Vec<f64>) -> Option<Vec<f64>> {
@@ -79,6 +80,35 @@ pub fn pchip_slopes(x: &[f64], y: &[f64]) -> Vec<f64> {
     };
     d[0] = edge(h[0], h[1], m[0], m[1]);
     d[n - 1] = edge(h[n - 2], h[n - 3], m[n - 2], m[n - 3]);
+    d
+}
+
+/// Slopes for modified Akima cubic Hermite interpolation (Moler & Ionita 2019, MATLAB `makima`).
+/// For n = 2, degenerates to the single secant slope [m_0, m_0]. For n ≥ 3, pads two virtual secant slopes on each
+/// side by Akima's quadratic extrapolation (m_{-1} = 2m_0 − m_1, m_{-2} = 2m_{-1} − m_0, and symmetrically at the
+/// right end), and forms weights w_1 = |m_{k+1} − m_k| + |m_{k+1} + m_k|/2, w_2 = |m_{k−1} − m_{k−2}| + |m_{k−1} + m_{k−2}|/2.
+/// When w_1 + w_2 = 0 (all four surrounding slopes vanish), s_k = 0; otherwise s_k = (w_1/(w_1+w_2))·m_{k−1} + (w_2/(w_1+w_2))·m_k.
+pub fn makima_slopes(x: &[f64], y: &[f64]) -> Vec<f64> {
+    let n = x.len();
+    if n == 2 {
+        let m0 = (y[1] - y[0]) / (x[1] - x[0]);
+        return vec![m0, m0];
+    }
+    let mut m = vec![0.0; n + 3];
+    for k in 0..n - 1 {
+        m[k + 2] = (y[k + 1] - y[k]) / (x[k + 1] - x[k]);
+    }
+    m[1] = 2.0 * m[2] - m[3];
+    m[0] = 2.0 * m[1] - m[2];
+    m[n + 1] = 2.0 * m[n] - m[n - 1];
+    m[n + 2] = 2.0 * m[n + 1] - m[n];
+    let mut d = vec![0.0; n];
+    for k in 0..n {
+        let w1 = (m[k + 3] - m[k + 2]).abs() + 0.5 * (m[k + 3] + m[k + 2]).abs();
+        let w2 = (m[k + 1] - m[k]).abs() + 0.5 * (m[k + 1] + m[k]).abs();
+        let w12 = w1 + w2;
+        d[k] = if w12 == 0.0 { 0.0 } else { (w1 / w12) * m[k + 1] + (w2 / w12) * m[k + 2] };
+    }
     d
 }
 

@@ -10,7 +10,8 @@
     "normalization",
     "sides",
     "input_length",
-    "frequency_resolution"
+    "frequency_resolution",
+    "dimension"
   ],
   "properties": {
     "X": {
@@ -51,6 +52,41 @@
     "frequency_resolution": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
       "description": "相邻频点间隔 fs/n"
+    },
+    "dimension": {
+      "enum": [
+        1,
+        2
+      ],
+      "description": "1（沿最后一维）或 2（二维 fft2/ifft2）"
+    },
+    "n2": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "二维变换实际尺寸 [m_fft, n_fft]（dimension = 2）"
+    },
+    "input_shape": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "二维输入原尺寸 [m, n]（dimension = 2）"
+    },
+    "frequency_row": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "行向（第 0 轴，长 m_fft）每个频点的频率（dimension = 2）"
+    },
+    "frequency_row_resolution": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "行向相邻频点间隔 fs/m_fft（dimension = 2）"
     }
   }
 }
