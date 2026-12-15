@@ -6,6 +6,7 @@ pub mod eig;
 pub mod fft;
 pub mod filter;
 pub mod lp;
+pub mod logm;
 pub mod qp;
 pub mod schur;
 pub mod nalg;

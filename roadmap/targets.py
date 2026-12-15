@@ -30,8 +30,8 @@ KERNELS = [
     ("dense",    "done",    ["sum"],                  "kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差"),
     ("cdense",   "done",    ["dense"],                "kernels::cdense：复数 LU、复数奇异值、复数 QR"),
     ("svd",      "done",    ["dense"],                "kernels::svd：单边 Jacobi SVD"),
-    ("schur",    "done",    ["dense"],                "kernels::schur：Hessenberg + Francis 双位移 QR"),
-    ("eig",      "done",    ["schur", "cdense"],      "kernels::eig：对称 Jacobi、复 Schur、一般特征向量"),
+    ("schur",    "done",    ["dense"],                "kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入）"),
+    ("eig",      "done",    ["schur", "cdense"],      "kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur）"),
     ("fft",      "done",    ["libm"],                 "kernels::fft：基 2 / 混合基 / Bluestein"),
     ("expr",     "done",    ["libm"],                 "aeoi-numeric::expr：表达式求值与自动微分"),
     ("poly",     "done",    ["eig", "sum"],           "aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径"),
@@ -39,7 +39,7 @@ KERNELS = [
     ("lp",       "done",    ["dense"],                "kernels::lp：单纯形"),
     ("qp",       "done",    ["lp", "dense"],          "kernels::qp：有效集 QP"),
     ("expm",     "done",    ["dense"],                "linalg::expm：Padé 缩放平方"),
-    ("logm",     "new",     ["schur", "expm"],        "矩阵平方根（Schur）与矩阵对数（逆缩放平方），d2c、sqrtm、logm 需要"),
+    ("logm",     "done",    ["schur", "expm"],        "kernels::logm：矩阵平方根（Schur + Björck–Hammarling）与矩阵对数（逆缩放平方 + Padé），逆残差用 expm（v0.4.55）"),
     ("lti",      "done",    ["poly", "eig", "dense"], "aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点"),
     ("lyap",     "done",    ["eig", "cdense", "sum"], "sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化"),
     ("riccati",  "done",    ["schur", "svd", "lyap", "eig", "sum"], "kernels::riccati：CARE 符号函数 + Newton–Kleinman（Dot2 补偿残差），DARE 的 SDA + Newton–Hewer（每步一个 Stein 方程，用 lyap）"),
@@ -139,7 +139,7 @@ add("线性代数", [
     ("lsqminnorm","linalg.system.lstsq",       "done", ["dense", "svd"]),
     ("expm",      "linalg.func.expm",          "done", ["expm"]),
     ("eig(A,B)",  "linalg.decomp.geig",        "todo", ["qz"]),  # A 类（作者 2026-12-13）
-    ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "todo", ["logm"]),  # A 类；进行中：DeepSeek Harness 会话（2026-12-15，batch 22）
+    ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "done", ["logm"]),  # A 类（v0.4.55）
 ])
 add("信号", [
     ("fft/ifft",  "signal.spectral.fft",       "done", ["fft"]),

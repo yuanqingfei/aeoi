@@ -1,0 +1,52 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.func.logm",
+ "operator_version": "0.4.0",
+ "case_family": "log_of_expm",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    1.00118963,
+    -0.1187412,
+    -0.29197932,
+    1.02328436
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.3.0",
+  "dps": 50,
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "method": "mpmath 50-digit Schur + triangular sqrt / inverse scaling and squaring of the stored f64 data; scipy.linalg.sqrtm / logm as a V-11 cross-check; NOT MATLAB output"
+ },
+ "expected": {
+  "L": [
+   -0.01615008920244176,
+   -0.11866119553029007,
+   -0.291782592573775,
+   0.005929753991992413
+  ],
+  "L_shape": [
+   2,
+   2
+  ],
+  "shape": [
+   2,
+   2
+  ],
+  "complex_result": false,
+  "principal": true,
+  "exitflag": 0,
+  "method": "schur_inverse_scaling_squaring",
+  "scipy_rel": 1.4363939865382613e-16
+ }
+}

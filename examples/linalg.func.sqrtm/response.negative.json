@@ -1,0 +1,167 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.func.sqrtm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": "req-sqrtm-002-negative",
+  "result": {
+    "X": {
+      "dtype": "c128",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        [
+          0.0,
+          2.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0
+        ]
+      ]
+    },
+    "residual": 0.0,
+    "method": "schur_bjorck_hammarling",
+    "singular": false
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "square_residual": 0.0,
+      "threshold": 1e-08,
+      "definition": "‖A − X²‖₁ / ‖A‖₁"
+    },
+    "condition": {
+      "note": "not estimated in this version"
+    },
+    "error_estimate": {
+      "square_residual": 0.0,
+      "basis": "‖A − X²‖₁/‖A‖₁ is the backward error of the computed square root"
+    },
+    "checks": {
+      "residual_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "complex_result": true,
+      "singular": false,
+      "zero_eigenvalues": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:sqrtm:schur-bjorck-hammarling",
+      "routine": "matfun::sqrtm (kernels::logm + kernels::schur)",
+      "provenance": "aeoi://operators/linalg.func.sqrtm/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "principal_root_exists",
+        "statement": "A 的主平方根存在（零特征值的 Schur 块须半单）",
+        "enforced_by": "error:E.DOMAIN.NO_SQUARE_ROOT"
+      },
+      {
+        "id": "nonzero",
+        "statement": "A 非奇异",
+        "enforced_by": "warning:W.DOMAIN.MATRIX_SINGULAR"
+      },
+      {
+        "id": "branch",
+        "statement": "负实轴特征值取上侧分支 +i√|λ|（返回复数）",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "square_residual": 0.0
+      },
+      "basis": "‖A − X²‖₁/‖A‖₁ is the backward error of the computed square root"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:a70bddc52e2b5ccc43cf408d7d97add4bcd30d211f838931dc1f322a4bb509f0",
+      "result": "sha256:23730efe2e6863c58235a0e8d23d2bd11caeb2e8b1a4365c7ded68d3b3477091",
+      "output_hash": "sha256:037ce5205e26803299e3bb69c6a5f6d9988f4cd90c424cb3e5e9f764707b9c7c",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.func.sqrtm@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:50eb8f8427ebf0fa477cfa73190b807a42b1123e2711c025523c3b3bb6a86bc4",
+    "output_hash": "sha256:037ce5205e26803299e3bb69c6a5f6d9988f4cd90c424cb3e5e9f764707b9c7c",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 13.991021
+  }
+}

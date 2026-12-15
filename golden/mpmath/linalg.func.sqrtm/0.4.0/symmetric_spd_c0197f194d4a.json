@@ -1,0 +1,51 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.func.sqrtm",
+ "operator_version": "0.4.0",
+ "case_family": "symmetric_spd",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    2.0,
+    1.0,
+    1.0,
+    2.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.3.0",
+  "dps": 50,
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "method": "mpmath 50-digit Schur + triangular sqrt / inverse scaling and squaring of the stored f64 data; scipy.linalg.sqrtm / logm as a V-11 cross-check; NOT MATLAB output"
+ },
+ "expected": {
+  "X": [
+   1.3660254037844386,
+   0.36602540378443865,
+   0.36602540378443865,
+   1.3660254037844386
+  ],
+  "X_shape": [
+   2,
+   2
+  ],
+  "shape": [
+   2,
+   2
+  ],
+  "complex_result": false,
+  "singular": false,
+  "method": "schur_bjorck_hammarling",
+  "scipy_rel": 1.6184142622847344e-16
+ }
+}

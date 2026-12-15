@@ -1,0 +1,168 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "linalg.func.sqrtm",
+  "version": "0.5.0",
+  "title": "Matrix square root",
+  "description": "矩阵平方根（= MATLAB X = sqrtm(A)、[X, residual] = sqrtm(A)）：主平方根 X 满足 X² = A，其特征值在闭右半平面（负实轴上的特征值取上侧 +i√|λ|）。对实矩阵用复 Schur 分解（与 linalg.decomp.eig / linalg.decomp.schur 同一内核）和 Björck–Hammarling 三角递推；A 有负实轴特征值时返回 c128，否则 f64。奇异 A（零特征值按 n·eps·max|λ| 判定）发 W.DOMAIN.MATRIX_SINGULAR；主平方根不存在（零特征值的 Schur 块不是半单）报 E.DOMAIN.NO_SQUARE_ROOT。返回残差 ‖A − X²‖₁/‖A‖₁（同 MATLAB 的 residual）。",
+  "category": "analysis",
+  "tags": [
+    "linalg",
+    "sqrtm",
+    "matrix-square-root",
+    "schur"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A 为非空实方阵 [n, n]",
+      "A 的主平方根存在（零特征值的 Schur 块须半单）"
+    ],
+    "not_for": [
+      "复数矩阵",
+      "非主平方根（−X 及其他分支）",
+      "MATLAB 的 alpha / condx 条件数输出"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "复 Schur（kernels::schur::complex_schur：实 Schur + rsf2csf）得 A = U·T·Uᴴ，T 上三角；对角元按主分支开方（负实轴 λ < 0 取 +i√|λ|），按列 j 递增、行 i 递减做 Björck–Hammarling 递推 r_ij = (t_ij − Σ_{i<k<j} r_ik·r_kj)/(r_ii + r_jj)；|t_ii| ≤ n·eps·max|t_kk| 的对角元视为 0，零分母且分子超过 32·n·eps·‖T‖₁ 时判为无主平方根；X = U·R·Uᴴ；残差为 ‖A − X²‖₁/‖A‖₁（A = 0 时为 0）。残差 > 1e-6 报 E.NUMERICAL.NO_CONVERGENCE，> 1e-8 时后置条件 residual_small 为 false。‖Im X‖₁ ≤ 10·n·u·‖X‖₁ 时返回 f64（虚部作舍入噪声丢弃），否则 c128",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Functions of Matrices: Theory and Computation, SIAM 2008",
+        "doi": "10.1137/1.9780898717778"
+      },
+      {
+        "type": "paper",
+        "cite": "Å. Björck, S. Hammarling, A Schur method for the square root of a matrix, Linear Algebra Appl. 52/53 (1983) 127–140"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "matfun::sqrtm (kernels::logm + kernels::schur)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 40000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_dimension": 200
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/linalg.func.sqrtm/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.NO_SQUARE_ROOT",
+    "E.NUMERICAL.OVERFLOW",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.MATRIX_SINGULAR",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "linalg_func_sqrtm",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:sqrtm:schur-bjorck-hammarling",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "principal_root_exists",
+        "statement": "A 的主平方根存在（零特征值的 Schur 块须半单）",
+        "enforced_by": "error:E.DOMAIN.NO_SQUARE_ROOT"
+      },
+      {
+        "id": "nonzero",
+        "statement": "A 非奇异",
+        "enforced_by": "warning:W.DOMAIN.MATRIX_SINGULAR"
+      },
+      {
+        "id": "branch",
+        "statement": "负实轴特征值取上侧分支 +i√|λ|（返回复数）",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "residual_small",
+      "all_finite"
+    ],
+    "coverage": {
+      "residual_small": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "residual_small": [
+        "/X",
+        "/residual"
+      ],
+      "all_finite": [
+        "/X",
+        "/residual"
+      ]
+    }
+  }
+}

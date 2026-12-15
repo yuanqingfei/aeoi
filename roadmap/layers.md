@@ -1,4 +1,4 @@
-目标共 115 个 MATLAB 函数，已覆盖 97 个（84%），由 87 个 AEOI 算子提供。共享内核 43 个：已有 36，待从算子中抽出 0，待新写 7。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+目标共 115 个 MATLAB 函数，已覆盖 98 个（85%），由 89 个 AEOI 算子提供。共享内核 43 个：已有 37，待从算子中抽出 0，待新写 6。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -27,12 +27,12 @@
 | 2 | `lp` | 已有 | `dense` | kernels::lp：单纯形 |
 | 2 | `newton` | 已有 | `dense` | kernels::newton：Powell dogleg 信赖域、后验 Newton 修正与 κ₁(J) |
 | 2 | `quasi` | 已有 | `dense` | kernels::quasi：BFGS（逆 Hessian）+ 强 Wolfe 线搜索（v0.4.50） |
-| 2 | `schur` | 已有 | `dense` | kernels::schur：Hessenberg + Francis 双位移 QR |
+| 2 | `schur` | 已有 | `dense` | kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入） |
 | 2 | `spline` | 已有 | `dense` | kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48） |
 | 2 | `svd` | 已有 | `dense` | kernels::svd：单边 Jacobi SVD |
 | 3 | `bvp` | 待新写 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
-| 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、复 Schur、一般特征向量 |
-| 3 | `logm` | 待新写 | `schur`, `expm` | 矩阵平方根（Schur）与矩阵对数（逆缩放平方），d2c、sqrtm、logm 需要 |
+| 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur） |
+| 3 | `logm` | 已有 | `schur`, `expm` | kernels::logm：矩阵平方根（Schur + Björck–Hammarling）与矩阵对数（逆缩放平方 + Padé），逆残差用 expm（v0.4.55） |
 | 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
 | 3 | `milp` | 待新写 | `lp` | 混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入） |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
@@ -111,6 +111,7 @@
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
+| 4 | 线性代数 | sqrtm/logm | `linalg.func.sqrtm / linalg.func.logm` | 已有 | `logm` |
 | 4 | 统计 | cov/corrcoef | `stats.describe.cov` | 已有 | `stats`, `sum`, `eig` |
 | 4 | 非线性方程与优化 | fmincon | `optim.local.fmincon` | 已有 | `qp`, `expr` |
 | 4 | 非线性方程与优化 | quadprog | `optim.quadratic.quadprog` | 已有 | `qp` |
@@ -120,7 +121,6 @@
 | 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | 待做 | `bvp`, `expr` |
 | 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | 待做 | `stiff` |
 | 4 | 线性代数 | eig(A,B) | `linalg.decomp.geig` | 待做 | `qz` |
-| 4 | 线性代数 | sqrtm/logm | `linalg.func.sqrtm / linalg.func.logm` | 待做 | `logm` |
 | 4 | 统计 | fitlm | `stats.regression.fitlm` | 待做 | **regress** |
 | 4 | 非线性方程与优化 | intlinprog | `optim.linear.intlinprog` | 待做 | `milp` |
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
@@ -171,10 +171,10 @@
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 36 | 30 |
-| 线性代数 | 17 | 15 |
+| 线性代数 | 17 | 16 |
 | 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 11 | 8 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
 | 统计 | 12 | 11 |
-| 合计 | 115 | 97（84%） |
+| 合计 | 115 | 98（85%） |

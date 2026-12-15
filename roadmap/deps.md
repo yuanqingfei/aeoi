@@ -131,7 +131,7 @@ graph BT
 
 ## 2. 线性代数
 
-16 个算子（覆盖本类 15 / 17 个目标函数），用到 7 个内核。单独的文件：[`deps/2-linalg.mmd`](deps/2-linalg.mmd)
+18 个算子（覆盖本类 16 / 17 个目标函数），用到 8 个内核。单独的文件：[`deps/2-linalg.mmd`](deps/2-linalg.mmd)
 
 ```mermaid
 graph BT
@@ -151,6 +151,8 @@ graph BT
   o_linalg_matrix_pinv(["pinv"]):::op
   o_linalg_system_lstsq(["lsqminnorm"]):::op
   o_linalg_func_expm(["expm"]):::op
+  o_linalg_func_sqrtm(["sqrtm/logm"]):::op
+  o_linalg_func_logm(["sqrtm/logm"]):::op
   sum["sum"]:::done
   dense["dense"]:::done
   cdense["cdense"]:::done
@@ -158,6 +160,7 @@ graph BT
   schur["schur"]:::done
   eig["eig"]:::done
   expm["expm"]:::done
+  logm["logm"]:::done
   o_linalg_system_solve --> dense
   o_linalg_decomp_eig --> eig
   o_linalg_decomp_svd --> svd
@@ -177,6 +180,8 @@ graph BT
   o_linalg_system_lstsq --> dense
   o_linalg_system_lstsq --> svd
   o_linalg_func_expm --> expm
+  o_linalg_func_sqrtm --> logm
+  o_linalg_func_logm --> logm
   dense --> sum
   cdense --> dense
   svd --> dense
@@ -184,6 +189,8 @@ graph BT
   eig --> schur
   eig --> cdense
   expm --> dense
+  logm --> schur
+  logm --> expm
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32

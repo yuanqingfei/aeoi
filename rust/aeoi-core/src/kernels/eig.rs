@@ -2,8 +2,9 @@
 //! Schur (rsf2csf) → triangular back-substitution with left vectors and condition numbers for general ones.
 //! linalg.decomp.eig is the operator built on these; other operators needing eigen-decompositions call them.
 use crate::error::OpError;
-use crate::lti::{schur_robust, C64};
+use crate::lti::C64;
 use nalgebra::DMatrix;
+pub use super::schur::{block_eigs, complex_schur, rsf2csf, ComplexSchur};
 
 /// Normalise: ‖v‖₂ = 1, largest-modulus entry (first on ties) real positive.
 pub fn normalise(v: &mut [C64]) {
@@ -44,92 +45,10 @@ pub fn normalise_real(v: &mut [f64]) {
     }
 }
 
-/// Eigenvalues of the real 2×2 block [[a, b], [c, d]]: (first, second), first with Im ≥ 0.
-pub fn block_eigs(a: f64, b: f64, c: f64, d: f64) -> (C64, C64) {
-    let p = 0.5 * (a - d);
-    let disc = p * p + b * c;
-    let tr = 0.5 * (a + d);
-    if disc < 0.0 {
-        let s = (-disc).sqrt();
-        (C64::new(tr, s), C64::new(tr, -s))
-    } else {
-        let s = disc.sqrt();
-        (C64::new(tr + s, 0.0), C64::new(tr - s, 0.0))
-    }
-}
-
 pub struct General {
     pub values: Vec<C64>,
     pub vectors: Vec<Vec<C64>>, // in A coordinates, normalised
     pub cond: Vec<f64>,
-}
-
-/// Real Schur form plus its complex Schur form: eigenvalues from the real 2×2 blocks (exact conjugate pairs,
-/// Im > 0 first), `first[k]` marks the first row of a 2×2 block, (Uc, Tc) with A = Uc·Tc·Ucᴴ, Tc upper
-/// triangular (MATLAB rsf2csf on the real Schur form). Shared by linalg.decomp.eig and control.math.lyap.
-pub struct ComplexSchur {
-    pub lam: Vec<C64>,
-    pub first: Vec<bool>,
-    pub u: DMatrix<C64>,
-    pub t: DMatrix<C64>,
-}
-
-pub fn complex_schur(a: &DMatrix<f64>) -> Option<ComplexSchur> {
-    let (q, t) = schur_robust(a)?;
-    Some(rsf2csf(q, t))
-}
-
-/// MATLAB rsf2csf on a real Schur form (A = Q T Qᵀ, T quasi-upper-triangular). Used by
-/// [`complex_schur`] and by linalg.decomp.schur (`form = "complex"`) after the 2×2 blocks are
-/// put in dlanv2 standard form.
-pub fn rsf2csf(q: DMatrix<f64>, t: DMatrix<f64>) -> ComplexSchur {
-    let n = t.nrows();
-    // eigenvalues from the real quasi-triangular T (exact conjugate pairs)
-    let mut lam = vec![C64::new(0.0, 0.0); n];
-    let mut is_block_first = vec![false; n];
-    let mut k = 0;
-    while k < n {
-        if k + 1 < n && t[(k + 1, k)] != 0.0 {
-            let (l1, l2) = block_eigs(t[(k, k)], t[(k, k + 1)], t[(k + 1, k)], t[(k + 1, k + 1)]);
-            lam[k] = l1;
-            lam[k + 1] = l2;
-            is_block_first[k] = true;
-            k += 2;
-        } else {
-            lam[k] = C64::new(t[(k, k)], 0.0);
-            k += 1;
-        }
-    }
-    // rsf2csf
-    let mut tc: DMatrix<C64> = t.map(|x| C64::new(x, 0.0));
-    let mut uc: DMatrix<C64> = q.map(|x| C64::new(x, 0.0));
-    for m in (1..n).rev() {
-        if t[(m, m - 1)] != 0.0 && is_block_first[m - 1] {
-            let mu = lam[m - 1] - tc[(m, m)];
-            let sub = tc[(m, m - 1)];
-            let r = mu.norm().hypot(sub.norm());
-            let c = mu / r;
-            let s = sub / r;
-            // G = [c̄ s; −s c]; T(k, m−1:n) = G·T(k, m−1:n); T(0:m, k) = T(0:m, k)·Gᴴ; U(:, k) = U(:, k)·Gᴴ
-            for j in m - 1..n {
-                let (x1, x2) = (tc[(m - 1, j)], tc[(m, j)]);
-                tc[(m - 1, j)] = c.conj() * x1 + s * x2;
-                tc[(m, j)] = -s * x1 + c * x2;
-            }
-            for i in 0..=m {
-                let (x1, x2) = (tc[(i, m - 1)], tc[(i, m)]);
-                tc[(i, m - 1)] = x1 * c + x2 * s.conj();
-                tc[(i, m)] = -x1 * s.conj() + x2 * c.conj();
-            }
-            for i in 0..n {
-                let (x1, x2) = (uc[(i, m - 1)], uc[(i, m)]);
-                uc[(i, m - 1)] = x1 * c + x2 * s.conj();
-                uc[(i, m)] = -x1 * s.conj() + x2 * c.conj();
-            }
-            tc[(m, m - 1)] = C64::new(0.0, 0.0);
-        }
-    }
-    ComplexSchur { lam, first: is_block_first, u: uc, t: tc }
 }
 
 pub fn general(a: &DMatrix<f64>) -> Option<General> {
@@ -252,4 +171,3 @@ pub fn sym_jacobi(a: &[f64], n: usize, check: &dyn Fn() -> Result<(), OpError>) 
     }
     Ok(None)
 }
-

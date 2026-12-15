@@ -1,0 +1,190 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.func.logm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": "req-logm-002-negative",
+  "result": {
+    "L": {
+      "dtype": "c128",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        [
+          1.3862943611198928,
+          3.1415926535897927
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          2.1972245773362222,
+          0.0
+        ]
+      ]
+    },
+    "exitflag": 0,
+    "iterations": 5,
+    "principal": false,
+    "residual": 2.7632217501781674e-15,
+    "method": "schur_inverse_scaling_squaring"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "iterations": 5,
+      "exitflag": 0,
+      "max_square_roots": 100
+    },
+    "residual": {
+      "inverse_residual": 2.7632217501781674e-15,
+      "threshold": 1e-08,
+      "definition": "‖expm(L) − A‖₁ / ‖A‖₁"
+    },
+    "condition": {
+      "note": "not estimated in this version"
+    },
+    "error_estimate": {
+      "inverse_residual": 2.7632217501781674e-15,
+      "basis": "‖expm(L) − A‖₁/‖A‖₁ is the inverse consistency residual computed with the shared expm kernel"
+    },
+    "checks": {
+      "inverse_consistent": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "principal": false,
+      "complex_result": true,
+      "negative_real_eigenvalues": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:logm:schur-inverse-scaling-squaring",
+      "routine": "matfun::logm (kernels::logm + kernels::schur + shared expm)",
+      "provenance": "aeoi://operators/linalg.func.logm/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonsingular",
+        "statement": "A 非奇异（无零特征值）",
+        "enforced_by": "error:E.DOMAIN.NO_LOGARITHM"
+      },
+      {
+        "id": "principal",
+        "statement": "无负实轴特征值时返回主对数；否则按上侧分支返回非主对数",
+        "enforced_by": "warning:W.DOMAIN.NON_PRINCIPAL_BRANCH"
+      },
+      {
+        "id": "converges",
+        "statement": "逆缩放平方在 100 次平方根内达到缩放判据",
+        "enforced_by": "warning:W.NUMERICAL.MAX_SQUARE_ROOTS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "inverse_residual": 2.7632217501781674e-15
+      },
+      "basis": "‖expm(L) − A‖₁/‖A‖₁ is the inverse consistency residual computed with the shared expm kernel"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "inverse_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": null,
+        "iterations": 5
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "inverse_consistent": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:8757a40fbd857273afcdc047ccd5c22b65c7299eabbfd3de3e189e2d35ffa31d",
+      "result": "sha256:eec57bf78bc5561fb000dc54e6a149d62aee0094f151aef5cfed4eae59f52e91",
+      "output_hash": "sha256:96ec4a559b7547c84c1c3d31a446ac0ba8d3c6636a17b79135ca16ae06e11fe5",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.func.logm@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.DOMAIN.NON_PRINCIPAL_BRANCH",
+      "message": "A 有位于负实轴上的特征值：主对数不存在（特征值的虚部应在 (−π, π) 内严格小于 π）；本算子按上侧分支取 ln|λ| + iπ，返回的是非主对数（同 MATLAB 的警告）。",
+      "path": "/A",
+      "details": {
+        "negative_real_eigenvalues": [
+          [
+            -4.0,
+            0.0
+          ]
+        ],
+        "branch": "upper"
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:50eb8f8427ebf0fa477cfa73190b807a42b1123e2711c025523c3b3bb6a86bc4",
+    "output_hash": "sha256:96ec4a559b7547c84c1c3d31a446ac0ba8d3c6636a17b79135ca16ae06e11fe5",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 25.578605
+  }
+}

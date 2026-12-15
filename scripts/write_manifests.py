@@ -1883,6 +1883,41 @@ B3.update({"signal.rate.resample":(rs,rs_in,rs_out),"stats.multivariate.pca":(pc
 DESC.update({"signal.rate.resample":{"x":"输入信号 [n]，或 [k, n]（每行一个通道）；f64 或 c128","p":"上采样因子（正整数）","q":"下采样因子（正整数）；输出采样率 = 输入 × p/q，p/q 先约分","n":"滤波器每侧覆盖的输入采样数，缺省 10（滤波器长度 2·n·max(p, q) + 1）","beta":"Kaiser 窗参数 β，缺省 5","sample_rate_hz":"输入采样率（Hz，可选）；给出时回显输出采样率"},
  "stats.multivariate.pca":{"X":"数据矩阵 [n, p]：每行一个观测、每列一个变量；NaN 表示缺失","centered":"是否先减去列均值，缺省 true（= MATLAB 'Centered'）","num_components":"只返回前 k 个主成分的 coeff 与 score（= MATLAB 'NumComponents'）；latent、explained、tsquared 仍是全部","rows":"complete（缺省，剔除含 NaN 的行）或 all（要求没有 NaN）"}})
 
+# ---- v0.4.55 (batch 22): linalg.func.sqrtm (10.83), linalg.func.logm (10.84, added target A)
+V455="0.4.0"
+R_HIGHAM_BOOK={"type":"textbook","cite":"N. J. Higham, Functions of Matrices: Theory and Computation, SIAM 2008","doi":"10.1137/1.9780898717778"}
+R_BH={"type":"paper","cite":"Å. Björck, S. Hammarling, A Schur method for the square root of a matrix, Linear Algebra Appl. 52/53 (1983) 127–140"}
+R_LOGM=[R_HIGHAM_BOOK,{"type":"paper","cite":"A. H. Al-Mohy, N. J. Higham, Improved inverse scaling and squaring algorithms for the matrix logarithm, SIAM J. Sci. Comput. 34(4), 2012, C153–C169"}]
+sq_=man("linalg.func.sqrtm","Matrix square root","矩阵平方根（= MATLAB X = sqrtm(A)、[X, residual] = sqrtm(A)）：主平方根 X 满足 X² = A，其特征值在闭右半平面（负实轴上的特征值取上侧 +i√|λ|）。对实矩阵用复 Schur 分解（与 linalg.decomp.eig / linalg.decomp.schur 同一内核）和 Björck–Hammarling 三角递推；A 有负实轴特征值时返回 c128，否则 f64。奇异 A（零特征值按 n·eps·max|λ| 判定）发 W.DOMAIN.MATRIX_SINGULAR；主平方根不存在（零特征值的 Schur 块不是半单）报 E.DOMAIN.NO_SQUARE_ROOT。返回残差 ‖A − X²‖₁/‖A‖₁（同 MATLAB 的 residual）。","analysis",["linalg","sqrtm","matrix-square-root","schur"],
+ ["A 为非空实方阵 [n, n]","A 的主平方根存在（零特征值的 Schur 块须半单）"],["复数矩阵","非主平方根（−X 及其他分支）","MATLAB 的 alpha / condx 条件数输出"],
+ "复 Schur（kernels::schur::complex_schur：实 Schur + rsf2csf）得 A = U·T·Uᴴ，T 上三角；对角元按主分支开方（负实轴 λ < 0 取 +i√|λ|），按列 j 递增、行 i 递减做 Björck–Hammarling 递推 r_ij = (t_ij − Σ_{i<k<j} r_ik·r_kj)/(r_ii + r_jj)；|t_ii| ≤ n·eps·max|t_kk| 的对角元视为 0，零分母且分子超过 32·n·eps·‖T‖₁ 时判为无主平方根；X = U·R·Uᴴ；残差为 ‖A − X²‖₁/‖A‖₁（A = 0 时为 0）。残差 > 1e-6 报 E.NUMERICAL.NO_CONVERGENCE，> 1e-8 时后置条件 residual_small 为 false。‖Im X‖₁ ≤ 10·n·u·‖X‖₁ 时返回 f64（虚部作舍入噪声丢弃），否则 c128",
+ [R_HIGHAM_BOOK,R_BH],"sqrtm::sqrtm (kernels::logm + kernels::schur)","T2",{"max_dimension":200},
+ MAT_ERR[:4]+["E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.DOMAIN.NO_SQUARE_ROOT","E.NUMERICAL.OVERFLOW","E.NUMERICAL.NO_CONVERGENCE"]+TAIL_ERR,
+ ["W.DOMAIN.MATRIX_SINGULAR","W.PERFORMANCE.SPARSE_DENSIFIED"],sparse={"/A":{"policy":"densify","max_dense_elements":40000}},ver=V455,det="bitwise",backend=BACK_NUM("matfun::sqrtm (kernels::logm + kernels::schur)"))
+sq_in=ins("linalg.func.sqrtm",{"A":M},["A"],{"x-aeoi-shape-constraints":["A: [n, n]"]},ver=V455)
+sq_out=outs("linalg.func.sqrtm",{"X":dict(M,description="主平方根 X，[n, n]；A 有负实轴特征值时是 c128，否则 f64"),
+ "residual":{"type":"number","description":"‖A − X²‖₁/‖A‖₁（A = 0 时为 0）"},
+ "method":{"const":"schur_bjorck_hammarling"},
+ "singular":{"type":"boolean","description":"A 有零特征值（按 n·eps·max|λ| 判定）"}},
+ ["X","residual","method","singular"],ver=V455)
+lg_=man("linalg.func.logm","Matrix logarithm","矩阵对数（= MATLAB L = logm(A)、[L, exitflag] = logm(A)）：主对数 L 满足 expm(L) = A，特征值的虚部在 (−π, π) 内。对实矩阵用复 Schur 与 Higham 的逆缩放平方（Alg. 11.9）：反复取主平方根直到 ‖T − I‖₁ ≤ θ₇，用 [m/m] Padé 的 Gauss–Legendre 部分分式求 log(I + (T_s − I))，再乘 2^s。A 有负实轴上的特征值：按上侧分支 ln|λ| + iπ 返回非主对数并发 W.DOMAIN.NON_PRINCIPAL_BRANCH；奇异（零特征值按 n·eps·max|λ| 判定）报 E.DOMAIN.NO_LOGARITHM（不存在有限对数，与 MATLAB 的不可靠非主值不同）。平方根超过 100 次时 exitflag = 1 并发 W.NUMERICAL.MAX_SQUARE_ROOTS；返回逆残差 ‖expm(L) − A‖₁/‖A‖₁（用共享的 expm 内核，经 2n 实块）。","analysis",["linalg","logm","matrix-logarithm","schur","inverse-scaling-squaring"],
+ ["A 为非空实方阵 [n, n]","A 非奇异（负实轴特征值只发警告，仍按非主值计算）"],["复数矩阵","奇异矩阵（不存在有限对数，报 E.DOMAIN.NO_LOGARITHM）","MATLAB 的 Frechet 导数与条件数"],
+ "复 Schur（kernels::schur::complex_schur）得 T 上三角；|t_ii| ≤ n·eps·max|t_kk| 的对角元 → E.DOMAIN.NO_LOGARITHM。逆缩放平方：tau = ‖T − I‖₁，若 tau ≤ θ₇ 则取 j₁ = 最小 m 使 tau ≤ θ_m、j₂ = 最小 m 使 tau/2 ≤ θ_m，当 j₁ − j₂ ≤ 1 或已检验 2 次时取 m = j₁ 并停，否则再取一次主平方根（最多 100 次；达到上限 exitflag = 1）；平方根用与 sqrtm 相同的主分支三角递推。T_s − I 记为 A_s；m > 1 时用 [0, 1] 上 m 点 Gauss–Legendre 节点 ν_j / 权 w_j（硬编码的 f64 常数）计算 Σ w_j·(I + ν_j·A_s)⁻¹·A_s（每项用复数 LU 内核），m = 1 时取 0；F = 2^s·结果，L = U·F·Uᴴ。逆残差经 2n 实块 [[Re L, −Im L],[Im L, Re L]] 的 expm 计算（共享 linalg::expm_checked）；逆残差 > 1e-6 报 E.NUMERICAL.NO_CONVERGENCE，> 1e-8 时后置条件 inverse_consistent 为 false。负实轴特征值或 ‖Im L‖₁ > 10·n·u·‖L‖₁ 时返回 c128，否则 f64",
+ R_LOGM,"logm::logm (kernels::logm + kernels::schur + expm via 2n real block)","T2",{"max_dimension":200,"max_square_roots":100},
+ MAT_ERR[:4]+["E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.DOMAIN.NO_LOGARITHM","E.NUMERICAL.OVERFLOW","E.NUMERICAL.NO_CONVERGENCE"]+TAIL_ERR,
+ ["W.DOMAIN.NON_PRINCIPAL_BRANCH","W.NUMERICAL.MAX_SQUARE_ROOTS","W.PERFORMANCE.SPARSE_DENSIFIED"],sparse={"/A":{"policy":"densify","max_dense_elements":40000}},ver=V455,det="bitwise",backend=BACK_NUM("matfun::logm (kernels::logm + kernels::schur + shared expm)"))
+lg_in=ins("linalg.func.logm",{"A":M},["A"],{"x-aeoi-shape-constraints":["A: [n, n]"]},ver=V455)
+lg_out=outs("linalg.func.logm",{"L":dict(M,description="矩阵对数 L，[n, n]；有负实轴特征值时是 c128，否则 f64"),
+ "exitflag":{"type":"integer","minimum":0,"maximum":1,"description":"0 = 完成；1 = 超过 100 次平方根仍未满足缩放判据（同 MATLAB）"},
+ "iterations":{"type":"integer","minimum":0,"description":"逆缩放平方实际取的平方根次数"},
+ "principal":{"type":"boolean","description":"true = 主对数；false = A 有负实轴特征值，返回上侧分支的非主对数"},
+ "residual":{"type":"number","description":"逆残差 ‖expm(L) − A‖₁/‖A‖₁"},
+ "method":{"const":"schur_inverse_scaling_squaring"}},
+ ["L","exitflag","iterations","principal","residual","method"],ver=V455)
+B3.update({"linalg.func.sqrtm":(sq_,sq_in,sq_out),"linalg.func.logm":(lg_,lg_in,lg_out)})
+DESC.update({"linalg.func.sqrtm":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"},
+ "linalg.func.logm":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2200,6 +2235,15 @@ COVERAGE["stats.multivariate.pca"]={"coeff_orthonormal":"full","reconstruction":
 RECEIPT["stats.describe.moments"]["postconditions"]=RECEIPT["stats.describe.moments"]["postconditions"]+["higher_moments_resolved"]
 RECEIPT["stats.describe.moments"]["assumptions"].append(A("spread_resolved","偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义","check:higher_moments_resolved"))
 GUARDS["stats.describe.moments"]={"higher_moments_resolved":["/skewness","/kurtosis"]}
+# v0.4.55: sqrtm / logm
+RECEIPT["linalg.func.sqrtm"]={"method_id":"aeoi:sqrtm:schur-bjorck-hammarling","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("square","A 为方阵","error:E.VALIDATION.SHAPE"),A("principal_root_exists","A 的主平方根存在（零特征值的 Schur 块须半单）","error:E.DOMAIN.NO_SQUARE_ROOT"),A("nonzero","A 非奇异","warning:W.DOMAIN.MATRIX_SINGULAR"),A("branch","负实轴特征值取上侧分支 +i√|λ|（返回复数）","validation")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","all_finite"]}
+RECEIPT["linalg.func.logm"]={"method_id":"aeoi:logm:schur-inverse-scaling-squaring","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("square","A 为方阵","error:E.VALIDATION.SHAPE"),A("nonsingular","A 非奇异（无零特征值）","error:E.DOMAIN.NO_LOGARITHM"),A("principal","无负实轴特征值时返回主对数；否则按上侧分支返回非主对数","warning:W.DOMAIN.NON_PRINCIPAL_BRANCH"),A("converges","逆缩放平方在 100 次平方根内达到缩放判据","warning:W.NUMERICAL.MAX_SQUARE_ROOTS")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["inverse_consistent","all_finite"]}
+GUARDS["linalg.func.sqrtm"]={"residual_small":["/X","/residual"],"all_finite":["/X","/residual"]}
+GUARDS["linalg.func.logm"]={"inverse_consistent":["/L","/residual"],"all_finite":["/L","/residual"]}
+COVERAGE["linalg.func.sqrtm"]={"residual_small":"full","all_finite":"full"}
+COVERAGE["linalg.func.logm"]={"inverse_consistent":"full","all_finite":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).

@@ -36,7 +36,7 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "linalg",
-        title: "线性代数（逆、行列式、特征值、SVD、秩、范数、条件数、LU / QR / Cholesky / Schur、矩阵指数、线性方程组）",
+        title: "线性代数（逆、行列式、特征值、SVD、秩、范数、条件数、LU / QR / Cholesky / Schur、矩阵指数 / 平方根 / 对数、线性方程组）",
         prefixes: &["linalg."],
         phrases: &["矩阵", "逆", "行列式", "特征值", "特征向量", "奇异值", "秩", "伪逆", "条件数", "范数", "分解", "矩阵指数", "线性方程", "方程组", "零空间", "正交", "子空间", "最小二乘", "\\b", "A\\"],
         words: &["matrix", "inv", "det", "eig", "eigenvalue", "eigenvalues", "svd", "rank", "pinv", "cond", "norm", "chol", "cholesky", "lu", "qr", "schur", "expm", "logm", "sqrtm", "linsolve", "mldivide", "null", "orth", "trace"],

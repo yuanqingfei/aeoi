@@ -1,0 +1,25 @@
+# Parity test spec — linalg.func.logm 0.5.0 (AEOI v0.4.55-draft)
+operator: linalg.func.logm
+references:
+  - {engine: mpmath, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_sqrtm_logm.py,
+     golden_store: "golden/mpmath/linalg.func.logm/0.4.0/*.json",
+     note: "truth for the stored f64 data at 50 digits (Schur + inverse scaling and squaring, ln|λ| + iπ on the negative real axis); NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.linalg.logm", role: dev_reference, status: active, note: "V-11 cross-check only; recorded as scipy_rel"}
+  - {engine: MATLAB, role: ground_truth, status: planned}
+runner: "cargo test --release -p aeoi-numeric --test parity_sqrtm_logm"
+tolerance_class: T2
+compare:
+  L: "‖L − L_true‖_F / max(1, ‖L_true‖_F) ≤ 64·n·u; L_true is the 50-digit mpmath value of the stored f64 data"
+  residual: "returned residual = ‖expm(L) − A‖₁/‖A‖₁ recomputed by the runner with scipy.linalg.expm; inverse_consistent is ≤ 1e-8 (a residual > 1e-6 is an error, not a result)"
+  dtype: "L is c128 when an eigenvalue is on the negative real axis (non-principal upper branch) or the imaginary part is non-negligible; otherwise f64"
+  principal: "false exactly when A has an eigenvalue on the negative real axis (within n·eps·max|λ|); the returned logarithm is then ln|λ| + iπ on those eigenvalues and W.DOMAIN.NON_PRINCIPAL_BRANCH is emitted"
+  exitflag: "0 for every f64 nonsingular case (the 100-square-root limit is kept for MATLAB compatibility; W.NUMERICAL.MAX_SQUARE_ROOTS if it is ever reached)"
+conformance_compare:   # spec 9.4 CF-6 / CF-8; no trust.* value of the implementation is used as a tolerance
+  L: "same bound as compare; scale from the suite (‖L_true‖_F, n), not from any trust field"
+  recomputed: "inverse residual recomputed by the runner from the request A and the returned L; principal and complex_result checked against the request's eigenvalues"
+  flagged cases: "the failed post-condition only"
+case_families:
+  - {name: "closed forms (diagonal, triangular, rotations, SPD, complex pair, identity, scalar, large scale, near identity)", n: 10}
+  - {name: "negative real axis (warning, non-principal branch)", n: 3}
+  - {name: "log of a small-norm random B through expm", n: 4}
+  - {name: errors, n: 7, expect: "SHAPE × 2, NON_FINITE, DTYPE, NO_LOGARITHM × 3"}

@@ -1,0 +1,163 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.func.logm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": "req-logm-001-symmetric",
+  "result": {
+    "L": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.5493061443340549,
+        0.5493061443340549,
+        0.5493061443340549,
+        0.5493061443340549
+      ]
+    },
+    "exitflag": 0,
+    "iterations": 3,
+    "principal": true,
+    "residual": 2.220446049250313e-16,
+    "method": "schur_inverse_scaling_squaring"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "iterations": 3,
+      "exitflag": 0,
+      "max_square_roots": 100
+    },
+    "residual": {
+      "inverse_residual": 2.220446049250313e-16,
+      "threshold": 1e-08,
+      "definition": "‖expm(L) − A‖₁ / ‖A‖₁"
+    },
+    "condition": {
+      "note": "not estimated in this version"
+    },
+    "error_estimate": {
+      "inverse_residual": 2.220446049250313e-16,
+      "basis": "‖expm(L) − A‖₁/‖A‖₁ is the inverse consistency residual computed with the shared expm kernel"
+    },
+    "checks": {
+      "inverse_consistent": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "principal": true,
+      "complex_result": false,
+      "negative_real_eigenvalues": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:logm:schur-inverse-scaling-squaring",
+      "routine": "matfun::logm (kernels::logm + kernels::schur + shared expm)",
+      "provenance": "aeoi://operators/linalg.func.logm/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonsingular",
+        "statement": "A 非奇异（无零特征值）",
+        "enforced_by": "error:E.DOMAIN.NO_LOGARITHM"
+      },
+      {
+        "id": "principal",
+        "statement": "无负实轴特征值时返回主对数；否则按上侧分支返回非主对数",
+        "enforced_by": "warning:W.DOMAIN.NON_PRINCIPAL_BRANCH"
+      },
+      {
+        "id": "converges",
+        "statement": "逆缩放平方在 100 次平方根内达到缩放判据",
+        "enforced_by": "warning:W.NUMERICAL.MAX_SQUARE_ROOTS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "inverse_residual": 2.220446049250313e-16
+      },
+      "basis": "‖expm(L) − A‖₁/‖A‖₁ is the inverse consistency residual computed with the shared expm kernel"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "inverse_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": null,
+        "iterations": 3
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "inverse_consistent": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:a53f8e837823d01256bf4b034df64f342308877a0b3678ef8625731d964d7922",
+      "result": "sha256:c15d8b7e11f1624849a68fd02a274e6417b54f18206ec4efe7cf94b65c149c6d",
+      "output_hash": "sha256:5a69fccd3ff1b0ba25c4935572baa4289885b1f763ea5645c7ee2a9d99e3f9c1",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.func.logm@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:aee3effa4d78c989e7c24b3731beb50e92bbbad14f753bf0ee0991935f38f720",
+    "output_hash": "sha256:5a69fccd3ff1b0ba25c4935572baa4289885b1f763ea5645c7ee2a9d99e3f9c1",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 36.211733
+  }
+}

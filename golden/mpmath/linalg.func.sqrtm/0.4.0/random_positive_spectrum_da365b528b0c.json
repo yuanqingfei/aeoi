@@ -1,0 +1,75 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.func.sqrtm",
+ "operator_version": "0.4.0",
+ "case_family": "random_positive_spectrum",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    4,
+    4
+   ],
+   "data": [
+    2.55377827,
+    -0.02858406,
+    -0.10616625,
+    -0.21264345,
+    -0.66411692,
+    2.43802731,
+    0.95170754,
+    -0.53309816,
+    0.24825249,
+    0.07954921,
+    4.02131918,
+    -0.32083717,
+    1.05670558,
+    -1.83141126,
+    -0.67329947,
+    2.66407355
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.3.0",
+  "dps": 50,
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "method": "mpmath 50-digit Schur + triangular sqrt / inverse scaling and squaring of the stored f64 data; scipy.linalg.sqrtm / logm as a V-11 cross-check; NOT MATLAB output"
+ },
+ "expected": {
+  "X": [
+   1.603717612136571,
+   -0.02173293132954816,
+   -0.03055569183007862,
+   -0.06824387143342053,
+   -0.20264003379522894,
+   1.527719579745396,
+   0.2611205741268424,
+   -0.16735088131926654,
+   0.07648000332409331,
+   0.008638429819171019,
+   2.0022562178984886,
+   -0.08710627793179399,
+   0.2959822117226515,
+   -0.5822530553850591,
+   -0.14201554514042708,
+   1.6045128589351403
+  ],
+  "X_shape": [
+   4,
+   4
+  ],
+  "shape": [
+   4,
+   4
+  ],
+  "complex_result": false,
+  "singular": false,
+  "method": "schur_bjorck_hammarling",
+  "scipy_rel": 1.0883590242226002e-15
+ }
+}

@@ -476,6 +476,8 @@ const FN = {
   qr: { tool: "linalg_decomp_qr", build: (a) => ({ A: toAeoi(a[0]), mode: strArg(a[1]) === "econ" || (a[1] && M.isNum(a[1]) && a[1].re[0] === 0) ? "econ" : "full" }), out: (r, n) => (n > 1 ? [fromAeoi(r.Q), fromAeoi(r.R)] : [fromAeoi(r.R)]) },
   schur: { tool: "linalg_decomp_schur", build: (a) => ({ A: toAeoi(a[0]) }), out: (r, n) => (n > 1 ? [fromAeoi(r.U), fromAeoi(r.T)] : [fromAeoi(r.T)]) },
   expm: { tool: "linalg_func_expm", build: (a) => ({ A: toAeoi(a[0]) }), out: (r) => [fromAeoi(r.E)] },
+  sqrtm: { tool: "linalg_func_sqrtm", build: (a) => ({ A: toAeoi(a[0]) }), out: (r) => [fromAeoi(r.X)] },
+  logm: { tool: "linalg_func_logm", build: (a) => ({ A: toAeoi(a[0]) }), out: (r) => [fromAeoi(r.L)] },
   "\\": { tool: "linalg_system_solve", build: (a) => ({ A: toAeoi(a[0]), b: toAeoi(a[1], a[1].c === 1) }), out: (r) => [fromAeoi(r.x, "col")] },
   roots: { tool: "fit_poly_roots", build: (a) => ({ p: toAeoi(a[0], true) }), out: (r) => [fromAeoi(r.roots, "col")] },
   polyval: { tool: "fit_poly_polyval", build: (a) => ({ p: toAeoi(a[0], true), x: toAeoi(a[1], true) }), out: (r, n, a) => [reshapeLike(fromAeoi(r.y), a[1])] },
@@ -558,7 +560,7 @@ function ttestOut(r) {
 }
 
 const MATLAB_HELP = "直接计算支持：矩阵 [1 2; 3 4]、变量赋值、a:s:b、+ − * / ^ .* ./ .^ '、A\\b，以及 " +
-  "inv det eig svd rank pinv cond norm chol lu qr schur expm roots polyval polyfit conv fft ifft trapz interp1 " +
+  "inv det eig svd rank pinv cond norm chol lu qr schur expm sqrtm logm roots polyval polyfit conv fft ifft trapz interp1 " +
   "mean std var skewness kurtosis mode median quantile prctile cov corrcoef ttest ttest2 pca resample、normcdf / tinv / chi2cdf / fcdf / binocdf / poisscdf 等分布函数；" +
   "本地函数 zeros ones eye linspace diag sqrt exp log sin cos abs 等；format short / format long。";
 
@@ -630,7 +632,7 @@ function fill(a, x) { const [r, c] = dims(a); return M.of(r, c, new Array(r * c)
 
 // A vector of k² numbers given to a function that needs a square matrix is almost always a k×k matrix written
 // with commas only: say how MATLAB separates rows (the operator's error is right; this only adds the fix).
-const SQUARE_FNS = new Set(["inv", "det", "eig", "chol", "lu", "schur", "expm", "\\"]);
+const SQUARE_FNS = new Set(["inv", "det", "eig", "chol", "lu", "schur", "expm", "sqrtm", "logm", "\\"]);
 function squareHint(name, e, args) {
   const a = args[0];
   if (e.code !== "E.VALIDATION.SHAPE" || !SQUARE_FNS.has(name) || !M.isNum(a) || (a.r !== 1 && a.c !== 1) || a.im) return "";

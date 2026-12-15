@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.54-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.55-draft
 
-> 状态：Draft v0.4.54 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude）
+> 状态：Draft v0.4.55 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -498,12 +498,12 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | 类别 | 何时使用 | `retryable` 默认 | 已登记的码（v0.3 新增的加粗） |
 |---|---|---|---|
 | `VALIDATION` | 输入不符合 schema 或语义约束 | true（改输入） | `SCHEMA`、`SHAPE`、`DTYPE`、`RANGE`、`NON_FINITE`、`NOT_SYMMETRIC`、`NOT_CONJUGATE`、`ZERO_DENOMINATOR`、`GRID`、`SPARSE_STRUCTURE`、`DIGEST_MISMATCH`、`REF_UNSUPPORTED`、`REF_FORBIDDEN`、**`OPTION_CONFLICT`**、**`RANK_DEFICIENT`**、**`UNGROUNDED_INPUT`**（v0.3.1，绑定层）、**`METHOD_UNAVAILABLE`**、`EXPRESSION`（v0.4.8，3.15） |
-| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、**`ZERO_ENERGY`**、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE` |
+| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、**`ZERO_ENERGY`**、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE`、**`NO_SQUARE_ROOT`**、**`NO_LOGARITHM`** |
 | `NUMERICAL` | 问题理论上可解，但数值上失败或不可信 | true（正则化/放宽/换算法） | `SINGULAR`、`NO_CONVERGENCE`、`OVERFLOW`、`POLE_ON_GRID`、`NON_FINITE_EVALUATION`、`STEP_SIZE_TOO_SMALL`、`LOCAL_MINIMUM` |
 | `RESOURCE` | 超时、超规模、被取消 | true | `TIMEOUT`、`INPUT_TOO_LARGE`、`COMPUTE_LIMIT`、`OUTPUT_TOO_LARGE` |
 | `INTERNAL` | 实现缺陷或后端异常 | false（可原样重试一次） | `PANIC`（`BACKEND`、`INVARIANT_VIOLATED` 为保留码，v0.2 算子未使用） |
 
-已登记的 warning（v0.3.3 新增框架级 `W.EVIDENCE.POSTCONDITION_FAILED`，见 E-7a、E-11）：`W.NUMERICAL.{NEAR_POLE, ZERO_ON_GRID, RANK_DEFICIENT_DATA, ILL_CONDITIONED, LARGE_RESIDUAL, NEAR_UNCONTROLLABLE, **RANK_AMBIGUOUS, CROSSING_RECOVERED, PLACEMENT_INACCURATE, CONVERSION_DISCREPANCY**, STIFF_PROBLEM, DET_NOT_SIGNIFICANT, DET_OUT_OF_RANGE, ZERO_PIVOT}`、`W.DOMAIN.{BRACKET_SEARCHED, UNSTABLE_SYSTEM, NOT_SETTLED, INFINITE_DC_GAIN, ZERO_DC_GAIN, **UNDEFINED_DC_GAIN, NONMINIMAL_REALIZATION, REALIZATION_DEPENDENT, GRAMIAN_UNDEFINED, CLOSED_LOOP_UNSTABLE, DIRECT_FEEDTHROUGH_IGNORED, ZERO_VARIANCE**, NO_CONSTANT, SADDLE_POINT}`、`W.ACCURACY.{GRID_TOO_COARSE, AUTO_GRID, **ALIASING**, EXTRAPOLATED, CLUSTERED_ROOTS, BETTER_POINT_FOUND, WIDTH_CLIPPED}`、`W.VALIDATION.{LEADING_ZEROS_STRIPPED, SYMMETRIZED, ORDER_INCREMENTED}`、`W.PERFORMANCE.SPARSE_DENSIFIED`（加粗为 v0.3 新增）。
+已登记的 warning（v0.3.3 新增框架级 `W.EVIDENCE.POSTCONDITION_FAILED`，见 E-7a、E-11）：`W.NUMERICAL.{NEAR_POLE, ZERO_ON_GRID, RANK_DEFICIENT_DATA, ILL_CONDITIONED, LARGE_RESIDUAL, NEAR_UNCONTROLLABLE, **RANK_AMBIGUOUS, CROSSING_RECOVERED, PLACEMENT_INACCURATE, CONVERSION_DISCREPANCY**, STIFF_PROBLEM, DET_NOT_SIGNIFICANT, DET_OUT_OF_RANGE, ZERO_PIVOT, **MAX_SQUARE_ROOTS**}`、`W.DOMAIN.{BRACKET_SEARCHED, UNSTABLE_SYSTEM, NOT_SETTLED, INFINITE_DC_GAIN, ZERO_DC_GAIN, **UNDEFINED_DC_GAIN, NONMINIMAL_REALIZATION, REALIZATION_DEPENDENT, GRAMIAN_UNDEFINED, CLOSED_LOOP_UNSTABLE, DIRECT_FEEDTHROUGH_IGNORED, ZERO_VARIANCE**, NO_CONSTANT, SADDLE_POINT, **MATRIX_SINGULAR, NON_PRINCIPAL_BRANCH**}`、`W.ACCURACY.{GRID_TOO_COARSE, AUTO_GRID, **ALIASING**, EXTRAPOLATED, CLUSTERED_ROOTS, BETTER_POINT_FOUND, WIDTH_CLIPPED}`、`W.VALIDATION.{LEADING_ZEROS_STRIPPED, SYMMETRIZED, ORDER_INCREMENTED}`、`W.PERFORMANCE.SPARSE_DENSIFIED`（加粗为 v0.3 新增）。
 
 v0.3.1 新增码：`UNGROUNDED_INPUT` 由 LLM 绑定层（不是算子）返回，表示 `x-aeoi-provenance: "user"` 的输入没有用户原话作为来源（F-5(c)），`retryable: true`。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。v0.3 新增码的含义：`OPTION_CONFLICT` 选项组合矛盾（O-2）；`RANK_DEFICIENT` 输入矩阵列不满秩（`place` 的 B）；`MIMO_NOT_SUPPORTED` 该算子/表示只支持 SISO（R-8、`margin`）；`DEGENERATE_SYSTEM` 系统矩阵非满法秩，零点无定义（R-9）；`NOT_CONTINUOUS` 需要连续系统却给了离散系统（`c2d`）；`NOT_CONTROLLABLE` 有不可控模态，无法任意配置极点（`place`；与 `NOT_STABILIZABLE` 区分：后者只关心不稳定模态）；`POLE_MULTIPLICITY` 期望极点重数超过输入数 m；`LYAP_SINGULAR` Lyapunov 方程奇异（连续 λᵢ + λ̄ⱼ ≈ 0，离散 λᵢλ̄ⱼ ≈ 1）；`SYMPLECTIC_UNIT_CIRCLE_EIG` DARE 的辛矩阵束在单位圆上有特征值（单位圆上的模态不被 Q 观测）。这些都是 `DOMAIN`/`VALIDATION`：调数值参数无效（X-1）。
 
@@ -518,6 +518,8 @@ v0.4 新增码：`METHOD_UNAVAILABLE` 由算子返回（3.14 MS-6）：`exec.met
 v0.4.31 新增码：`E.DOMAIN.NOT_DETECTABLE`（(C, A) 不可检测，稳态估计器不存在，KF-5；对偶于 `NOT_STABILIZABLE`）、`E.DOMAIN.COVARIANCE_NOT_PSD`（给出的噪声协方差 [[Qn, Nn], [Nnᵀ, Rn]] 不是半正定的，KF-3），以及警告 `W.NUMERICAL.NEAR_UNDETECTABLE`（接近不可检测，对偶于 `NEAR_UNCONTROLLABLE`）。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。
 
 v0.4.54 新增码：警告 `W.NUMERICAL.RANK_DEFICIENT_DATA`（数据矩阵的数值列秩小于可提取的主成分数：后面的主成分只是舍入噪声，10.82 PC-4）。
+
+v0.4.55 新增码：`E.DOMAIN.NO_SQUARE_ROOT`（零特征值的 Schur 块不是半单，主平方根不存在，10.83 SQ-2、SQ-3）、`E.DOMAIN.NO_LOGARITHM`（矩阵奇异，不存在有限的对数，10.84 LG-3）；警告 `W.DOMAIN.MATRIX_SINGULAR`（sqrtm 有零特征值，10.83 SQ-3）、`W.DOMAIN.NON_PRINCIPAL_BRANCH`（logm 有负实轴上的特征值，返回上侧分支的非主对数，10.84 LG-3）、`W.NUMERICAL.MAX_SQUARE_ROOTS`（logm 逆缩放平方达到 100 次上限，10.84 LG-2）。
 
 v0.4.36 新增码：警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（Nyquist 包围次数没有定义：闭环根在稳定边界上、闭环非正则，或 MIMO；`details.reason` 给出原因，曲线点照常返回，计数字段为 null，10.54 NQ-4、NQ-6）。
 
@@ -872,6 +874,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.80 | `stats.test.ttest`：Student t 检验（MATLAB ttest / ttest2：单样本、成对、两样本与 Welch） | [`profiles/10.80-ttest.md`](profiles/10.80-ttest.md) |
 | 10.81 | `signal.rate.resample`：有理倍数重采样（MATLAB resample：firls × Kaiser 滤波器、upfirdn、延迟补偿） | [`profiles/10.81-resample.md`](profiles/10.81-resample.md) |
 | 10.82 | `stats.multivariate.pca`：主成分分析（MATLAB pca：coeff、score、latent、tsquared、explained、mu） | [`profiles/10.82-pca.md`](profiles/10.82-pca.md) |
+| 10.83 | `linalg.func.sqrtm`：矩阵平方根（MATLAB sqrtm：主平方根、residual；负实轴上侧分支） | [`profiles/10.83-sqrtm.md`](profiles/10.83-sqrtm.md) |
+| 10.84 | `linalg.func.logm`：矩阵对数（MATLAB logm：主对数、exitflag；逆缩放平方与 Padé 部分分式） | [`profiles/10.84-logm.md`](profiles/10.84-logm.md) |
 
 ## 11. 参考实现
 
@@ -912,8 +916,8 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。
-2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为。v0.4.19 已做 `fft`、`interp1`、`linalg.system.solve`、`integral`（另有 `lyap`）；下一批 `bode`、`step`。
+1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了第 4 层的 `linalg.func.sqrtm` / `linalg.func.logm`；下一批建议 `linalg.decomp.geig`（新内核 qz）与 `stats.regression.fitlm`（复用 regress），随后是 `intlinprog`（新内核 milp）。大项（griddata、ode15s、bvp4c、pdepe）最后。
+2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
 4. 发布：115 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115）；在此之前不打 tag。
 5. 在有授权的机器上运行 `matlab/` 下的 golden 脚本；PyO3 与 C ABI 绑定（8.3）。

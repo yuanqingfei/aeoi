@@ -1,0 +1,171 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "linalg.func.logm",
+  "version": "0.5.0",
+  "title": "Matrix logarithm",
+  "description": "矩阵对数（= MATLAB L = logm(A)、[L, exitflag] = logm(A)）：主对数 L 满足 expm(L) = A，特征值的虚部在 (−π, π) 内。对实矩阵用复 Schur 与 Higham 的逆缩放平方（Alg. 11.9）：反复取主平方根直到 ‖T − I‖₁ ≤ θ₇，用 [m/m] Padé 的 Gauss–Legendre 部分分式求 log(I + (T_s − I))，再乘 2^s。A 有负实轴上的特征值：按上侧分支 ln|λ| + iπ 返回非主对数并发 W.DOMAIN.NON_PRINCIPAL_BRANCH；奇异（零特征值按 n·eps·max|λ| 判定）报 E.DOMAIN.NO_LOGARITHM（不存在有限对数，与 MATLAB 的不可靠非主值不同）。平方根超过 100 次时 exitflag = 1 并发 W.NUMERICAL.MAX_SQUARE_ROOTS；返回逆残差 ‖expm(L) − A‖₁/‖A‖₁（用共享的 expm 内核，经 2n 实块）。",
+  "category": "analysis",
+  "tags": [
+    "linalg",
+    "logm",
+    "matrix-logarithm",
+    "schur",
+    "inverse-scaling-squaring"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A 为非空实方阵 [n, n]",
+      "A 非奇异（负实轴特征值只发警告，仍按非主值计算）"
+    ],
+    "not_for": [
+      "复数矩阵",
+      "奇异矩阵（不存在有限对数，报 E.DOMAIN.NO_LOGARITHM）",
+      "MATLAB 的 Frechet 导数与条件数"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "复 Schur（kernels::schur::complex_schur）得 T 上三角；|t_ii| ≤ n·eps·max|t_kk| 的对角元 → E.DOMAIN.NO_LOGARITHM。逆缩放平方：tau = ‖T − I‖₁，若 tau ≤ θ₇ 则取 j₁ = 最小 m 使 tau ≤ θ_m、j₂ = 最小 m 使 tau/2 ≤ θ_m，当 j₁ − j₂ ≤ 1 或已检验 2 次时取 m = j₁ 并停，否则再取一次主平方根（最多 100 次；达到上限 exitflag = 1）；平方根用与 sqrtm 相同的主分支三角递推。T_s − I 记为 A_s；m > 1 时用 [0, 1] 上 m 点 Gauss–Legendre 节点 ν_j / 权 w_j（硬编码的 f64 常数）计算 Σ w_j·(I + ν_j·A_s)⁻¹·A_s（每项用复数 LU 内核），m = 1 时取 0；F = 2^s·结果，L = U·F·Uᴴ。逆残差经 2n 实块 [[Re L, −Im L],[Im L, Re L]] 的 expm 计算（共享 linalg::expm_checked）；逆残差 > 1e-6 报 E.NUMERICAL.NO_CONVERGENCE，> 1e-8 时后置条件 inverse_consistent 为 false。负实轴特征值或 ‖Im L‖₁ > 10·n·u·‖L‖₁ 时返回 c128，否则 f64",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Functions of Matrices: Theory and Computation, SIAM 2008",
+        "doi": "10.1137/1.9780898717778"
+      },
+      {
+        "type": "paper",
+        "cite": "A. H. Al-Mohy, N. J. Higham, Improved inverse scaling and squaring algorithms for the matrix logarithm, SIAM J. Sci. Comput. 34(4), 2012, C153–C169"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "matfun::logm (kernels::logm + kernels::schur + shared expm)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 40000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_dimension": 200,
+    "max_square_roots": 100
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/linalg.func.logm/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.NO_LOGARITHM",
+    "E.NUMERICAL.OVERFLOW",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.NON_PRINCIPAL_BRANCH",
+    "W.NUMERICAL.MAX_SQUARE_ROOTS",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "linalg_func_logm",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:logm:schur-inverse-scaling-squaring",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonsingular",
+        "statement": "A 非奇异（无零特征值）",
+        "enforced_by": "error:E.DOMAIN.NO_LOGARITHM"
+      },
+      {
+        "id": "principal",
+        "statement": "无负实轴特征值时返回主对数；否则按上侧分支返回非主对数",
+        "enforced_by": "warning:W.DOMAIN.NON_PRINCIPAL_BRANCH"
+      },
+      {
+        "id": "converges",
+        "statement": "逆缩放平方在 100 次平方根内达到缩放判据",
+        "enforced_by": "warning:W.NUMERICAL.MAX_SQUARE_ROOTS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "inverse_consistent",
+      "all_finite"
+    ],
+    "coverage": {
+      "inverse_consistent": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "inverse_consistent": [
+        "/L",
+        "/residual"
+      ],
+      "all_finite": [
+        "/L",
+        "/residual"
+      ]
+    }
+  }
+}

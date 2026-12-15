@@ -910,6 +910,37 @@ def m_pca_latent_n(r):                   # latent divided by n instead of DOF = 
         r["latent"]["data"] = [v * dof / (dof + 1) if isinstance(v, (int, float)) else v for v in r["latent"]["data"]]
 
 
+def _transpose_dense(M):                 # in-place transpose of a square dense matrix (row/column-major mix-up)
+    rr, cc = M["shape"]
+    if rr != cc:
+        return
+    d = M["data"]
+    M["data"] = [d[j * cc + i] for i in range(cc) for j in range(rr)]
+
+
+def m_sqrtm_X_transposed(r):             # Xᵀ returned instead of X
+    _transpose_dense(r["X"])
+
+
+def m_sqrtm_branch_conjugate(r):         # lower branch (conjugate) on negative real eigenvalues
+    if r["X"].get("dtype") == "c128":
+        for z in r["X"]["data"]:
+            z[1] = -z[1]
+
+
+def m_logm_L_scaled(r):                  # L scaled by 1 + 1e-8
+    if r["L"].get("dtype") == "c128":
+        r["L"]["data"] = [[z[0] * (1 + 1e-8), z[1] * (1 + 1e-8)] for z in r["L"]["data"]]
+    else:
+        r["L"]["data"] = [v * (1 + 1e-8) if isinstance(v, (int, float)) else v for v in r["L"]["data"]]
+
+
+def m_logm_branch_conjugate(r):          # −iπ (lower side) instead of +iπ on the negative real axis
+    if r["L"].get("dtype") == "c128":
+        for z in r["L"]["data"]:
+            z[1] = -z[1]
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1055,6 +1086,10 @@ MUTANTS = {
     "resample_gain": ("signal.rate.resample", m_resample_gain),
     "pca_sign": ("stats.multivariate.pca", m_pca_sign),
     "pca_latent_n": ("stats.multivariate.pca", m_pca_latent_n),
+    "sqrtm_X_transposed": ("linalg.func.sqrtm", m_sqrtm_X_transposed),
+    "sqrtm_branch_conjugate": ("linalg.func.sqrtm", m_sqrtm_branch_conjugate),
+    "logm_L_scaled": ("linalg.func.logm", m_logm_L_scaled),
+    "logm_branch_conjugate": ("linalg.func.logm", m_logm_branch_conjugate),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

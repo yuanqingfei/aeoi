@@ -1,0 +1,164 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.func.sqrtm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": "req-sqrtm-003-singular",
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.0,
+        0.0,
+        0.0,
+        2.0
+      ]
+    },
+    "residual": 0.0,
+    "method": "schur_bjorck_hammarling",
+    "singular": true
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "square_residual": 0.0,
+      "threshold": 1e-08,
+      "definition": "‖A − X²‖₁ / ‖A‖₁"
+    },
+    "condition": {
+      "note": "not estimated in this version"
+    },
+    "error_estimate": {
+      "square_residual": 0.0,
+      "basis": "‖A − X²‖₁/‖A‖₁ is the backward error of the computed square root"
+    },
+    "checks": {
+      "residual_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "complex_result": false,
+      "singular": true,
+      "zero_eigenvalues": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:sqrtm:schur-bjorck-hammarling",
+      "routine": "matfun::sqrtm (kernels::logm + kernels::schur)",
+      "provenance": "aeoi://operators/linalg.func.sqrtm/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A 为方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "principal_root_exists",
+        "statement": "A 的主平方根存在（零特征值的 Schur 块须半单）",
+        "enforced_by": "error:E.DOMAIN.NO_SQUARE_ROOT"
+      },
+      {
+        "id": "nonzero",
+        "statement": "A 非奇异",
+        "enforced_by": "warning:W.DOMAIN.MATRIX_SINGULAR"
+      },
+      {
+        "id": "branch",
+        "statement": "负实轴特征值取上侧分支 +i√|λ|（返回复数）",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "square_residual": 0.0
+      },
+      "basis": "‖A − X²‖₁/‖A‖₁ is the backward error of the computed square root"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:f1e75bf84c628f2f9f8715b3a9dd0e0cb7b1a7073abc6774a2309ac8c54845ec",
+      "result": "sha256:e2923d7cf4608ae19032d6c13c09198d438ec92e4a719bb75b6bc01b4455f607",
+      "output_hash": "sha256:272dcbbeec89f5247cbe305020fe708948b2ac2fe33edcee271610eb9069c82e",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.func.sqrtm@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.DOMAIN.MATRIX_SINGULAR",
+      "message": "A 有 1 个零特征值（按 n·eps·max|λ| 判定）：平方根可能不唯一，或只是在极限意义下存在；返回的是 Schur 递推得到的那个根。",
+      "path": "/A",
+      "details": {
+        "zero_eigenvalues": 1
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:46d1e8b988479dede5f95270f23168218ff8a457957bd1ac01bd24513967f7c9",
+    "output_hash": "sha256:272dcbbeec89f5247cbe305020fe708948b2ac2fe33edcee271610eb9069c82e",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 15.948566000000001
+  }
+}

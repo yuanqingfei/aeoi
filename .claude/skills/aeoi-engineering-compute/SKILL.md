@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 87 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 89 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -77,6 +77,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - 判断矩阵是否奇异要看条件数或 rcond，不要看 det 的大小。
   - qr 的 R 对角元规定为非负，符号可能与 MATLAB 不同。
   - eig、svd 的特征向量 / 奇异向量有符号约定，schur 分解不唯一。比较时比较不变量。
+  - sqrtm 取主平方根：A 有负实轴上的特征值时返回 c128（上侧分支 +i√|λ|）；奇异但零特征值半单时发 `W.DOMAIN.MATRIX_SINGULAR`，没有主平方根（如 `[0 1; 0 0]`）报 `E.DOMAIN.NO_SQUARE_ROOT`。
+  - logm 有负实轴特征值时返回非主对数（ln|λ| + iπ，`principal = false`，警告 `W.DOMAIN.NON_PRINCIPAL_BRANCH`）；**奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`**（与 MATLAB 的“警告 + 不可靠非主值”不同，因为不存在有限对数）；`exitflag` 对 f64 非奇异输入恒为 0。
 - 控制：
   - margin 要用**开环** L：用 `series`（controller + plant），或用 `loopsens` 一步算完。
   - stepinfo 和 step 要用**闭环** T：用 `feedback`。
@@ -91,7 +93,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（87 个）
+## 算子目录（89 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -143,7 +145,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
 | signal_rate_resample | resample | x, p, q | 滤波器同 MATLAB（firls × Kaiser，n = 10、β = 5），输出长度 ⌈n·p/q⌉；x 每行一个通道；两端有边缘效应 |
 
-### 线性代数（16）
+### 线性代数（18）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | linalg_system_solve | A\b / linsolve | A, b | 方阵用 LU 加迭代精化，超定用 QR；给出后向误差和条件数 |
@@ -162,6 +164,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | linalg_decomp_svd | svd | A | mode 可选 values、thin（缺省）、full |
 | linalg_decomp_schur | schur | A | form 可选 real 或 complex |
 | linalg_func_expm | expm | A | 用 Padé 13 阶缩放平方 |
+| linalg_func_sqrtm | sqrtm | A | 主平方根（Schur）；负实轴特征值返回 c128，奇异但可开方时发警告，无主平方根报域错误 |
+| linalg_func_logm | logm | A | 主对数（Schur + 逆缩放平方）；负实轴特征值返回非主对数并警告，奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`；`exitflag` 通常为 0 |
 
 ### 多项式、插值与拟合（7）
 | 工具 | MATLAB | 必填 | 要点 |

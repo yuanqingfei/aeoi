@@ -692,7 +692,12 @@ def rule_distribution(case, env, manifest, req=None, expected=None):
     m = np.isfinite(ref) & np.isfinite(got) & (np.abs(ref) > 1e-290)
     if fn == "inv" and disc:
         m &= xin > 0  # scipy's discrete ppf(0) is the support's start minus one
-    out.append(check("values vs scipy.stats (recomputed): relative ≤ 1e-9  [DF-3]", float(np.max(np.abs(got[m] - ref[m]) / np.abs(ref[m]))) if m.any() else 0.0, 1e-9))
+    # symmetric quantiles at p = 1/2 are exactly 0; scipy may return a rounding-level 1e-17 instead.
+    # Use a mixed absolute/relative criterion (1e-12 + 1e-9·|ref|) so the cross-check does not reject
+    # a correct exact zero because the relative error happens to be 1.0.
+    lim = 1e-12 + 1e-9 * np.abs(ref[m])
+    out.append(check("values vs scipy.stats (recomputed): |Δ| ≤ 1e-12 + 1e-9·|ref|  [DF-3]",
+                     float(np.max(np.abs(got[m] - ref[m]) / lim)) if m.any() else 0.0, 1.0))
     if fn == "inv" and not disc:
         inner = (xin > 0) & (xin < 1) & np.isfinite(got)
         if inner.any():
@@ -2405,6 +2410,94 @@ def rule_histcounts(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- v0.4.55: sqrtm / logm (profiles 10.83, 10.84)
+def rule_sqrtm(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    n = int(e["shape"][0])
+    A = decode(req["A"]).reshape(n, n)
+    X = decode(r["X"]).reshape(n, n)
+    Xt = arr(e["X"]).reshape(n, n)
+    out = []
+    if list(r["X"]["shape"]) != [n, n]:
+        return [fail("X: shape [n, n]  [SQ-1]", f"got {r['X']['shape']}, want {[n, n]}")]
+    rel = float(np.linalg.norm(X - Xt) / max(np.linalg.norm(Xt), 1.0))
+    out.append(check("X vs the 50-digit truth: ‖ΔX‖_F/max(1,‖X‖_F) ≤ 64·n·u  [SQ-6]", rel, 64 * n * U))
+    out.append(("X dtype is c128 exactly when the principal root has a non-negligible imaginary part  [SQ-4]",
+                r["X"].get("dtype") == ("c128" if e["complex_result"] else "f64"), None, None,
+                f"got {r['X'].get('dtype')}, reference {'c128' if e['complex_result'] else 'f64'}"))
+    out.append(("method is schur_bjorck_hammarling  [SQ-2]", r.get("method") == "schur_bjorck_hammarling", None, None,
+                f"got {r.get('method')}"))
+    out.append(("singular flag equals the reference  [SQ-3]", r.get("singular") == e["singular"], None, None,
+                f"got {r.get('singular')}, reference {e['singular']}"))
+    want_w = case.get("expect_warning")
+    got_w = [w.get("code") for w in (env.get("warnings") or [])]
+    if want_w:
+        out.append((f"expected warning {want_w}  [SQ-3]", want_w in got_w, None, None, f"warnings: {got_w}"))
+    # residual recomputed from the request A and the returned X
+    na = float(np.linalg.norm(A, 1))
+    res = float(np.linalg.norm(A - X @ X, 1) / na) if na else 0.0
+    out.append(check("residual = ‖A − X²‖₁/‖A‖₁ recomputed by the runner  [SQ-5]", res, 1e-8))
+    rres = num(r.get("residual"))
+    out.append(check("returned residual agrees with the runner's recomputation  [SQ-5]",
+                     abs(res - rres) / max(1.0, res), 1e-10))
+    claims = (env.get("trust") or {}).get("checks") or {}
+    if claims.get("residual_small") is True:
+        out.append(("claim: residual_small = true agrees with the recomputed square residual  [E-11b]", res <= 1e-8,
+                    None, None, f"residual = {res:.3e}"))
+    return out
+
+
+def rule_logm(case, env, manifest, req=None, expected=None):
+    from scipy import linalg as sla
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    n = int(e["shape"][0])
+    A = decode(req["A"]).reshape(n, n)
+    L = decode(r["L"]).reshape(n, n)
+    Lt = arr(e["L"]).reshape(n, n)
+    out = []
+    if list(r["L"]["shape"]) != [n, n]:
+        return [fail("L: shape [n, n]  [LG-1]", f"got {r['L']['shape']}, want {[n, n]}")]
+    rel = float(np.linalg.norm(L - Lt) / max(np.linalg.norm(Lt), 1.0))
+    out.append(check("L vs the 50-digit truth: ‖ΔL‖_F/max(1,‖L‖_F) ≤ 64·n·u  [LG-6]", rel, 64 * n * U))
+    out.append(("L dtype is c128 exactly when the branch is complex  [LG-4]",
+                r["L"].get("dtype") == ("c128" if e["complex_result"] else "f64"), None, None,
+                f"got {r['L'].get('dtype')}, reference {'c128' if e['complex_result'] else 'f64'}"))
+    out.append(("method is schur_inverse_scaling_squaring  [LG-2]", r.get("method") == "schur_inverse_scaling_squaring",
+                None, None, f"got {r.get('method')}"))
+    out.append(("principal equals the reference  [LG-3]", r.get("principal") == e["principal"], None, None,
+                f"got {r.get('principal')}, reference {e['principal']}"))
+    out.append(("exitflag equals the reference (0 for a nonsingular f64 input)  [LG-2]",
+                r.get("exitflag") == e["exitflag"], None, None, f"got {r.get('exitflag')}, reference {e['exitflag']}"))
+    out.append(("iterations is an integer in 0..100  [LG-2]",
+                isinstance(r.get("iterations"), int) and 0 <= r["iterations"] <= 100, None, None,
+                f"got {r.get('iterations')!r}"))
+    want_w = case.get("expect_warning")
+    got_w = [w.get("code") for w in (env.get("warnings") or [])]
+    if want_w:
+        out.append((f"expected warning {want_w}  [LG-3]", want_w in got_w, None, None, f"warnings: {got_w}"))
+    # independent: eigenvalues of the request decide the branch
+    lam = np.linalg.eigvals(A)
+    tol = n * np.finfo(float).eps * (float(np.max(np.abs(lam))) if lam.size else 0.0)
+    neg = bool(any(z.real < -tol and abs(z.imag) <= tol for z in lam))
+    out.append(("principal = (no eigenvalue on the negative real axis)  [LG-3]",
+                r.get("principal") == (not neg), None, None,
+                f"got principal={r.get('principal')}, negative-real eigenvalues={neg}"))
+    # inverse residual recomputed with scipy from the request and the returned L
+    with np.errstate(all="ignore"):
+        E = sla.expm(L)
+    na = float(np.linalg.norm(A, 1))
+    res = float(np.linalg.norm(E - A, 1) / na) if na else float("inf")
+    out.append(check("inverse residual ‖expm(L) − A‖₁/‖A‖₁ recomputed by the runner  [LG-5]", res, 1e-8))
+    rres = num(r.get("residual"))
+    out.append(check("returned residual agrees with the runner's recomputation  [LG-5]",
+                     abs(res - rres) / max(1.0, res), 1e-10))
+    claims = (env.get("trust") or {}).get("checks") or {}
+    if claims.get("inverse_consistent") is True:
+        out.append(("claim: inverse_consistent = true agrees with the recomputed inverse residual  [E-11b]",
+                    res <= 1e-8, None, None, f"inverse residual = {res:.3e}"))
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -2412,4 +2505,5 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch}
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
+         "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm}

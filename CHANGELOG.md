@@ -2,6 +2,51 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.55-draft（2026-12-15）
+
+起因：第 22 批，第 4 层 A 类目标：矩阵平方根 `sqrtm`（10.83）与矩阵对数 `logm`（10.84）。作者的决定（2026-12-15）：实方阵输入；主平方根 / 主对数；需要时输出 c128；sqrtm 返回 `X` 与 `residual`，logm 返回 `L` 与 `exitflag`；负实轴特征值按 MATLAB 取上侧分支并警告；sqrtm 无主平方根报域错误；**logm 奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`**（MATLAB 只警告并给不可靠的非主值，但奇异矩阵不存在有限对数）。`d2c` 以后复用这个 logm 内核。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.83（新） | SQ-1 … SQ-6：实方阵、1 ≤ n ≤ 200；复 Schur + Björck–Hammarling 三角递推；负实轴上侧分支 +i√|λ|；零特征值按 n·eps·max|λ| 判定；奇异但半单发 `W.DOMAIN.MATRIX_SINGULAR`，无主平方根报 `E.DOMAIN.NO_SQUARE_ROOT`；残差 ≤ 1e-8 为后置条件（> 1e-6 是错误）；X 的 dtype 按虚部大小判定；一致性用 50 位真值与 64·n·u |
+| 2 | 10.84（新） | LG-1 … LG-7：实方阵、非奇异；复 Schur + Higham Alg. 11.9 的逆缩放平方（θ₄ … θ₇、Gauss–Legendre Padé 部分分式、2n 实块上的 expm 逆残差）；零特征值报 `E.DOMAIN.NO_LOGARITHM`；负实轴上侧分支 ln|λ| + iπ、`principal = false`、警告 `W.DOMAIN.NON_PRINCIPAL_BRANCH`；100 次平方根上限、`exitflag`、`W.NUMERICAL.MAX_SQUARE_ROOTS`；逆残差 ≤ 1e-8 为后置条件 |
+| 3 | 5.1 | 登记 `E.DOMAIN.NO_SQUARE_ROOT`、`E.DOMAIN.NO_LOGARITHM`，警告 `W.DOMAIN.MATRIX_SINGULAR`、`W.DOMAIN.NON_PRINCIPAL_BRANCH`、`W.NUMERICAL.MAX_SQUARE_ROOTS` |
+| 4 | 12.2、12.3 | 下一步与 roadmap：98 / 115（85%），89 个算子，43 个内核（37 已有、6 待新写）；logm 内核完成，复 Schur 归入 `kernels::schur` |
+| 5 | 文件头、第 10 章索引 | v0.4.55-draft；两个新 profile |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::logm`（新） | `sqrtm`：复 Schur（`kernels::schur::complex_schur`）+ 三角平方根递推（Björck–Hammarling）+ 零对角元/无根判定；`logm`：逆缩放平方 + 硬编码 Gauss–Legendre 节点的 Padé 部分分式 + 2n 实块的 `linalg::expm_checked` 逆残差；上侧分支（负实轴 +i√|λ| / +iπ）、`SqrtmResult` / `LogmResult` |
+| `aeoi-core::kernels::schur` | 从 `kernels::eig` 移入 `block_eigs`、`ComplexSchur`、`complex_schur`、`rsf2csf`；`eig` 重新导出同名项，eig / lyap / schur 的输出逐位不变（RI-1：sqrtm / logm 不另写复 Schur） |
+| `aeoi-numeric::matfun`（新） | 两个算子 `linalg.func.sqrtm`、`linalg.func.logm`：校验、错误码与 remediation、警告、dtype（f64 / c128）、trust 与后置条件；logm 的 `exitflag`、`iterations`、`principal`，sqrtm 的 `singular`、`residual` |
+| `scripts/write_manifests.py` | 两个 manifest、输入输出 schema、DESC、RECEIPT、COVERAGE、GUARDS、错误/警告列表 |
+| golden | 新增 48 例（sqrtm 24 例：18 成功、6 错误；logm 24 例：17 成功、7 错误）。真值：mpmath 50 位，自行做复 Schur + 上侧分支的三角平方根 / 逆缩放平方；scipy.linalg.sqrtm / logm 交叉核对（V-11） |
+| 一致性规则 | `rule_sqrtm`（对真值、dtype、singular、从 A 与 X 重算残差、`residual_small` 声明诚实性）、`rule_logm`（对真值、dtype、principal 由特征值独立判定、exitflag、用 scipy.linalg.expm 重算逆残差）；4 个代理变异（sqrtm 转置 X、sqrtm 下侧分支、logm 缩放 L、logm 下侧分支） |
+| 示例与 parity | `examples/linalg.func.sqrtm`（差分算子、负实轴、奇异、无平方根错误）与 `examples/linalg.func.logm`（对称正定、负实轴、奇异错误）；`parity_sqrtm_logm.rs`、`reports/parity-sqrtm.json`、`reports/parity-logm.json` |
+| 测试、文档与网页 | `examples_numeric.rs` 的示例测试；`README.md`、`conformance/README.md`、用户技能目录与陷阱；`docs/reference-impl.md` 的 RI-1；`aeoi-bridge::select` 的线性代数标题；网页直接计算 `FN` 加入 `sqrtm`、`logm` |
+
+**开发中发现的问题**
+
+- `mpmath.sqrtm` / `mpmath.logm` 对负实轴上的特征值取的是**下侧**分支（−i√|λ| / −iπ），scipy.linalg 与 MATLAB 取上侧。把 mpmath 的结果直接当 golden 真值会把整个分支写成相反的约定；因此生成脚本用 mpmath 的 Schur 分解，自己按 profile 的上侧分支做三角平方根 / 逆缩放平方，scipy 交叉核对。MATLAB 本身没有实跑对照。
+- 实矩阵有负实部**共轭**特征值时，主平方根仍是实矩阵；迫使结果变成复数的是负**实轴**上的特征值。profile（SQ-4）按计算结果的虚部写 dtype 判据，而不是照抄“特征值有负实部”的说法。
+- 奇异矩阵的 `logm`：MATLAB 文档说会警告并算非主对数，但奇异矩阵不存在有限对数（任何有限矩阵的 exp 都可逆），MATLAB 的输出实测不可依赖。作者决定报 `E.DOMAIN.NO_LOGARITHM`，不返回猜测值；`sqrtm` 的奇异矩阵则只要零特征值半单仍返回主根并发警告，零特征值块非半单（如 `[0 1; 0 0]`）才报 `E.DOMAIN.NO_SQUARE_ROOT`。
+- 复 Schur helper 原来在 `kernels::eig` 里。sqrtm / logm 在 roadmap 里只登记了 `schur` 与 `expm` 两个依赖；若直接调用 `eig::complex_schur`，roadmap 还得把 `eig` 记进去并升层。把 `rsf2csf` / `complex_schur` 移到 `kernels::schur`（eig 重新导出）后，依赖图保持准确，eig / lyap / schur 的结果逐位不变。
+- 逆缩放平方的 Gauss–Legendre 节点/权如果运行时现算，末位可能依赖求根过程的实现；硬编码 f64 常数使 `logm` 的结果只取决于输入。对 f64 非奇异矩阵，逆缩放最多约 13 次平方根，100 次上限不可达，所以 `exitflag` 在正常输入上恒为 0；该字段与警告仍然保留以对齐 MATLAB 并为更高精度后端留契约。
+- 用 2n 实块 `[[Re L, −Im L],[Im L, Re L]]` 调共享的 `linalg::expm_checked` 求复矩阵的 expm，既复用了 expm 内核（RI-1）又不需要另写复指数；n ≤ 200 时逆残差是后置条件的一部分（coverage = full）。
+- 一致性规则 `rule_distribution` 对 p = 0.5 的对称分位数用相对误差比较；正确实现返回精确 0，旧 scipy 返回 6.9e-17 时相对误差为 1.0。改为 `|Δ| ≤ 1e-12 + 1e-9·|ref|` 的混合判据（不改参考实现与 golden），消除一个环境相关的假失败。
+
+**结果**
+
+- parity：sqrtm 24 例（18 成功、6 错误），最坏误差用掉 64·n·u 容差的 0.043（相对误差 1.2e-15）；logm 24 例（17 成功、7 错误），最坏用掉容差的 0.090（相对误差 1.9e-15）。两个算子的残差 / 逆残差最大约 1.5e-14 与 1.5e-14。
+- `cargo test --workspace --release` 全部通过；`scripts/validate_examples.py` 退出码 0（2008 个 golden 请求与全部示例）；`spec-v0.4.md` 构建成功、`{{` 剩 0 个。
+- 参考实现一致性：2590 通过 / 0 失败 / 203 跳过（2793 例）；Python 第二实现 19 个算子 764 通过 / 0 失败 / 3 跳过；有数值规则的算子 78 / 89（87.6%）。
+- 变异测试全部通过：第二实现缺陷 8 种、参考实现代理改写 156 种（新增 4 种）。
+- roadmap：98 / 115（85%），89 个算子，43 个内核（37 已有、6 待新写）。
+
 ## v0.4.54-draft（2026-12-15）
 
 起因：第 21 批，第 3 层剩下的两个目标：`resample`（10.81）与 A 类新增的 `pca`（10.82）。作者的决定（2026-12-15）：resample 的抗混叠滤波器同 MATLAB（firls × Kaiser）；pca 的输出与约定同 MATLAB。

@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-面向 AI Agent 的工程计算算子接口规范（v0.4.42-draft）及其 Rust 参考实现，以一个 MCP stdio 服务器提供。每个结果都带容差类、后置条件检查、不可依赖字段的标注、带修复补丁的结构化错误，以及可重放的收据。改动历史见 `CHANGELOG.md`；给 AI agent 的入口见 `AGENTS.md`。
+面向 AI Agent 的工程计算算子接口规范（v0.4.55-draft）及其 Rust 参考实现，以一个 MCP stdio 服务器提供。每个结果都带容差类、后置条件检查、不可依赖字段的标注、带修复补丁的结构化错误，以及可重放的收据。改动历史见 `CHANGELOG.md`；给 AI agent 的入口见 `AGENTS.md`。
 
 ## 目标与进度
 
@@ -9,25 +9,25 @@
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 36 | 30 |
-| 线性代数 | 17 | 15 |
+| 线性代数 | 17 | 16 |
 | 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 11 | 8 |
 | 微积分与 ODE | 10 | 7 |
 | 非线性方程与优化 | 11 | 10 |
 | 统计 | 12 | 11 |
-| 合计 | 115 | 97（84%） |
+| 合计 | 115 | 98（85%） |
 
-这 97 个函数由 87 个 AEOI 算子提供：
+这 98 个函数由 89 个 AEOI 算子提供：
 
 - 控制（26 个）：`control.lti.{convert, step, impulse, lsim, bode, nyquist, poles_zeros, dcgain, c2d, pade, series, parallel, feedback, stepinfo}`、`control.analysis.{margin, ctrb_obsv, loopsens}`、`control.design.{lqr, dlqr, place, pid, pidtune, kalman}`、`control.math.{lyap, care, dare}`（`dlyap` 是 `lyap` 的 `type = "discrete"`）
 - 信号：`signal.spectral.{fft, pwelch, xcorr, spectrogram, hilbert}`、`signal.design.{butter, cheby1, cheby2, freqz, fir1}`、`signal.filter.{filter, filtfilt, conv}`、`signal.measure.findpeaks`、`signal.rate.resample`
-- 线性代数：`linalg.system.{solve, lstsq}`、`linalg.func.expm`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur}`
+- 线性代数：`linalg.system.{solve, lstsq}`、`linalg.func.{expm, sqrtm, logm}`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur}`
 - 插值、拟合与多项式：`interp.grid.{interp1, spline, interp2}`、`fit.poly.polyfit`、`fit.poly.polyval`、`fit.poly.roots`、`fit.nonlinear.lsqcurvefit`
 - 微积分与 ODE：`ode.ivp.solve`（ode45、ode23）、`calculus.quadrature.{integral, integral2, trapz}`、`calculus.diff.gradient`
 - 统计：`stats.describe.{moments, quantile, cov, histcounts}`、`stats.regression.regress`、`stats.distribution.eval`、`stats.test.ttest`、`stats.multivariate.pca`
 - 非线性方程与优化：`nonlinear.root.fzero`、`nonlinear.system.fsolve`、`optim.linear.linprog`、`optim.quadratic.quadprog`、`optim.local.{fmincon, fminsearch, fminunc}`、`optim.scalar.fminbnd`、`optim.lsq.lsqnonlin`、`optim.lsq.lsqlin`
 
-所有算子的数值计算都调用 roadmap 登记的 36 个已有共享内核与求解流程（`aeoi-control` 里的 `arepipe`、`frpipe` 两条求解流程，其余在 `aeoi-core::kernels`：LU/QR/Cholesky、SVD、实 Schur 与特征分解、FFT、窗函数、补偿求和、差分、峰检测、直接卷积、Riccati、频率响应、自适应积分、Runge–Kutta、线性回归、t / F 分布、BFGS 等）。一个算子用到另一个算子的计算时，调用的是同一段代码，不另写一份，也不改调外部库（规范 11.5）。外部数值代码只剩 nalgebra（只作矩阵容器和做矩阵乘法）和编入二进制的 Rust `libm`。
+所有算子的数值计算都调用 roadmap 登记的 37 个已有共享内核与求解流程（`aeoi-control` 里的 `arepipe`、`frpipe` 两条求解流程，其余在 `aeoi-core::kernels`：LU/QR/Cholesky、SVD、实 Schur 与复 Schur、特征分解、FFT、窗函数、补偿求和、差分、峰检测、直接卷积、矩阵平方根/对数、Riccati、频率响应、自适应积分、Runge–Kutta、线性回归、t / F 分布、BFGS 等）。一个算子用到另一个算子的计算时，调用的是同一段代码，不另写一份，也不改调外部库（规范 11.5）。外部数值代码只剩 nalgebra（只作矩阵容器和做矩阵乘法）和编入二进制的 Rust `libm`。
 
 ## 仓库内容
 
@@ -37,7 +37,7 @@
 - `CHANGELOG.md`：每个版本的起因、改动与结果。
 - `schemas/`：JSON Schema（common / manifest / envelope / error）。
 - `examples/`：每个算子一个目录，含 manifest、输入输出 schema（由 `scripts/write_manifests.py` 生成）、示例请求与响应、`parity.yaml`。
-- `golden/`：对照参考用例，共 2287 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
+- `golden/`：对照参考用例，共 2336 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
 - `scripts/`：`write_manifests.py`（manifest 与 schema 的唯一来源）、`regen_examples.py`、`validate_examples.py`、`build_spec.py`；`scripts/golden/` 是 golden 与示例请求的生成脚本。都从仓库根目录运行。
 - `roadmap/`：115 个目标函数与内核的清单和依赖层。
 - `rust/`：cargo workspace。
@@ -85,7 +85,7 @@ cargo test --workspace --release                                  # 含全部 pa
 
 ## LLM 端到端测试台（`aeoi-web`）
 
-一个本地网页：云端 LLM（默认 Gemini）通过函数调用使用全部 39 个 AEOI 算子。左侧是中文对话，右侧是调用轨迹：模型选了哪个工具、请求 JSON、AEOI 响应（result / trust / warnings / error + remediation）、耗时与 token 用量；bode、step、impulse 的结果会自动画图（Plotly basic，已内置在仓库里，不走 CDN；加载失败时退回内置的简易 SVG 图）。没有 key 时可以选 `mock:demo` 模型，看一段脚本化的演示（含一次报错 → 按 remediation 自我纠错）。
+一个本地网页：云端 LLM（默认 Gemini）通过函数调用使用全部 89 个 AEOI 算子。左侧是中文对话，右侧是调用轨迹：模型选了哪个工具、请求 JSON、AEOI 响应（result / trust / warnings / error + remediation）、耗时与 token 用量；bode、step、impulse 的结果会自动画图（Plotly basic，已内置在仓库里，不走 CDN；加载失败时退回内置的简易 SVG 图）。没有 key 时可以选 `mock:demo` 模型，看一段脚本化的演示（含一次报错 → 按 remediation 自我纠错）。
 
 数学显示（2026-12-13 起）：
 - 模型回答里的 LaTeX（`$…$`、`$$…$$`、`\(…\)`、`\[…\]`）用 KaTeX 0.16.47 排版（MIT，已内置在仓库里，不走 CDN）。
@@ -93,7 +93,7 @@ cargo test --workspace --release                                  # 含全部 pa
 - 输入框下实时预览问题里写的矩阵（如 `A = [1, 2; 3, 4]`）。
 - “直接计算”开关：输入 MATLAB 语句（`A = [1 2; 3 4]; inv(A)`、`[V, D] = eig(A)`、`x = A\b`、`normcdf(3, 'upper')`、`ttest(x, 5)` 等，`help` 列出全部），不经过模型、不花 token。每个数值函数是一次 AEOI 算子调用，在右侧轨迹里照样有收据；只有构造输入用的简单运算（`+ − * / ^`、`linspace`、`zeros` 等）在页面里直接算。
 
-工具筛选（2026-12-13 起，缺省开启，页头“筛选工具”可关闭；命令行 `--all-tools`）：85 个工具的声明在 Gemini 上约 9 万输入 token，每一步都要重发。测试台按问题里的关键词（中文术语、英文术语、MATLAB 函数名）只声明需要的类别（控制、线性代数、信号处理、多项式插值拟合、微积分与 ODE、非线性方程与优化、统计），对话里已经用过的类别保留；另给一个 `aeoi_load_tools` 工具，模型发现缺类别时可以自己加载；一个关键词都没识别出来时照旧声明全部工具。求逆这样的问题只声明线性代数的 17 个工具，声明的字节数约为全部的 9%。实现在 `aeoi-bridge::select`，本地版与浏览器版共用；算子、schema 与信封都不变。
+工具筛选（2026-12-13 起，缺省开启，页头“筛选工具”可关闭；命令行 `--all-tools`）：89 个工具的声明在 Gemini 上约 9.3 万输入 token，每一步都要重发。测试台按问题里的关键词（中文术语、英文术语、MATLAB 函数名）只声明需要的类别（控制、线性代数、信号处理、多项式插值拟合、微积分与 ODE、非线性方程与优化、统计），对话里已经用过的类别保留；另给一个 `aeoi_load_tools` 工具，模型发现缺类别时可以自己加载；一个关键词都没识别出来时照旧声明全部工具。求逆这样的问题只声明线性代数的 19 个工具（18 个算子加元工具），声明的字节数约为全部的 9.7%。实现在 `aeoi-bridge::select`，本地版与浏览器版共用；算子、schema 与信封都不变。
 
 纯 Rust（axum + tokio + reqwest/rustls-ring），静态页面编译进二进制，不需要 npm，也不依赖 Linux 专有库，Windows 应可直接构建：已在 Linux 上交叉编译 `x86_64-pc-windows-gnu` 通过（得到 `aeoi-web.exe`），但还没在真 Windows 机器上运行过，MSVC 工具链未验证。
 

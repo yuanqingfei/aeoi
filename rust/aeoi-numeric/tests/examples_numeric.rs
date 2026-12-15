@@ -1085,3 +1085,60 @@ fn pca_example() {
     assert_eq!(er["error"]["code"], "E.VALIDATION.NON_FINITE");
     assert_eq!(er["error"]["remediation"][0]["patch"][0]["op"], "remove");
 }
+
+/// v0.4.55: sqrtm — request.json ([[5,−4],[−4,5]] → [[2,−1],[−1,2]]), request.negative.json (negative real
+/// eigenvalues → complex principal root), request.singular.json (zero eigenvalue → warning), request.error.json
+/// ([0 1; 0 0] has no square root).
+#[test]
+fn sqrtm_example() {
+    let op = "linalg.func.sqrtm";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [
+        ("request.json", "response.success.json"),
+        ("request.negative.json", "response.negative.json"),
+    ] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+    }
+    let e = call(op, &read(&format!("{dir}/request.json")));
+    let x: Vec<f64> = e["result"]["X"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    assert_eq!(e["result"]["X"]["dtype"], "f64");
+    assert!((x[0] - 2.0).abs() < 1e-14 && (x[1] + 1.0).abs() < 1e-14 && (x[2] + 1.0).abs() < 1e-14 && (x[3] - 2.0).abs() < 1e-14, "{x:?}");
+    let n = call(op, &read(&format!("{dir}/request.negative.json")));
+    assert_eq!(n["result"]["X"]["dtype"], "c128");
+    assert_eq!(n["result"]["X"]["data"][0], serde_json::json!([0.0, 2.0]));
+    let s = call(op, &read(&format!("{dir}/request.singular.json")));
+    assert_eq!(s["status"], "ok_with_warnings");
+    assert_eq!(s["result"]["singular"], true);
+    assert!(s["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.DOMAIN.MATRIX_SINGULAR"));
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.DOMAIN.NO_SQUARE_ROOT");
+    assert_eq!(er["error"]["retryable"], false);
+}
+
+/// v0.4.55: logm — request.json (SPD [[2,1],[1,2]] → (ln 3)/2 · ones), request.negative.json (negative real
+/// eigenvalues → non-principal ln|λ| + iπ and the branch warning), request.error.json (singular → no logarithm).
+#[test]
+fn logm_example() {
+    let op = "linalg.func.logm";
+    let dir = format!("examples/{op}");
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{}", env["error"]);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), &format!("{op} request: bitwise example"));
+    let l: Vec<f64> = env["result"]["L"]["data"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let c = 3f64.ln() / 2.0;
+    assert!((l[0] - c).abs() < 1e-14 && (l[1] - c).abs() < 1e-14 && (l[2] - c).abs() < 1e-14 && (l[3] - c).abs() < 1e-14, "{l:?}");
+    assert_eq!(env["result"]["principal"], true);
+    let n = call(op, &read(&format!("{dir}/request.negative.json")));
+    assert_eq!(n["status"], "ok_with_warnings");
+    assert_hash_on_same_platform(&n, &read(&format!("{dir}/response.negative.json")), &format!("{op} negative: bitwise example"));
+    assert_eq!(n["result"]["principal"], false);
+    assert_eq!(n["result"]["L"]["dtype"], "c128");
+    let w = n["warnings"].as_array().unwrap();
+    assert!(w.iter().any(|x| x["code"] == "W.DOMAIN.NON_PRINCIPAL_BRANCH"));
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.DOMAIN.NO_LOGARITHM");
+    assert_eq!(er["error"]["retryable"], false);
+}

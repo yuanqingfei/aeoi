@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.func.logm/0.4.0/output",
+  "type": "object",
+  "required": [
+    "L",
+    "exitflag",
+    "iterations",
+    "principal",
+    "residual",
+    "method"
+  ],
+  "properties": {
+    "L": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "矩阵对数 L，[n, n]；有负实轴特征值时是 c128，否则 f64"
+    },
+    "exitflag": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0 = 完成；1 = 超过 100 次平方根仍未满足缩放判据（同 MATLAB）"
+    },
+    "iterations": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "逆缩放平方实际取的平方根次数"
+    },
+    "principal": {
+      "type": "boolean",
+      "description": "true = 主对数；false = A 有负实轴特征值，返回上侧分支的非主对数"
+    },
+    "residual": {
+      "type": "number",
+      "description": "逆残差 ‖expm(L) − A‖₁/‖A‖₁"
+    },
+    "method": {
+      "const": "schur_inverse_scaling_squaring"
+    }
+  }
+}
