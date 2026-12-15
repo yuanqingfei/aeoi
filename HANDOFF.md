@@ -18,7 +18,7 @@
   - 4 层：eig(A, B)（新内核 qz）、fitlm、intlinprog（新内核 milp）；ode15s、bvp4c、pdepe（大项）
   - 5 层：residue、deconv、balreal；6 层：ellip（新内核 ellipfn）、decimate、rlocus、d2c、minreal；7 层：initial（lsim 选项）、nichols
 - 下一批建议：第 4 层：eig(A, B)（新内核 qz），或 fitlm（复用 linreg / dist）+ intlinprog（新内核 milp）。大项 ode15s、bvp4c、pdepe、griddata 最后。
-- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 115 个目标内。
+- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 115 个目标内。前置条件：先给 lsqnonlin / lsqcurvefit 加 `lb` / `ub`（现在没有；fastbmdR 的模型靠带边界的 nls）；其余内核都已具备，与 v0.5 剩下的 4 个大项无关。
 - 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；每加约 10 个算子发一个 v0.4.x；工具数量（87 个）对客户端上下文的影响。
 - 每批开始前，真正的设计选择用 AskUserQuestion 问作者（给推荐项）；作者至今都选推荐项。
 - 用户技能 `.claude/skills/aeoi-engineering-compute`（算子目录，87 个）：每加一个算子就更新它，并用 propose_skills 提给作者。propose 失败时报错会给出账户现行内容，按它重写 edits。

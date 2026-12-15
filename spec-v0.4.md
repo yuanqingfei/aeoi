@@ -963,6 +963,9 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
     - 不要把 AIC 先舍入再比较。
     - 各模型的 lack-of-fit 检验要统一口径。
     - 把 BMR 的定义（对照均值 ± k·SD、模型值、分位数）回显在结果里（O-1）。
+  - **前置条件：给 `optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 加边界约束 `lb` / `ub`**（MATLAB 本来就有，现在两个算子都没有，manifest 里写明了）。fastbmdR 的 Exp3、Exp4、Exp5、Power、Hill 都靠带边界的 nls（port 算法）拟合，例如 Power 的指数限定在 [0.999, 18]、Exp4 的 c ≥ 1。这一步按已有算子加选项处理（MINOR 升级，同 EXTRA_BUMP），内核（`kernels::lsq`）要支持边界（信赖域反射法，或在现有 Levenberg–Marquardt 上加投影），并给出边界处的活动集与一阶最优性的后置条件。它本身对其他拟合也有用，所以可以单独拎出来先做，不必等 BMD。
+  - 其他内核都已具备：F / t / χ² 分布（`kernels::dist`）、求根（`bracket`）、线性回归（`kernels::linreg`）、表达式语言。BMD 与 v0.5 里剩下的 ode15s、pdepe、bvp4c、griddata 没有共用的内核，它们带不带进 v0.5 不影响 BMD。
+  - 开工前要查：EPA BMDS 3.x 能不能在这里装起来跑；装不了，就只能对照 R 的 drc / bmd 包，此时 golden 的参考不是 BMDS，要在 profile 里照实写。
 
 ## 13. Changelog
 
