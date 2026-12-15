@@ -127,6 +127,7 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```
 
 ## 2. 线性代数
@@ -196,6 +197,7 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```
 
 ## 3. 信号
@@ -278,11 +280,12 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```
 
 ## 4. 多项式、插值、拟合
 
-7 个算子（覆盖本类 8 / 11 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
+7 个算子（覆盖本类 8 / 10 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
 
 ```mermaid
 graph BT
@@ -332,11 +335,12 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```
 
 ## 5. 微积分与 ODE
 
-5 个算子（覆盖本类 7 / 10 个目标函数），用到 6 个内核。单独的文件：[`deps/5-calculus-ode.mmd`](deps/5-calculus-ode.mmd)
+5 个算子（覆盖本类 7 / 7 个目标函数），用到 6 个内核。单独的文件：[`deps/5-calculus-ode.mmd`](deps/5-calculus-ode.mmd)
 
 ```mermaid
 graph BT
@@ -366,6 +370,7 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```
 
 ## 6. 非线性方程与优化
@@ -427,6 +432,7 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```
 
 ## 7. 统计
@@ -480,4 +486,5 @@ graph BT
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef extract fill:#fff3cd,stroke:#b8860b
   classDef new fill:#f8d7da,stroke:#b71c1c
+  classDef later fill:#e2e3e5,stroke:#6c757d
 ```

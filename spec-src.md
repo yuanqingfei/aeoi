@@ -6,7 +6,7 @@
 >
 > 定位：叠加在 MCP 之上的“工程计算语义层”。MCP 负责传输与工具调用；AEOI 规定工程算子如何描述自己、如何表达带物理意义的输入输出、如何报告结果可信度、如何报错、如何复现、如何证明与参考实现一致。
 >
-> 冻结条件：v0.x 期间任何条款都可能被修改；115 个目标函数完成后发布 v0.5，经第二实现与真实使用反馈修订后冻结 v1.0。
+> 冻结条件：v0.x 期间任何条款都可能被修改；v0.5 的 111 个目标函数完成后发布 v0.5（另 4 个大项 griddata、ode15s、bvp4c、pdepe 推迟到 v0.5 之后），经第二实现与真实使用反馈修订后冻结 v1.0。
 
 **文档结构**（v0.4.18 起拆分；只读本文与 `profiles/` 就应能写出一个实现）
 
@@ -916,10 +916,10 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了第 4 层的 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；下一批建议 `linalg.decomp.geig`（新内核 qz）与 `stats.regression.fitlm`（复用 regress），随后是 `intlinprog`（新内核 milp）。大项（griddata、ode15s、bvp4c、pdepe）最后。
+1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了第 4 层的 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；下一批建议 `linalg.decomp.geig`（新内核 qz）与 `stats.regression.fitlm`（复用 regress），随后是 `intlinprog`（新内核 milp）。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
-4. 发布：115 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115）；在此之前不打 tag。
+4. 发布：v0.5 的 111 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115；2026-12-15 把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标数改为 111）；在此之前不打 tag。v0.5 之后的次序：先做这四个大项还是先做剂量-反应 / BMD（12.3 末尾），由作者当时决定；作者 2026-12-15 的意向是 v0.5 发布后先做 BMD。
 5. 在有授权的机器上运行 `matlab/` 下的 golden 脚本；PyO3 与 C ABI 绑定（8.3）。
 6. 根据以上反馈修订，冻结 v1.0。
 
@@ -938,12 +938,16 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 {{file:roadmap/summary.md}}
 
-**v0.5 之后的候选（不在 115 个目标内，作者 2026-12-15 记录）**
+**v0.5 之后（作者 2026-12-15 记录）**
+
+- **推迟的 4 个大项**：`interp.scattered.griddata`（要新写稳健的 Delaunay 三角剖分）、`ode.ivp.solve` 的刚性方法（ode15s）与 `pde.parabolic.pdepe`（共用刚性 ODE 内核）、`ode.bvp.solve`（bvp4c，要新写边值问题内核）。它们仍在 `roadmap/targets.py` 里，状态是“v0.5 之后”，不计入 v0.5 的 111 个目标。
+
+**候选：剂量-反应 / BMD**（不在 v0.5 的目标内）
 
 - **剂量-反应建模与基准剂量（BMD）**，建议做成一个领域算子（暂名 `stats.doseresponse.bmd`），不拆成单个模型。
   - 来源：毒理学与组学的 BMD 分析（EPA BMDS、NTP 流程；fastbmdR 是一个 R 实现，github.com/jessica-ewald/fastbmdR，MIT）。
   - 候选模型：Exp2、Exp3、Exp4、Exp5、Poly2、Lin、Power、Hill。单个模型的拟合用现有的 `fit.nonlinear.lsqcurvefit` 已经能做；这个算子的价值在整条流程：拟合全部候选模型、lack-of-fit 检验、按 AIC 选模型、按 BMR 定义求 BMD，并用 profile likelihood 求 BMDL / BMDU。
-  - 不放进 115 个目标的原因：这是领域专用模型，MATLAB 核心里没有对应函数；拆成 8 个算子粒度不对。
+  - 不放进 v0.5 目标的原因：这是领域专用模型，MATLAB 核心里没有对应函数；拆成 8 个算子粒度不对。
   - 适合 AEOI 的原因：收敛与否、区间宽度、BMD 是否超出剂量范围、候选模型之间的差距，都直接影响监管结论，正是收据和后置条件要表达的东西。
   - 实现要点（2026-12-15 读 fastbmdR 源码时记下）：
     - golden 以 EPA BMDS 3.x 的定义和结果为准，fastbmdR 只作交叉核对（它在初值、约束、lack-of-fit 检验上各有自己的选择）。

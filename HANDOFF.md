@@ -1,6 +1,6 @@
 # AEOI 交接文档（HANDOFF）
 
-> 2026-12-15，v0.4.56 之后。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
+> 2026-12-15，v0.4.56 之后（v0.5 的目标已改为 111 个，见下）。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
 
 
 仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新 `2ee1760`（v0.4.56-draft：复核 v0.4.55 后修 Schur 内核，本会话）。**最新 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02 作者当次同意后发布：GitHub Release + `aeoi.mcpb` + 官方 MCP 注册表）**。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
@@ -10,15 +10,14 @@
 ## 作者的规则与决定
 - **分工（作者 2026-12-15）：以后由别的 AI 做实现，Claude 会话负责检查。** 实现者完成一批后在本文件“最近完成”里写一条（做了什么、作者做了哪些选择、自测了哪些边界输入），供检查者核对。 检查清单：构建并跑全套验证；自己构造边界输入实测（极小 / 极大量级、奇异 / 近奇异、退化、分支割线附近）并与独立实现对比；核对规范里的每条断言；看共用内核的改动对其他算子的影响；按 G-3 检查版本号。正确性问题修掉或退回，约定类问题列给作者定。
 - 提交、推送不必等作者确认；不留未推送的提交。作者说“暂停”时立即停下（停掉后台验证），说明状态，等“继续”。
-- 发布：**115 个目标**完成后发 v0.5（2026-12-13 由 102 改为 115）；作者 2026-12-02 例外地让发了 v0.4.41。打 tag 仍要作者当次同意。本会话的 git 代理不允许推 tag、不允许删远端分支（403），要作者自己做。
-- 开放问题先放着。一次 1–2 个算子。顺序：按依赖层自底向上，同层按使用频率；大项（griddata、ode15s、bvp4c、pdepe）放最后（作者 2026-12-13 再次确认）。
-- 目标清单 `roadmap/targets.py`：115 个，已覆盖 98（85%），89 个算子，43 个内核。2026-12-13 复查清单加入 A 类 8 个新算子、B 类 5 个已有算子的选项（见 CHANGELOG“目标清单调整”与规范 12.3）。
-- 剩余 17 个（按层）：
-  - 1 层 griddata（大项，最后）
-  - 4 层：eig(A, B)（新内核 qz）、fitlm、intlinprog（新内核 milp）；ode15s、bvp4c、pdepe（大项）
+- 发布：**v0.5 的 111 个目标**完成后发 v0.5（2026-12-13 由 102 改为 115；**2026-12-15 作者决定把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标改为 111，状态在 targets.py 里是 `later`**；v0.5 发布后先做剂量-反应 / BMD）；作者 2026-12-02 例外地让发了 v0.4.41。打 tag 仍要作者当次同意。本会话的 git 代理不允许推 tag、不允许删远端分支（403），要作者自己做。
+- 开放问题先放着。一次 1–2 个算子。顺序：按依赖层自底向上，同层按使用频率；大项（griddata、ode15s、bvp4c、pdepe）原定放最后，2026-12-15 改为推迟到 v0.5 之后。
+- 目标清单 `roadmap/targets.py`：v0.5 的 111 个（另 4 个 later），已覆盖 98（88%），89 个算子，43 个内核。2026-12-13 复查清单加入 A 类 8 个新算子、B 类 5 个已有算子的选项（见 CHANGELOG“目标清单调整”与规范 12.3）。
+- v0.5 还剩 13 个（按层）：
+  - 4 层：eig(A, B)（新内核 qz，第 23 批进行中）、fitlm（第 23 批进行中）、intlinprog（新内核 milp）
   - 5 层：residue、deconv、balreal；6 层：ellip（新内核 ellipfn）、decimate、rlocus、d2c、minreal；7 层：initial（lsim 选项）、nichols
-- 下一批建议：第 4 层：eig(A, B)（新内核 qz），或 fitlm（复用 linreg / dist）+ intlinprog（新内核 milp）。大项 ode15s、bvp4c、pdepe、griddata 最后。
-- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 115 个目标内。前置条件：先给 lsqnonlin / lsqcurvefit 加 `lb` / `ub`（现在没有；fastbmdR 的模型靠带边界的 nls）；其余内核都已具备，与 v0.5 剩下的 4 个大项无关。
+- 下一批建议：第 23 批（eig(A, B) + fitlm）之后做 intlinprog，再按层做 5、6、7 层的小项。推迟的 4 个大项（griddata、ode15s、bvp4c、pdepe）不在 v0.5 里。
+- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 v0.5 的目标内；v0.5 发布后先做它（作者 2026-12-15 决定），再做推迟的 4 个大项。前置条件：先给 lsqnonlin / lsqcurvefit 加 `lb` / `ub`（现在没有；fastbmdR 的模型靠带边界的 nls）；其余内核都已具备，与 v0.5 剩下的 4 个大项无关。
 - 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；每加约 10 个算子发一个 v0.4.x；工具数量（87 个）对客户端上下文的影响。
 - 每批开始前，真正的设计选择用 AskUserQuestion 问作者（给推荐项）；作者至今都选推荐项。
 - 用户技能 `.claude/skills/aeoi-engineering-compute`（算子目录，87 个）：每加一个算子就更新它，并用 propose_skills 提给作者。propose 失败时报错会给出账户现行内容，按它重写 edits。

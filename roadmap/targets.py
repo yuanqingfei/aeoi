@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # ---------------------------------------------------------------------------
 # Kernels.  status: done | extract (exists inside an operator, must move to a
-# kernel before a second user appears) | new
+# kernel before a second user appears) | new | later (only needed by targets deferred past v0.5)
 # (id, status, deps, where / what)
 KERNELS = [
     ("libm",     "done",    [],                       "aeoi-libm：C 数学符号转给编入的 Rust libm"),
@@ -57,11 +57,11 @@ KERNELS = [
     ("quasi",    "done",    ["dense"],        "kernels::quasi：BFGS（逆 Hessian）+ 强 Wolfe 线搜索（v0.4.50）"),
     ("linreg",   "done",    ["dense"],        "kernels::linreg：列缩放 QR 最小二乘、秩检验、精化、hat 对角（polyfit 与 regress 共用，v0.4.50）"),
     ("dist",     "done",    ["bracket"],      "kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50）"),
-    ("stiff",    "new",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
-    ("bvp",      "new",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
+    ("stiff",    "later",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
+    ("bvp",      "later",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）；sinc、Bessel I0、Kaiser 窗（v0.4.54）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
-    ("delaunay", "new",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
+    ("delaunay", "later",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("qz",       "new",     ["dense", "schur"],       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（2026-12-13 加入）"),
     ("milp",     "new",     ["lp"],                   "混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入）"),
     ("ellipfn",  "new",     ["libm"],                 "Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入）"),
@@ -72,7 +72,8 @@ KERNELS = [
 
 # ---------------------------------------------------------------------------
 # Targets: one row per MATLAB function (aliases after "/").
-# (category, matlab, aeoi operator id, status done|todo, deps)
+# (category, matlab, aeoi operator id, status done|todo|later, deps)
+# later = 推迟到 v0.5 之后（作者 2026-12-15）：不计入 v0.5 的目标数，仍留在清单里
 # deps may name kernels or other MATLAB rows (prefix "op:").
 T = []
 def _done_ops(T):
@@ -171,20 +172,20 @@ add("多项式、插值、拟合", [
     ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "done", ["spline"]),  # B 类
     ("spline/pchip","interp.grid.spline",      "done", ["spline"]),
     ("interp2",   "interp.grid.interp2",       "done", ["spline"]),
-    ("griddata",  "interp.scattered.griddata", "todo", ["delaunay"]),
+    ("griddata",  "interp.scattered.griddata", "later", ["delaunay"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
     ("lsqcurvefit","fit.nonlinear.lsqcurvefit","done", ["lsq", "expr"]),
 ])
 add("微积分与 ODE", [
     ("ode45",     "ode.ivp.solve",             "done", ["rk", "expr"]),
     ("ode23",     "ode.ivp.solve（method）",   "done", ["rk", "expr"]),
-    ("ode15s",    "ode.ivp.solve（stiff）",    "todo", ["stiff", "expr"]),
+    ("ode15s",    "ode.ivp.solve（stiff）",    "later", ["stiff", "expr"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
     ("integral",  "calculus.quadrature.integral","done", ["quad", "expr"]),
     ("integral2", "calculus.quadrature.integral2","done", ["quad", "expr"]),
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
     ("cumtrapz",  "calculus.quadrature.trapz", "done", ["sum"]),
     ("gradient",  "calculus.diff.gradient",    "done", ["diff"]),
-    ("bvp4c",     "ode.bvp.solve",             "todo", ["bvp", "expr"]),
-    ("pdepe",     "pde.parabolic.pdepe",       "todo", ["stiff"]),
+    ("bvp4c",     "ode.bvp.solve",             "later", ["bvp", "expr"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
+    ("pdepe",     "pde.parabolic.pdepe",       "later", ["stiff"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
 ])
 add("非线性方程与优化", [
     ("fzero",     "nonlinear.root.fzero",      "done", ["bracket", "expr"]),
@@ -253,16 +254,20 @@ def main():
 
     # ---- markdown --------------------------------------------------------
     done = sum(1 for t in T if t[3] == "done")
+    V05 = [t for t in T if t[3] != "later"]      # the v0.5 targets
+    LATER = [t for t in T if t[3] == "later"]
     out = []
-    out.append(f"目标共 {len(T)} 个 MATLAB 函数，已覆盖 {done} 个（{round(100*done/len(T))}%），"
+    out.append(f"v0.5 的目标共 {len(V05)} 个 MATLAB 函数，已覆盖 {done} 个（{round(100*done/len(V05))}%），"
                f"由 {len(_done_ops(T))} 个 AEOI 算子提供。"
+               f"另有 {len(LATER)} 个（{'、'.join(t[1] for t in LATER)}）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。"
                f"共享内核 {len(KERNELS)} 个：已有 {sum(k[1]=='done' for k in KERNELS)}，"
-               f"待从算子中抽出 {sum(k[1]=='extract' for k in KERNELS)}，待新写 {sum(k[1]=='new' for k in KERNELS)}。"
+               f"待从算子中抽出 {sum(k[1]=='extract' for k in KERNELS)}，待新写 {sum(k[1]=='new' for k in KERNELS)}，"
+               f"推迟 {sum(k[1]=='later' for k in KERNELS)}。"
                "层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。\n")
     out.append("**共享内核**\n")
     out.append("| 层 | 内核 | 状态 | 依赖 | 内容 |")
     out.append("|---|---|---|---|---|")
-    ST = {"done": "已有", "extract": "待抽出", "new": "待新写", "todo": "待做"}
+    ST = {"done": "已有", "extract": "待抽出", "new": "待新写", "todo": "待做", "later": "v0.5 之后"}
     for k, st, d, what in sorted(KERNELS, key=lambda k: (layer["k:" + k[0]], k[0])):
         out.append(f"| {layer['k:'+k]} | `{k}` | {ST[st]} | {', '.join('`'+x+'`' for x in d) or '—'} | {what} |")
     out.append("")
@@ -274,19 +279,19 @@ def main():
         out.append(f"| {layer['m:'+m]} | {cat} | {m} | `{op}` | {ST[st]} | {dd} |")
     out.append("")
     cats = defaultdict(lambda: [0, 0])
-    for cat, m, op, st, d in T:
+    for cat, m, op, st, d in V05:
         cats[cat][0] += 1; cats[cat][1] += st == "done"
     out.append("| 类别 | 目标 | 已覆盖 |")
     out.append("|---|---|---|")
     for c, (a, b) in cats.items():
         out.append(f"| {c} | {a} | {b} |")
-    out.append(f"| 合计 | {len(T)} | {done}（{round(100*done/len(T))}%） |")
+    out.append(f"| 合计 | {len(V05)} | {done}（{round(100*done/len(V05))}%） |")
     open(os.path.join(HERE, "layers.md"), "w").write("\n".join(out) + "\n")
     # short summary for spec 12.3 (the full tables stay in layers.md)
     summ = [out[0], "| 类别 | 目标 | 已覆盖 |", "|---|---|---|"]
     for c, (a, b) in cats.items():
         summ.append(f"| {c} | {a} | {b} |")
-    summ.append(f"| 合计 | {len(T)} | {done}（{round(100*done/len(T))}%） |")
+    summ.append(f"| 合计 | {len(V05)} | {done}（{round(100*done/len(V05))}%） |")
     open(os.path.join(HERE, "summary.md"), "w").write("\n".join(summ) + "\n")
 
     # ---- mermaid -------------------------------------------------------
@@ -298,7 +303,8 @@ def main():
                "  classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b",
                "  classDef done fill:#d4edda,stroke:#2e7d32",
                "  classDef extract fill:#fff3cd,stroke:#b8860b",
-               "  classDef new fill:#f8d7da,stroke:#b71c1c"]
+               "  classDef new fill:#f8d7da,stroke:#b71c1c",
+               "  classDef later fill:#e2e3e5,stroke:#6c757d"]
     kdeps = {k: d for k, _, d, _ in KERNELS}
     kst = {k: st for k, st, _, _ in KERNELS}
     mm = ["%% generated by roadmap/targets.py -- do not edit",
@@ -368,10 +374,10 @@ def main():
         open(os.path.join(HERE, "deps", fn), "w").write(f"%% generated by roadmap/targets.py -- do not edit\n%% {cat}: {len(mine)} done operators, {len(ks)} kernels\n" + "\n".join(g) + "\n")
         nf = sum(1 for t in T if t[0] == cat and t[3] == "done")
         md += [f"## {ci}. {cat}", "",
-               f"{len(mine)} 个算子（覆盖本类 {nf} / {sum(1 for t in T if t[0] == cat)} 个目标函数），用到 {len(ks)} 个内核。单独的文件：[`deps/{fn}`](deps/{fn})", "",
+               f"{len(mine)} 个算子（覆盖本类 {nf} / {sum(1 for t in T if t[0] == cat and t[3] != 'later')} 个目标函数），用到 {len(ks)} 个内核。单独的文件：[`deps/{fn}`](deps/{fn})", "",
                "```mermaid"] + g + ["```", ""]
     open(os.path.join(HERE, "deps.md"), "w").write("\n".join(md))
-    print(f"{len(T)} targets, {done} done; {len(KERNELS)} kernels; max layer {max(layer.values())}")
+    print(f"{len(V05)} v0.5 targets ({len(LATER)} later), {done} done; {len(KERNELS)} kernels; max layer {max(layer.values())}")
 
 
 if __name__ == "__main__":

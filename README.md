@@ -28,18 +28,18 @@ AEOI 是面向 AI Agent 的工程计算接口规范（v0.4.56-draft），叠加�
 
 ## 进度
 
-目标是覆盖工程计算里最常用的 115 个 MATLAB 函数（规范 12.3），按依赖层自底向上实现；全部完成后发布 v0.5。
+v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规范 12.3），按依赖层自底向上实现；全部完成后发布 v0.5。griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后（它们要新写 Delaunay 剖分、刚性 ODE、边值问题三个内核）；v0.5 发布后先做剂量-反应 / 基准剂量（BMD）。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 16 |
 | 信号 | 18 | 16 |
-| 多项式、插值、拟合 | 11 | 8 |
-| 微积分与 ODE | 10 | 7 |
+| 多项式、插值、拟合 | 10 | 8 |
+| 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 10 |
 | 统计 | 12 | 11 |
-| 合计 | 115 | 98（85%） |
+| 合计 | 111 | 98（88%） |
 
 这 98 个函数由 89 个 AEOI 算子提供（几个 MATLAB 函数可以是同一个算子的选项，例如 `dlyap` 就是 `lyap` 的 `type = "discrete"`）：
 
@@ -90,7 +90,7 @@ AEOI 是面向 AI Agent 的工程计算接口规范（v0.4.56-draft），叠加�
 | `examples/` | 每个算子一个目录：manifest、输入输出 schema（由 `scripts/write_manifests.py` 生成）、示例请求与响应、`parity.yaml` |
 | `golden/`、`scripts/golden/` | 参考用例及其生成脚本 |
 | `conformance/` | 一致性套件与 Python 第二实现，见 `conformance/README.md` |
-| `roadmap/` | 115 个目标函数与内核的清单、依赖层、依赖图 |
+| `roadmap/` | 目标函数（v0.5 的 111 个，另有 4 个推迟）与内核的清单、依赖层、依赖图 |
 | `rust/` | cargo workspace：`aeoi-core`（信封、校验、收据、共享内核）、`aeoi-libm`、`aeoi-control`、`aeoi-numeric`、`aeoi-ops`（注册表与 `aeoi-call`）、`aeoi-mcp`、`aeoi-bridge` / `aeoi-web`（测试台）、`aeoi-wasm`（浏览器版） |
 | `schemas/` | JSON Schema（common / manifest / envelope / error） |
 | `eval/`、`reports/` | LLM 评测题库；parity、一致性、评测报告 |

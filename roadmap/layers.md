@@ -1,11 +1,11 @@
-目标共 115 个 MATLAB 函数，已覆盖 98 个（85%），由 89 个 AEOI 算子提供。共享内核 43 个：已有 37，待从算子中抽出 0，待新写 6。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 98 个（88%），由 89 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 37，待从算子中抽出 0，待新写 3，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
 | 层 | 内核 | 状态 | 依赖 | 内容 |
 |---|---|---|---|---|
 | 0 | `bracket` | 已有 | — | kernels::bracket：Brent zeroin（fminbnd 时加 Brent 极小） |
-| 0 | `delaunay` | 待新写 | — | 二维 Delaunay 三角剖分（稳健谓词） |
+| 0 | `delaunay` | v0.5 之后 | — | 二维 Delaunay 三角剖分（稳健谓词） |
 | 0 | `diff` | 已有 | — | kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43） |
 | 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）；MATLAB resample 的滤波器、对齐与多相求和（v0.4.54） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
@@ -30,14 +30,14 @@
 | 2 | `schur` | 已有 | `dense` | kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入） |
 | 2 | `spline` | 已有 | `dense` | kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48） |
 | 2 | `svd` | 已有 | `dense` | kernels::svd：单边 Jacobi SVD |
-| 3 | `bvp` | 待新写 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
+| 3 | `bvp` | v0.5 之后 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur） |
 | 3 | `logm` | 已有 | `schur`, `expm` | kernels::logm：矩阵平方根（Schur + Björck–Hammarling）与矩阵对数（逆缩放平方 + Padé），逆残差用 expm（v0.4.55） |
 | 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
 | 3 | `milp` | 待新写 | `lp` | 混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入） |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
 | 3 | `qz` | 待新写 | `dense`, `schur` | 广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（2026-12-13 加入） |
-| 3 | `stiff` | 待新写 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
+| 3 | `stiff` | v0.5 之后 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径 |
 | 5 | `iir` | 已有 | `poly` | kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
@@ -58,7 +58,7 @@
 | 1 | 微积分与 ODE | trapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 微积分与 ODE | cumtrapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 已有 | `diff` |
-| 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | 待做 | `delaunay` |
+| 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | v0.5 之后 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
 | 2 | 信号 | fft2/ifft2 | `signal.spectral.fft（二维）` | 已有 | `fft` |
 | 2 | 信号 | conv | `signal.filter.conv` | 已有 | `conv`, `sum` |
@@ -117,9 +117,9 @@
 | 4 | 非线性方程与优化 | quadprog | `optim.quadratic.quadprog` | 已有 | `qp` |
 | 4 | 非线性方程与优化 | lsqnonlin | `optim.lsq.lsqnonlin` | 已有 | `lsq`, `expr` |
 | 4 | 非线性方程与优化 | lsqlin | `optim.lsq.lsqlin` | 已有 | `qp`, `dense` |
-| 4 | 微积分与 ODE | ode15s | `ode.ivp.solve（stiff）` | 待做 | `stiff`, `expr` |
-| 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | 待做 | `bvp`, `expr` |
-| 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | 待做 | `stiff` |
+| 4 | 微积分与 ODE | ode15s | `ode.ivp.solve（stiff）` | v0.5 之后 | `stiff`, `expr` |
+| 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | v0.5 之后 | `bvp`, `expr` |
+| 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | v0.5 之后 | `stiff` |
 | 4 | 线性代数 | eig(A,B) | `linalg.decomp.geig` | 待做 | `qz` |
 | 4 | 统计 | fitlm | `stats.regression.fitlm` | 待做 | **regress** |
 | 4 | 非线性方程与优化 | intlinprog | `optim.linear.intlinprog` | 待做 | `milp` |
@@ -173,8 +173,8 @@
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 16 |
 | 信号 | 18 | 16 |
-| 多项式、插值、拟合 | 11 | 8 |
-| 微积分与 ODE | 10 | 7 |
+| 多项式、插值、拟合 | 10 | 8 |
+| 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 10 |
 | 统计 | 12 | 11 |
-| 合计 | 115 | 98（85%） |
+| 合计 | 111 | 98（88%） |
