@@ -157,7 +157,7 @@ add("信号", [
     ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
-    ("resample",  "signal.rate.resample",      "todo", ["op:fir1", "filter"]),
+    ("resample",  "signal.rate.resample",      "todo", ["op:fir1", "filter"]),  # 进行中：会话 0112VEKm（2026-12-15），与 pca 同批
     ("decimate",  "signal.rate.decimate",      "todo", ["iir", "op:filtfilt"]),
     ("findpeaks", "signal.measure.findpeaks",  "done", ["peaks"]),
 ])
@@ -207,7 +207,7 @@ add("统计", [
     ("cov/corrcoef","stats.describe.cov",      "done", ["stats", "sum", "eig"]),
     ("histcounts","stats.describe.histcounts", "done", ["stats"]),
     ("regress",   "stats.regression.regress",  "done", ["linreg", "dist"]),
-    ("pca",       "stats.multivariate.pca",    "todo", ["svd", "stats"]),  # A 类（作者 2026-12-13）
+    ("pca",       "stats.multivariate.pca",    "todo", ["svd", "stats"]),  # A 类（作者 2026-12-13）；进行中：会话 0112VEKm（2026-12-15），与 resample 同批
     ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "done", ["dist"]),  # A 类
     ("ttest/ttest2","stats.test.ttest",        "done", ["dist", "stats"]),  # A 类
     ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "done", ["stats"]),  # B 类
