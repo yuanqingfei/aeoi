@@ -73,7 +73,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | 算子 | 通过 | 算子 | 通过 |
 |---|---|---|---|
 | `control.lti.bode` | 103 | `interp.grid.interp1` | 67 |
-| `control.lti.step` | 89 | `signal.spectral.fft` | 61（mpmath 8） |
+| `control.lti.step` | 89 | `signal.spectral.fft` | 62（mpmath 8） |
 | `control.design.lqr` | 88（mpmath 16） | `ode.ivp.solve` | 43（含 ode23 9 个，v0.4.47） |
 | `control.lti.poles_zeros` | 47 | `signal.design.butter` | 33 |
 | `control.lti.c2d` | 47 | `linalg.system.solve` | 30 |
