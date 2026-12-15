@@ -7,7 +7,7 @@ AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程
 
 ## 当前状态从哪里看
 - `CHANGELOG.md` 的最新一节（做了什么、为什么、结果数字）和规范 12.2「下一步」。
-- 有 claude.ai Project 时，另有交接文档 `claude/aeoi-handoff.md`（未提交的改动与待办）。
+- **交接文档 [`HANDOFF.md`](HANDOFF.md)**：当前状态、作者的规则与决定、待办、教训。动手前先读；每个里程碑后更新并随提交推送（作者 2026-12-15：交接文档放进仓库，方便任何 AI 接手）。claude.ai Project 里的 `claude/aeoi-handoff.md` 是它的副本。
 
 ## 必须遵守
 1. **提交、推送不必等作者确认（作者 2026-11-25 授权），但每个里程碑都要提交并推送，不留未推送的提交。打 tag / 正式发布（GitHub Release、MCP 目录）仍要作者当次同意。**

@@ -8,7 +8,7 @@ description: "Use when working on the AEOI repo (yuanqingfei/aeoi): adding a new
 AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程计算语义层：规定工程算子如何描述自己、如何表达带物理意义的输入输出、如何报告可信度、如何报错、如何复现、如何证明与参考实现一致。仓库 github.com/yuanqingfei/aeoi，分支 `main`。
 
 ## 先读当前状态
-- 有 claude.ai Project「面向AI的工程计算」时，动手前读 Project 文档 `claude/aeoi-handoff.md`（最新提交、未提交的改动、待办、作者的路线），每个里程碑后更新它（project_read → 改 → project_write 整篇写回）。
+- 动手前读仓库根目录的 `HANDOFF.md`（最新提交、作者的规则与决定、待办、教训），每个里程碑后更新它并随提交推送（作者 2026-12-15）。有 claude.ai Project「面向AI的工程计算」时，把同样的内容写回 Project 文档 `claude/aeoi-handoff.md`。
 - 没有 Project 时：`git log`、`CHANGELOG.md` 的最新一节、规范 12.2「下一步」。
 - 分工：handoff 是易变状态；本文件是不变的做法；历史在 `CHANGELOG.md`（v0.4.18 从规范移出，作者同意）。
 

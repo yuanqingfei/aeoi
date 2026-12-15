@@ -1,0 +1,68 @@
+# AEOI 交接文档（HANDOFF）
+
+> 2026-12-15，v0.4.56 之后。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
+
+
+仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新 `2ee1760`（v0.4.56-draft：复核 v0.4.55 后修 Schur 内核，本会话）。**最新 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02 作者当次同意后发布：GitHub Release + `aeoi.mcpb` + 官方 MCP 注册表）**。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
+
+**注意：可能有两个 agent 同时往 main 推送。** 下文的“本会话”指 Claude 会话 0112VEKm，“另一会话 / 另一个 AI”指其他实现者。另一会话做了 v0.4.27–v0.4.31、v0.4.34、v0.4.36–v0.4.42，以及 v0.4.53（fft2 / ifft2 + makima）、v0.4.55（sqrtm / logm）（2026-12-15）。本会话做 v0.4.32/33/35、v0.4.43–v0.4.52、v0.4.54、v0.4.56、CI `check` 工作流与按类别的依赖图。**提交前先 `git fetch` 看远端最新的版本号、profile 编号（现到 10.84）、开放问题编号（现到 37）；以仓库 CHANGELOG 为准，本文档可能落后。** 开工前在 `roadmap/targets.py` 对应行加注释“进行中：会话 …”并推送，作为认领。
+
+## 作者的规则与决定
+- **分工（作者 2026-12-15）：以后由别的 AI 做实现，Claude 会话负责检查。** 实现者完成一批后在本文件“最近完成”里写一条（做了什么、作者做了哪些选择、自测了哪些边界输入），供检查者核对。 检查清单：构建并跑全套验证；自己构造边界输入实测（极小 / 极大量级、奇异 / 近奇异、退化、分支割线附近）并与独立实现对比；核对规范里的每条断言；看共用内核的改动对其他算子的影响；按 G-3 检查版本号。正确性问题修掉或退回，约定类问题列给作者定。
+- 提交、推送不必等作者确认；不留未推送的提交。作者说“暂停”时立即停下（停掉后台验证），说明状态，等“继续”。
+- 发布：**115 个目标**完成后发 v0.5（2026-12-13 由 102 改为 115）；作者 2026-12-02 例外地让发了 v0.4.41。打 tag 仍要作者当次同意。本会话的 git 代理不允许推 tag、不允许删远端分支（403），要作者自己做。
+- 开放问题先放着。一次 1–2 个算子。顺序：按依赖层自底向上，同层按使用频率；大项（griddata、ode15s、bvp4c、pdepe）放最后（作者 2026-12-13 再次确认）。
+- 目标清单 `roadmap/targets.py`：115 个，已覆盖 98（85%），89 个算子，43 个内核。2026-12-13 复查清单加入 A 类 8 个新算子、B 类 5 个已有算子的选项（见 CHANGELOG“目标清单调整”与规范 12.3）。
+- 剩余 17 个（按层）：
+  - 1 层 griddata（大项，最后）
+  - 4 层：eig(A, B)（新内核 qz）、fitlm、intlinprog（新内核 milp）；ode15s、bvp4c、pdepe（大项）
+  - 5 层：residue、deconv、balreal；6 层：ellip（新内核 ellipfn）、decimate、rlocus、d2c、minreal；7 层：initial（lsim 选项）、nichols
+- 下一批建议：第 4 层：eig(A, B)（新内核 qz），或 fitlm（复用 linreg / dist）+ intlinprog（新内核 milp）。大项 ode15s、bvp4c、pdepe、griddata 最后。
+- 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；每加约 10 个算子发一个 v0.4.x；工具数量（87 个）对客户端上下文的影响。
+- 每批开始前，真正的设计选择用 AskUserQuestion 问作者（给推荐项）；作者至今都选推荐项。
+- 用户技能 `.claude/skills/aeoi-engineering-compute`（算子目录，87 个）：每加一个算子就更新它，并用 propose_skills 提给作者。propose 失败时报错会给出账户现行内容，按它重写 edits。
+- 依赖图：`roadmap/deps.md` 按 7 个类别各一张 mermaid 图，`roadmap/deps/*.mmd` 是单独文件，`deps.mmd` 只画内核；都由 targets.py 生成。
+
+## CI（v0.4.44 起）
+- `check` 工作流：`generated` 作业（约 35 秒）检查 manifest / schema、spec-v0.4.md、roadmap（含 deps/）与各自唯一来源一致、schema 校验；`conformance` 作业（约 13 分钟）在 Rust 1.85.1 上跑全部测试、一致性与变异测试。改 targets.py 后一定要再跑 `python3 roadmap/targets.py`。
+- `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
+
+## 最近完成
+- v0.4.56（本会话）：按作者决定修了复核 v0.4.55 发现的三处。Schur 内核的收缩判据改为 LAPACK dlahqr 的两步判据（经典判据 + Ahues–Tisseur）；max|a_ij| 在 [2^−450, 2^450] 之外时先按 2 的偶数次幂缩放；logm 的负实轴判定改为精确判定；LG-7 更正。经过 Schur 内核的 28 个算子各升 PATCH（G-3，作者选择；名单靠临时埋点跑全部请求得到，记在 `EXTRA_BUMP_56`）。golden 加了 8 例，是用原环境（py 3.10.13、numpy 1.26.3、scipy 1.12.0，`uv python install`）生成的，所以旧文件名不变；scipy 1.18.1 的 sqrtm 对 `mixed_negative_and_rotation` 给出错误结果。e2e 测试里写死了 lqr 的 manifest URI，升版本时要同步。一致性 2598/0/203（2801 例）。遗留：eig 的特征向量和 schur 的重构后置条件在极端量级下仍会如实标为未验证。
+- v0.4.55（另一个 AI）：sqrtm（10.83，SQ-）、logm（10.84，LG-），`kernels::logm`，复 Schur 移到 `kernels::schur`。本会话复核：常规与边界输入对 scipy 约 1e-15，正确。发现的问题（已在 v0.4.56 修掉）：① **既有缺陷**：`kernels::schur::real_schur` 的 Householder 范数用 Σv² 开方，‖A‖ ≲ 1e-155 时下溢，eig 对 1e-200·[[2,0],[1,3]] 静默给出错误特征值，sqrtm / logm 报 NO_CONVERGENCE；建议在 schur_robust 里对超出范围的输入按 2 的幂缩放（正常输入逐位不变）。② LG-7 说正常输入平方根最多约 13 次、exitflag 恒为 0，不对：[[1,1e30],[0,1]] 用满 100 次、exitflag = 1（结果仍精确）。③ 实矩阵用容差把近负实轴的共轭对（如 −1 ± 1e-17i）判成负实轴，sqrtm 给 c128 的 i·I、logm 给非主对数，MATLAB 给实的主根 / 主对数；实输入可按实 Schur 的 1×1 块精确判定。
+- v0.4.54：`signal.rate.resample`（10.81，RS-；MATLAB 的 firls × Kaiser 滤波器——等权重、这组频带下 firls 是截断理想低通的闭式解；MATLAB 对齐，L_half mod q = 0 时补 q 个零；`upfirdn_spot_check` 抽查 → spot_checked）、`stats.multivariate.pca`（10.82，PC-；MATLAB 六个输出、符号规则、NaN 行剔除再占位、T² 用数值秩、新警告 `W.NUMERICAL.RANK_DEFICIENT_DATA`）。`sinc` 从 fir1 移到 `kernels::window`（fir1 逐位不变），加 Kaiser、I0。一致性 2540/0/203（2743 例），数值规则 76/87，代理改写 152。
+- v0.4.53（另一个 AI）：fft 0.6.0 加 `dimension = 2`（fft2 / ifft2，FT-7）；interp1、spline 0.6.0 加 `method = makima`（`kernels::spline::makima_slopes`，权重和严格为 0 才特判，不跟 scipy 的 1e-9 截断）。本会话复核数值（对 numpy fft2、scipy makima）无误；后续修正：一维 x 做 fft2 按行向量 [1, n]（作者决定，同 MATLAB），golden 改名 `fft2_{forward,inverse}_norm_*`，文件头日期。
+- 测试台按问题筛选工具（`aeoi-bridge::select`，缺省开启）：七个类别的关键词表 + 元工具 `aeoi_load_tools`；**新算子要归到某个类别（`GROUPS` 的 prefixes），并把它对应的 MATLAB 函数名加进该类别的 `words`**，单元测试会检查每个算子都有类别。“空回合”卡片改为“重试”，说明 MALFORMED_FUNCTION_CALL 是模型端格式错误。
+- 网页测试台（2026-12-13，不改规范版本）：KaTeX 0.16.47 内置（`rust/aeoi-web/static/vendor/katex-0.16.47/`），回答公式排版、工具结果矩阵排版、format short / long、输入预览、MATLAB 语法“直接计算”模式（`app.js` 里的小解释器，函数到工具的映射表 `FN`；新算子若对应常用 MATLAB 函数，顺手加进 `FN`）。第一次 Pages deploy 遇到 GitHub 端“Deployment failed, try again later”，已重跑。
+- v0.4.52：moments 0.6.0 加 skewness / kurtosis / mode（SM-8 … SM-10；`kernels::stats::mean` 改为一步修正的近似正确舍入，ttest / cov 末位随之变化；`higher_moments_resolved` 后置条件）；pwelch 0.6.0 加 `method = periodogram`（PW-7）。一致性 2450/0/203（2653 例），代理改写 144。已有算子加选项用 `EXTRA_BUMP_52`（MINOR）。
+- v0.4.51：分布函数 `stats.distribution.eval`（10.79，DF-；九种分布，pdf / cdf / inv，`tail = upper` 直接算，正态用双字标准化，离散分位数取最小整数）、`stats.test.ttest`（10.80，TT-；同 MATLAB ttest / ttest2，Welch，`decision_consistent` 后置条件）。`kernels::dist` 扩充（不完全 Gamma、Loader 点概率、`tail_root`）。一致性 2424/0/203（2627 例），数值规则 74/85，代理改写 140。
+- v0.4.50：regress（10.77）、fminunc（10.78）。v0.4.49：E-11c 框架级 NaN / Inf 兜底（新算子合法的非有限输出要在 write_manifests.py 的 `NONFINITE_ALLOWED` 登记）。
+- v0.4.48：spline、interp2。v0.4.47：ode23、integral2。v0.4.46：cov、histcounts。v0.4.45：spectrogram、hilbert。v0.4.44：conv、xcorr。v0.4.43：gradient、findpeaks。
+
+## 另一会话引入、新算子必须遵守的规则
+- `write_manifests.py` 末尾对所有算子统一升 MINOR（0.4.0 → 0.5.0）并声明 `bitwise`；golden 目录仍按 0.4.0（V-3a）。profile 头写 0.5.0。已有算子加选项时另加一次 MINOR（`EXTRA_BUMP_*`），profile 头同步。
+- E-11b 残差后置条件；X-4c；V-11；TG-1/TG-2；`receipt.na_allowed`；input_hash 前补齐顶层默认值（H-1）；M-7b。
+- manifest 里每个可能发出的错误码都要声明（CF-8 会查）；新的 warning 码登记到规范 5.1 的列表。
+- F-8：OPTION_CONFLICT 必须带 `details.conflicting_fields`、`mode`、`mode_given`；两个补丁都要猜意图时另给 `ask_user`。
+- schema 里写了 `default` 的字段，实现必须真的有这个缺省（套件会省略它比较结果）；没有自然缺省的字段设为必填。
+- 补丁只能用 add / remove / replace（错误 schema 不收 move）。
+- 一致性规则（`conformance/`）不得 import mpmath：CI 的 conformance 作业只装 numpy、scipy、jsonschema、referencing。高精度用 Fraction 或标准库 decimal（v0.4.52 曾因此让 CI 失败 30 例，`672b75d` 修正）。
+
+## 写 profile 的教训
+- 运算次序会影响逐位结果时写出 f64 次序；对称矩阵按 i ≤ j 算再镜像；二维插值写明先沿哪一维。
+- 条款前缀先 grep 全规范确认没被用过（CV- 已被 convert 用；DF-、TT- 已被 v0.4.51 用）。
+- 相位类输出按模 2π / 模 fs 比较。误差界要考虑二阶项。
+- schema 联合类型用 `anyOf`，不用 `oneOf`。多层算法的错误要报根本原因。
+- 参考库的同名方法不一定是同一个算法（scipy RGI "cubic" ≠ not-a-knot 张量积样条；scipy 离散 ppf(0) = −1 ≠ MATLAB 的 0）；用第二个库交叉核对。
+- 统计量在“精确数据”上是舍入噪声：要有后置条件，golden 由生成脚本独立预测。落在 [0, 1] 的量用绝对误差比较；区间端点相消时相对半宽比较。
+- 尾概率：两侧各自直接算；输入的舍入（z = (x − μ)/σ）在远尾也会放大 z² 倍，要带低位字。mpmath 求小概率的分位数时解对数方程。
+- 一致性规则里独立的数值导数检查用四阶中心差分。
+- “= 0”一类判据写成数值阈值。引用别的 profile 写明哪几款。阶数上限、错误码要进 profile。
+
+## 环境注意
+- 容器里 rustc 1.97.0，旧示例 build 字符串是 1.85.1：`regen_examples.py` 会改写所有示例的 build 行；只提交新算子（及被改动算子）的示例，其余 `git checkout`。regen 有时超过 2 分钟，放后台跑。
+- 全套验证约 25 分钟（/tmp/verify.sh），用 run_in_background 跑并轮询（单次等待不超过 10 分钟）。验证在跑时不要改 rust/ 下的文件。
+- `conformance/README.md` 的数字由做新算子的会话更新（v0.4.56 已更新到最新）。
+- 解析允许 NaN 的数组输入要 `parse_array(..., allow_nonfinite = true)`（框架缺省拒绝 NaN）。
+- 要让 golden 文件名不变，可以用 uv 装出 reference_env 里记录的 Python / numpy / scipy 版本再跑生成脚本（`uv python install 3.10.13`；`uv pip install numpy==… scipy==…`）。
+- 重新跑旧的 golden 生成脚本会因 numpy / python 版本写进 reference_env 而改掉全部文件名：只保留本批新增或真正改动的用例，其余 `git checkout`、删掉新文件。
