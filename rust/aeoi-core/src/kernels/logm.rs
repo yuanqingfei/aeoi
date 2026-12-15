@@ -236,8 +236,11 @@ pub fn logm(a: &DMatrix<f64>) -> Result<LogmResult, MatfunError> {
     if (0..n).any(|i| diag(i).norm() <= tol) {
         return Err(MatfunError::Singular);
     }
-    let negative_real_eigenvalues: Vec<C64> =
-        (0..n).map(diag).filter(|z| z.re < -tol && z.im.abs() <= tol).collect();
+    // A is real: eigenvalues from 1×1 blocks of the real Schur form are exactly real, those of 2×2 blocks
+    // come in exact conjugate pairs (cs.lam). An eigenvalue is on the negative real axis exactly when its
+    // imaginary part is 0 (zero eigenvalues were rejected above) — no tolerance, so a real matrix whose
+    // eigenvalues are a conjugate pair near the axis keeps its real principal logarithm (as MATLAB).
+    let negative_real_eigenvalues: Vec<C64> = cs.lam.iter().copied().filter(|z| z.im == 0.0 && z.re < 0.0).collect();
     let non_principal = !negative_real_eigenvalues.is_empty();
     let id = DMatrix::<C64>::identity(n, n);
     let mut t = cs.t.clone();
@@ -342,5 +345,35 @@ mod tests {
         assert!((r.l[(0, 1)] - C64::new(-1.0, 0.0)).norm() < 1e-14);
         let zero = DMatrix::from_row_slice(2, 2, &[0.0, 0.0, 0.0, 1.0]);
         assert_eq!(logm(&zero).err(), Some(MatfunError::Singular));
+    }
+
+    #[test]
+    fn schur_scaling_extreme_magnitudes() {
+        // v0.4.56: the Householder norms used to underflow for ‖A‖ ≈ 1e-200 (eig returned 2.5e-200 twice)
+        for s in [1e-200, 1e-300, 1e-310, 1e200, 1e300] {
+            let a = DMatrix::from_row_slice(2, 2, &[2.0 * s, 0.0, 1.0 * s, 3.0 * s]);
+            let mut lam = crate::lti::eigenvalues(&a);
+            lam.sort_by(|x, y| x.re.partial_cmp(&y.re).unwrap());
+            assert!((lam[0].re - 2.0 * s).abs() <= 1e-15 * 2.0 * s + 1e-323, "{s}: {lam:?}");
+            assert!((lam[1].re - 3.0 * s).abs() <= 1e-15 * 3.0 * s + 1e-323, "{s}: {lam:?}");
+        }
+        let a = DMatrix::from_row_slice(2, 2, &[2e-200, 1e-200, 1e-200, 3e-200]);
+        let r = sqrtm(&a).unwrap();
+        assert!(r.residual < 1e-14 && !r.complex_result);
+    }
+
+    #[test]
+    fn near_negative_axis_pair_is_not_split() {
+        // v0.4.56: LAPACK's Ahues–Tisseur test keeps −1 ± 1e-17i a complex pair, so the principal
+        // square root and logarithm of this real matrix are real (as MATLAB).
+        let a = DMatrix::from_row_slice(2, 2, &[-1.0, -1e-17, 1e-17, -1.0]);
+        let lam = crate::lti::eigenvalues(&a);
+        assert!(lam.iter().all(|z| z.im.abs() == 1e-17), "{lam:?}");
+        let r = sqrtm(&a).unwrap();
+        assert!(!r.complex_result);
+        assert!((r.x[(0, 1)].re + 1.0).abs() < 1e-15 && (r.x[(1, 0)].re - 1.0).abs() < 1e-15);
+        let l = logm(&a).unwrap();
+        assert!(!l.non_principal && !l.complex_result);
+        assert!((l.l[(1, 0)].re - std::f64::consts::PI).abs() < 1e-14);
     }
 }

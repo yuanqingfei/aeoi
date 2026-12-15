@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.poles_zeros",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.4.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-pz-001",
   "result": {
@@ -101,7 +101,7 @@
     "method": {
       "id": "aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren",
       "routine": "poles_zeros::analyze",
-      "provenance": "aeoi://operators/control.lti.poles_zeros/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.poles_zeros/0.4.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -141,14 +141,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:9f8c294ddbf863e7ef3066d2020c75a68e6328604528fae7915b808bd529a237",
-      "result": "sha256:fbd82189d1dc9dd7a63ead905a7cd822dcad5ac39d051bbca91e03e79e4a3f34",
+      "request": "sha256:f954fc09a8d9cfba6c9401c29474cbeb8f32ab83bda03407f85b351436b85a18",
+      "result": "sha256:0960637f29a2aed5dd543b730f3884fc3eaa4e6aa9de1c787c94b2ce1c277936",
       "output_hash": "sha256:22d247d0c6422a9995702e229b144a26ed08811a4de6bdcf8cfd4f17b27081eb",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.4.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

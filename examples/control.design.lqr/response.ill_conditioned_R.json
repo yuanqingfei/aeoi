@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.lqr",
-    "version": "0.5.1",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.5.2",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-lqr-003-condR-1e12",
   "result": {
@@ -103,7 +103,7 @@
     "method": {
       "id": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
       "routine": "lqr::solve_care (matrix sign function + K-form Newton–Kleinman defect correction; balanced imaginary-axis test)",
-      "provenance": "aeoi://operators/control.design.lqr/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.lqr/0.5.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -158,14 +158,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:b85a0f303a96d7da6ff86293a3b6c6e6ce2b213fa25d8d240c11fb1e1fbae979",
-      "result": "sha256:db166c8f69228d2287708fc0d725ecd403f66cbd3a200b4e1238016586b76b1e",
+      "request": "sha256:7448fb380f6dd6d6235cd567371bbd39336340a1f39de6bd73d4ef080de5ced3",
+      "result": "sha256:279aa4810994a306f8d6a389211275f8ee64f0ddff9b88a8c6720d2b71846bd9",
       "output_hash": "sha256:eb81f8956ffde75ca4690820b15863faa11529723c5becc2d2447b8b43268ab2",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.lqr@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.lqr@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

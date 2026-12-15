@@ -30,7 +30,7 @@
       "family": "cross_term",
       "solution_err": 6.335078145902237e-15,
       "gain_err": 1.858762490278479e-15,
-      "pole_err": 2.7967444079035684e-15,
+      "pole_err": 2.6510933868976286e-15,
       "cond": 7.548050226698138,
       "warnings": []
     },
@@ -54,7 +54,7 @@
       "family": "cross_term",
       "solution_err": 2.9402753391882973e-13,
       "gain_err": 1.691087872558734e-13,
-      "pole_err": 1.9641850382783467e-15,
+      "pole_err": 2.248030287623391e-15,
       "cond": 164.32882296309853,
       "warnings": []
     },
@@ -92,7 +92,7 @@
       "family": "indefinite_Q",
       "solution_err": 2.211253787946385e-15,
       "gain_err": 7.0478929098612365e-16,
-      "pole_err": 7.656716496459005e-16,
+      "pole_err": 6.684427777288335e-16,
       "cond": 22.349995214317154,
       "warnings": [
         "W.VALIDATION.SYMMETRIZED"
@@ -146,7 +146,7 @@
       "family": "random",
       "solution_err": 5.975306186227333e-15,
       "gain_err": 1.0045884884809668e-15,
-      "pole_err": 3.433175098891678e-15,
+      "pole_err": 3.4350818888742255e-15,
       "cond": 57.83577554452123,
       "warnings": []
     },

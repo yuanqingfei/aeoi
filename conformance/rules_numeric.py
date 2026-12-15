@@ -2420,8 +2420,11 @@ def rule_sqrtm(case, env, manifest, req=None, expected=None):
     out = []
     if list(r["X"]["shape"]) != [n, n]:
         return [fail("X: shape [n, n]  [SQ-1]", f"got {r['X']['shape']}, want {[n, n]}")]
-    rel = float(np.linalg.norm(X - Xt) / max(np.linalg.norm(Xt), 1.0))
-    out.append(check("X vs the 50-digit truth: ‖ΔX‖_F/max(1,‖X‖_F) ≤ 64·n·u  [SQ-6]", rel, 64 * n * U))
+    # relative, not max(1, ·): sqrtm(cA) = √c·sqrtm(A), and an absolute floor would accept anything for ‖A‖ ≈ 1e-200
+    sx = max(float(np.max(np.abs(Xt))), 1e-300)
+    nt = float(np.linalg.norm(Xt / sx))
+    rel = float(np.linalg.norm((X - Xt) / sx) / nt) if nt > 0 else float(np.linalg.norm(X))
+    out.append(check("X vs the 50-digit truth: ‖ΔX‖_F/‖X‖_F ≤ 64·n·u  [SQ-6]", rel, 64 * n * U))
     out.append(("X dtype is c128 exactly when the principal root has a non-negligible imaginary part  [SQ-4]",
                 r["X"].get("dtype") == ("c128" if e["complex_result"] else "f64"), None, None,
                 f"got {r['X'].get('dtype')}, reference {'c128' if e['complex_result'] else 'f64'}"))
@@ -2475,10 +2478,17 @@ def rule_logm(case, env, manifest, req=None, expected=None):
     got_w = [w.get("code") for w in (env.get("warnings") or [])]
     if want_w:
         out.append((f"expected warning {want_w}  [LG-3]", want_w in got_w, None, None, f"warnings: {got_w}"))
-    # independent: eigenvalues of the request decide the branch
-    lam = np.linalg.eigvals(A)
-    tol = n * np.finfo(float).eps * (float(np.max(np.abs(lam))) if lam.size else 0.0)
-    neg = bool(any(z.real < -tol and abs(z.imag) <= tol for z in lam))
+    # independent: LAPACK's real Schur form of the request decides the branch. Real eigenvalues are its
+    # 1×1 blocks (dhseqr standardizes 2×2 blocks with real eigenvalues away), so "on the negative real
+    # axis" is exact, without a tolerance (LG-3, v0.4.56): a conjugate pair −1 ± 1e-17i is not on it.
+    Ts = sla.schur(np.real(A).astype(float), output="real")[0]  # A is real (LG-1); decode may give complex dtype
+    neg, k = False, 0
+    while k < n:
+        if k + 1 < n and Ts[k + 1, k] != 0.0:
+            k += 2
+        else:
+            neg = neg or Ts[k, k] < 0.0
+            k += 1
     out.append(("principal = (no eigenvalue on the negative real axis)  [LG-3]",
                 r.get("principal") == (not neg), None, None,
                 f"got principal={r.get('principal')}, negative-real eigenvalues={neg}"))

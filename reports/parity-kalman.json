@@ -53,7 +53,7 @@
       "family": "G_default_discrete",
       "solution_err": 1.8792686140736013e-15,
       "gain_err": 1.899762594049836e-15,
-      "pole_err": 1.3322676295501878e-15,
+      "pole_err": 9.992007221626409e-16,
       "cond": 20.23791581000371,
       "warnings": []
     },
@@ -69,7 +69,7 @@
       "family": "G_default_discrete",
       "solution_err": 6.770351049190208e-16,
       "gain_err": 6.206793869252094e-16,
-      "pole_err": 4.75098925995612e-16,
+      "pole_err": 4.440892098500626e-16,
       "cond": 5.133350041626573,
       "warnings": []
     },

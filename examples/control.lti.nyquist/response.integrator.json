@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.nyquist",
-    "version": "0.5.1",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.5.2",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-nyquist-002-integrator",
   "result": {
@@ -139,7 +139,7 @@
     "method": {
       "id": "aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle",
       "routine": "freq_pipeline::evaluate + nyquist::winding",
-      "provenance": "aeoi://operators/control.lti.nyquist/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.nyquist/0.5.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -205,14 +205,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:40ecbbe5d3eb31506e334313cb2299aa00f47c7e43548abe5a32d2673fede689",
-      "result": "sha256:8cb0d05b9b06875a6cf7030db68beb21929f5ccddc39f86010d368e77a847adf",
+      "request": "sha256:6140789496760dfee978e32bb49a7f8cbb84ddec49e30fecfb6eafb5ef962c73",
+      "result": "sha256:9c2c92491717e73e72621149891d32bbff4992465f0edd97f24acc9aa27aabd4",
       "output_hash": "sha256:ea30a74fd42463fad7b7115a9df53cdb196554f103ee201a4dc3f52a6e283d64",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.nyquist@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.nyquist@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

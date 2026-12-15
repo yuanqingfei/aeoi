@@ -1,7 +1,7 @@
 {
   "operator": "linalg.func.sqrtm",
   "reference": "mpmath 50-digit Schur + triangular sqrt of the stored f64 data; scipy.linalg.sqrtm cross-check (V-11). Not MATLAB.",
-  "cases": 24,
+  "cases": 28,
   "error_cases": 6,
   "families": {
     "complex_input": 1,
@@ -9,10 +9,12 @@
     "complex_pair_positive_re": 1,
     "diagonal": 1,
     "empty": 1,
+    "huge_scale": 1,
     "identity": 1,
     "jordan_positive": 1,
     "large_scale": 1,
     "mixed_negative_and_rotation": 1,
+    "near_negative_axis_pair": 1,
     "negative_diagonal": 1,
     "negative_jordan": 1,
     "no_square_root": 1,
@@ -25,10 +27,11 @@
     "singular_diagonal": 1,
     "singular_semisimple": 1,
     "symmetric_spd": 1,
+    "tiny_scale": 2,
     "vector": 1
   },
-  "worst_error_over_tolerance": 0.042812293156140574,
-  "tolerance": "‖ΔX‖_F / max(1, ‖X_true‖_F) ≤ 64·n·u",
+  "worst_error_over_tolerance": 0.04281229315614058,
+  "tolerance": "‖ΔX‖_F / ‖X_true‖_F ≤ 64·n·u (0 when X_true = 0)",
   "cases_detail": [
     {
       "family": "complex_pair_negative_re",
@@ -47,6 +50,12 @@
       "rel": 0.0,
       "ratio": 0.0,
       "residual": 0.0
+    },
+    {
+      "family": "huge_scale",
+      "rel": 2.4954033743977234e-16,
+      "ratio": 0.01755984016730729,
+      "residual": 4.67401433678755e-16
     },
     {
       "family": "identity",
@@ -68,9 +77,15 @@
     },
     {
       "family": "mixed_negative_and_rotation",
-      "rel": 1.6784994417006302e-16,
-      "ratio": 0.005905694890769175,
+      "rel": 1.6784994417006305e-16,
+      "ratio": 0.005905694890769176,
       "residual": 1.1102230246251565e-16
+    },
+    {
+      "family": "near_negative_axis_pair",
+      "rel": 3.330669073875469e-16,
+      "ratio": 0.023437499999999997,
+      "residual": 6.661338147750939e-16
     },
     {
       "family": "negative_diagonal",
@@ -86,8 +101,8 @@
     },
     {
       "family": "random_positive_spectrum",
-      "rel": 6.957177769997697e-16,
-      "ratio": 0.032637857513033254,
+      "rel": 6.957177769997698e-16,
+      "ratio": 0.03263785751303326,
       "residual": 1.4823227916838253e-15
     },
     {
@@ -98,8 +113,8 @@
     },
     {
       "family": "random_positive_spectrum",
-      "rel": 1.2167985561331015e-15,
-      "ratio": 0.042812293156140574,
+      "rel": 1.2167985561331017e-15,
+      "ratio": 0.04281229315614058,
       "residual": 3.143070596939453e-15
     },
     {
@@ -134,9 +149,21 @@
     },
     {
       "family": "symmetric_spd",
-      "rel": 1.6184142622847344e-16,
-      "ratio": 0.011388577919619728,
+      "rel": 1.6184142622847346e-16,
+      "ratio": 0.01138857791961973,
       "residual": 3.3306690738754696e-16
+    },
+    {
+      "family": "tiny_scale",
+      "rel": 0.0,
+      "ratio": 0.0,
+      "residual": 7.252088799648894e-17
+    },
+    {
+      "family": "tiny_scale",
+      "rel": 1.6138014769186832e-16,
+      "ratio": 0.011356118328282715,
+      "residual": 2.4173629332162983e-16
     }
   ]
 }

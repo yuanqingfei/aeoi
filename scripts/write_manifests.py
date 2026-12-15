@@ -2332,6 +2332,40 @@ EXTRA_BUMP_47={"ode.ivp.solve":_bump_minor}
 EXTRA_BUMP_52={"stats.describe.moments":_bump_minor,"signal.spectral.pwelch":_bump_minor}
 # v0.4.53: fft gains dimension / n2 (+ frequency_row), interp1 and spline gain method = makima — MINOR (G-2).
 EXTRA_BUMP_53={"signal.spectral.fft":_bump_minor,"interp.grid.interp1":_bump_minor,"interp.grid.spline":_bump_minor}
+# v0.4.56: the shared Schur kernel (lti::schur_robust / kernels::schur) now deflates with LAPACK dlahqr's
+# two-step test (classical + Ahues–Tisseur) and scales inputs outside [2^-450, 2^450] by a power of two.
+# Bug fix with results inside the old tolerance class — PATCH (G-3) for every operator that reaches the kernel
+# (found by tracing all golden and example requests; most results are bitwise unchanged).
+EXTRA_BUMP_56={op:_bump_patch for op in (
+    "control.analysis.ctrb_obsv",
+    "control.analysis.loopsens",
+    "control.analysis.margin",
+    "control.design.dlqr",
+    "control.design.kalman",
+    "control.design.lqr",
+    "control.design.pidtune",
+    "control.design.place",
+    "control.lti.bode",
+    "control.lti.c2d",
+    "control.lti.convert",
+    "control.lti.dcgain",
+    "control.lti.impulse",
+    "control.lti.lsim",
+    "control.lti.nyquist",
+    "control.lti.poles_zeros",
+    "control.lti.step",
+    "control.lti.stepinfo",
+    "control.math.care",
+    "control.math.dare",
+    "control.math.lyap",
+    "fit.poly.roots",
+    "linalg.decomp.eig",
+    "linalg.decomp.schur",
+    "linalg.func.logm",
+    "linalg.func.sqrtm",
+    "signal.filter.filter",
+    "signal.filter.filtfilt",
+)}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])
@@ -2339,6 +2373,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_47: m["version"]=EXTRA_BUMP_47[op](m["version"])
     if op in EXTRA_BUMP_52: m["version"]=EXTRA_BUMP_52[op](m["version"])
     if op in EXTRA_BUMP_53: m["version"]=EXTRA_BUMP_53[op](m["version"])
+    if op in EXTRA_BUMP_56: m["version"]=EXTRA_BUMP_56[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

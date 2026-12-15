@@ -103,6 +103,49 @@ fn reflector(n: usize, t: usize) -> DMatrix<f64> {
 /// with exceptional shifts; v0.4.16 — nalgebra's Schur is no longer used). If the iteration budget is
 /// exhausted, retry on deterministic similarity transforms / shifts (spec M-7: still deterministic).
 pub fn schur_robust(a: &DMatrix<f64>) -> Option<(DMatrix<f64>, DMatrix<f64>)> {
+    // The Householder / Givens steps form sums of squares; entries below ~1e-154 underflow and above
+    // ~1e154 overflow. Outside [2^-450, 2^450] scale A by an even power of two (exact in every f64
+    // operation, square roots included) so that max|a_ij| lies in [1/4, 1), then scale T back.
+    // Inputs inside the window are untouched, so their results stay bitwise identical.
+    let amax = a.amax();
+    if amax.is_finite() && amax > 0.0 && !(SCHUR_LO..=SCHUR_HI).contains(&amax) {
+        let e = exponent(amax);
+        let k = if e % 2 == 0 { e } else { e + 1 };
+        let (q, t) = schur_robust_unscaled(&scale_pow2(a, -k))?;
+        return Some((q, scale_pow2(&t, k)));
+    }
+    schur_robust_unscaled(a)
+}
+
+const SCHUR_LO: f64 = 3.5e-136; // ≈ 2^-450
+const SCHUR_HI: f64 = 2.9e135; // ≈ 2^450
+
+/// e with x ∈ [2^(e−1), 2^e) for finite x > 0 (subnormals included), from the bit pattern.
+fn exponent(x: f64) -> i32 {
+    let bits = x.to_bits();
+    let ex = ((bits >> 52) & 0x7ff) as i32;
+    if ex == 0 {
+        // subnormal: x = m·2^-1074 with m < 2^52
+        let m = bits & ((1u64 << 52) - 1);
+        return 64 - m.leading_zeros() as i32 - 1074;
+    }
+    ex - 1022
+}
+
+/// m·2^k, applied in exact steps of at most 2^±500 so that no intermediate factor over- or underflows.
+fn scale_pow2(m: &DMatrix<f64>, k: i32) -> DMatrix<f64> {
+    let mut out = m.clone();
+    let mut left = k;
+    while left != 0 {
+        let step = left.clamp(-500, 500);
+        let f = f64::from_bits(((step + 1023) as u64) << 52);
+        out *= f;
+        left -= step;
+    }
+    out
+}
+
+fn schur_robust_unscaled(a: &DMatrix<f64>) -> Option<(DMatrix<f64>, DMatrix<f64>)> {
     let n = a.nrows();
     let run = |m: &DMatrix<f64>| -> Option<(DMatrix<f64>, DMatrix<f64>)> {
         let (q, t) = crate::kernels::schur::real_schur(&crate::kernels::nalg::rows(m), n)?;

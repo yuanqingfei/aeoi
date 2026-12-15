@@ -104,7 +104,23 @@ pub fn real_schur(a: &[f64], n: usize) -> Option<(Vec<f64>, Vec<f64>)> {
             if s == 0.0 {
                 s = hnorm;
             }
-            if h[k * n + k - 1].abs() <= eps * s {
+            let sub = h[k * n + k - 1].abs();
+            // LAPACK dlahqr: the classical test |h(k,k−1)| ≤ ulp·(|h(k−1,k−1)| + |h(k,k)|), confirmed by the
+            // Ahues–Tisseur test, so a tiny but significant coupling (a near-normal 2×2 block with nearly equal
+            // diagonal, e.g. [[−1, −1e-17], [1e-17, −1]] with eigenvalues −1 ± 1e-17i) is not split into two real
+            // eigenvalues. smlnum = safmin·(n/ulp) as in dlahqr.
+            let smlnum = f64::MIN_POSITIVE * (n as f64 / eps);
+            let deflate = sub <= smlnum
+                || (sub <= eps * s && {
+                    let h12 = h[(k - 1) * n + k].abs();
+                    let (ab, ba) = (sub.max(h12), sub.min(h12));
+                    let d = (h[(k - 1) * n + k - 1] - h[k * n + k]).abs();
+                    let hkk = h[k * n + k].abs();
+                    let (aa, bb) = (hkk.max(d), hkk.min(d));
+                    let s2 = aa + ab;
+                    ba * (ab / s2) <= smlnum.max(eps * (bb * (aa / s2)))
+                });
+            if deflate {
                 h[k * n + k - 1] = 0.0;
                 lo = k;
                 break;

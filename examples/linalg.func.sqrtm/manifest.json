@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.func.sqrtm",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Matrix square root",
   "description": "矩阵平方根（= MATLAB X = sqrtm(A)、[X, residual] = sqrtm(A)）：主平方根 X 满足 X² = A，其特征值在闭右半平面（负实轴上的特征值取上侧 +i√|λ|）。对实矩阵用复 Schur 分解（与 linalg.decomp.eig / linalg.decomp.schur 同一内核）和 Björck–Hammarling 三角递推；A 有负实轴特征值时返回 c128，否则 f64。奇异 A（零特征值按 n·eps·max|λ| 判定）发 W.DOMAIN.MATRIX_SINGULAR；主平方根不存在（零特征值的 Schur 块不是半单）报 E.DOMAIN.NO_SQUARE_ROOT。返回残差 ‖A − X²‖₁/‖A‖₁（同 MATLAB 的 residual）。",
   "category": "analysis",
@@ -84,7 +84,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.func.sqrtm/0.5.0/credentials",
+  "credentials": "aeoi://operators/linalg.func.sqrtm/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

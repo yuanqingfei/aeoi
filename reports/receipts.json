@@ -1,6 +1,6 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1862,
+  "golden_successes": 1870,
   "golden_errors": 473,
   "claims_by_operator": {
     "calculus.diff.gradient": {
@@ -136,10 +136,10 @@
       "verified": 19
     },
     "linalg.func.logm": {
-      "verified": 17
+      "verified": 21
     },
     "linalg.func.sqrtm": {
-      "verified": 18
+      "verified": 22
     },
     "linalg.matrix.cond": {
       "verified": 10

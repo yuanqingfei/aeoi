@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "signal.filter.filtfilt",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Zero-phase forward-backward filtering",
   "description": "零相位滤波（= MATLAB filtfilt）：信号先正向、再反向通过同一个 IIR/FIR 滤波器，相位抵消，幅度响应为 |H|²，阶数加倍。两端按 MATLAB 的方式处理：奇对称延拓 3·(nfilt − 1) 个样本（sos 为 3·阶数），初始状态取稳态值乘首样本，减小边缘的暂态。滤波器给 b/a 或 sos（同 signal.filter.filter），x 每行一个通道。",
   "category": "analysis",
@@ -80,7 +80,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/signal.filter.filtfilt/0.5.0/credentials",
+  "credentials": "aeoi://operators/signal.filter.filtfilt/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.dlqr",
-    "version": "0.5.1",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.5.2",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-dlqr-003-nonsym",
   "result": {
@@ -106,7 +106,7 @@
     "method": {
       "id": "aeoi:dlqr:sda+newton-hewer",
       "routine": "dlqr::solve_dare (SDA + Newton–Hewer)",
-      "provenance": "aeoi://operators/control.design.dlqr/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.dlqr/0.5.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -156,14 +156,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:d1ff5e71f405e7e3051b45d338d01481da510083262b4fbb1737056be1201885",
-      "result": "sha256:25b9e0c4fc415bae421c9826b9912dec9d7785ae62412610657f729a469fcbf7",
+      "request": "sha256:b3c5b6680597cb09a6a7ecde634f303b39c294e37c9d79965f36e99362ba4d41",
+      "result": "sha256:c40c44b30855e1360e35b4ad5e3235f6b072aed483f23e797092a0fc4e95b6c1",
       "output_hash": "sha256:5dfe5f29e5d5e750a0fc32a4b1842fc407f9c94fd13a9c890a1d4667631937a2",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.dlqr@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.dlqr@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -1,7 +1,7 @@
 //! linalg.func.sqrtm, linalg.func.logm (spec v0.4.55, 10.83–10.84) against the 50-digit mpmath truth in
 //! golden/mpmath/<op>/0.4.0 (scripts/golden/gen_golden_sqrtm_logm.py; scipy cross-check only). NOT MATLAB.
 //!
-//! Tolerance: ‖ΔX‖_F / max(1, ‖X_true‖_F) ≤ 64·n·u (same for L). The branch, dtype and warning are echoed
+//! Tolerance: ‖ΔX‖_F / ‖X_true‖_F ≤ 64·n·u (relative: sqrtm is homogeneous); ‖ΔL‖_F / max(1, ‖L_true‖_F) ≤ 64·n·u. The branch, dtype and warning are echoed
 //! and checked; the residual / inverse-residual are recomputed by the conformance rule.
 mod common_nf {
     use serde_json::Value;
@@ -60,12 +60,15 @@ fn expected_data(v: &Value) -> Vec<(f64, f64)> {
     }).collect()
 }
 fn norm_fro(v: &[(f64, f64)]) -> f64 {
-    v.iter().map(|(a, b)| a * a + b * b).sum::<f64>().sqrt()
+    // hypot accumulation: no underflow for the 1e-100-scale roots of the tiny_scale cases
+    v.iter().fold(0.0f64, |acc, (a, b)| acc.hypot(a.hypot(*b)))
 }
-fn rel_fro(got: &[(f64, f64)], want: &[(f64, f64)]) -> f64 {
+/// ‖got − want‖_F / max(floor, ‖want‖_F): floor = 1 for logm (L near 0 is limited by T − I), and the
+/// smallest normal number for sqrtm, whose relative error is scale-invariant (sqrtm(cA) = √c·sqrtm(A)).
+fn rel_fro(got: &[(f64, f64)], want: &[(f64, f64)], floor: f64) -> f64 {
     assert_eq!(got.len(), want.len());
-    let d = got.iter().zip(want).map(|((ar, ai), (br, bi))| (ar - br).powi(2) + (ai - bi).powi(2)).sum::<f64>().sqrt();
-    d / norm_fro(want).max(1.0)
+    let d: Vec<(f64, f64)> = got.iter().zip(want).map(|((ar, ai), (br, bi))| (ar - br, ai - bi)).collect();
+    norm_fro(&d) / norm_fro(want).max(floor)
 }
 
 #[test]
@@ -107,7 +110,7 @@ fn parity_sqrtm() {
         assert_eq!(r["X"]["dtype"].as_str().unwrap() == "c128", e["complex_result"].as_bool().unwrap(), "{fam}: dtype");
         assert_eq!(r["singular"], e["singular"], "{fam}: singular");
         assert_eq!(r["method"], "schur_bjorck_hammarling", "{fam}: method");
-        let rel = rel_fro(&got, &want);
+        let rel = rel_fro(&got, &want, f64::MIN_POSITIVE);
         let ratio = rel / (64.0 * n as f64 * U);
         assert!(ratio <= 1.0, "{fam}: rel {rel:e}, ratio {ratio:e}");
         worst = worst.max(ratio);
@@ -118,7 +121,7 @@ fn parity_sqrtm() {
     println!("{op} parity: {ok} success + {err} error cases; worst error / tolerance {worst:.2e}");
     write_report(op, json!({"operator": op, "reference": "mpmath 50-digit Schur + triangular sqrt of the stored f64 data; scipy.linalg.sqrtm cross-check (V-11). Not MATLAB.",
         "cases": ok + err, "error_cases": err, "families": fams, "worst_error_over_tolerance": worst,
-        "tolerance": "‖ΔX‖_F / max(1, ‖X_true‖_F) ≤ 64·n·u", "cases_detail": rows}));
+        "tolerance": "‖ΔX‖_F / ‖X_true‖_F ≤ 64·n·u (0 when X_true = 0)", "cases_detail": rows}));
 }
 
 #[test]
@@ -162,7 +165,7 @@ fn parity_logm() {
         assert_eq!(r["exitflag"], e["exitflag"], "{fam}: exitflag");
         assert!(r["iterations"].as_u64().is_some(), "{fam}: iterations");
         assert_eq!(r["method"], "schur_inverse_scaling_squaring", "{fam}: method");
-        let rel = rel_fro(&got, &want);
+        let rel = rel_fro(&got, &want, 1.0);
         let ratio = rel / (64.0 * n as f64 * U);
         assert!(ratio <= 1.0, "{fam}: rel {rel:e}, ratio {ratio:e}");
         worst = worst.max(ratio);

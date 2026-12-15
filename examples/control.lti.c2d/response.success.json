@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.c2d",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.4.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-c2d-001",
   "result": {
@@ -90,7 +90,7 @@
     "method": {
       "id": "aeoi:c2d:expm-pade13-or-tustin-lu",
       "routine": "c2d::discretize",
-      "provenance": "aeoi://operators/control.lti.c2d/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.c2d/0.4.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -127,14 +127,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:11bb48da24357f9c35965e7143082d4a5d434ca783bbc41160c885090a86e78b",
-      "result": "sha256:ab39495d70bae33b12dbafc3bf78dc57a20a209246cdfc49babfbcc72f2684c1",
+      "request": "sha256:4d6cf2680a13becd58394aa81aa5982eb48a9d8c620feca6899df762bad10ce7",
+      "result": "sha256:111738fa734548dd6072b6434050afca0b4c4b1b4880052e08712caed2bde8e2",
       "output_hash": "sha256:d1c61628733c7a25dc0a5046173cca1474f5e5394e215e9947dc619e6a6ecbcc",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.c2d@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.c2d@0.4.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

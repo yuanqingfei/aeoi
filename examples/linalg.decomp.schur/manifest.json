@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.schur",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Schur decomposition",
   "description": "实或复 Schur 分解（= MATLAB schur / schur(A,\"complex\")）：A = U·T·Uᴴ，实形式 T 为拟上三角（1×1 与 2×2 块），复形式 T 为上三角。2×2 块按 LAPACK dlanv2 标准形（复特征值块为 [[α, β], [γ, α]]，β > 0，βγ < 0）。不排序（没有 ordschur）。分解不唯一，比较时应比较不变量：重构残差、正交/酉性、拟上三角结构、对角块的特征值集合。与 linalg.decomp.eig 同一套实 Schur / rsf2csf 内核。",
   "category": "analysis",
@@ -81,7 +81,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.schur/0.5.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.schur/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

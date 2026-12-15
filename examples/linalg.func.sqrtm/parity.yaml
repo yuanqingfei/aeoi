@@ -9,7 +9,7 @@ references:
 runner: "cargo test --release -p aeoi-numeric --test parity_sqrtm_logm"
 tolerance_class: T2
 compare:
-  X: "‖X − X_true‖_F / max(1, ‖X_true‖_F) ≤ 64·n·u; X_true is the 50-digit mpmath value of the stored f64 data"
+  X: "‖X − X_true‖_F / ‖X_true‖_F ≤ 64·n·u (relative: sqrtm is homogeneous); X_true is the 50-digit mpmath value of the stored f64 data"
   residual: "returned residual = ‖A − X²‖₁/‖A‖₁ recomputed by the runner; residual_small is ≤ 1e-8 (a residual > 1e-6 is an error, not a result)"
   dtype: "X is c128 exactly when the principal root has a non-negligible imaginary part (negative real eigenvalues); otherwise f64"
   singular: "W.DOMAIN.MATRIX_SINGULAR when A has a zero eigenvalue within n·eps·max|λ|; no principal square root → E.DOMAIN.NO_SQUARE_ROOT"

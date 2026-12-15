@@ -2,6 +2,45 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.56-draft（2026-12-15）
+
+起因：复核另一个 AI 的 v0.4.55（sqrtm / logm）时发现三个问题，作者决定（2026-12-15）三处都修。另外，作者确认 v0.4.55 里“奇异矩阵的 logm 报 `E.DOMAIN.NO_LOGARITHM`”是他当时按推荐项做的选择。其中两处的根源在 Schur 内核，它由 eig、schur、lyap、sqrtm、logm 共用，而且问题早于 v0.4.55 就存在。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.84 LG-2 | 写明复 Schur 内核的收缩判据（LAPACK dlahqr：经典判据之外再要求 Ahues–Tisseur 判据成立）和极端量级的缩放 |
+| 2 | 10.84 LG-3 | “在负实轴上”改为按实 Schur 形式精确判定，去掉容差 tol = n·eps·max\|λ\| |
+| 3 | 10.84 引言、LG-7 | 更正“正常输入上 exitflag 恒为 0”：缩放次数由 ‖T − I‖₁ 决定，高度非正规的矩阵（`[1 1e30; 0 1]`）会用满 100 次、exitflag = 1，结果仍可能精确，可不可用看逆残差 |
+| 4 | 10.83 SQ-2、SQ-6 | 引用上述内核说明；与真值的比较由 ‖ΔX‖_F / max(1, ‖X‖_F) 改为相对误差 ‖ΔX‖_F / ‖X‖_F（sqrtm 是齐次的，绝对下限 1 会让 ‖A‖ ≈ 1e-200 的结果不受检查） |
+
+**已做的改动**
+
+| # | 文件 | 改动 |
+|---|---|---|
+| 1 | `rust/aeoi-core/src/lti.rs` | `schur_robust`：max\|a_ij\| 在 [2^−450, 2^450] 之外时，先按 2 的偶数次幂缩放（对 f64 运算精确，开方也精确），算完再还原 T；指数从位模式取，不经数学库（M-7a），分段乘以免缩放因子本身溢出。范围内的输入不动，结果逐位不变 |
+| 2 | `rust/aeoi-core/src/kernels/schur.rs` | 收缩判据改为 LAPACK dlahqr 的两步：次对角元 ≤ smlnum 时直接收缩，否则在经典判据成立之后还要求 Ahues–Tisseur 判据成立 |
+| 3 | `rust/aeoi-core/src/kernels/logm.rs` | 负实轴特征值取 `cs.lam` 中虚部恰为 0 的负值，不用容差；加两个单元测试（极端量级的特征值与平方根；近负实轴的共轭对不被拆开） |
+| 4 | `scripts/golden/gen_golden_sqrtm_logm.py` | 新增 sqrtm 4 例（`tiny_scale` ×2、`huge_scale`、`near_negative_axis_pair`），logm 4 例（`tiny_scale`、`huge_scale`、`near_negative_axis_pair`、`nonnormal_max_square_roots`，exitflag = 1 加警告）。在原用例的环境里运行（Python 3.10.13、numpy 1.26.3、scipy 1.12.0、mpmath 1.3.0），所以原有文件名与内容不变 |
+| 5 | `conformance/rules_numeric.py` | `rule_sqrtm` 改用相对误差（按最大元缩放后求范数，不会下溢）；`rule_logm` 的独立分支判定改为看 LAPACK 实 Schur 形式的 1×1 块（精确，无容差） |
+| 6 | `rust/aeoi-numeric/tests/parity_sqrtm_logm.rs` | sqrtm 用相对误差；Frobenius 范数用 hypot 累加，避免下溢 |
+| 7 | `scripts/write_manifests.py`（`EXTRA_BUMP_56`）、28 个 profile 的文件头、示例信封 | 经过 Schur 内核的 28 个算子各升一个 PATCH（G-3，作者 2026-12-15 选择）：`ctrb_obsv`、`loopsens`、`margin`、`dlqr`、`kalman`、`lqr`、`pidtune`、`place`、`bode`、`c2d`、`convert`、`dcgain`、`impulse`、`lsim`、`nyquist`、`poles_zeros`、`step`、`stepinfo`、`care`、`dare`、`lyap`、`roots`、`eig`、`schur`、`logm`、`sqrtm`、`filter`、`filtfilt`。名单是用临时埋点把全部 golden 与示例请求跑一遍得到的。用 `aeoi-call` 重签这些算子的示例信封：只有版本、指纹和 build 字符串变了，示例的结果都逐位不变；golden 里 care、dare、kalman、roots、eig 有几例在舍入级别上变化（都在容差内） |
+
+**开发中发现的问题**
+
+- **Schur 内核的下溢（既有缺陷，v0.4.16 起就有）。** Householder 反射的范数用平方和再开方算，元素小于约 1e-154 时平方和下溢。eig 对 1e-200·`[[2, 0], [1, 3]]` 返回两个 2.5e-200，只附了一条关于特征向量的警告，特征值本身是错的；sqrtm / logm 报 NO_CONVERGENCE（如实失败，没有给错答案）。修正后这几个都正确。eig 的特征向量和 schur 的重构后置条件在极端量级下仍会如实标为未验证（向量和重构的检查各有自己的量级问题），留待以后。
+- **收缩判据与 LAPACK 不同（既有缺陷）。** 内核只用 EISPACK 的经典判据，`[[−1, −1e-17], [1e-17, −1]]` 的特征值 −1 ± 1e-17i 被算成两个实的 −1。sqrtm 因此给出复的 i·I，logm 给出非主对数，而 MATLAB 给出实的主平方根 `[[0, −1], [1, 0]]` 与主对数 (π − 1e-17)·`[[0, −1], [1, 0]]`。复核时原以为原因是 logm 的容差，实际是内核的收缩判据，所以修内核，logm 的容差也一并去掉。
+- **两个参考库在这个例子上都不对**：scipy 1.12 的 sqrtm 给出 i·I，scipy.linalg.logm 与 mpmath.logm 给出 ±iπ·I。golden 的真值用 mp.schur 加主分支三角开方，不受影响；这两例跳过 scipy 交叉核对，并在生成脚本里注明原因。另外，scipy 1.18.1 的 sqrtm 对 `mixed_negative_and_rotation` 给出残差为 1 的错误结果，这是用原环境重新生成的原因之一。
+- 一致性规则 `rule_sqrtm` 原用 max(1, ‖X‖) 作分母，‖A‖ ≈ 1e-200 时任何结果都能通过；现在由相对误差和残差检查共同把关。
+
+**结果**
+
+- 新增 8 个 golden 用例全部通过：sqrtm 的 `tiny_scale`、`huge_scale` 与 `near_negative_axis_pair`（得到实的旋转矩阵）、logm 的 `nonnormal_max_square_roots`（exitflag = 1，结果精确）等。sqrtm 28 例、logm 28 例；原有 48 例照常通过。
+- 修正后的实测：eig 对 1e-200·`[[2, 0], [1, 3]]`（以及 1e-300、1e-310、1e200、1e300 量级）给出正确的特征值；sqrtm / logm 在 1e-310 到 1e300 量级都能正常计算。
+- `cargo test --workspace --release` 全部通过（e2e 测试里 lqr manifest 的 URI 同步为 0.5.2）；`scripts/validate_examples.py` 退出码 0；`{{` 剩 0 个。
+- 参考实现一致性：2598 通过 / 0 失败 / 203 跳过（2801 例）。变异测试全部通过（第二实现缺陷 8 种、代理改写 156 种）。
+
 ## v0.4.55-draft（2026-12-15）
 
 起因：第 22 批，第 4 层 A 类目标：矩阵平方根 `sqrtm`（10.83）与矩阵对数 `logm`（10.84）。作者的决定（2026-12-15）：实方阵输入；主平方根 / 主对数；需要时输出 c128；sqrtm 返回 `X` 与 `residual`，logm 返回 `L` 与 `exitflag`；负实轴特征值按 MATLAB 取上侧分支并警告；sqrtm 无主平方根报域错误；**logm 奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`**（MATLAB 只警告并给不可靠的非主值，但奇异矩阵不存在有限对数）。`d2c` 以后复用这个 logm 内核。

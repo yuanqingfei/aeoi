@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.decomp.schur",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.5.1",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-schur-002-complex",
   "result": {
@@ -110,7 +110,7 @@
     "method": {
       "id": "aeoi:schur:francis-dlanv2-rsf2csf",
       "routine": "schur::real_schur + eig::rsf2csf",
-      "provenance": "aeoi://operators/linalg.decomp.schur/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.decomp.schur/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -160,14 +160,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:dbe907eafb85834da9671f03338e6e3c979b8830993b3f2ddc4971013946bd6a",
-      "result": "sha256:97d6213f071902c9a2ecea77e2352be8d664cd1a9f13d83f0a41428ed2fe1341",
+      "request": "sha256:24c61777abd9055dea8c982227247e9cf2194c957da3932112b5d6a9d9462a1e",
+      "result": "sha256:983327708f582c88e25ff547c245032ba0331a1ed8069b580d5c636ccbbbc3ba",
       "output_hash": "sha256:4cd67cb5a0f4c4b4f62e337cc1b6eb817f60692f371dc8e9966b672973521ac9",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.decomp.schur@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.decomp.schur@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

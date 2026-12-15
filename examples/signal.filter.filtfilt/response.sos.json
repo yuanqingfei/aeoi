@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "signal.filter.filtfilt",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
@@ -253,7 +253,7 @@
     "method": {
       "id": "aeoi:filtfilt:matlab-odd",
       "routine": "filter::filtfilt",
-      "provenance": "aeoi://operators/signal.filter.filtfilt/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/signal.filter.filtfilt/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -305,11 +305,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:688d3081c04541fdb6d0b936db459ece32fc45ca4d3e97427ab52728ed3b59fe",
-      "result": "sha256:c1e5f578d64663c770b5eac271f86228adeffa26e4c3002eccc5ca9860512fcc",
+      "request": "sha256:9aac8e9d97f552dcb63d537d3a4a6d14df5366f71a2b3b00bbf06644b97e8500",
+      "result": "sha256:ab2575279aa7105484a8e815e9f79abf30d30d45d8831d2e2754d664c01ea050",
       "output_hash": "sha256:6c2909cea1708f7ae37b458e3634e0e08434c9d906b070851bb3632784d27a80",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of signal.filter.filtfilt@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of signal.filter.filtfilt@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",

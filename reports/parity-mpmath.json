@@ -8,7 +8,7 @@
   },
   "operators": {
     "control.design.lqr": {
-      "operator_version": "0.5.1",
+      "operator_version": "0.5.2",
       "golden_store": "golden/mpmath/control.design.lqr/0.3.0",
       "families": {
         "condR_1e12_decoupled_repro": {
@@ -28,7 +28,7 @@
             "poles_tol": 9.384020145500553e-6,
             "S_rel_fro": 0.0,
             "K_rel_fro": 4.4014765961070314e-14,
-            "poles_rel": 4.370457945606475e-9
+            "poles_rel": 3.9155366645748815e-9
           }
         },
         "ill_conditioned_R_extreme": {
@@ -48,13 +48,13 @@
             "poles_tol": 9.805721482153515e-9,
             "S_rel_fro": 0.0,
             "K_rel_fro": 3.890358972822362e-12,
-            "poles_rel": 1.5714017365028802e-10
+            "poles_rel": 1.5712932040758632e-10
           }
         }
       }
     },
     "control.math.lyap": {
-      "operator_version": "0.6.0",
+      "operator_version": "0.6.1",
       "golden_store": "golden/mpmath/control.math.lyap/0.4.0",
       "families": {
         "continuous_near_axis": {

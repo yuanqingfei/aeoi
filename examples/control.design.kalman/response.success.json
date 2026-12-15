@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.kalman",
-    "version": "0.5.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.5.3",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-kalman-001",
   "result": {
@@ -104,7 +104,7 @@
     "method": {
       "id": "aeoi:kalman:dual-riccati",
       "routine": "riccati (dual care / dare pipelines)",
-      "provenance": "aeoi://operators/control.design.kalman/0.5.2/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.kalman/0.5.3/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -164,14 +164,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:fc343c2d5e71f7e7e938be27339cbdafa161aa0c4d71cb7fc097a4bf107ff252",
-      "result": "sha256:7922d6df24a48587742aae8d85ddd6a348b14bb1564559bc7820d41d8c4b57ba",
+      "request": "sha256:83b251d8a80921b069df1ad21c750fc448995cf3364fd48ac2f3bf2e594795b3",
+      "result": "sha256:907b30d37652f96c6de0c1799fcd5e250cd9647083459c8a266b3e42a480d134",
       "output_hash": "sha256:463cbddcbcfdb7728fa1bed2689182efe42d9abda72506a403a41588b28d62ee",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.kalman@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.kalman@0.5.3; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

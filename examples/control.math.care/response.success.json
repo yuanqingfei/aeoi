@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.math.care",
-    "version": "0.5.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.5.3",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-care-001",
   "result": {
@@ -103,7 +103,7 @@
     "method": {
       "id": "aeoi:care:sign-function+kform-newton-kleinman-dot2",
       "routine": "riccati::care_sign + care_newton_kleinman (shared with lqr)",
-      "provenance": "aeoi://operators/control.math.care/0.5.2/manifest#/provenance"
+      "provenance": "aeoi://operators/control.math.care/0.5.3/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -158,14 +158,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:1e38ac896fa16388144b47527fae7fcaab7d75e1860d00f6cb2a96ef3a4b7adf",
-      "result": "sha256:7c58e938e4e5b060f1fccbbe63689200a8bfd4c7c4e34390df2d864d44472dfd",
+      "request": "sha256:8f6d6f787da10feafbe3c1152856491cadd062b4b8d395ccac3172f78ea93101",
+      "result": "sha256:fe41ed5b5e1a8b28a2907cb31e0678229124ce5aef2df1105da3c9d07f6a6ae9",
       "output_hash": "sha256:f93fa1f37c54230b1c6ac6900d671f8f30dc6daac6d80d91980821da149aec5d",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.math.care@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.math.care@0.5.3; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -10,9 +10,9 @@
     {
       "family": "chebyshev_T12",
       "degree": 12,
-      "worst_simple_root_error_over_tolerance": 0.01498616983505767,
-      "max_error_radius": 2.2429787006628247e-11,
-      "backward_error": 2.775123854071765e-17
+      "worst_simple_root_error_over_tolerance": 0.009072390480531411,
+      "max_error_radius": 2.2506899814959554e-11,
+      "backward_error": 3.810289101225602e-17
     },
     {
       "family": "close_pair",
@@ -95,7 +95,7 @@
       "family": "triple_root",
       "degree": 3,
       "worst_simple_root_error_over_tolerance": 0.0,
-      "max_error_radius": 0.0014388633638886426,
+      "max_error_radius": 0.0035879069774970036,
       "backward_error": 1.3877897034018187e-17
     },
     {
@@ -109,8 +109,8 @@
       "family": "wilkinson10",
       "degree": 10,
       "worst_simple_root_error_over_tolerance": 0.00465057553502662,
-      "max_error_radius": 7.988626440106149e-7,
-      "backward_error": 1.0953180479213722e-17
+      "max_error_radius": 7.997928890189742e-7,
+      "backward_error": 1.0814616145742543e-17
     }
   ]
 }

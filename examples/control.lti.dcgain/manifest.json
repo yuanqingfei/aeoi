@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.dcgain",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "DC gain",
   "description": "计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO）的稳态（DC）增益 G(0)（离散 G(z = 1)），= MATLAB dcgain。含积分器（离散：z = 1 的极点）的通道为 \"Inf\" 或 \"-Inf\"（符号取实轴上 s → 0⁺ / z → 1⁺ 的极限），0/0 为 \"NaN\"（D-2）。与 control.lti.poles_zeros 的 dcgain 字段、control.lti.step 的稳态值同一内核。",
   "category": "analysis",
@@ -93,7 +93,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.dcgain/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.lti.dcgain/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

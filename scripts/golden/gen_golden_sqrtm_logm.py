@@ -162,7 +162,7 @@ def sqrtm_cases():
     op = "linalg.func.sqrtm"
     sv = Saver(op)
 
-    def add(family, A, singular_warn=False):
+    def add(family, A, singular_warn=False, scipy_check=True):
         A = np.asarray(A, float)
         req = {"A": enc(A)}
         Xp = truth_sqrt(A)
@@ -171,7 +171,7 @@ def sqrtm_cases():
         is_c = imag_significant(X)
         zeros = eig_singular(A)
         singular = zeros > 0
-        if not singular:
+        if not singular and scipy_check:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 Xs = sla.sqrtm(A)
@@ -201,6 +201,16 @@ def sqrtm_cases():
     add("scalar_positive", [[16.0]])
     add("scalar_negative", [[-9.0]])
     add("large_scale", [[1.0e6, 0.0], [0.0, 4.0e6]])
+    # v0.4.56 regressions. tiny_scale: ‖A‖ ≈ 1e-200 made the Schur kernel's Householder norms underflow
+    # (sums of squares); the kernel now scales by a power of two. near_negative_axis_pair: eigenvalues
+    # −1 ± 1e-17i; the kernel's EISPACK-only deflation test used to split the block into two real −1's
+    # (complex i·I); with the LAPACK Ahues–Tisseur test the principal root is the real rotation (as MATLAB).
+    add("tiny_scale", 1e-200 * np.array([[2.0, 1.0], [1.0, 3.0]]))
+    add("tiny_scale", 1e-200 * np.array([[2.0, 0.0], [1.0, 3.0]]))
+    add("huge_scale", 1e200 * np.array([[2.0, 1.0], [1.0, 3.0]]))
+    # scipy 1.12 sqrtm splits this block too and returns i·I, so the cross-check is skipped (the truth
+    # is mp.schur + principal triangular roots at 50 digits; it gives the real rotation [[0, −1], [1, 0]]).
+    add("near_negative_axis_pair", [[-1.0, -1e-17], [1e-17, -1.0]], scipy_check=False)
     for k in range(3):
         n = int(rng.integers(3, 5))
         B = rng.normal(size=(n, n))
@@ -223,23 +233,26 @@ def logm_cases():
     op = "linalg.func.logm"
     sv = Saver(op)
 
-    def add(family, A, nonprincipal_warn=False):
+    def add(family, A, nonprincipal_warn=False, scipy_check=True, exitflag=0, warn=None):
         A = np.asarray(A, float)
         req = {"A": enc(A)}
         Lp = truth_log(A)
         assert np.all(np.isfinite(to_np(Lp)))
         L = to_np(Lp)
         is_c = imag_significant(L)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            Ls = sla.logm(A)
-        err = np.linalg.norm(Ls - L) / max(np.linalg.norm(L), 1.0)
-        assert err < 1e-8, (family, "scipy logm cross-check", err)
+        if scipy_check:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                Ls = sla.logm(A)
+            err = np.linalg.norm(Ls - L) / max(np.linalg.norm(L), 1.0)
+            assert err < 1e-8, (family, "scipy logm cross-check", err)
+        else:
+            err = None
         e = {"L": store_matrix(L, is_c), "L_shape": list(A.shape), "shape": list(A.shape),
              "complex_result": is_c, "principal": not nonprincipal_warn,
-             "exitflag": 0, "method": "schur_inverse_scaling_squaring", "scipy_rel": err}
+             "exitflag": exitflag, "method": "schur_inverse_scaling_squaring", "scipy_rel": err}
         sv.save(family, req, expected=e,
-                expect_warning="W.DOMAIN.NON_PRINCIPAL_BRANCH" if nonprincipal_warn else None)
+                expect_warning=warn or ("W.DOMAIN.NON_PRINCIPAL_BRANCH" if nonprincipal_warn else None))
 
     add("diagonal", [[4.0, 0.0], [0.0, 9.0]])
     add("triangular", [[4.0, 1.0], [0.0, 9.0]])
@@ -256,6 +269,15 @@ def logm_cases():
     add("identity", np.eye(3))
     add("scalar_positive", [[16.0]])
     add("large_scale", [[1.0e6, 1.0], [0.0, 4.0e6]])
+    # v0.4.56 regressions (see sqrtm_cases). For near_negative_axis_pair scipy.linalg.logm and mpmath.logm
+    # both return the non-principal ±iπ·I; the principal logarithm is the real (π − 1e-17)·[[0, −1], [1, 0]],
+    # which the truth (mp.schur + principal triangular square roots) gives, so the scipy cross-check is skipped.
+    add("tiny_scale", 1e-200 * np.array([[2.0, 1.0], [1.0, 3.0]]))
+    add("huge_scale", 1e200 * np.array([[2.0, 1.0], [1.0, 3.0]]))
+    add("near_negative_axis_pair", [[-1.0, -1e-17], [1e-17, -1.0]], scipy_check=False)
+    # ‖T − I‖ is dominated by the off-diagonal 1e30, halved by each square root: 100 square roots do not
+    # reach θ₇, so exitflag = 1 (MATLAB's flag), yet the result log = [[0, 1e30], [0, 0]] is exact (LG-7).
+    add("nonnormal_max_square_roots", [[1.0, 1e30], [0.0, 1.0]], exitflag=1, warn="W.NUMERICAL.MAX_SQUARE_ROOTS")
     add("near_identity", np.eye(3) + 1e-6 * np.array([[2.0, 1.0, 0.0], [1.0, 3.0, -1.0], [0.0, -1.0, 1.0]]))
     for k in range(4):
         n = int(rng.integers(2, 5))
