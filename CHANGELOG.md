@@ -2,6 +2,16 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.53 的后续修正（2026-12-15，不改版本号）
+
+作者审阅第 20 批后决定：
+
+| 位置 | 改动 |
+|---|---|
+| 10.17 FT-7 | `dimension = 2` 收到一维 `x`（shape `[n]`）时按行向量 `[1, n]` 计算，同 MATLAB `fft2` 对行向量的处理；此前报 `E.VALIDATION.SHAPE`。`fft` 仍是 0.6.0（尚未发布）。Rust、Python 第二实现、一致性规则同步 |
+| golden | 删掉错误用例 `fft2_1d_input`，新增 `fft2_row_vector_1d`、`fft2_row_vector_1d_padded`（`n2 = [4, 8]` 把一行补成四行）；`fft2_norm_forward / fft2_norm_inverse` 改名为 `fft2_{forward,inverse}_norm_{backward,ortho,forward}`（原名里的 forward 是变换方向，容易误读成归一化）。fft 共 62 例（11 例错误） |
+| 规范文件头 | 日期与 CHANGELOG 一致（2026-12-15） |
+
 ## v0.4.53-draft（2026-12-15）
 
 起因：第 20 批，第 2 层最后一个目标与第 3 层 B 类目标（已有算子的选项，TG-1）：二维傅里叶变换 `fft2 / ifft2` 进 `signal.spectral.fft`（10.17），修正 Akima 三次插值 `makima` 进 `interp.grid.interp1`（10.20）与 `interp.grid.spline`（10.75）。作者的决定（2026-12-14）：`fft` 增加 `dimension: 1 | 2`（缺省 1）与可选二维尺寸 `n2: [m_fft, n_fft]`，先沿行再沿列变换，额外返回行向频率轴 `frequency_row`；`makima` 写入共享内核 `kernels::spline::makima_slopes`，同时加入 `interp1` 与 `spline`（与 `end_slopes` 互斥，`spline_c2` 与 `local_bounds` 置 `null`）。

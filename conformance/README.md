@@ -12,7 +12,7 @@
   - 微积分与 ODE：`ode.ivp.solve`（含 ode23）、`integral`、`integral2`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`distribution.eval`、`ttest`
-- 参考实现（Rust）：2490 通过 / 0 失败 / 203 跳过。
+- 参考实现（Rust）：2491 通过 / 0 失败 / 203 跳过。
 - 变异测试：第二实现 8 种缺陷、参考实现 148 种改写，全部按预期抓住或判定为等价。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，764 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
@@ -60,9 +60,9 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.53-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 2490 通过 / 0 失败 / 203 跳过，共 2693 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.53-draft，在云容器 x86_64-linux（glibc 2.39）上运行。结果是 2491 通过 / 0 失败 / 203 跳过，共 2694 个用例：
 
-- 1420 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
+- 1421 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy）；
 - 831 个来自 `golden/mpmath`（高精度或精确有理数真值）；
 - 442 个由运行器派生，其中 357 个默认值用例、85 个方法选择用例（每个算子 1 个）。
 

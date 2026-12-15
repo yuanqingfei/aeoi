@@ -37,7 +37,7 @@
 - `CHANGELOG.md`：每个版本的起因、改动与结果。
 - `schemas/`：JSON Schema（common / manifest / envelope / error）。
 - `examples/`：每个算子一个目录，含 manifest、输入输出 schema（由 `scripts/write_manifests.py` 生成）、示例请求与响应、`parity.yaml`。
-- `golden/`：对照参考用例，共 2251 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
+- `golden/`：对照参考用例，共 2252 个。`python-control/` 下的参考值来自 python-control / numpy / scipy，`mpmath/` 下的是高精度真值。**参考值都不是 MATLAB 算的。** 生成脚本在 `scripts/golden/`。
 - `scripts/`：`write_manifests.py`（manifest 与 schema 的唯一来源）、`regen_examples.py`、`validate_examples.py`、`build_spec.py`；`scripts/golden/` 是 golden 与示例请求的生成脚本。都从仓库根目录运行。
 - `roadmap/`：115 个目标函数与内核的清单和依赖层。
 - `rust/`：cargo workspace。

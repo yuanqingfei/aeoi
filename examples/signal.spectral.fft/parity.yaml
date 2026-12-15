@@ -26,6 +26,6 @@ case_families:
   - {name: "explicit_defaults / one_sided_even / one_sided_odd / one_sided_ortho / sample_rate", n: 5}
   - {name: "zero_pad / truncate / multichannel / multichannel_complex", n: 4}
   - {name: long_b64, n: 1, note: "8192 samples as DenseMatrixB64 (3.6), one-sided, 48 kHz"}
-  - {name: "fft2_* (2-D forward/inverse, 3 normalizations, pad/truncate, prime sizes)", n: 11}
+  - {name: "fft2_* (2-D forward/inverse, fft2_{forward,inverse}_norm_{backward,ortho,forward}, pad/truncate, prime sizes, 1-D x as the row vector [1, n])", n: 13}
   - {name: "exact_* / fft2_exact_* (mpmath)", n: 8}
-  - {name: errors, n: 12, expect: "OPTION_CONFLICT ×5 (complex/inverse/2-D with sides = one, n with dimension = 2, n2 with dimension = 1), SHAPE ×2 (3-D, 1-D with dimension = 2), DTYPE (bool), NON_FINITE, SCHEMA ×3"}
+  - {name: errors, n: 11, expect: "OPTION_CONFLICT ×5 (complex/inverse/2-D with sides = one, n with dimension = 2, n2 with dimension = 1), SHAPE (3-D), DTYPE (bool), NON_FINITE, SCHEMA ×3"}

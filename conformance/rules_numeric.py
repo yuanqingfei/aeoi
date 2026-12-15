@@ -54,6 +54,8 @@ def rule_fft(case, env, manifest, req=None, expected=None):
         for k in ("n", "input_length", "direction", "normalization", "sides"):
             out.append((f"{k} equals the reference  [CF-6, O-1 echo]", r.get(k) == e[k], None, None, f"got {r.get(k)!r}, reference {e[k]!r}"))
         x = np.asarray(decode(req["x"]))
+        if x.ndim == 1:
+            x = x.reshape(1, -1)  # FT-7: a 1-D x is the row vector [1, n]
         xp = np.zeros((m_fft, n_fft), dtype=complex)
         mr, mc = min(m_fft, x.shape[0]), min(n_fft, x.shape[1])
         xp[:mr, :mc] = x[:mr, :mc]

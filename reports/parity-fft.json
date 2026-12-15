@@ -1,7 +1,7 @@
 {
   "reference": "numpy.fft (pocketfft) for every case; mpmath 50-digit direct DFT (exact) for small n. Not MATLAB.",
-  "cases": 61,
-  "error_cases": 12,
+  "cases": 62,
+  "error_cases": 11,
   "worst": {
     "python-control": {
       "X_rel_normwise": 1.013426562056805e-15,

@@ -182,9 +182,7 @@ impl Operator for Fft {
                 .remedy(modify_input("remove_n2", "删除 n2，按一维变换", "medium", true, json!([{"op": "remove", "path": "/n2"}]))));
         }
         if dim == 2 {
-            if one_d {
-                return Err(OpError::new("E.VALIDATION.SHAPE", format!("dimension = 2（二维变换 fft2/ifft2）要求 x 是二维矩阵 [m, n]；这里 x 是一维 [{input_length}]。"), "对一维向量请用 dimension = 1（缺省）；二维变换请把 x 写成二维 shape [m, n]。").path("/x/shape"));
-            }
+            // FT-7: a 1-D x of length n is the 1×n matrix, as MATLAB fft2 treats a row vector (no 1-D arrays there)
             if has_n {
                 if has_n2 {
                     return Err(OpError::new("E.VALIDATION.OPTION_CONFLICT", "二维变换（dimension = 2）不能同时给标量 n 和二维尺寸 n2。", "删除 n，只保留 n2 = [m_fft, n_fft]。")
@@ -524,6 +522,11 @@ mod tests {
         assert_eq!(call(json!({"x": x2, "n2": [4, 4]}))["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
         assert_eq!(call(json!({"x": x2, "dimension": 2, "n": 4}))["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
         assert_eq!(call(json!({"x": x2, "dimension": 2, "sides": "one"}))["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
-        assert_eq!(call(json!({"x": {"dtype": "f64", "shape": [4], "data": [1.0, 2.0, 3.0, 4.0]}, "dimension": 2}))["error"]["code"], "E.VALIDATION.SHAPE");
+        // a 1-D x is the row vector [1, n] (MATLAB fft2 of a row vector): same as the 1-D transform, shape [1, n]
+        let v = call(json!({"x": {"dtype": "f64", "shape": [4], "data": [1.0, 2.0, 3.0, 4.0]}, "dimension": 2}));
+        assert_eq!(v["status"], "ok", "{}", v["error"]);
+        assert_eq!(v["result"]["X"]["shape"], json!([1, 4]));
+        assert_eq!(v["result"]["input_shape"], json!([1, 4]));
+        assert_eq!(v["result"]["X"]["data"][0], json!([10.0, 0.0]));
     }
 }

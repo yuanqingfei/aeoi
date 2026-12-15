@@ -213,12 +213,22 @@ case2("fft2_real_pow2", rng2.normal(size=(16, 32)))
 case2("fft2_composite_prime", rng2.normal(size=(15, 17)))
 xc2 = rng2.normal(size=(12, 10)) + 1j * rng2.normal(size=(12, 10))
 for norm in ("backward", "ortho", "forward"):
-    case2("fft2_norm_forward", xc2, norm=norm)
-    case2("fft2_norm_inverse", xc2, direction="inverse", norm=norm)
+    case2(f"fft2_forward_norm_{norm}", xc2, norm=norm)
+    case2(f"fft2_inverse_norm_{norm}", xc2, direction="inverse", norm=norm)
 case2("fft2_pad_truncate", rng2.normal(size=(10, 14)), n2=[16, 8])
 case2_mp("fft2_exact_real", rng2.normal(size=(7, 9)))
 case2_mp("fft2_exact_complex_inverse_ortho", rng2.normal(size=(5, 6)) + 1j * rng2.normal(size=(5, 6)), direction="inverse", norm="ortho")
-save("python-control", "fft2_1d_input", {"x": enc(np.ones(8)), "dimension": 2}, expected_error="E.VALIDATION.SHAPE")
+# FT-7: a 1-D x is the row vector [1, n] (MATLAB fft2 of a row vector); with n2 it is padded to more rows
+def case2_row(family, v, n2=None):
+    v = np.asarray(v)
+    req = {"x": enc(v), "dimension": 2}
+    if n2 is not None: req["n2"] = list(n2)
+    X, fc, fr, s = ref_numpy2(v.reshape(1, -1), n2, "forward", "backward", None)
+    save("python-control", family, req, expected_of2(X, fc, fr, s, v.reshape(1, -1), "forward", "backward", None))
+
+
+case2_row("fft2_row_vector_1d", rng2.normal(size=9))
+case2_row("fft2_row_vector_1d_padded", rng2.normal(size=6), n2=[4, 8])
 save("python-control", "fft2_one_sided", {"x": enc(np.ones((4, 4))), "dimension": 2, "sides": "one"}, expected_error="E.VALIDATION.OPTION_CONFLICT")
 save("python-control", "fft2_scalar_n", {"x": enc(np.ones((4, 4))), "dimension": 2, "n": 8}, expected_error="E.VALIDATION.OPTION_CONFLICT")
 save("python-control", "fft2_n2_in_1d", {"x": enc(np.ones((4, 4))), "n2": [8, 8]}, expected_error="E.VALIDATION.OPTION_CONFLICT")
