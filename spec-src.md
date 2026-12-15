@@ -938,6 +938,21 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 {{file:roadmap/summary.md}}
 
+**v0.5 之后的候选（不在 115 个目标内，作者 2026-12-15 记录）**
+
+- **剂量-反应建模与基准剂量（BMD）**，建议做成一个领域算子（暂名 `stats.doseresponse.bmd`），不拆成单个模型。
+  - 来源：毒理学与组学的 BMD 分析（EPA BMDS、NTP 流程；fastbmdR 是一个 R 实现，github.com/jessica-ewald/fastbmdR，MIT）。
+  - 候选模型：Exp2、Exp3、Exp4、Exp5、Poly2、Lin、Power、Hill。单个模型的拟合用现有的 `fit.nonlinear.lsqcurvefit` 已经能做；这个算子的价值在整条流程：拟合全部候选模型、lack-of-fit 检验、按 AIC 选模型、按 BMR 定义求 BMD，并用 profile likelihood 求 BMDL / BMDU。
+  - 不放进 115 个目标的原因：这是领域专用模型，MATLAB 核心里没有对应函数；拆成 8 个算子粒度不对。
+  - 适合 AEOI 的原因：收敛与否、区间宽度、BMD 是否超出剂量范围、候选模型之间的差距，都直接影响监管结论，正是收据和后置条件要表达的东西。
+  - 实现要点（2026-12-15 读 fastbmdR 源码时记下）：
+    - golden 以 EPA BMDS 3.x 的定义和结果为准，fastbmdR 只作交叉核对（它在初值、约束、lack-of-fit 检验上各有自己的选择）。
+    - 复用 lsqnonlin / lsqcurvefit 内核（RI-1）。
+    - 把 fastbmdR 里静默吞掉的失败都变成明确的警告或错误码：初值不可算、拟合不收敛、BMD 无正根，以及用 9999 表示失败的做法。
+    - 不要把 AIC 先舍入再比较。
+    - 各模型的 lack-of-fit 检验要统一口径。
+    - 把 BMR 的定义（对照均值 ± k·SD、模型值、分位数）回显在结果里（O-1）。
+
 ## 13. Changelog
 
 见 [`CHANGELOG.md`](CHANGELOG.md)。

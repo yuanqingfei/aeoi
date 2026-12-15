@@ -18,6 +18,7 @@
   - 4 层：eig(A, B)（新内核 qz）、fitlm、intlinprog（新内核 milp）；ode15s、bvp4c、pdepe（大项）
   - 5 层：residue、deconv、balreal；6 层：ellip（新内核 ellipfn）、decimate、rlocus、d2c、minreal；7 层：initial（lsim 选项）、nichols
 - 下一批建议：第 4 层：eig(A, B)（新内核 qz），或 fitlm（复用 linreg / dist）+ intlinprog（新内核 milp）。大项 ode15s、bvp4c、pdepe、griddata 最后。
+- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 115 个目标内。
 - 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；每加约 10 个算子发一个 v0.4.x；工具数量（87 个）对客户端上下文的影响。
 - 每批开始前，真正的设计选择用 AskUserQuestion 问作者（给推荐项）；作者至今都选推荐项。
 - 用户技能 `.claude/skills/aeoi-engineering-compute`（算子目录，87 个）：每加一个算子就更新它，并用 propose_skills 提给作者。propose 失败时报错会给出账户现行内容，按它重写 edits。
@@ -28,6 +29,7 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+- 2026-12-15（本会话）：README 重写为精简的入口页（发布版是 v0.4.41 / 70 个算子；浏览器版含全部算子）；测试台的完整说明移到 `docs/testbench.md`。**README 里的进度表、算子列表、golden 数、一致性数字要随每批更新。**
 - v0.4.56（本会话）：按作者决定修了复核 v0.4.55 发现的三处。Schur 内核的收缩判据改为 LAPACK dlahqr 的两步判据（经典判据 + Ahues–Tisseur）；max|a_ij| 在 [2^−450, 2^450] 之外时先按 2 的偶数次幂缩放；logm 的负实轴判定改为精确判定；LG-7 更正。经过 Schur 内核的 28 个算子各升 PATCH（G-3，作者选择；名单靠临时埋点跑全部请求得到，记在 `EXTRA_BUMP_56`）。golden 加了 8 例，是用原环境（py 3.10.13、numpy 1.26.3、scipy 1.12.0，`uv python install`）生成的，所以旧文件名不变；scipy 1.18.1 的 sqrtm 对 `mixed_negative_and_rotation` 给出错误结果。e2e 测试里写死了 lqr 的 manifest URI，升版本时要同步。一致性 2598/0/203（2801 例）。遗留：eig 的特征向量和 schur 的重构后置条件在极端量级下仍会如实标为未验证。
 - v0.4.55（另一个 AI）：sqrtm（10.83，SQ-）、logm（10.84，LG-），`kernels::logm`，复 Schur 移到 `kernels::schur`。本会话复核：常规与边界输入对 scipy 约 1e-15，正确。发现的问题（已在 v0.4.56 修掉）：① **既有缺陷**：`kernels::schur::real_schur` 的 Householder 范数用 Σv² 开方，‖A‖ ≲ 1e-155 时下溢，eig 对 1e-200·[[2,0],[1,3]] 静默给出错误特征值，sqrtm / logm 报 NO_CONVERGENCE；建议在 schur_robust 里对超出范围的输入按 2 的幂缩放（正常输入逐位不变）。② LG-7 说正常输入平方根最多约 13 次、exitflag 恒为 0，不对：[[1,1e30],[0,1]] 用满 100 次、exitflag = 1（结果仍精确）。③ 实矩阵用容差把近负实轴的共轭对（如 −1 ± 1e-17i）判成负实轴，sqrtm 给 c128 的 i·I、logm 给非主对数，MATLAB 给实的主根 / 主对数；实输入可按实 Schur 的 1×1 块精确判定。
 - v0.4.54：`signal.rate.resample`（10.81，RS-；MATLAB 的 firls × Kaiser 滤波器——等权重、这组频带下 firls 是截断理想低通的闭式解；MATLAB 对齐，L_half mod q = 0 时补 q 个零；`upfirdn_spot_check` 抽查 → spot_checked）、`stats.multivariate.pca`（10.82，PC-；MATLAB 六个输出、符号规则、NaN 行剔除再占位、T² 用数值秩、新警告 `W.NUMERICAL.RANK_DEFICIENT_DATA`）。`sinc` 从 fir1 移到 `kernels::window`（fir1 逐位不变），加 Kaiser、I0。一致性 2540/0/203（2743 例），数值规则 76/87，代理改写 152。
