@@ -138,7 +138,7 @@ add("线性代数", [
     ("pinv",      "linalg.matrix.pinv",        "done", ["svd"]),
     ("lsqminnorm","linalg.system.lstsq",       "done", ["dense", "svd"]),
     ("expm",      "linalg.func.expm",          "done", ["expm"]),
-    ("eig(A,B)",  "linalg.decomp.geig",        "todo", ["qz"]),  # A 类（作者 2026-12-13）
+    ("eig(A,B)",  "linalg.decomp.geig",        "todo", ["qz"]),  # A 类（作者 2026-12-13）；进行中：DeepSeek Harness 会话（2026-12-15，batch 23）
     ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "done", ["logm"]),  # A 类（v0.4.55）
 ])
 add("信号", [
@@ -211,7 +211,7 @@ add("统计", [
     ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "done", ["dist"]),  # A 类
     ("ttest/ttest2","stats.test.ttest",        "done", ["dist", "stats"]),  # A 类
     ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "done", ["stats"]),  # B 类
-    ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),
+    ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),  # 进行中：DeepSeek Harness 会话（2026-12-15，batch 23）
 ])
 
 
