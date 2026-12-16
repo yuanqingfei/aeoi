@@ -166,8 +166,8 @@ add("多项式、插值、拟合", [
     ("polyfit",   "fit.poly.polyfit",          "done", ["linreg"]),
     ("polyval",   "fit.poly.polyval",          "done", ["poly", "sum"]),
     ("roots",     "fit.poly.roots",            "done", ["poly"]),
-    ("residue",   "fit.poly.residue",          "todo", ["poly"]),  # A 类（作者 2026-12-13）
-    ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),
+    ("residue",   "fit.poly.residue",          "todo", ["poly"]),  # A 类（作者 2026-12-13）；进行中：DeepSeek Harness 会话（2026-12-16，batch 25）
+    ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 25）
     ("interp1",   "interp.grid.interp1",       "done", ["spline"]),
     ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "done", ["spline"]),  # B 类
     ("spline/pchip","interp.grid.spline",      "done", ["spline"]),
