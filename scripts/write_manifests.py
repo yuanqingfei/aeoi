@@ -2140,6 +2140,40 @@ B3.update({"control.lti.minreal":(minr,minr_in,minr_out),"control.lti.d2c":(d2c,
 DESC.update({"control.lti.minreal":{"system":SYS_D,"tol":"相对容差（缺省 sqrt(eps)）：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)"},
  "control.lti.d2c":{"system":"待反变换的离散系统（ts > 0）；tf/zpk 系数降幂，ss 矩阵 row-major","method":"反变换方法：zoh（零阶保持，默认）、foh（一阶保持）、tustin（双线性，可配 prewarp_frequency）","prewarp_frequency":"预畸变频率（rad/s），仅 tustin","output_kind":"输出表示：same（与输入相同，默认）、tf、ss、zpk"}})
 
+# ---- v0.4.65 (batch 28): control.analysis.rlocus (10.93), signal.rate.decimate (10.94)
+V465="0.4.0"
+R_RLC=[{"type":"software","cite":"MATLAB rlocus 的公开文档（[r,k] = rlocus(sys)；r 的每列对应一个增益；缺省自适应正增益；k 由调用方给出时按原样使用）"},R_GVL,R_KAI]
+rl=man("control.analysis.rlocus","Root locus of a SISO system","SISO 根轨迹（= MATLAB rlocus 的 [r,k] 数据形式）：计算 1 + k·G(s) = 0（离散系统为 1 + k·G(z) = 0）的闭环极点随非负反馈增益 k 的变化。只接受 SISO、proper 的 ss/tf/zpk（连续或离散）；k 可选，缺省为 0 + 200 个按系统系数尺度 κ = ‖den‖₁/max(‖num‖₁,tiny) 自适应的对数等距增益（1e-3κ … 1e3κ；G=0 时 κ=1），用户给的 k 按原顺序使用。roots 为 c128 [n, m]（每列一个增益，每列按实部、虚部升序）；n 为 den 次数。不计算 breakaway / asymptotes，不接受 MIMO；k 使 1 + k·D = 0（特征多项式降次、极点趋于无穷）时返回 E.VALIDATION.RANGE。","analysis",["control","root-locus","poles","gain","feedback"],
+ ["system 为 SISO、proper 的 LTI（ss/tf/zpk；连续或离散）","状态数 n ≤ max_states = 100；k 的个数 ≤ max_gains = 5000","k 的元素为非负有限数；缺省网格固定为 0 + 200 个对数点","1 + k·D ≠ 0（本版本只返回有限闭环极点）"],
+ ["MIMO 系统（MATLAB 的多通道根轨迹不在本版本）","breakaway / asymptotes / 渐近线角度等几何量","rlocfind / 交互式选点","负增益（互补根轨迹 1 − k·G = 0）","带时滞的系统"],
+ "SISO LTI 先化为 num/den（ss：ss2tf；tf：原系数；zpk：zpk2tf），去前导 0；闭环特征多项式 p_k(s) = den + k·num（离散用 z）；κ = ‖den‖₁/max(‖num‖₁,tiny)，G=0 时 κ=1；缺省增益 = [0] + 200 个 10^{−3+6j/199}·κ（j=0…199），用户 k 原样使用。每个 k 用 kernels::poly::roots 求 p_k 的根（平衡友矩阵 Schur + Newton），按 (实部, 虚部) 升序；roots 的第 j 列为 k_j 的根。逐根残差 |p(r)|/Σ|p_i||r|^{n−i} ≤ 1e-8 记入 postcondition residual_small；若 1 + k·D = 0 则报告域错误（无穷远极点不返回）。",
+ R_RLC,"rlocus::root_locus (kernels::poly::roots + lti::ss2tf)","T2",{"max_states":100,"max_gains":5000},
+ COMMON_LTI_ERR+["E.DOMAIN.MIMO_NOT_SUPPORTED","E.NUMERICAL.OVERFLOW","E.NUMERICAL.NO_CONVERGENCE","E.VALIDATION.RANGE"],
+ ["W.NUMERICAL.ILL_CONDITIONED","W.VALIDATION.LEADING_ZEROS_STRIPPED","W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse=dict(SS_SPARSE),ver=V465,det="bitwise",backend=BACK3("rlocus::root_locus (kernels::poly::roots + lti::ss2tf)"))
+rl_in=ins("control.analysis.rlocus",{"system":LTI,
+ "k":{"type":"array","items":{"type":"number","minimum":0},"minItems":1,"maxItems":5000,"description":"非负反馈增益向量（按原顺序使用）；省略时用 0 + 200 个系统尺度自适应的对数增益","x-aeoi-provenance":"user"}},["system"],ver=V465)
+rl_out=outs("control.analysis.rlocus",{
+ "gains":dict(M,description="实际使用的增益 k [m]（缺省含 0）"),
+ "roots":dict(M,description="闭环极点 c128 [n, m]：第 j 列对应 k[j]，每列按 (实部, 虚部) 升序；n = den 次数")},["gains","roots"],ver=V465)
+
+dc=man("signal.rate.decimate","Decimation by an integer factor","按整数因子 r 抽取（= MATLAB decimate 的缺省 IIR 形式）：先用 Chebyshev I 型低通（8 阶、通带波纹 0.05 dB、归一化截止 0.8/r）做零相位 filtfilt，再每 r 点取一。x 为 [n] 或 [k, n]（每行一个通道，实 f64/i64）；r 为 2…100000 的整数；输出 y 形状同通道布局、最后一维长度 ceil(n/r)，并回显 r、输入/输出长度、通道数与滤波器描述（order=8、ripple=0.05、cutoff=0.8/r、form=sos）。不实现 FIR、r=1、自定义阶数或复数信号；信号长度必须大于零相位延拓长度 nfact=24。","analysis",["signal","decimate","downsample","anti-aliasing","chebyshev","filtfilt"],
+ ["x 为有限实数 [n] 或 [k, n]，n > 24（nfact = 3·2L，L = 4 节）","r 为 2 到 100000 的整数","滤波器固定为 MATLAB decimate 的缺省 Chebyshev I 型（8 阶、0.05 dB、0.8/r）","两端按 MATLAB filtfilt 的奇对称延拓处理；记录两端之外的采样视为 0 之外，无额外假设"],
+ ["ftype = \"fir\" 或自定义 FIR 滤波器","decimate(x, r, n) 自定义阶数","r = 1（不做抽取；请直接用输入或 filtfilt）","复数信号","非均匀采样 / 非整数抽取因子","抗混叠指标（阻带衰减）由调用方另行验证；本算子只按 MATLAB 缺省设计"],
+ "滤波器：cheb1ap(8, 0.05) → design(Band::Low, [0.8/r], digital) → zpk2sos，得到 4 个二阶节（kernels::iir）；用 signal.filter.filtfilt（同一 sos 循环、MATLAB 奇对称延拓 nfact = 3·2L = 24、稳态初始状态）做零相位滤波；再对每个通道取 y[0::r]，输出长度 (n + r − 1)/r。后置条件 all_finite、length_consistent；滤波器的差分方程残差由 filtfilt 子调用检查。",
+ DSPREF+[{"type":"software","cite":"MATLAB decimate 的公开文档（缺省 Chebyshev I 型 8 阶、通带波纹 0.05 dB、归一化截止 0.8/r；filtfilt 零相位；输出长度 ceil(n/r)）"}],
+ "decimate::cheby1-sos-filtfilt (kernels::iir + op:filtfilt)","T2",{"max_samples":10000000,"max_r":100000},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.DTYPE","E.VALIDATION.RANGE","E.VALIDATION.NON_FINITE","E.VALIDATION.SPARSE_STRUCTURE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.DOMAIN.NO_STEADY_STATE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.DOMAIN.UNSTABLE_SYSTEM"],sparse={},ver=V465,det="bitwise",backend=BACK_NUM("decimate::cheby1-sos-filtfilt (kernels::iir + op:filtfilt)"))
+dc_in=ins("signal.rate.decimate",{"x":M,"r":{"type":"integer","minimum":2,"maximum":100000,"description":"整数抽取因子 r","x-aeoi-provenance":"user"}},["x","r"],
+ {"x-aeoi-shape-constraints":["x: [n] 或 [k, n]（每行一个通道），n > 24","y: 同通道布局，最后一维长度 ceil(n/r)"]},ver=V465)
+dc_out=outs("signal.rate.decimate",{"y":M,"r":{"type":"integer"},"input_length":{"type":"integer"},"output_length":{"type":"integer"},"channels":{"type":"integer"},
+ "filter_order":{"type":"integer"},"passband_ripple_db":{"type":"number"},"cutoff_normalized":{"type":"number"},"filter_form":{"enum":["sos"]}},
+ ["y","r","input_length","output_length","channels","filter_order","passband_ripple_db","cutoff_normalized","filter_form"],ver=V465)
+B3.update({"control.analysis.rlocus":(rl,rl_in,rl_out),"signal.rate.decimate":(dc,dc_in,dc_out)})
+DESC.update({"control.analysis.rlocus":{"system":"SISO、proper 的 LTI（ss/tf/zpk；连续 ts=0 或离散 ts>0）；MIMO 报 E.DOMAIN.MIMO_NOT_SUPPORTED","k":"非负反馈增益向量（k ≥ 0，有限，1…5000 个）；省略时用 0 + 200 个系统尺度自适应的对数增益"},
+ "signal.rate.decimate":{"x":"输入信号 [n] 或 [k, n]（每行一个通道），有限实数；n 必须大于零相位延拓长度 24","r":"整数抽取因子（2…100000）；输出长度 ceil(n/r)"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2512,6 +2546,19 @@ RECEIPT["control.lti.d2c"]={"method_id":"aeoi:d2c:logm-hold-or-tustin-lu",
  "postconditions":["pole_mapping_consistent","all_finite"]}
 GUARDS["control.lti.d2c"]={"pole_mapping_consistent":["/system"],"all_finite":["/system","/method","/effective_ts_for_formula"]}
 COVERAGE["control.lti.d2c"]={"pole_mapping_consistent":"full","all_finite":"full"}
+# v0.4.65: rlocus (10.93), decimate (10.94)
+RECEIPT["control.analysis.rlocus"]={"method_id":"aeoi:rlocus:characteristic-polynomial-roots",
+ "assumptions":LTI_A+[A("siso","系统为 SISO（单输入单输出）","error:E.DOMAIN.MIMO_NOT_SUPPORTED"),A("gains","k 为非负有限增益；用户给的 k 按原顺序使用，缺省用 0 + 200 个系统尺度自适应的对数增益","validation"),A("no_infinite_pole","1 + k·D ≠ 0，保证闭环特征多项式不降次、极点在有限处","error:E.VALIDATION.RANGE"),A("root_condition","闭环极点按系数求根；重根 / 近重根处位置对系数扰动敏感","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},
+ "postconditions":["all_finite","shape_consistent","residual_small"]}
+GUARDS["control.analysis.rlocus"]={"all_finite":["/gains","/roots"],"shape_consistent":["/gains","/roots"],"residual_small":["/roots"]}
+COVERAGE["control.analysis.rlocus"]={"all_finite":"full","shape_consistent":"full","residual_small":"full"}
+RECEIPT["signal.rate.decimate"]={"method_id":"aeoi:decimate:cheby1-sos-filtfilt",
+ "assumptions":[A("finite","x 为有限实数","error:E.VALIDATION.NON_FINITE"),A("channels","x 为 [n] 或 [k, n]，每行一个通道","caller"),A("length","n > nfact = 3·2L = 24（MATLAB filtfilt 的奇对称延拓长度）","error:E.VALIDATION.SHAPE"),A("r","r 为 2…100000 的整数","error:E.VALIDATION.RANGE"),A("filter","滤波器固定为 MATLAB decimate 缺省的 Chebyshev I 型（8 阶、0.05 dB、0.8/r）；不实现 FIR / 自定义阶数","validation"),A("edges","两端按 MATLAB filtfilt 的奇对称延拓；两端输出取决于该约定","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_priori"},
+ "postconditions":["all_finite","length_consistent"]}
+GUARDS["signal.rate.decimate"]={"all_finite":["/y"],"length_consistent":["/y","/r","/input_length","/output_length","/channels"]}
+COVERAGE["signal.rate.decimate"]={"all_finite":"full","length_consistent":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).

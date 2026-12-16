@@ -4,7 +4,7 @@
 
 ## 1. 控制
 
-29 个算子（覆盖本类 33 / 36 个目标函数），用到 16 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
+30 个算子（覆盖本类 34 / 36 个目标函数），用到 16 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
 
 ```mermaid
 graph BT
@@ -15,6 +15,7 @@ graph BT
   o_control_lti_bode(["bode"]):::op
   o_control_lti_nyquist(["nyquist"]):::op
   o_control_analysis_margin(["margin"]):::op
+  o_control_analysis_rlocus(["rlocus"]):::op
   o_control_lti_poles_zeros(["pole / zero"]):::op
   o_control_lti_feedback(["feedback"]):::op
   o_control_lti_series(["series"]):::op
@@ -65,6 +66,8 @@ graph BT
   o_control_analysis_margin --> freqresp
   o_control_analysis_margin --> frpipe
   o_control_analysis_margin --> poly
+  o_control_analysis_rlocus --> lti
+  o_control_analysis_rlocus --> poly
   o_control_lti_poles_zeros --> freqresp
   o_control_lti_poles_zeros --> lti
   o_control_lti_feedback --> lti
@@ -224,7 +227,7 @@ graph BT
 
 ## 3. 信号
 
-15 个算子（覆盖本类 16 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
+16 个算子（覆盖本类 17 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
 
 ```mermaid
 graph BT
@@ -242,6 +245,7 @@ graph BT
   o_signal_spectral_hilbert(["hilbert"]):::op
   o_signal_design_fir1(["fir1"]):::op
   o_signal_rate_resample(["resample"]):::op
+  o_signal_rate_decimate(["decimate"]):::op
   o_signal_measure_findpeaks(["findpeaks"]):::op
   libm["libm"]:::done
   sum["sum"]:::done
@@ -280,6 +284,8 @@ graph BT
   o_signal_rate_resample --> o_signal_design_fir1
   o_signal_rate_resample --> filter
   o_signal_rate_resample --> window
+  o_signal_rate_decimate --> o_signal_filter_filtfilt
+  o_signal_rate_decimate --> iir
   o_signal_measure_findpeaks --> peaks
   dense --> sum
   cdense --> dense

@@ -1,0 +1,97 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.analysis.rlocus",
+ "operator_version": "0.4.0",
+ "case_family": "zpk_second_k",
+ "request": {
+  "system": {
+   "kind": "zpk",
+   "z": [
+    [
+     -2.0,
+     0.0
+    ]
+   ],
+   "p": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ],
+    [
+     -3.0,
+     0.0
+    ]
+   ],
+   "k": 1.0,
+   "ts": 0.0
+  },
+  "k": [
+   0.0,
+   1.0,
+   5.0
+  ]
+ },
+ "reference_env": {
+  "engine": "numpy.roots of den + k*num; default gain grid 0 + 200 log-spaced [1e-3*kappa, 1e3*kappa]",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; roots are the characteristic-polynomial roots; no breakaway/asymptote analysis"
+ },
+ "expected": {
+  "gains": [
+   0.0,
+   1.0,
+   5.0
+  ],
+  "roots": [
+   [
+    [
+     -3.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     -2.83928675521416,
+     0.0
+    ],
+    [
+     -0.5803566223929193,
+     -0.6062907292071997
+    ],
+    [
+     -0.5803566223929193,
+     0.6062907292071997
+    ]
+   ],
+   [
+    [
+     -2.402627941186124,
+     0.0
+    ],
+    [
+     -0.7986860294069382,
+     -1.8772879069162376
+    ],
+    [
+     -0.7986860294069382,
+     1.8772879069162376
+    ]
+   ]
+  ],
+  "closed_loop_poles": 3
+ }
+}

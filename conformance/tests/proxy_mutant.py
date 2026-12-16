@@ -1149,6 +1149,36 @@ def m_d2c_tf_num_wrong(r):               # perturb tf numerator (tf results only
         _bump_num_leaf(sysd.get("num"))
 
 
+def m_rlocus_gains_wrong(r):             # perturb the first echoed gain
+    g = r.get("gains")
+    if isinstance(g, dict) and isinstance(g.get("data"), list) and g["data"]:
+        g["data"][0] = g["data"][0] + 1e-3
+
+
+def m_rlocus_roots_wrong(r):             # perturb the first root's real part
+    roots = r.get("roots")
+    if isinstance(roots, dict) and isinstance(roots.get("data"), list) and roots["data"]:
+        first = roots["data"][0]
+        if isinstance(first, list) and first:
+            first[0] = first[0] + 1e-3
+
+
+def m_decimate_y_wrong(r):               # perturb the first output sample
+    y = r.get("y")
+    if isinstance(y, dict) and isinstance(y.get("data"), list) and y["data"]:
+        y["data"][0] = y["data"][0] + 1e-3
+
+
+def m_decimate_r_wrong(r):               # echo a wrong decimation factor
+    if isinstance(r.get("r"), int):
+        r["r"] = r["r"] + 1
+
+
+def m_decimate_filter_order_wrong(r):    # wrong Chebyshev order in the descriptor
+    if "filter_order" in r:
+        r["filter_order"] = 7
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1324,6 +1354,11 @@ MUTANTS = {
     "d2c_A_wrong": ("control.lti.d2c", m_d2c_A_wrong),
     "d2c_method_wrong": ("control.lti.d2c", m_d2c_method_wrong),
     "d2c_tf_num_wrong": ("control.lti.d2c", m_d2c_tf_num_wrong),
+    "rlocus_gains_wrong": ("control.analysis.rlocus", m_rlocus_gains_wrong),
+    "rlocus_roots_wrong": ("control.analysis.rlocus", m_rlocus_roots_wrong),
+    "decimate_y_wrong": ("signal.rate.decimate", m_decimate_y_wrong),
+    "decimate_r_wrong": ("signal.rate.decimate", m_decimate_r_wrong),
+    "decimate_filter_order_wrong": ("signal.rate.decimate", m_decimate_filter_order_wrong),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

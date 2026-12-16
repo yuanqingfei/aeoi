@@ -1,0 +1,180 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.rate.decimate",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "y": {
+      "dtype": "f64",
+      "shape": [
+        20
+      ],
+      "data": [
+        -0.05767510947265715,
+        0.8955554855783896,
+        0.4682170100708545,
+        -0.5330841127895035,
+        -1.0962986649924469,
+        -0.26235561788876893,
+        1.0040396781308398,
+        0.786577477501351,
+        -0.50625721833848,
+        -1.199429542868319,
+        -0.35020621982807554,
+        0.8948527017069086,
+        0.8835452989743106,
+        -0.15632225692788668,
+        -0.913203637681584,
+        -0.4634595897458482,
+        0.6151239216799427,
+        0.7309678593568834,
+        -0.14359518749246974,
+        -0.8632517790567098
+      ]
+    },
+    "r": 3,
+    "input_length": 60,
+    "output_length": 20,
+    "channels": 1,
+    "filter_order": 8,
+    "passband_ripple_db": 0.05,
+    "cutoff_normalized": 0.26666666666666666,
+    "filter_form": "sos"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "filter_form": "sos",
+      "nfact": 24,
+      "definition": "零相位滤波的差分方程残差由 signal.filter.filtfilt 的内部检查（FL-4）承担；本算子只做抽样与长度核对"
+    },
+    "condition": {
+      "input_length": 60,
+      "output_length": 20,
+      "channels": 1,
+      "r": 3,
+      "filter_order": 8,
+      "passband_ripple_db": 0.05,
+      "cutoff_normalized": 0.26666666666666666,
+      "sections": 4,
+      "definition": "Chebyshev I 低通（8 阶、0.05 dB、归一化截止 0.8/r），零相位 filtfilt（MATLAB 奇对称延拓），再每 r 点取一"
+    },
+    "error_estimate": {
+      "basis": "Chebyshev I 8 阶（kernels::iir）+ 两次转置直接 II 型（filtfilt，kernels::filter）；误差由滤波舍入与两端延拓决定；参考实现用 scipy.signal.cheby1 + sosfiltfilt(padlen=24) 交叉核对"
+    },
+    "checks": {
+      "all_finite": true,
+      "length_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:decimate:cheby1-sos-filtfilt",
+      "routine": "decimate::cheby1-sos-filtfilt (kernels::iir + op:filtfilt)",
+      "provenance": "aeoi://operators/signal.rate.decimate/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "x 为有限实数",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "channels",
+        "statement": "x 为 [n] 或 [k, n]，每行一个通道",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "length",
+        "statement": "n > nfact = 3·2L = 24（MATLAB filtfilt 的奇对称延拓长度）",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "r",
+        "statement": "r 为 2…100000 的整数",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "filter",
+        "statement": "滤波器固定为 MATLAB decimate 缺省的 Chebyshev I 型（8 阶、0.05 dB、0.8/r）；不实现 FIR / 自定义阶数",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "edges",
+        "statement": "两端按 MATLAB filtfilt 的奇对称延拓；两端输出取决于该约定",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "Chebyshev I 8 阶（kernels::iir）+ 两次转置直接 II 型（filtfilt，kernels::filter）；误差由滤波舍入与两端延拓决定；参考实现用 scipy.signal.cheby1 + sosfiltfilt(padlen=24) 交叉核对"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "length_consistent": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "length_consistent": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:ad7a2ee6aba787c86edacf52348b2e929d1fffb11826e7eb27a47277e608c685",
+      "result": "sha256:dea4e2bbf41bf423891f482664a6fd8fc971dabffb600ef0a9f162328762cdff",
+      "output_hash": "sha256:19a3b88a956bf05b1ab37f8cb761f8529d9fe3da10b798e34e17b2c109b16413",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of signal.rate.decimate@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:7c2a728dce618f554f6ce1f7b4ff09c300b94173fc12c30b059ae3e2ee8d870c",
+    "output_hash": "sha256:19a3b88a956bf05b1ab37f8cb761f8529d9fe3da10b798e34e17b2c109b16413",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 41.93119
+  }
+}

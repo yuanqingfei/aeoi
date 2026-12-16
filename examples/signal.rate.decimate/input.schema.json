@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.rate.decimate/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "r"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "输入信号 [n] 或 [k, n]（每行一个通道），有限实数；n 必须大于零相位延拓长度 24"
+    },
+    "r": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 100000,
+      "description": "整数抽取因子（2…100000）；输出长度 ceil(n/r)",
+      "x-aeoi-provenance": "user"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "x: [n] 或 [k, n]（每行一个通道），n > 24",
+    "y: 同通道布局，最后一维长度 ceil(n/r)"
+  ]
+}

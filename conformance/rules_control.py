@@ -14,6 +14,7 @@ Ground rules (CF-6):
 """
 import numpy as np
 import scipy.linalg as sla
+import scipy.signal as sps
 
 EPS = np.finfo(float).eps
 _NF = {"NaN": float("nan"), "Inf": float("inf"), "-Inf": float("-inf")}
@@ -1045,6 +1046,88 @@ def rule_minreal(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- control.analysis.rlocus (profile 10.93, parity.yaml: T2)
+def _rlocus_poly(req):
+    s = req["system"]
+    k = s.get("kind")
+    if k == "ss":
+        A, B, C, D = (arr(s[x]) for x in "ABCD")
+        num, den = sps.ss2tf(A, B, C, D)
+        num, den = np.ravel(num), np.ravel(den)
+    elif k == "tf":
+        num, den = np.array(s["num"], dtype=float), np.array(s["den"], dtype=float)
+    else:
+        z = np.array([complex(a, b) for a, b in s["z"]], complex) if len(s["z"]) else np.array([], complex)
+        p = np.array([complex(a, b) for a, b in s["p"]], complex) if len(s["p"]) else np.array([], complex)
+        num = np.atleast_1d(np.real(np.poly(z)) * float(s["k"]))
+        den = np.atleast_1d(np.real(np.poly(p))) if len(p) else np.array([1.0])
+    while len(num) > 1 and num[0] == 0.0:
+        num = num[1:]
+    while len(den) > 1 and den[0] == 0.0:
+        den = den[1:]
+    return num, den
+
+
+def _rlocus_residual(p, r):
+    val = np.polyval(p, r)
+    sc = np.polyval(np.abs(p), abs(r))
+    return 0.0 if sc == 0.0 else abs(val) / sc
+
+
+def rule_rlocus(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    out = []
+    try:
+        g = arr(r["gains"])
+        R = arr(r["roots"])
+    except Exception as ex:
+        return [fail("gains / roots decode  [RL-1]", str(ex))]
+    eg = np.array(e["gains"], dtype=float)
+    n = int(e["closed_loop_poles"])
+    m = len(eg)
+    if g.shape != (m,):
+        out.append(fail("gains: m values equal to the reference  [RL-2]", f"shape {g.shape}, reference {(m,)}"))
+    else:
+        out.append(check("gains: m values equal to the reference  [RL-2]",
+                         float(np.max(np.abs(g - eg))) / max(1.0, float(np.max(np.abs(eg)))), 1e-12))
+    out.append(("roots shape [n, m] = [closed-loop poles, gains]  [RL-1]", R.shape == (n, m), None, None, f"got {R.shape}, reference {(n, m)}"))
+    if R.shape != (n, m):
+        return out
+    num, den = _rlocus_poly(req)
+    num_pad = np.zeros(n + 1)
+    if len(num) > n + 1:
+        return out + [fail("characteristic polynomial  [RL-2]", "num degree > den degree")]
+    num_pad[n + 1 - len(num):] = num
+    finite = bool(np.all(np.isfinite(R)) and np.all(np.isfinite(g)))
+    out.append(("all roots and gains finite  [RL-5]", finite, None, None, "non-finite entry"))
+    worst_res = 0.0
+    worst_shape = 0.0
+    bad_sort = None
+    for j in range(m):
+        col = R[:, j]
+        if not np.all(np.isfinite(col)):
+            continue
+        p = den + g[j] * num_pad
+        for z in col:
+            worst_res = max(worst_res, float(_rlocus_residual(p, z)))
+        ref = np.array([complex(a, b) for a, b in e["roots"][j]], dtype=complex)
+        got_sorted = sorted(col.tolist(), key=lambda z: (round(z.real, 12), round(z.imag, 12)))
+        if any(abs(a - b) > 1e-12 * max(1.0, abs(b)) for a, b in zip(col, got_sorted)):
+            bad_sort = j
+        pairs = match(col, ref)
+        if pairs is None:
+            worst_shape = float("inf")
+            break
+        for rr, gg in pairs:
+            worst_shape = max(worst_shape, abs(gg - rr) / max(1.0, abs(rr)) / max(1.0, kappa_root(np.real(np.poly(ref)), rr)))
+    out.append(check("roots per gain: matched column sets, |Δ|/max(1,|r|)/κ ≤ 1e-10  [RL-2]", worst_shape, 1e-10))
+    out.append(("each column sorted by (real, imag)  [RL-3]", bad_sort is None, None, None, f"column {bad_sort} is not sorted"))
+    out.append(check("characteristic residual |p(r)|/Σ|p_i||r|^{n−i} ≤ 1e-8, p = den + k·num  [RL-4]", worst_res, 1e-8))
+    return out
+
+
 # ---------------------------------------------------------------- control.lti.d2c (profile 10.92, parity.yaml: T2)
 def _d2c_map_poles(pc, method, ts, tw):
     if method == "tustin":
@@ -1137,4 +1220,5 @@ RULES = {
     "control.lti.balreal": rule_balreal,
     "control.lti.minreal": rule_minreal,
     "control.lti.d2c": rule_d2c,
+    "control.analysis.rlocus": rule_rlocus,
 }

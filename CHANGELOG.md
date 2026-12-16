@@ -2,6 +2,45 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.65-draft（2026-12-16）
+
+起因：第 28 批，第 6 层的 `control.analysis.rlocus`（MATLAB `rlocus` 的 `[r,k]` 数据形式）与第 6 层的 `signal.rate.decimate`（MATLAB `decimate` 的缺省 IIR 形式）。作者的决定（2026-12-16，一轮 AskUserQuestion）：`rlocus` 只做 SISO、只返回 `gains` / `roots`（不做 breakaway / asymptotes、不接受 MIMO / 负增益）；`k` 可选，缺省为 `0` + 200 个系统尺度自适应的对数增益（`1e-3κ … 1e3κ`，`κ = ‖den‖₁ / max(‖num‖₁, tiny)`，`G = 0` 时 `κ = 1`）；`roots` 为 c128 `[n, m]`，每列对应一个增益，按 `(实部, 虚部)` 升序。`decimate` 只做 MATLAB 缺省 IIR：Chebyshev I 型 8 阶、0.05 dB、归一化截止 `0.8/r`，零相位 `filtfilt`（MATLAB 奇对称延拓），再每 `r` 点取一；`x` 为 `[n]` 或 `[k, n]`（每行一个通道）；`r` 为整数 `≥ 2`；输出 `y`、`r`、输入/输出长度、通道数与滤波器描述（order = 8、ripple = 0.05、cutoff = 0.8/r、form = sos）；不实现 FIR / `r = 1` / 自定义阶数 / 复数信号。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.93（新） | RL-1 … RL-6：输入与范围、缺省增益网格、特征多项式与根、有限极点约束（`1 + k·D = 0` 报 `E.VALIDATION.RANGE`）、后置条件、错误 / 警告 / 限制 |
+| 2 | 10.94（新） | DC-1 … DC-7：输入与长度（`n > 24`）、`r` 规则、默认 Chebyshev I 设计、零相位滤波与下采样、输出回显、后置条件、错误 / 警告 / 限制 |
+| 3 | 文件头、第 10 章索引、12.2 | v0.4.65-draft；10.93、10.94；`rlocus` / `decimate` 完成；下一批 `ellip`，最后 `initial` / `nichols` |
+| 4 | 12.3、roadmap | 108 / 111（97%），99 个算子，43 个内核（39 已有、1 待新写、3 推迟）；`rlocus`、`decimate` 完成；v0.5 还剩 3 个（`ellip`、`initial`、`nichols`）；`rlocus` 依赖 `poly`、`lti`；`decimate` 依赖 `iir`、`op:filtfilt` |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-control::rlocus`（新） | `control.analysis.rlocus`：SISO ss/tf/zpk 的 `num/den`（ss 经 `ss2tf`，zpk 经 `zpk2tf`）；缺省 `[0] + 200` 个 `κ·10^{−3+6j/199}` 增益；用户 `k` 按原顺序使用；对每个 `k` 求 `den + k·num` 的根（`kernels::poly::roots`），按 `(实部, 虚部)` 排序为 `[n, m]` c128 Matrix；`1 + k·D = 0` 报 `E.VALIDATION.RANGE`；后置条件 `all_finite`、`shape_consistent`、`residual_small`；`W.NUMERICAL.ILL_CONDITIONED` 在残差超限时发出；注册 |
+| `aeoi-numeric::decimate`（新） | `signal.rate.decimate`：`kernels::iir` 的 `cheb1ap(8, 0.05)` → `design(Band::Low, [0.8/r], digital)` → `zpk2sos`；调用 `signal.filter.filtfilt` 做零相位滤波（sos，MATLAB 奇对称延拓 24 点）；每 `r` 点取一；`x` 支持 `[n]` / `[k, n]` 实 f64/i64；`r` 2…100000；`n > 24`；输出 `y`、`r`、长度、通道、`filter_order`/`passband_ripple_db`/`cutoff_normalized`/`filter_form`；后置条件 `all_finite`、`length_consistent`；注册 |
+| `scripts/write_manifests.py` | 两个新 manifest / schema；`max_states` 100 / `max_gains` 5000；`max_samples` 10000000 / `max_r` 100000；`RECEIPT`（`aeoi:rlocus:characteristic-polynomial-roots`、`aeoi:decimate:cheby1-sos-filtfilt`）、`GUARDS` / `COVERAGE`、`DESC`；`roots` 为 c128 Matrix、`gains` 为 f64 Matrix |
+| golden | `gen_golden_rlocus.py`：13 成功 + 6 错误（numpy 对 `den + k·num` 求根；缺省网格含 201 个增益；tfs/ss/zpk/离散/静态增益/零传递/系数缩放/k 顺序；错误：MIMO、负 k、空 k、`1+jD=0`、improper、5001 个增益）；`gen_golden_decimate.py`：11 成功 + 6 错误（scipy `cheby1` + `sosfiltfilt(padlen=24)` + 下采样；1-D / 多通道 / 常数 / 冲激 / r=2…50；错误：短信号、r=1/0/100001、复数、3-D） |
+| parity 与示例 | `examples/control.analysis.rlocus`、`examples/signal.rate.decimate` 的请求 / 响应、reference、`parity.yaml`；`examples.rs` 的 `rlocus_example`、`examples_numeric.rs` 的 `decimate_example` |
+| 一致性规则与变异 | `rule_rlocus`（gains、roots 形状与逐列匹配、每列排序、重算特征残差）；`rule_decimate`（y 对 scipy 参考、r/长度/通道回显、滤波器描述）；5 个代理变异 `rlocus_gains_wrong`、`rlocus_roots_wrong`、`decimate_y_wrong`、`decimate_r_wrong`、`decimate_filter_order_wrong` |
+| 文档 | `profiles/10.93-rlocus.md`、`profiles/10.94-decimate.md`；README（108 / 111、99 个算子、2634 个 golden、2923 通过）；`conformance/README.md`（88 / 99 个算子有规则，187 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能 99 个；`aeoi-bridge::select` 的 99 工具注释；`spec-src.md`；roadmap 重新生成；`reports/receipts.json` 随测试更新 |
+
+**开发中发现的问题**
+
+- **`gains` 的编码。** 第一版输出 schema 把 `gains` 写成 JSON 数组，而实现和 AEOI 的向量约定用 f64 Matrix（`{dtype, shape, data}`）；一致性检查在 CF-8 报 `is not of type 'array'`。改为 Matrix 后通过；`rule_rlocus` 用 `arr` 解码两者。
+- **schema 边界与错误码。** `k` 的负数 / 空 / 超过 5000 和 `r` 的 1 / 0 / 100001 先被 input schema 拦住，实际错误码是 `E.VALIDATION.SCHEMA` 而不是 operator validate 里的 `RANGE` / `SHAPE` / `INPUT_TOO_LARGE`；golden 与 profile 按 schema 的边界写。`rlocus` 的 `1 + k·D = 0` 不在 schema，仍由 operator 报 `E.VALIDATION.RANGE`。
+- **`rule_rlocus` 的 check 元组。** 第一版有三处返回 2 / 3 元组，运行器读 `x[2]` 崩溃；统一用 `check` / `fail`（5 元组）后通过。
+- **`rlocus` 的缺省网格与尺度。** `κ` 用 `‖den‖₁ / max(‖num‖₁, tiny)`，缺省 `0 + 200` 个对数点；`G = 1/(s(s+1)(s+2))` 的 `κ = 6`，`G = 1000/(s²+2s+2)` 的 `κ = 5e-3`；同一缺省协议用于 golden 和运行器核对。`k` 的顺序原样保留（用例 `[2, 0, 1]`）。
+- **`decimate` 与 scipy `decimate` 的边界不同。** scipy `decimate` 的缺省 `sosfiltfilt` padlen 是 21（按零的个数缩短），MATLAB `filtfilt` 的 sos 奇对称延拓是 `3·2L = 24`；两者在两端可差约 0.02。golden 用 `sosfiltfilt(padlen=24)`，AEOI `filtfilt` 与它相差约 6e-15；不要用 scipy `decimate` 直接当参考。`r = 1` 不做抽取，按 schema 拒绝；`r` 与 `nfact` 无关，n = 25 也可抽取。
+- **`decimate` 的滤波器与长度为硬约束。** 固定 8 阶 / 0.05 dB / 0.8/r，使用 4 个二阶节；信号短于 24 点报 `E.VALIDATION.SHAPE`。`n = 24` 恰好不够（filtfilt 要求 `n > nfact`），golden 覆盖这一边界；`n = 25` 成功。
+
+**结果**
+
+- 定向一致性 38 / 38（`rlocus` 19 golden + 1 方法选择；`decimate` 17 golden + 1 方法选择）；全量一致性 2923 通过 / 0 失败 / 203 跳过（3126 例）；全量 187 种代理变异（含 5 个新变异）在本地通过，CI 再运行。
+- `cargo test --workspace --release` 退出码 0（含 `rlocus_example`、`decimate_example` 与 bridge / web 测试）；`validate_examples.py` 退出码 0（2289 个 golden 请求与全部示例）；roadmap 108 / 111（97%），99 个算子，43 个内核（39 已有、1 待新写、3 推迟），v0.5 还剩 3 个。
+
 ## v0.4.64-draft（2026-12-16）
 
 起因：第 27 批，第 6 层的 `control.lti.minreal`（MATLAB `minreal(sys,tol)`）与 `control.lti.d2c`（MATLAB `d2c` 的 zoh/foh/tustin）。作者的决定（2026-12-16，一轮 AskUserQuestion）：`minreal` 保持表示（ss→ss；SISO tf→tf、zpk→zpk；MIMO tf 先转块对角实现再最小化并返回 ss，发 `W.DOMAIN.REALIZATION_DEPENDENT`）；输出 `system`、`U`、`removed`、`tolerance`；`tol` 缺省 `sqrt(eps)`、相对（ss 的 SVD 秩阈值 `tol·σ_max`；tf/zpk 的根距离 `≤ tol·max(1,|p|,|z|)`）。`d2c` 支持 `zoh` / `foh` / `tustin`（缺省 zoh；tustin 支持 prewarp），不实现 matched；输入 / 输出按 c2d 惯例（ss/tf/zpk、MIMO、`output_kind`）；连续输入报 `E.DOMAIN.NOT_DISCRETE`；zoh/foh 的负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`（不模仿 MATLAB 加状态；tustin 仍可用）。

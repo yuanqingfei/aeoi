@@ -1,0 +1,29 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.analysis.rlocus",
+ "operator_version": "0.4.0",
+ "case_family": "empty_k",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0
+   ],
+   "den": [
+    1.0,
+    1.0,
+    0.0
+   ],
+   "ts": 0.0
+  },
+  "k": []
+ },
+ "reference_env": {
+  "engine": "numpy.roots of den + k*num; default gain grid 0 + 200 log-spaced [1e-3*kappa, 1e3*kappa]",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; roots are the characteristic-polynomial roots; no breakaway/asymptote analysis"
+ },
+ "expected_error": "E.VALIDATION.SCHEMA"
+}

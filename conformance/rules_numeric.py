@@ -11,6 +11,7 @@ from fractions import Fraction
 import math
 
 import numpy as np
+import scipy.signal as sps
 
 from rules_control import check, fail, num, arr
 
@@ -2955,6 +2956,30 @@ def rule_logm(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- signal.rate.decimate (profile 10.94, parity.yaml: T2)
+def rule_decimate(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    out = []
+    try:
+        yg, yr = arr(r["y"]), arr(e["y"])
+    except Exception as ex:
+        return [fail("y decodes  [DC-1]", str(ex))]
+    if yg.shape != yr.shape:
+        return [fail("y shape equals the reference  [DC-1]", f"got {yg.shape}, reference {yr.shape}")]
+    err = float(np.max(np.abs(yg - yr))) / max(1.0, float(np.max(np.abs(yr)))) if yg.size else 0.0
+    out.append(check("y vs scipy reference (cheby1 + sosfiltfilt padlen=24 + downsample): max|Δy|/max(1,max|y_ref|) ≤ 1e-9  [DC-1]", err, 1e-9))
+    shape_ok = (num(r.get("r")) == num(e["r"]) and r.get("input_length") == e["input_length"]
+                and r.get("output_length") == e["output_length"] and r.get("channels") == e["channels"])
+    out.append(("r echo: r, input_length, output_length, channels match the reference  [DC-2]", shape_ok, None, None,
+                f"got r={r.get('r')}, n={r.get('input_length')}, ny={r.get('output_length')}, ch={r.get('channels')}"))
+    ferr = max(abs(num(r.get("cutoff_normalized")) - num(e["cutoff_normalized"])),
+               abs(num(r.get("passband_ripple_db")) - num(e["passband_ripple_db"])))
+    out.append(("filter descriptor: order=8, ripple=0.05 dB, cutoff=0.8/r, form=sos  [DC-3]",
+                r.get("filter_order") == e["filter_order"] and r.get("filter_form") == e["filter_form"] and ferr <= 1e-15,
+                None, None, f"got order={r.get('filter_order')}, form={r.get('filter_form')}, cutoff={r.get('cutoff_normalized')}, ripple={r.get('passband_ripple_db')}"))
+    return out
+
+
 RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "linalg.system.lstsq": rule_lstsq, "signal.design.cheby1": rule_cheby, "signal.design.cheby2": rule_cheby, "signal.filter.filtfilt": rule_filtfilt, "signal.design.freqz": rule_freqz, "optim.quadratic.quadprog": rule_quadprog, "optim.scalar.fminbnd": rule_fminbnd, "linalg.decomp.lu": rule_lu, "linalg.decomp.qr": rule_qr, "linalg.decomp.chol": rule_chol, "linalg.subspace.rank": rule_rank, "linalg.subspace.basis": rule_basis, "linalg.matrix.pinv": rule_pinv, "linalg.matrix.norm": rule_norm, "linalg.matrix.cond": rule_cond, "linalg.matrix.inv": rule_inv, "linalg.matrix.det": rule_det, "signal.spectral.fft": rule_fft, "ode.ivp.solve": rule_ode, "linalg.system.solve": rule_linsolve, "interp.grid.interp1": rule_interp1,
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
@@ -2964,4 +2989,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots, "fit.poly.deconv": rule_deconv, "fit.poly.residue": rule_residue,
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
          "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
-         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm}
+         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate}

@@ -1,0 +1,21 @@
+# Parity test spec — signal.rate.decimate 0.4.0 (AEOI v0.4.65-draft)
+operator: signal.rate.decimate
+references:
+  - {engine: scipy, version: "1.12.0", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_decimate.py, golden_store: "golden/python-control/signal.rate.decimate/0.4.0/*.json",
+     note: "cheby1(8,0.05,0.8/r,sos) + sosfiltfilt(padlen=24, MATLAB odd extension) + downsample; NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "decimate(x,r): Chebyshev I order 8, 0.05 dB, 0.8/r, zero-phase filtfilt, y[1:r:end]"}
+runner: "python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators signal.rate.decimate; cargo test --release -p aeoi-numeric --test examples_numeric"
+tolerance_class: T2
+compare:
+  y: "same shape as reference; max |Δy| / max(1, max|y_ref|) ≤ 1e-9 (scipy reference and the AEOI cheby1/filtfilt path agree to ~1e-14)"
+  r / lengths / channels: "exact echo: r, input_length, output_length = ceil(n/r), channels"
+  filter: "filter_order = 8, passband_ripple_db = 0.05, cutoff_normalized = 0.8/r, filter_form = sos"
+conformance_compare:
+  recomputed: "runner compares y to the scipy golden reference (cheby1 + sosfiltfilt padlen=24 + downsample), checks shapes and all descriptor fields; no self-reported check is used"
+  equivalence: "y is deterministic; no alternative edge convention is accepted (MATLAB odd extension is part of the contract)"
+case_families:
+  - {name: "1-D successes", n: 9, note: "sine/random/constant/impulse, r = 2,3,5,8,10,50; includes n=25 (just above nfact)"}
+  - {name: "multi-channel successes", n: 2, note: "2 and 3 channels, rows are channels"}
+  - {name: errors, n: 6, expect: "SHAPE ×2 (n=24 short, 3-D x), SCHEMA ×3 (r=1, r=0, r=100001), DTYPE (complex x)"}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; outputs validate against envelope+output schema"

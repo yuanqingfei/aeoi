@@ -1,0 +1,109 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.analysis.rlocus",
+ "operator_version": "0.4.0",
+ "case_family": "ss_coupled_k",
+ "request": {
+  "system": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     0.0,
+     1.0,
+     -2.0,
+     -3.0
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     0.0,
+     1.0
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     1.0,
+     0.0
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.0
+    ]
+   },
+   "ts": 0.0
+  },
+  "k": [
+   0.0,
+   1.0,
+   4.0
+  ]
+ },
+ "reference_env": {
+  "engine": "numpy.roots of den + k*num; default gain grid 0 + 200 log-spaced [1e-3*kappa, 1e3*kappa]",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; roots are the characteristic-polynomial roots; no breakaway/asymptote analysis"
+ },
+ "expected": {
+  "gains": [
+   0.0,
+   1.0,
+   4.0
+  ],
+  "roots": [
+   [
+    [
+     -2.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     -1.5000000000000007,
+     -0.866025403784439
+    ],
+    [
+     -1.5000000000000007,
+     0.866025403784439
+    ]
+   ],
+   [
+    [
+     -1.5000000000000016,
+     -1.9364916731037087
+    ],
+    [
+     -1.5000000000000016,
+     1.9364916731037087
+    ]
+   ]
+  ],
+  "closed_loop_poles": 2
+ }
+}

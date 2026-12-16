@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/signal.rate.decimate/0.4.0/output",
+  "type": "object",
+  "required": [
+    "y",
+    "r",
+    "input_length",
+    "output_length",
+    "channels",
+    "filter_order",
+    "passband_ripple_db",
+    "cutoff_normalized",
+    "filter_form"
+  ],
+  "properties": {
+    "y": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
+    },
+    "r": {
+      "type": "integer"
+    },
+    "input_length": {
+      "type": "integer"
+    },
+    "output_length": {
+      "type": "integer"
+    },
+    "channels": {
+      "type": "integer"
+    },
+    "filter_order": {
+      "type": "integer"
+    },
+    "passband_ripple_db": {
+      "type": "number"
+    },
+    "cutoff_normalized": {
+      "type": "number"
+    },
+    "filter_form": {
+      "enum": [
+        "sos"
+      ]
+    }
+  }
+}

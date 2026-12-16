@@ -1,0 +1,203 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.analysis.rlocus",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "gains": {
+      "dtype": "f64",
+      "shape": [
+        4
+      ],
+      "data": [
+        0.0,
+        0.5,
+        1.0,
+        2.0
+      ]
+    },
+    "roots": {
+      "dtype": "c128",
+      "shape": [
+        2,
+        4
+      ],
+      "data": [
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.75,
+          -0.4330127018922193
+        ],
+        [
+          0.75,
+          -0.6614378277661477
+        ],
+        [
+          0.75,
+          -0.9682458365518543
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.75,
+          0.4330127018922193
+        ],
+        [
+          0.75,
+          0.6614378277661477
+        ],
+        [
+          0.75,
+          0.9682458365518543
+        ]
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "max_relative_characteristic": 0.0,
+      "threshold": 1e-08,
+      "definition": "逐个 k、逐个根 r 取 |p(r)| / Σ|p_i|·|r|^{n−i} 的最大值，p = den + k·num；由 poly::roots 的 Newton 精修与包含半径内核求得"
+    },
+    "condition": {
+      "closed_loop_poles": 2,
+      "gains": 4,
+      "default_gains": false,
+      "k_scale": 6.0,
+      "gain_min": 0.0,
+      "gain_max": 2.0,
+      "definition": "n = den 次数；k_scale = ‖den‖₁ / max(‖num‖₁, tiny)，G = 0 时取 1；用户给的 k 按原顺序使用"
+    },
+    "error_estimate": {
+      "basis": "闭环极点 = den + k·num 的根（kernels::poly：平衡友矩阵 Schur + Newton）；Δp 对根的放大由根的条件数决定，残差为后验旁证"
+    },
+    "checks": {
+      "all_finite": true,
+      "shape_consistent": true,
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:rlocus:characteristic-polynomial-roots",
+      "routine": "rlocus::root_locus (kernels::poly::roots + lti::ss2tf)",
+      "provenance": "aeoi://operators/control.analysis.rlocus/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "siso",
+        "statement": "系统为 SISO（单输入单输出）",
+        "enforced_by": "error:E.DOMAIN.MIMO_NOT_SUPPORTED"
+      },
+      {
+        "id": "gains",
+        "statement": "k 为非负有限增益；用户给的 k 按原顺序使用，缺省用 0 + 200 个系统尺度自适应的对数增益",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "no_infinite_pole",
+        "statement": "1 + k·D ≠ 0，保证闭环特征多项式不降次、极点在有限处",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "root_condition",
+        "statement": "闭环极点按系数求根；重根 / 近重根处位置对系数扰动敏感",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "闭环极点 = den + k·num 的根（kernels::poly：平衡友矩阵 Schur + Newton）；Δp 对根的放大由根的条件数决定，残差为后验旁证"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "shape_consistent": true,
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "shape_consistent": "full",
+        "residual_small": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:07aca5213cb404af79e55f25cc1f40623006b02dda3d9410ee26fb3954e8cdf3",
+      "result": "sha256:d1c26de6413ead7b0659214bdecfcab6cdf14dda7ff0e3cdf40b43883d217ffe",
+      "output_hash": "sha256:ef9aefd5625d35df0c4518332a7aff3bedd2d029049fda7451f73248ba8a7b92",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.analysis.rlocus@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:cfdf71d06d314c54afc6f72eb3d2c5b81f2432c51c227537ec4136f4af837e18",
+    "output_hash": "sha256:ef9aefd5625d35df0c4518332a7aff3bedd2d029049fda7451f73248ba8a7b92",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 22.215149
+  }
+}

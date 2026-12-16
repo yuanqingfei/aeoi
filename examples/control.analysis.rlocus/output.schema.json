@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.analysis.rlocus/0.4.0/output",
+  "type": "object",
+  "required": [
+    "gains",
+    "roots"
+  ],
+  "properties": {
+    "gains": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实际使用的增益 k [m]（缺省含 0）"
+    },
+    "roots": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "闭环极点 c128 [n, m]：第 j 列对应 k[j]，每列按 (实部, 虚部) 升序；n = den 次数"
+    }
+  }
+}

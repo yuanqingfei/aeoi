@@ -1232,3 +1232,31 @@ fn residue_example() {
     let er = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(er["error"]["code"], "E.VALIDATION.ZERO_DENOMINATOR");
 }
+
+#[test]
+fn decimate_example() {
+    let op = "signal.rate.decimate";
+    let dir = format!("examples/{op}");
+    for (rq, resp) in [("request.json", "response.success.json"), ("request.multi.json", "response.multi.json"), ("request.constant.json", "response.constant.json")] {
+        let e = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(e["status"], "ok", "{rq}: {}", e["error"]);
+        assert_hash_on_same_platform(&e, &read(&format!("{dir}/{resp}")), &format!("{op} {rq}: bitwise example"));
+        let rf = read(&format!("{dir}/reference.python-control.json"))[rq].clone();
+        assert_eq!(e["result"]["r"], rf["r"]);
+        assert_eq!(e["result"]["input_length"], rf["input_length"]);
+        assert_eq!(e["result"]["output_length"], rf["output_length"]);
+        assert_eq!(e["result"]["channels"], rf["channels"]);
+        assert_eq!(e["result"]["filter_order"], 8);
+        assert_eq!(e["result"]["filter_form"], "sos");
+        assert_eq!(e["trust"]["checks"]["all_finite"], true);
+        // y vs the scipy reference; SOS filtfilt agrees to ~1e-14, tolerance 1e-9
+        let (a, b) = (e["result"]["y"]["data"].as_array().unwrap(), rf["y"]["data"].as_array().unwrap());
+        assert_eq!(a.len(), b.len());
+        let worst = a.iter().zip(b).map(|(x, y)| (x.as_f64().unwrap() - y.as_f64().unwrap()).abs()).fold(0.0, f64::max);
+        assert!(worst <= 1e-9, "{rq}: y diff {worst}");
+    }
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["status"], "error");
+    assert_eq!(er["error"]["code"], "E.VALIDATION.SCHEMA");
+    assert_eq!(er["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+}

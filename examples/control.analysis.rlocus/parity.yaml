@@ -1,0 +1,24 @@
+# Parity test spec — control.analysis.rlocus 0.4.0 (AEOI v0.4.65-draft)
+operator: control.analysis.rlocus
+references:
+  - {engine: numpy, version: "1.26.3", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_rlocus.py, golden_store: "golden/python-control/control.analysis.rlocus/0.4.0/*.json",
+     note: "roots of den + k*num; default gain grid 0 + 200 log-spaced [1e-3*kappa, 1e3*kappa]; NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "[r,k] = rlocus(sys); r columns correspond to gains; adaptive default gains are not reproduced"}
+runner: "python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators control.analysis.rlocus; cargo test --release -p aeoi-control --test examples"
+tolerance_class: T2
+compare:
+  gains: "exact vector (default grid formula or user k in input order)"
+  roots: "c128 [n, m]; column j = roots of den + k[j]*num, sorted by (real, imag); matched to the golden roots with 1e-10 * max(1, kappa_root) relative tolerance"
+  residual: "|p(r)| / Σ|p_i||r|^{n−i} ≤ 1e-8 for every returned root (runner recomputes p = den + k*num)"
+  infinite_pole: "1 + k*D = 0 (leading coefficient of den + k*num vanishes): E.VALIDATION.RANGE; no infinite root is returned"
+conformance_compare:
+  recomputed: "runner compares gains, root shape and each column to the golden roots, verifies per-column sorting and recomputes the characteristic residual; no self-reported residual is used for the accuracy verdict"
+  equivalence: "roots are unique for a given gain (repeated roots may be arbitrarily ordered within equal real/imag); gains are compared exactly"
+case_families:
+  - {name: "tf successes", n: 7, note: "second/third order, lead zero, unstable, complex pair, discrete, static gain, zero transfer"}
+  - {name: "ss / zpk successes", n: 2, note: "coupled ss and zpk"}
+  - {name: "default / scaled gains", n: 2, note: "0 + 200 log-spaced gains around kappa; scaled coefficient kappa"}
+  - {name: "k order", n: 1, note: "user k = [2, 0, 1] preserved"}
+  - {name: errors, n: 6, expect: "MIMO_NOT_SUPPORTED, SCHEMA ×3 (negative k, empty k, 5001 gains), RANGE (1+kD=0), IMPROPER_SYSTEM"}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; every emitted code declared in the manifest; outputs validate against envelope+output schema"

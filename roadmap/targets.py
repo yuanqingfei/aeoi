@@ -97,7 +97,7 @@ add("控制", [
     ("nyquist",   "control.lti.nyquist",       "done", ["frpipe", "poly"]),
     ("nichols",   "control.lti.nichols",       "todo", ["freqresp"]),
     ("margin",    "control.analysis.margin",   "done", ["freqresp", "poly", "frpipe"]),
-    ("rlocus",    "control.analysis.rlocus",   "todo", ["poly", "lti"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 28）
+    ("rlocus",    "control.analysis.rlocus",   "done", ["poly", "lti"]),  # v0.4.65 (batch 28)
     ("pole",      "control.lti.poles_zeros",   "done", ["lti", "freqresp"]),
     ("zero",      "control.lti.poles_zeros",   "done", ["lti"]),
     ("feedback",  "control.lti.feedback",      "done", ["lti"]),
@@ -159,7 +159,7 @@ add("信号", [
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
     ("resample",  "signal.rate.resample",      "done", ["op:fir1", "filter", "window"]),
-    ("decimate",  "signal.rate.decimate",      "todo", ["iir", "op:filtfilt"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 28）
+    ("decimate",  "signal.rate.decimate",      "done", ["iir", "op:filtfilt"]),  # v0.4.65 (batch 28)
     ("findpeaks", "signal.measure.findpeaks",  "done", ["peaks"]),
 ])
 add("多项式、插值、拟合", [

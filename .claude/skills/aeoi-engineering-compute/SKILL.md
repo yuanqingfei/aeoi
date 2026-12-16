@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 97 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 99 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -76,6 +76,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - balreal 只平衡严格稳定部分（连续 Re λ < 0，离散 |λ| < 1）；不稳定和边界（虚轴 / 单位圆）模态不做平衡，排在稳定块之后，g 对应位置为 `"Inf"`，并警告 `W.DOMAIN.UNSTABLE_SYSTEM`。输出用当前 MATLAB 的 `TL` / `TR`（不是旧 `T` / `Ti`）；它们不是逐元素唯一的。输入必须最小，否则 `E.DOMAIN.NONMINIMAL_REALIZATION`；MIMO tf 的块对角实现通常非最小，需要先给最小 ss。非 ss 输入会发 `W.DOMAIN.REALIZATION_DEPENDENT`。
   - minreal 保持输入表示：ss→ss、SISO tf→tf、zpk→zpk；MIMO tf 先转块对角实现再最小化并返回 ss（发 `W.DOMAIN.REALIZATION_DEPENDENT`）。输出 `U`（仅 ss / MIMO tf 的 Kalman 正交变换）、`removed`（删去状态数或对消零极对数）、`tolerance`（缺省 sqrt(eps)，相对；可传 `tol`）。零分子视为零系统并删去全部分母极点；`U` 不唯一，不要逐元素比较。
   - d2c 接受离散系统（ts > 0）；连续输入报 `E.DOMAIN.NOT_DISCRETE`。方法 zoh（缺省）/foh/tustin；tustin 可配 `prewarp_frequency`；不实现 matched。zoh/foh 要求 A_d 无零特征值、无负实轴特征值，否则报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`（可改用 tustin）；tustin 要求 A_d + I 可逆。输出 `method`、`effective_ts_for_formula` 与连续 `system`（ts = 0）。
+  - rlocus 只做 SISO 根轨迹（1 + k·G = 0 的闭环极点）；k 可选、非负，缺省 0 + 200 个系统尺度自适应对数增益；`roots` 是 c128 [n, m]（每列一个增益，按实部 / 虚部升序）；不做 breakaway / asymptotes，不接受 MIMO / 负增益；1 + k·D = 0 报 `E.VALIDATION.RANGE`。
+  - decimate 是 MATLAB 缺省 IIR 抽取：Chebyshev I 8 阶、0.05 dB、0.8/r，零相位 filtfilt（MATLAB 奇对称延拓），再每 r 点取一；r ≥ 2；x 为 [n] 或 [k, n]（每行一个通道），n > 24；输出 y 与 r、长度、通道、滤波器描述；不实现 FIR / r = 1 / 自定义阶数 / 复数信号。
   - 分布函数的尾概率用 `tail = upper` 直接算，不要用 1 − cdf（远尾会变成 0）；指数分布参数是均值 mu、Gamma 是尺度 b（同 MATLAB，不是速率）。
   - ttest 只给 y 时是成对检验（同 MATLAB ttest(x, y)）；独立两样本要写 `test = two_sample`，方差不等再加 `vartype = unequal`。报告时给 p 和区间，不要只说 h。
 - 线性代数：
@@ -100,11 +102,11 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（97 个）
+## 算子目录（99 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
-### 控制系统（29）
+### 控制系统（30）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | control_lti_convert | tf / ss / zpk | system, to | 在三种表示之间互转，并给出转换残差 |
@@ -135,8 +137,9 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_lti_balreal | balreal | system | 平衡状态空间实现；稳定块在前，g 为稳定 Hankel 奇异值降序 + 不稳定 / 边界模态 "Inf"；输出 TL/TR（当前 MATLAB 命名）；要求最小实现，否则报 `E.DOMAIN.NONMINIMAL_REALIZATION`；MIMO tf 先转块对角实现、通常非最小 |
 | control_lti_minreal | minreal | system | 最小实现 / 零极点对消；保持 ss→ss、SISO tf/zpk→同类型，MIMO tf→ss；输出 U/removed/tolerance；缺省相对容差 sqrt(eps)，可传 tol |
 | control_lti_d2c | d2c | system | 离散→连续；zoh（缺省）/foh/tustin + 可选 prewarp；连续输入报 `E.DOMAIN.NOT_DISCRETE`；zoh/foh 的负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT` |
+| control_analysis_rlocus | rlocus | system, k（可选） | SISO 根轨迹；roots 为 c128 [n,m]（每列一个增益），缺省 0 + 200 个自适应对数增益；不做 breakaway，MIMO / 负增益不支持 |
 
-### 信号处理（15）
+### 信号处理（16）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | signal_spectral_fft | fft / ifft / fft2 / ifft2 | x | 缺省 backward 归一化，给出频率轴；dimension = 1（缺省，可选单边谱）或 2（二维 fft2/ifft2，可选 n2 = [m, n]，另给行向频率轴 frequency_row） |
@@ -154,6 +157,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | signal_filter_filtfilt | filtfilt | x + 滤波器 | 零相位滤波；两端按 MATLAB 的方式奇延拓 |
 | signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
 | signal_rate_resample | resample | x, p, q | 滤波器同 MATLAB（firls × Kaiser，n = 10、β = 5），输出长度 ⌈n·p/q⌉；x 每行一个通道；两端有边缘效应 |
+| signal_rate_decimate | decimate | x, r | MATLAB 缺省 Chebyshev I 8 阶、0.05 dB、0.8/r + 零相位 filtfilt + 每 r 点取一；r ≥ 2；n > 24；输出长度 ⌈n/r⌉；不做 FIR / r=1 / 自定义阶数 / 复数 |
 
 ### 线性代数（19）
 | 工具 | MATLAB | 必填 | 要点 |

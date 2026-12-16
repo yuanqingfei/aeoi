@@ -200,6 +200,11 @@ PROXY_EXPECT = {
     "d2c_A_wrong": ("control.lti.d2c", "transfer-function values"),
     "d2c_method_wrong": ("control.lti.d2c", "method matches the request"),
     "d2c_tf_num_wrong": ("control.lti.d2c", "response vs the continuous reference"),
+    "rlocus_gains_wrong": ("control.analysis.rlocus", "gains: m values equal"),
+    "rlocus_roots_wrong": ("control.analysis.rlocus", "roots per gain"),
+    "decimate_y_wrong": ("signal.rate.decimate", "y vs scipy reference"),
+    "decimate_r_wrong": ("signal.rate.decimate", "r echo"),
+    "decimate_filter_order_wrong": ("signal.rate.decimate", "filter descriptor"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

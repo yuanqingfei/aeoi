@@ -571,3 +571,32 @@ fn d2c_example() {
     assert_eq!(x["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
     assert!(!x["error"]["remediation"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn rlocus_example() {
+    let h = HostCtx::default();
+    let dir = "examples/control.analysis.rlocus";
+    let env = call("control.analysis.rlocus", &read(&format!("{dir}/request.json")), &h);
+    assert_eq!(env["status"], "ok", "{}", env["error"]);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.success.json")), "rlocus default example: bitwise determinism on this platform");
+    assert_eq!(env["result"]["gains"]["shape"], serde_json::json!([201]));
+    assert_eq!(env["result"]["roots"]["shape"], serde_json::json!([3, 201]));
+    assert_eq!(env["trust"]["checks"]["residual_small"], true);
+    let ref_ = read(&format!("{dir}/reference.python-control.json"));
+    let gref = fvec(&ref_["request.json"]["gains"]);
+    let gg = fvec(&env["result"]["gains"]["data"]);
+    assert_eq!(gg.len(), gref.len());
+    for (a, b) in gg.iter().zip(&gref) {
+        assert!((a - b).abs() <= 1e-12 * b.abs().max(1.0), "{a} vs {b}");
+    }
+    for (rq, resp, n, m) in [("request.k.json", "response.k.json", 3usize, 5usize), ("request.discrete.json", "response.discrete.json", 2usize, 4usize)] {
+        let e = call("control.analysis.rlocus", &read(&format!("{dir}/{rq}")), &h);
+        assert_eq!(e["status"], "ok", "{rq}: {}", e["error"]);
+        assert_hash_on_same_platform(&e, &read(&format!("{dir}/{resp}")), &format!("rlocus {rq}: bitwise determinism on this platform"));
+        assert_eq!(e["result"]["roots"]["shape"], serde_json::json!([n, m]));
+    }
+    let x = call("control.analysis.rlocus", &read(&format!("{dir}/request.error.json")), &h);
+    assert_eq!(x["status"], "error");
+    assert_eq!(x["error"]["code"], "E.VALIDATION.SCHEMA");
+    assert_eq!(x["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+}

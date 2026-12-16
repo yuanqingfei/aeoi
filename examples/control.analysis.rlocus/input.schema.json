@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.analysis.rlocus/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "system"
+  ],
+  "properties": {
+    "system": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
+      "description": "SISO、proper 的 LTI（ss/tf/zpk；连续 ts=0 或离散 ts>0）；MIMO 报 E.DOMAIN.MIMO_NOT_SUPPORTED"
+    },
+    "k": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "minItems": 1,
+      "maxItems": 5000,
+      "description": "非负反馈增益向量（k ≥ 0，有限，1…5000 个）；省略时用 0 + 200 个系统尺度自适应的对数增益",
+      "x-aeoi-provenance": "user"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}
