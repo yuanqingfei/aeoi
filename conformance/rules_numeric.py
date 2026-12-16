@@ -687,6 +687,167 @@ def _ivec(o, n, default):
     return arr(o).astype(float).ravel()
 
 
+def _strip_leading(x):
+    x = np.asarray(x, float).ravel()
+    k = 0
+    while k < len(x) - 1 and x[k] == 0.0:
+        k += 1
+    return x[k:], k
+
+
+def _groups_from_sizes(p):
+    """Group sizes of consecutive *exactly equal* poles (the contract for repeated poles)."""
+    out = []
+    i = 0
+    p = list(p)
+    while i < len(p):
+        j = i + 1
+        while j < len(p) and p[j] == p[i]:
+            j += 1
+        out.append(j - i)
+        i = j
+    return out
+
+
+def _groups_from_multiplicity(m):
+    """Expected group sizes from the golden multiplicity-per-entry list."""
+    out = []
+    i = 0
+    m = list(m)
+    while i < len(m):
+        k = int(m[i])
+        if k < 1 or i + k > len(m) or any(int(x) != k for x in m[i:i + k]):
+            return None
+        out.append(k)
+        i += k
+    return out
+
+
+def rule_deconv(case, env, manifest, req=None, expected=None):
+    """fit.poly.deconv: lengths, exact reconstruction, truth, leading-zero warning."""
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    u = arr(req["u"]).astype(float).ravel()
+    v = arr(req["v"]).astype(float).ravel()
+    us, ku = _strip_leading(u)
+    vs, kv = _strip_leading(v)
+    q = arr(r["q"]).astype(float).ravel()
+    rem = arr(r["r"]).astype(float).ravel()
+    m, n = len(us), len(vs)
+    q_len = 1 if m < n else m - n + 1
+    codes = [w.get("code") for w in (env.get("warnings") or [])]
+    claims = (env.get("trust") or {}).get("checks") or {}
+    want_warn = ku > 0 or kv > 0
+    out = [
+        ("q length = max(1, len(stripped u) − len(stripped v) + 1)  [10.89 DC-2]", len(q) == q_len, None, None, f"got {len(q)}, want {q_len}"),
+        ("r length = len(stripped u) (remainder padded to u)  [10.89 DC-2]", len(rem) == m, None, None, f"got {len(rem)}, want {m}"),
+        ("q and r finite  [10.89 DC-5]", bool(np.all(np.isfinite(q)) and np.all(np.isfinite(rem))), None, None, "non-finite coefficient"),
+        ("leading-zero warning exactly when a leading exact 0 was removed  [10.89 DC-1, T-6]", (("W.VALIDATION.LEADING_ZEROS_STRIPPED" in codes) == want_warn), None, None, f"removed u={ku}, v={kv}; warnings={codes}"),
+    ]
+    if m < n:
+        rec = max([0.0] + [abs(rem[i] - us[i]) for i in range(min(m, len(rem)))])
+        if len(q) and abs(q[0]) != 0.0:
+            rec = float("inf")
+        scale = max(1.0, float(np.max(np.abs(us))) if m else 0.0)
+    else:
+        conv = np.zeros(m, float)
+        for i, vi in enumerate(vs):
+            for j, qj in enumerate(q):
+                if i + j < m:
+                    conv[i + j] += vi * qj
+        rec = float(np.max(np.abs(conv[:m] + rem[:m] - us[:m]))) if m else 0.0
+        scale = max(1.0, float(np.max(np.abs(us))) if m else 0.0, float(np.max(np.abs(vs))) * float(np.max(np.abs(q))) if len(q) else 0.0)
+    out.append(check("reconstruction: conv(v,q) + r = u, recomputed by the runner  [10.89 DC-4]", rec / scale, 1e-9))
+    if "q_ref" in e and len(q) == len(e["q_ref"]):
+        qref = np.asarray(e["q_ref"], float)
+        out.append(check("q vs golden truth  [10.89 DC-3]", float(np.max(np.abs(q - qref))) / max(1.0, float(np.max(np.abs(qref)))) if len(q) else 0.0, 1e-8))
+    if "r_ref" in e and len(rem) == len(e["r_ref"]):
+        rref = np.asarray(e["r_ref"], float)
+        out.append(check("r vs golden truth  [10.89 DC-3]", float(np.max(np.abs(rem - rref))) / max(1.0, float(np.max(np.abs(rref)))) if len(rem) else 0.0, 1e-8))
+    out += [
+        ("reconstruction_small = true  [10.89 DC-5]", claims.get("reconstruction_small") is True, None, None, f"got {claims.get('reconstruction_small')}"),
+        ("all_finite = true  [10.89 DC-5]", claims.get("all_finite") is True, None, None, f"got {claims.get('all_finite')}"),
+        ("claim verified  [10.89 DC-5]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "verified", None, None, "claim is not verified"),
+    ]
+    return out
+
+
+def rule_residue(case, env, manifest, req=None, expected=None):
+    """fit.poly.residue: ordering/grouping, truth, reconstruction identity, cluster flags."""
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    b = arr(req["b"]).astype(float).ravel()
+    a = arr(req["a"]).astype(float).ravel()
+    bs, kb = _strip_leading(b)
+    as_, ka = _strip_leading(a)
+    pp = arr(r["p"])
+    rr = arr(r["r"])
+    kk = arr(r["k"]).astype(float).ravel()
+    pref = arr(e["p_ref"])
+    rref = arr(e["r_ref"])
+    kref = np.asarray(e["k_ref"], float).ravel()
+    mult = [int(x) for x in e["multiplicity"]]
+    ref_groups = _groups_from_multiplicity(mult)
+    out_groups = _groups_from_sizes(pp)
+    codes = [w.get("code") for w in (env.get("warnings") or [])]
+    claims = (env.get("trust") or {}).get("checks") or {}
+    flagged = bool(case.get("expect_postcondition_failed"))
+    out = [
+        ("r, p and k have the same pole count  [10.88 RS-2]", len(rr) == len(pp) == len(pref), None, None, f"r={len(rr)}, p={len(pp)}, ref={len(pref)}"),
+        ("r/p/k finite  [10.88 RS-5]", bool(np.all(np.isfinite(rr)) and np.all(np.isfinite(pp)) and np.all(np.isfinite(kk))), None, None, "non-finite output"),
+        ("pole grouping (same p repeated, residues low-to-high)  [10.88 RS-3]", out_groups == ref_groups, None, None, f"got group sizes {out_groups}, want {ref_groups}"),
+        ("leading-zero warning exactly when a leading exact 0 was removed  [10.88 RS-1, T-6]", (("W.VALIDATION.LEADING_ZEROS_STRIPPED" in codes) == (kb > 0 or ka > 0)), None, None, f"removed b={kb}, a={ka}; warnings={codes}"),
+    ]
+    if len(rr) != len(pp) or len(pp) != len(pref) or len(kk) != len(kref) or out_groups != ref_groups:
+        return out
+    if flagged:
+        out += [
+            ("flagged residue case: residues_resolved = false  [10.88 RS-6]", claims.get("residues_resolved") is False, None, None, f"got {claims.get('residues_resolved')}"),
+            ("flagged residue case: claim unverified  [10.88 RS-6]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "unverified", None, None, "claim is not unverified"),
+            ("flagged residue case: CLUSTERED_ROOTS warning present  [10.88 RS-6]", "W.ACCURACY.CLUSTERED_ROOTS" in codes, None, None, f"warnings={codes}"),
+            ("flagged residue case: r/p/k still returned  [10.88 RS-6]", len(rr) > 0 and len(pp) > 0, None, None, "no result returned"),
+        ]
+        return out
+    out += [
+        ("residues_resolved = true on a non-cluster case  [10.88 RS-6]", claims.get("residues_resolved") is True, None, None, f"got {claims.get('residues_resolved')}"),
+        ("reconstruction_small = true  [10.88 RS-5]", claims.get("reconstruction_small") is True, None, None, f"got {claims.get('reconstruction_small')}"),
+        ("all_finite = true  [10.88 RS-5]", claims.get("all_finite") is True, None, None, f"got {claims.get('all_finite')}"),
+        ("claim verified  [10.88 RS-5]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "verified", None, None, "claim is not verified"),
+    ]
+    # p / r / k against the known-root mpmath truth.
+    def cmp(actual, ref):
+        if len(actual) == 0:
+            return 0.0
+        denom = np.maximum(1.0, np.abs(ref))
+        return float(np.max(np.abs(actual - ref) / denom))
+    out += [
+        check("p vs golden truth  [10.88 RS-4]", cmp(pp, pref), 1e-8),
+        check("r vs golden truth  [10.88 RS-4]", cmp(rr, rref), 1e-8),
+        check("k vs golden truth  [10.88 RS-4]", (0.0 if len(kk) == 0 else float(np.max(np.abs(kk - kref)) / max(1.0, float(np.max(np.abs(kref)))))), 1e-8),
+    ]
+    # Independent re-evaluation of B/A = Σ r_i/(s−p_i)^k + k(s) at generic points.
+    worst = 0.0
+    for s in [0.37 + 0.11j, -2.3 + 1.7j, 3.1 - 0.9j]:
+        den = np.polyval(as_, s)
+        if abs(den) < 1e-14 * max(1.0, float(np.max(np.abs(as_)))):
+            continue
+        lhs = np.polyval(bs, s) / den
+        rhs = 0j
+        i = 0
+        for m0 in ref_groups:
+            p0 = pp[i]
+            for power in range(1, m0 + 1):
+                rhs += rr[i + power - 1] / (s - p0) ** power
+            i += m0
+        if len(kk):
+            rhs += np.polyval(kk, s)
+        worst = max(worst, float(abs(lhs - rhs) / max(1.0, abs(lhs))))
+    out.append(check("rational reconstruction B/A = Σ r/(s−p)^k + k(s), recomputed by the runner  [10.88 RS-5]", worst, 1e-7))
+    return out
+
+
 def rule_intlinprog(case, env, manifest, req=None, expected=None):
     """optim.linear.intlinprog: feasibility / integrality / gap / fixed truth; flagged limits."""
     req = req or case["request"]
@@ -2795,7 +2956,7 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "nonlinear.root.fzero": rule_fzero, "nonlinear.system.fsolve": rule_fsolve,
          "optim.linear.linprog": rule_linprog, "optim.linear.intlinprog": rule_intlinprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
-         "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
+         "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots, "fit.poly.deconv": rule_deconv, "fit.poly.residue": rule_residue,
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
          "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
          "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm}

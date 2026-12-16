@@ -1,0 +1,155 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "fit.poly.deconv",
+  "version": "0.5.0",
+  "title": "Polynomial long division",
+  "description": "多项式长除法（= MATLAB deconv(u, v) 的两输入形式）：把 u 除以 v，返回商 q 和余数 r，使 u = conv(v, q) + r。u 是被除式、v 是除式；系数从最高次到常数项。最高次精确 0 系数会被去掉（警告）；q 长度为 max(1, len(u)−len(v)+1)，r 补零到 len(u)。只做多项式长除法，不支持 3 参数的 least-squares 反卷积。",
+  "category": "analysis",
+  "tags": [
+    "polynomial",
+    "deconv",
+    "division",
+    "long-division"
+  ],
+  "applicability": {
+    "preconditions": [
+      "u、v 为有限实数一维 [m]/[n]，非空",
+      "v 不是零多项式",
+      "次数不超过 max_degree（按原始长度检查；前导 0 去掉后计入结果）"
+    ],
+    "not_for": [
+      "3 参数 least-squares 反卷积（deconv(u,v,method=...) / shape）",
+      "信号卷积反演的统计版本",
+      "复数系数",
+      "稀疏向量"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "去掉最高次精确 0 系数；按降幂长除法：q_k = r_k/v_0，随后 r_{k+j} ← r_{k+j} − q_k v_j；余数取最后 n−1 个系数并补零到 m 位，使 conv(v,q)+r=u。m<n 时 q=[0]、r=u。共享内核 poly::deconv。",
+    "references": [
+      {
+        "type": "software",
+        "cite": "MATLAB deconv 的公开文档（两输入多项式长除法 [q,r]=deconv(u,v)：u 被除式、v 除式；长度约定；3 参数 least-squares 形式不在本版本范围内）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "poly::deconv",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_degree": 500
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/fit.poly.deconv/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.NUMERICAL.OVERFLOW",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED"
+  ],
+  "mcp": {
+    "tool_name": "fit_poly_deconv",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:deconv:polynomial-long-division",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "u、v 的系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nonzero_divisor",
+        "statement": "v 不是零多项式",
+        "enforced_by": "error:E.VALIDATION.ZERO_DENOMINATOR"
+      },
+      {
+        "id": "leading_zeros_stripped",
+        "statement": "最高次精确 0 被去掉，次数按去掉后计",
+        "enforced_by": "warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"
+      },
+      {
+        "id": "order",
+        "statement": "系数按降幂排列（最高次在前）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "reconstruction_small",
+      "all_finite"
+    ],
+    "coverage": {
+      "reconstruction_small": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "reconstruction_small": [
+        "/q",
+        "/r"
+      ],
+      "all_finite": [
+        "/q",
+        "/r"
+      ]
+    }
+  }
+}

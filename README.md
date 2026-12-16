@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-AEOI 是面向 AI Agent 的工程计算接口规范（v0.4.59-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
+AEOI 是面向 AI Agent 的工程计算接口规范（v0.4.60-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
 让 AI 做工程计算，难点不在"算出一个数"，而在于知道这个数能不能信。AEOI 的每个算子除了返回结果，还要说明：
 
@@ -35,18 +35,18 @@ v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规�
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 16 |
-| 多项式、插值、拟合 | 10 | 8 |
+| 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 101（91%） |
+| 合计 | 111 | 103（93%） |
 
-这 101 个函数由 92 个 AEOI 算子提供（几个 MATLAB 函数可以是同一个算子的选项，例如 `dlyap` 就是 `lyap` 的 `type = "discrete"`）：
+这 103 个函数由 94 个 AEOI 算子提供（几个 MATLAB 函数可以是同一个算子的选项，例如 `dlyap` 就是 `lyap` 的 `type = "discrete"`）：
 
 - 控制（26 个）：`control.lti.{convert, step, impulse, lsim, bode, nyquist, poles_zeros, dcgain, c2d, pade, series, parallel, feedback, stepinfo}`、`control.analysis.{margin, ctrb_obsv, loopsens}`、`control.design.{lqr, dlqr, place, pid, pidtune, kalman}`、`control.math.{lyap, care, dare}`
 - 线性代数（19 个）：`linalg.system.{solve, lstsq}`、`linalg.func.{expm, sqrtm, logm}`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur, geig}`
 - 信号（15 个）：`signal.spectral.{fft, pwelch, xcorr, spectrogram, hilbert}`、`signal.design.{butter, cheby1, cheby2, freqz, fir1}`、`signal.filter.{filter, filtfilt, conv}`、`signal.measure.findpeaks`、`signal.rate.resample`
-- 多项式、插值与拟合（7 个）：`interp.grid.{interp1, spline, interp2}`、`fit.poly.{polyfit, polyval, roots}`、`fit.nonlinear.lsqcurvefit`
+- 多项式、插值与拟合（9 个）：`interp.grid.{interp1, spline, interp2}`、`fit.poly.{polyfit, polyval, roots, residue, deconv}`、`fit.nonlinear.lsqcurvefit`
 - 微积分与 ODE（5 个）：`ode.ivp.solve`（ode45、ode23）、`calculus.quadrature.{integral, integral2, trapz}`、`calculus.diff.gradient`
 - 非线性方程与优化（11 个）：`nonlinear.root.fzero`、`nonlinear.system.fsolve`、`optim.linear.{linprog, intlinprog}`、`optim.quadratic.quadprog`、`optim.local.{fmincon, fminsearch, fminunc}`、`optim.scalar.fminbnd`、`optim.lsq.{lsqnonlin, lsqlin}`
 - 统计（9 个）：`stats.describe.{moments, quantile, cov, histcounts}`、`stats.regression.{regress, fitlm}`、`stats.distribution.eval`、`stats.test.ttest`、`stats.multivariate.pca`
@@ -60,7 +60,7 @@ v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规�
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。
 - **浏览器版，不用安装**：https://yuanqingfei.me/aeoi/ 。全部算子编译成 WebAssembly 在页面里运行；可以用自己的 Gemini / OpenRouter key 对话，也可以用"直接计算"模式输入 MATLAB 语句（`inv(A)`、`[V, D] = eig(A)`、`ttest(x, 5)` 等），不经过模型。
-- **从源码构建（含全部 92 个算子）**：
+- **从源码构建（含全部 94 个算子）**：
 
   ```
   cd rust
@@ -74,8 +74,8 @@ v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规�
 
 ## 怎么保证算得对
 
-- **参考值**：golden 用例共 2447 个。`golden/python-control/` 的参考值来自 python-control / numpy / scipy，`golden/mpmath/` 是高精度（50 / 60 位）或精确有理数的真值。**参考值都不是 MATLAB 算的**；约定按 MATLAB 的文档定，还没在 MATLAB 里实跑核对（`matlab/` 下有待运行的脚本）。
-- **一致性套件**（`conformance/`，规范 9.4）：只经 MCP 驱动被测实现，容差来自套件，不来自实现自报的值。参考实现目前 2720 通过 / 0 失败。有 Python 第二实现，还有一百多种代理变异，用来证明规则抓得住错误。
+- **参考值**：golden 用例共 2505 个。`golden/python-control/` 的参考值来自 python-control / numpy / scipy / mpmath（`fit.poly.residue` 与 `deconv` 用已知分解 + 60 位高精度和精确有理数），`golden/mpmath/` 是高精度（50 / 60 位）或精确有理数的真值。**参考值都不是 MATLAB 算的**；约定按 MATLAB 的文档定，还没在 MATLAB 里实跑核对（`matlab/` 下有待运行的脚本）。
+- **一致性套件**（`conformance/`，规范 9.4）：只经 MCP 驱动被测实现，容差来自套件，不来自实现自报的值。参考实现目前 2780 通过 / 0 失败。有 Python 第二实现，还有一百多种代理变异，用来证明规则抓得住错误。
 - **共享内核**：所有算子的数值计算都调用 `aeoi-core::kernels` 里的 39 个共享内核与求解流程（LU / QR / Cholesky、SVD、实 / 复 Schur、广义 Schur（QZ）、FFT、Riccati、自适应积分、Runge–Kutta、BFGS、分支定界（MILP）等）。一个算子用到另一个算子的计算时，调用同一段代码（规范 11.5）。外部数值代码只剩 nalgebra（矩阵容器与乘法）和编入的 Rust `libm`。
 - **CI**：每次推送都检查生成文件与唯一来源一致，并跑全部 Rust 测试、一致性套件、变异测试，以及浏览器版与原生版的逐位比较。
 

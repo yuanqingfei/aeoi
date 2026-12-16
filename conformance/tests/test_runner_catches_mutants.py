@@ -184,6 +184,12 @@ PROXY_EXPECT = {
     "intlinprog_fval_wrong": ("optim.linear.intlinprog", "fval vs golden optimum"),
     "intlinprog_x_infeasible": ("optim.linear.intlinprog", "primal feasibility"),
     "intlinprog_overclaim": ("optim.linear.intlinprog", "optimal=false"),
+    "deconv_q_wrong": ("fit.poly.deconv", "q vs golden truth"),
+    "deconv_r_wrong": ("fit.poly.deconv", "r vs golden truth"),
+    "residue_r_wrong": ("fit.poly.residue", "r vs golden truth"),
+    "residue_p_wrong": ("fit.poly.residue", "p vs golden truth"),
+    "residue_k_wrong": ("fit.poly.residue", "k vs golden truth"),
+    "residue_overclaim": ("fit.poly.residue", "flagged residue case"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

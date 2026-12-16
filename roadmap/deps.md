@@ -288,13 +288,15 @@ graph BT
 
 ## 4. 多项式、插值、拟合
 
-7 个算子（覆盖本类 8 / 10 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
+9 个算子（覆盖本类 10 / 10 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
 
 ```mermaid
 graph BT
   o_fit_poly_polyfit(["polyfit"]):::op
   o_fit_poly_polyval(["polyval"]):::op
   o_fit_poly_roots(["roots"]):::op
+  o_fit_poly_residue(["residue"]):::op
+  o_fit_poly_deconv(["deconv"]):::op
   o_interp_grid_interp1(["interp1 / makima"]):::op
   o_interp_grid_spline(["makima / spline/pchip"]):::op
   o_interp_grid_interp2(["interp2"]):::op
@@ -315,6 +317,8 @@ graph BT
   o_fit_poly_polyval --> poly
   o_fit_poly_polyval --> sum
   o_fit_poly_roots --> poly
+  o_fit_poly_residue --> poly
+  o_fit_poly_deconv --> poly
   o_interp_grid_interp1 --> spline
   o_interp_grid_spline --> spline
   o_interp_grid_interp2 --> spline

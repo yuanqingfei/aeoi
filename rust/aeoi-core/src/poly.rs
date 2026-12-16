@@ -1,5 +1,6 @@
 //! Real polynomials in descending powers (spec T-5) and root finding.
 use crate::lti::{eigenvalues, poly_from_roots, C64};
+use crate::kernels::dense::{lu_factor, lu_solve_refined};
 use aeoi_libm::libm;
 use nalgebra::DMatrix;
 
@@ -58,6 +59,39 @@ pub fn polyder(p: &[f64]) -> Vec<f64> {
         return vec![0.0];
     }
     (0..n - 1).map(|k| p[k] * (n - 1 - k) as f64).collect()
+}
+
+/// Polynomial long division (descending powers): u = conv(v, q) + r, with deg r < deg v.
+/// Leading zero coefficients of both inputs are removed. Returns q with length max(1, m−n+1) and
+/// r padded to length m (the quotient positions are exact zeros), where m = len(strip(u)),
+/// n = len(strip(v)). The zero divisor is not handled here; callers must reject it.
+pub fn deconv(u: &[f64], v: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let u = strip(u);
+    let v = strip(v);
+    let (m, n) = (u.len(), v.len());
+    if n == 1 && v[0] == 0.0 {
+        return (vec![0.0], u);
+    }
+    if m < n {
+        return (vec![0.0], u);
+    }
+    let mut r = u.clone();
+    let qlen = m - n + 1;
+    let mut q = vec![0.0; qlen];
+    for k in 0..qlen {
+        let factor = r[k] / v[0];
+        q[k] = factor;
+        if factor != 0.0 {
+            for j in 0..n {
+                r[k + j] -= factor * v[j];
+            }
+        }
+    }
+    let mut rem = vec![0.0; m];
+    if n > 1 {
+        rem[m - (n - 1)..].copy_from_slice(&r[m - (n - 1)..]);
+    }
+    (q, rem)
 }
 
 /// Real polynomial with the given (conjugate-closed) roots, monic.
@@ -183,6 +217,262 @@ pub fn roots(p: &[f64]) -> Vec<C64> {
         out.extend(ev);
     }
     out
+}
+
+/// Synthetic division by (s − p) for a polynomial in *ascending* powers; returns the quotient,
+/// discarding the remainder. The input must be non-empty.
+fn div_linear_asc(p: &[C64], root: C64) -> Vec<C64> {
+    let d = p.len() - 1;
+    let mut q = vec![C64::new(0.0, 0.0); d];
+    if d == 0 {
+        return q;
+    }
+    let mut c = p[d];
+    q[d - 1] = c;
+    for k in (1..d).rev() {
+        c = p[k] + root * c;
+        q[k - 1] = c;
+    }
+    q
+}
+
+/// Coefficients of a descending polynomial as an ascending vector of length n (higher degrees
+/// dropped, lower degrees right-aligned to degree 0).
+fn asc_pad(p: &[f64], n: usize) -> Vec<f64> {
+    let mut out = vec![0.0; n];
+    for (i, &v) in p.iter().enumerate() {
+        let deg = p.len() - 1 - i;
+        if deg < n {
+            out[deg] = v;
+        }
+    }
+    out
+}
+
+/// High-precision-style result of `residue` (all fields are f64/C64; the kernel is deterministic).
+pub struct ResidueResult {
+    pub r: Vec<C64>,
+    pub p: Vec<C64>,
+    /// Direct polynomial term (empty when deg b < deg a after stripping leading zeros).
+    pub k: Vec<f64>,
+    /// Multiplicity of the pole for each entry of r/p (entries of a repeated pole are consecutive,
+    /// with residues ordered for powers 1, 2, …, m).
+    pub multiplicity: Vec<usize>,
+    /// Number of non-exact pole clusters (components of overlapping root inclusion discs with >1 root).
+    pub clusters: usize,
+    /// Relative coefficient residual ‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞), with B/A
+    /// normalized by the leading denominator coefficient.
+    pub reconstruction_error: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResidueError {
+    /// The confluent system is singular (including an all-zero denominator).
+    Singular,
+    /// Roots, scaling, the linear solve or the reconstruction produced a non-finite value.
+    NonFinite,
+}
+
+/// Partial-fraction expansion B(s)/A(s) = Σ rᵢ/(s−pᵢ) + k(s) for real polynomials in descending
+/// powers. Forward direction only. Poles follow the `roots`/`poles_zeros` order (real part
+/// ascending, imaginary part descending), repeated poles are grouped and listed with residues for
+/// powers 1..m. Clusters are formed from the overlapping inclusion discs of the roots (the same
+/// clusters that `fit.poly.roots` reports). Returns None for a zero denominator, non-finite input,
+/// or a numerically singular confluent system. Leading zeros must be stripped by the caller.
+pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
+    let b = strip(b);
+    let a = strip(a);
+    if a.len() == 1 && a[0] == 0.0 {
+        return Err(ResidueError::Singular);
+    }
+    if !b.iter().all(|x| x.is_finite()) || !a.iter().all(|x| x.is_finite()) || a[0] == 0.0 {
+        return Err(ResidueError::NonFinite);
+    }
+    let scale = a[0];
+    let an: Vec<f64> = a.iter().map(|x| x / scale).collect();
+    let bn: Vec<f64> = b.iter().map(|x| x / scale).collect();
+    if !an.iter().all(|x| x.is_finite()) || !bn.iter().all(|x| x.is_finite()) {
+        return Err(ResidueError::NonFinite);
+    }
+    let n = an.len() - 1;
+    let nz = an.iter().rev().take_while(|x| **x == 0.0).count();
+    let q = &an[..an.len() - nz];
+    let mq = q.len() - 1;
+
+    struct Group {
+        p: C64,
+        m: usize,
+        cluster: bool,
+    }
+    let mut groups: Vec<Group> = Vec::new();
+    if nz > 0 {
+        groups.push(Group { p: C64::new(0.0, 0.0), m: nz, cluster: false });
+    }
+    if mq > 0 {
+        let zq = roots(q);
+        if zq.len() != mq || zq.iter().any(|z| !(z.re.is_finite() && z.im.is_finite())) {
+            return Err(ResidueError::NonFinite);
+        }
+        let (radii, _eta) = inclusion_radii(q, &zq);
+        let comp = disc_components(&zq, &radii);
+        let mut order: Vec<usize> = (0..zq.len()).collect();
+        order.sort_by(|&i, &j| {
+            zq[i].re.partial_cmp(&zq[j].re).unwrap_or(std::cmp::Ordering::Equal).then(zq[j].im.partial_cmp(&zq[i].im).unwrap_or(std::cmp::Ordering::Equal))
+        });
+        let nc = comp.iter().copied().max().map(|x| x + 1).unwrap_or(0);
+        let mut members: Vec<Vec<usize>> = vec![Vec::new(); nc];
+        for &i in &order {
+            members[comp[i]].push(i);
+        }
+        for mem in members {
+            if mem.is_empty() {
+                continue;
+            }
+            let m = mem.len();
+            let mut c = C64::new(0.0, 0.0);
+            for &i in &mem {
+                c += zq[i];
+            }
+            let p = c / m as f64;
+            if !(p.re.is_finite() && p.im.is_finite()) {
+                return Err(ResidueError::NonFinite);
+            }
+            groups.push(Group { p, m, cluster: m > 1 });
+        }
+    }
+    groups.sort_by(|a, b| {
+        a.p.re.partial_cmp(&b.p.re).unwrap_or(std::cmp::Ordering::Equal).then(b.p.im.partial_cmp(&a.p.im).unwrap_or(std::cmp::Ordering::Equal)).then(b.m.cmp(&a.m))
+    });
+    let clusters = groups.iter().filter(|g| g.cluster).count();
+    let total: usize = groups.iter().map(|g| g.m).sum();
+    if total != n {
+        return Err(ResidueError::Singular);
+    }
+
+    // Direct term: empty for a proper fraction (length(b) < length(a)), otherwise the quotient.
+    let mut k: Vec<f64> = Vec::new();
+    let proper_src: Vec<f64>;
+    if bn.len() >= an.len() {
+        let (quot, rem) = deconv(&bn, &an);
+        k = quot;
+        proper_src = rem;
+    } else {
+        proper_src = bn.clone();
+    }
+    // The confluent system has n rows (degrees 0..n−1) and n unknowns.
+    let mut b_asc = asc_pad(&proper_src, n);
+    if b_asc.iter().any(|x| !x.is_finite()) || k.iter().any(|x| !x.is_finite()) {
+        return Err(ResidueError::NonFinite);
+    }
+
+    let a_asc: Vec<f64> = an.iter().rev().copied().collect();
+    let mut mcols: Vec<(usize, usize, Vec<C64>)> = Vec::with_capacity(n); // (group, power, basis asc)
+    let mut mat = vec![C64::new(0.0, 0.0); n * n];
+    let mut col = 0usize;
+    for (gi, g) in groups.iter().enumerate() {
+        let mut basis: Vec<C64> = a_asc.iter().map(|&v| C64::new(v, 0.0)).collect();
+        for r in 1..=g.m {
+            basis = div_linear_asc(&basis, g.p);
+            for (deg, &v) in basis.iter().enumerate() {
+                if deg < n {
+                    mat[deg * n + col] = v;
+                }
+            }
+            mcols.push((gi, r, basis.clone()));
+            col += 1;
+        }
+    }
+    if col != n {
+        return Err(ResidueError::Singular);
+    }
+
+    let residuals_zero = b_asc.iter().all(|x| *x == 0.0);
+    let mut residues = vec![C64::new(0.0, 0.0); n];
+    if !residuals_zero {
+        // Row equilibration keeps the real block system from being dominated by one basis column.
+        for i in 0..n {
+            let d = (0..n).map(|j| mat[i * n + j].norm()).fold(0.0, f64::max);
+            if d > 0.0 {
+                for j in 0..n {
+                    mat[i * n + j] /= d;
+                }
+                b_asc[i] /= d;
+            }
+        }
+        let nn = 2 * n;
+        let mut real = vec![0.0; nn * nn];
+        let mut rhs = vec![0.0; nn];
+        for i in 0..n {
+            rhs[i] = b_asc[i];
+            for j in 0..n {
+                let c = mat[i * n + j];
+                real[i * nn + j] = c.re;
+                real[i * nn + (n + j)] = -c.im;
+                real[(n + i) * nn + j] = c.im;
+                real[(n + i) * nn + (n + j)] = c.re;
+            }
+        }
+        let lu = lu_factor(&real, nn);
+        if lu.zero_pivot.is_some() {
+            return Err(ResidueError::Singular);
+        }
+        let (sol, _steps) = lu_solve_refined(&lu, &real, nn, &rhs, 2);
+        if sol.iter().any(|x| !x.is_finite()) {
+            return Err(ResidueError::NonFinite);
+        }
+        for j in 0..n {
+            residues[j] = C64::new(sol[j], sol[n + j]);
+        }
+    }
+
+    // Reconstruct B from the terms and compare with the normalized input numerator.
+    let cmp_len = bn.len().max(an.len());
+    let mut bhat = vec![C64::new(0.0, 0.0); cmp_len];
+    for (j, (gi, _r, basis)) in mcols.iter().enumerate() {
+        let _ = gi;
+        for (deg, &v) in basis.iter().enumerate() {
+            if deg < cmp_len {
+                bhat[deg] += residues[j] * v;
+            }
+        }
+    }
+    if !k.is_empty() {
+        let k_asc: Vec<f64> = k.iter().rev().copied().collect();
+        let mut prod = vec![0.0; a_asc.len() + k_asc.len() - 1];
+        for (i, &av) in a_asc.iter().enumerate() {
+            for (j, &kv) in k_asc.iter().enumerate() {
+                prod[i + j] += av * kv;
+            }
+        }
+        for (deg, &v) in prod.iter().enumerate() {
+            if deg < cmp_len {
+                bhat[deg] += C64::new(v, 0.0);
+            }
+        }
+    }
+    let bn_asc = asc_pad(&bn, cmp_len);
+    let mut err = 0.0f64;
+    let mut bmax = 0.0f64;
+    for (i, &v) in bn_asc.iter().enumerate() {
+        bmax = bmax.max(v.abs());
+        let d = (bhat[i] - C64::new(v, 0.0)).norm();
+        err = err.max(d);
+    }
+    let reconstruction_error = err / bmax.max(1.0);
+    if !reconstruction_error.is_finite() {
+        return Err(ResidueError::NonFinite);
+    }
+
+    let mut r = Vec::with_capacity(n);
+    let mut p = Vec::with_capacity(n);
+    let mut multiplicity = Vec::with_capacity(n);
+    for (j, (gi, _r, _basis)) in mcols.iter().enumerate() {
+        let g = &groups[*gi];
+        r.push(residues[j]);
+        p.push(g.p);
+        multiplicity.push(g.m);
+    }
+    Ok(ResidueResult { r, p, k, multiplicity, clusters, reconstruction_error })
 }
 
 /// γ_k = k·u/(1 − k·u) (Higham 2002 §3.1).
@@ -377,5 +667,57 @@ mod tests {
         assert_eq!(polymul(&[1.0, 1.0], &[1.0, -1.0]), vec![1.0, 0.0, -1.0]);
         assert_eq!(polyadd_scaled(&[1.0, 0.0, 0.0], &[1.0, 2.0], -1.0), vec![1.0, -1.0, -2.0]);
         assert_eq!(polyder(&[3.0, 2.0, 1.0]), vec![6.0, 2.0]);
+    }
+    fn cz(z: C64, re: f64, im: f64) -> bool {
+        (z.re - re).abs() < 1e-11 && (z.im - im).abs() < 1e-11
+    }
+    fn eqd(a: &[f64], b: &[f64]) -> bool {
+        a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() <= 1e-11 * y.abs().max(1.0))
+    }
+    #[test]
+    fn deconv_basic() {
+        assert_eq!(deconv(&[3.0, 6.0, 9.0, 9.0], &[1.0, 2.0, 3.0]), (vec![3.0, 0.0], vec![0.0, 0.0, 0.0, 9.0]));
+        let (q, r) = deconv(&[1.0, 2.0, 3.0], &[1.0, 1.0]);
+        assert!(eqd(&q, &[1.0, 1.0]) && eqd(&r, &[0.0, 0.0, 2.0]));
+        assert_eq!(deconv(&[3.0, 6.0], &[1.0, 2.0, 3.0]), (vec![0.0], vec![3.0, 6.0]));
+        assert_eq!(deconv(&[2.0, 4.0, 6.0], &[2.0]), (vec![1.0, 2.0, 3.0], vec![0.0, 0.0, 0.0]));
+        // leading zeros are ignored by the kernel (callers warn and strip)
+        assert_eq!(deconv(&[0.0, 0.0, 3.0, 6.0, 9.0, 9.0], &[0.0, 1.0, 2.0, 3.0]), (vec![3.0, 0.0], vec![0.0, 0.0, 0.0, 9.0]));
+    }
+    #[test]
+    fn residue_distinct_repeated_improper_and_zero() {
+        let d = residue(&[1.0, 0.0], &[1.0, 3.0, 2.0]).unwrap();
+        assert_eq!(d.p.len(), 2);
+        assert!(cz(d.p[0], -2.0, 0.0) && cz(d.p[1], -1.0, 0.0));
+        assert!(cz(d.r[0], 2.0, 0.0) && cz(d.r[1], -1.0, 0.0));
+        assert!(d.k.is_empty() && d.clusters == 0 && d.reconstruction_error < 1e-12, "{}", d.reconstruction_error);
+        assert_eq!(d.multiplicity, vec![1, 1]);
+
+        let d = residue(&[1.0, 2.0, 3.0], &[1.0, 4.0, 5.0, 2.0]).unwrap();
+        assert_eq!(d.multiplicity, vec![1, 2, 2]);
+        assert!(cz(d.p[0], -2.0, 0.0) && cz(d.p[1], -1.0, 0.0) && d.p[1] == d.p[2]);
+        assert!(cz(d.r[0], 3.0, 0.0) && cz(d.r[1], -2.0, 0.0) && cz(d.r[2], 2.0, 0.0));
+        assert!(d.clusters == 1 && d.reconstruction_error < 1e-11, "{}", d.reconstruction_error);
+
+        let d = residue(&[1.0], &[1.0, 0.0, 2.0, 0.0, 1.0]).unwrap();
+        assert_eq!(d.multiplicity, vec![2, 2, 2, 2]);
+        // A double complex pair is ill-conditioned: roots of a real polynomial are ~1e-9 away from ±i.
+        assert!(d.p.iter().zip([1.0, 1.0, -1.0, -1.0]).all(|(p, im)| (p.re).abs() < 1e-6 && (p.im - im).abs() < 1e-6));
+        assert!(cz(d.r[0], 0.0, -0.25) && cz(d.r[1], -0.25, 0.0) && cz(d.r[2], 0.0, 0.25) && cz(d.r[3], -0.25, 0.0));
+        assert!(d.clusters == 2 && d.reconstruction_error < 1e-11, "{}", d.reconstruction_error);
+
+        let d = residue(&[1.0], &[1.0, 0.0, 0.0]).unwrap();
+        assert_eq!(d.multiplicity, vec![2, 2]);
+        assert!(cz(d.p[0], 0.0, 0.0) && cz(d.p[1], 0.0, 0.0));
+        assert!(cz(d.r[0], 0.0, 0.0) && cz(d.r[1], 1.0, 0.0));
+
+        let d = residue(&[2.0, 3.0, 1.0], &[1.0, 1.0]).unwrap();
+        assert!(d.k.len() == 2 && eqd(&d.k, &[2.0, 1.0]) && d.p.len() == 1 && cz(d.p[0], -1.0, 0.0) && cz(d.r[0], 0.0, 0.0));
+
+        let d = residue(&[0.0], &[1.0, 1.0]).unwrap();
+        assert!(d.k.is_empty() && d.p.len() == 1 && cz(d.p[0], -1.0, 0.0) && cz(d.r[0], 0.0, 0.0));
+
+        let d = residue(&[1.0, 2.0], &[2.0]).unwrap();
+        assert!(d.p.is_empty() && d.r.is_empty() && eqd(&d.k, &[0.5, 1.0]));
     }
 }

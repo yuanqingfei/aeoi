@@ -2036,9 +2036,44 @@ DESC.update({
   "lb":"下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB / linprog）",
   "ub":"上界 [n]，无界写 \"Inf\"",
   "integer_tolerance":"|x_j − round(x_j)| ≤ 该值即视为整数；缺省 1e-5",
-  "relative_gap_tolerance":"(U−L)/(|U|+1) ≤ 该值即停止；缺省 1e-4",
-  "max_nodes":"分支定界节点上限；缺省 1e7",
+ "relative_gap_tolerance":"(U−L)/(|U|+1) ≤ 该值即停止；缺省 1e-4",
+ "max_nodes":"分支定界节点上限；缺省 1e7",
  }})
+
+# ---- v0.4.60 (batch 25): fit.poly.residue (10.88), fit.poly.deconv (10.89)
+V460="0.4.0"
+R_DE46=[{"type":"software","cite":"MATLAB deconv 的公开文档（两输入多项式长除法 [q,r]=deconv(u,v)：u 被除式、v 除式；长度约定；3 参数 least-squares 形式不在本版本范围内）"}]
+R_RES46=[{"type":"software","cite":"MATLAB residue 的公开文档（[r,p,k]=residue(b,a)；重极点 resi2；正向与逆向；本版本只做正向）"},
+ {"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Digital Signal Processing, Prentice-Hall 1975, p. 56（部分分式展开）"},
+ {"type":"textbook","cite":"N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002（病态问题的后验残差）"}]
+v46_deconv=man("fit.poly.deconv","Polynomial long division","多项式长除法（= MATLAB deconv(u, v) 的两输入形式）：把 u 除以 v，返回商 q 和余数 r，使 u = conv(v, q) + r。u 是被除式、v 是除式；系数从最高次到常数项。最高次精确 0 系数会被去掉（警告）；q 长度为 max(1, len(u)−len(v)+1)，r 补零到 len(u)。只做多项式长除法，不支持 3 参数的 least-squares 反卷积。","analysis",["polynomial","deconv","division","long-division"],
+ ["u、v 为有限实数一维 [m]/[n]，非空","v 不是零多项式","次数不超过 max_degree（按原始长度检查；前导 0 去掉后计入结果）"],
+ ["3 参数 least-squares 反卷积（deconv(u,v,method=...) / shape）","信号卷积反演的统计版本","复数系数","稀疏向量"],
+ "去掉最高次精确 0 系数；按降幂长除法：q_k = r_k/v_0，随后 r_{k+j} ← r_{k+j} − q_k v_j；余数取最后 n−1 个系数并补零到 m 位，使 conv(v,q)+r=u。m<n 时 q=[0]、r=u。共享内核 poly::deconv。",
+ R_DE46,"poly::deconv (descending polynomial long division)","T1",{"max_degree":500},
+ MAT_ERR+["E.VALIDATION.RANGE","E.VALIDATION.ZERO_DENOMINATOR","E.NUMERICAL.OVERFLOW"]+TAIL_ERR,
+ ["W.VALIDATION.LEADING_ZEROS_STRIPPED"],sparse={},ver=V460,backend=BACK_NUM("poly::deconv"))
+v46_deconv_in=ins("fit.poly.deconv",{"u":M,"v":M},["u","v"],
+ {"x-aeoi-shape-constraints":["u: [m]","v: [n]，m,n ≥ 1"]},ver=V460)
+v46_deconv_out=outs("fit.poly.deconv",{"q":dict(M,description="商 q 的系数 [max(1, m−n+1)]，最高次在前；m<n 时为 [0]"),
+ "r":dict(M,description="余数 r 的系数 [m]，补零到 u 的长度；m ≥ n 时前 m−n+1 个系数为 0")},["q","r"],ver=V460)
+v46_res=man("fit.poly.residue","Partial-fraction expansion","部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。有非精确重极点簇时照常返回 r/p/k，但 residues_resolved = false、claim unverified（精确零根不算簇）。","analysis",["polynomial","residue","partial-fraction","poles","residues"],
+ ["b、a 为有限实数一维，非空","a 不是零多项式","次数不超过 max_degree（按原始长度检查）","部分分式展开对近重根 / 系数扰动敏感（病态）"],
+ ["逆向 residue(r,p,k)（本版本不支持）","重数 e 作为输出（重复极点可从 p 的重复与留数顺序推断）","复系数 b/a","高次病态多项式（建议改用状态空间或零极点表示）","residuez（z 域）"],
+ "去掉最高次精确 0 系数并按分母首项归一化；用 poly::roots 求分母的根，按重叠的包含圆盘分组（与 fit.poly.roots 相同的簇；精确零根单独成组）；直项由 poly::deconv 求得；在实 2n×2n 块形式上建立共轭 Vandermonde 系统，用 kernels::dense 的 LU 与迭代精化求解；同一重极点的留数按幂 1..m 排列。后置条件为系数重构残差 (‖B − (Σ r_i A/(s−p_i) + A k)‖∞ / max(1,‖B‖∞))。",
+ R_RES46,"poly::residue (roots + confluent Vandermonde + dense LU)","T2",{"max_degree":200},
+ MAT_ERR+["E.VALIDATION.RANGE","E.VALIDATION.ZERO_DENOMINATOR","E.NUMERICAL.SINGULAR","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.OVERFLOW"]+TAIL_ERR,
+ ["W.VALIDATION.LEADING_ZEROS_STRIPPED","W.ACCURACY.CLUSTERED_ROOTS"],sparse={},ver=V460,backend=BACK_NUM("poly::residue + kernels::dense"))
+v46_res_in=ins("fit.poly.residue",{"b":M,"a":M},["b","a"],
+ {"x-aeoi-shape-constraints":["b: [n_b]","a: [n_a]，n_b,n_a ≥ 1"]},ver=V460)
+v46_res_out=outs("fit.poly.residue",{"r":dict(M,description="留数 r，c128 [n]；与 p 一一对应；同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列"),
+ "p":dict(M,description="极点 p，c128 [n]；按实部升序、虚部降序（同 fit.poly.roots），重极点相邻"),
+ "k":dict(M,description="直项 k，f64 [n_k]；deg b < deg a 时为空 [0]；否则为 b/a 的长除法商")},["r","p","k"],ver=V460)
+B3.update({"fit.poly.deconv":(v46_deconv,v46_deconv_in,v46_deconv_out),"fit.poly.residue":(v46_res,v46_res_in,v46_res_out)})
+DESC.update({
+ "fit.poly.deconv":{"u":"被除式 u 的系数 [m]，最高次在前；有限实数","v":"除式 v 的系数 [n]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"},
+ "fit.poly.residue":{"b":"分子 b 的系数 [n_b]，最高次在前；有限实数；最高次精确 0 会去掉","a":"分母 a 的系数 [n_a]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"},
+})
 
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
@@ -2381,6 +2416,17 @@ RECEIPT["optim.linear.intlinprog"]={"method_id":"aeoi:intlinprog:branch-and-boun
  "postconditions":["primal_feasible","integer_feasible","proven_optimal","all_finite"]}
 GUARDS["optim.linear.intlinprog"]={"primal_feasible":["/x","/fval"],"integer_feasible":["/x","/fval"],"all_finite":["/x","/fval","/relative_gap","/absolute_gap"],"proven_optimal":[]}
 COVERAGE["optim.linear.intlinprog"]={"primal_feasible":"full","integer_feasible":"full","proven_optimal":"full","all_finite":"full"}
+# v0.4.60: residue / deconv
+RECEIPT["fit.poly.deconv"]={"method_id":"aeoi:deconv:polynomial-long-division",
+ "assumptions":[A("finite","u、v 的系数有限","error:E.VALIDATION.NON_FINITE"),A("nonzero_divisor","v 不是零多项式","error:E.VALIDATION.ZERO_DENOMINATOR"),A("leading_zeros_stripped","最高次精确 0 被去掉，次数按去掉后计","warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"),A("order","系数按降幂排列（最高次在前）","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstruction_small","all_finite"]}
+RECEIPT["fit.poly.residue"]={"method_id":"aeoi:residue:roots-confluent-vandermonde",
+ "assumptions":[A("finite","b、a 的系数有限","error:E.VALIDATION.NON_FINITE"),A("nonzero_denominator","a 不是零多项式","error:E.VALIDATION.ZERO_DENOMINATOR"),A("leading_zeros_stripped","最高次精确 0 被去掉，次数按去掉后计","warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"),A("order","系数按降幂排列（最高次在前）","caller"),A("ill_posed","部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstruction_small","residues_resolved","all_finite"]}
+GUARDS["fit.poly.deconv"]={"reconstruction_small":["/q","/r"],"all_finite":["/q","/r"]}
+GUARDS["fit.poly.residue"]={"reconstruction_small":["/r","/p","/k"],"residues_resolved":["/r","/p","/k"],"all_finite":["/r","/p","/k"]}
+COVERAGE["fit.poly.deconv"]={"reconstruction_small":"full","all_finite":"full"}
+COVERAGE["fit.poly.residue"]={"reconstruction_small":"full","residues_resolved":"full","all_finite":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).

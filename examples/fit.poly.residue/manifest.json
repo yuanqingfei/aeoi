@@ -1,0 +1,183 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "fit.poly.residue",
+  "version": "0.5.0",
+  "title": "Partial-fraction expansion",
+  "description": "部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。有非精确重极点簇时照常返回 r/p/k，但 residues_resolved = false、claim unverified（精确零根不算簇）。",
+  "category": "analysis",
+  "tags": [
+    "polynomial",
+    "residue",
+    "partial-fraction",
+    "poles",
+    "residues"
+  ],
+  "applicability": {
+    "preconditions": [
+      "b、a 为有限实数一维，非空",
+      "a 不是零多项式",
+      "次数不超过 max_degree（按原始长度检查）",
+      "部分分式展开对近重根 / 系数扰动敏感（病态）"
+    ],
+    "not_for": [
+      "逆向 residue(r,p,k)（本版本不支持）",
+      "重数 e 作为输出（重复极点可从 p 的重复与留数顺序推断）",
+      "复系数 b/a",
+      "高次病态多项式（建议改用状态空间或零极点表示）",
+      "residuez（z 域）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "去掉最高次精确 0 系数并按分母首项归一化；用 poly::roots 求分母的根，按重叠的包含圆盘分组（与 fit.poly.roots 相同的簇；精确零根单独成组）；直项由 poly::deconv 求得；在实 2n×2n 块形式上建立共轭 Vandermonde 系统，用 kernels::dense 的 LU 与迭代精化求解；同一重极点的留数按幂 1..m 排列。后置条件为系数重构残差 (‖B − (Σ r_i A/(s−p_i) + A k)‖∞ / max(1,‖B‖∞))。",
+    "references": [
+      {
+        "type": "software",
+        "cite": "MATLAB residue 的公开文档（[r,p,k]=residue(b,a)；重极点 resi2；正向与逆向；本版本只做正向）"
+      },
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Digital Signal Processing, Prentice-Hall 1975, p. 56（部分分式展开）"
+      },
+      {
+        "type": "textbook",
+        "cite": "N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002（病态问题的后验残差）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "poly::residue + kernels::dense",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_degree": 200
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/fit.poly.residue/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.NUMERICAL.SINGULAR",
+    "E.NUMERICAL.NON_FINITE_EVALUATION",
+    "E.NUMERICAL.OVERFLOW",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED",
+    "W.ACCURACY.CLUSTERED_ROOTS"
+  ],
+  "mcp": {
+    "tool_name": "fit_poly_residue",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:residue:roots-confluent-vandermonde",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "b、a 的系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nonzero_denominator",
+        "statement": "a 不是零多项式",
+        "enforced_by": "error:E.VALIDATION.ZERO_DENOMINATOR"
+      },
+      {
+        "id": "leading_zeros_stripped",
+        "statement": "最高次精确 0 被去掉，次数按去掉后计",
+        "enforced_by": "warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"
+      },
+      {
+        "id": "order",
+        "statement": "系数按降幂排列（最高次在前）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "ill_posed",
+        "statement": "部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "reconstruction_small",
+      "residues_resolved",
+      "all_finite"
+    ],
+    "coverage": {
+      "reconstruction_small": "full",
+      "residues_resolved": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "reconstruction_small": [
+        "/r",
+        "/p",
+        "/k"
+      ],
+      "residues_resolved": [
+        "/r",
+        "/p",
+        "/k"
+      ],
+      "all_finite": [
+        "/r",
+        "/p",
+        "/k"
+      ]
+    }
+  }
+}

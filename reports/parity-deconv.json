@@ -1,0 +1,8 @@
+{
+  "operator": "fit.poly.deconv",
+  "cases": 29,
+  "error_cases": 12,
+  "worst_value_error_over_tolerance": 3.320083045762379e-7,
+  "reference": "exact rational polynomial long division of the stored f64 coefficients, verified by exact reconstruction; not MATLAB",
+  "tolerance": "q/r ≤ 1e-9·max(1, |ref|); reconstruction_small and all_finite true"
+}

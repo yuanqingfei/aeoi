@@ -1014,6 +1014,42 @@ def m_intlinprog_overclaim(r):           # a node-limit result is declared optim
         r["optimal"] = True
 
 
+def m_deconv_q_wrong(r):                 # quotient coefficient shifted by 1
+    q = r.get("q")
+    if isinstance(q, dict) and q.get("data"):
+        q["data"][0] = q["data"][0] + 1.0
+
+
+def m_deconv_r_wrong(r):                 # remainder coefficient shifted by 1
+    rem = r.get("r")
+    if isinstance(rem, dict) and rem.get("data"):
+        rem["data"][0] = rem["data"][0] + 1.0
+
+
+def m_residue_r_wrong(r):                # first residue real part shifted by 1
+    rr = r.get("r")
+    if isinstance(rr, dict) and rr.get("data"):
+        rr["data"][0][0] = rr["data"][0][0] + 1.0
+
+
+def m_residue_p_wrong(r):                # first pole real part shifted by 1
+    pp = r.get("p")
+    if isinstance(pp, dict) and pp.get("data"):
+        pp["data"][0][0] = pp["data"][0][0] + 1.0
+
+
+def m_residue_k_wrong(r):                # direct-term coefficient shifted by 1
+    kk = r.get("k")
+    if isinstance(kk, dict) and kk.get("data"):
+        kk["data"][0] = kk["data"][0] + 1.0
+
+
+def m_residue_overclaim(r, env):         # a clustered-pole result claims residues_resolved
+    checks = (env.get("trust") or {}).get("checks") or {}
+    if checks.get("residues_resolved") is False:
+        checks["residues_resolved"] = True
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1173,6 +1209,12 @@ MUTANTS = {
     "intlinprog_fval_wrong": ("optim.linear.intlinprog", m_intlinprog_fval_wrong),
     "intlinprog_x_infeasible": ("optim.linear.intlinprog", m_intlinprog_x_infeasible),
     "intlinprog_overclaim": ("optim.linear.intlinprog", m_intlinprog_overclaim),
+    "deconv_q_wrong": ("fit.poly.deconv", m_deconv_q_wrong),
+    "deconv_r_wrong": ("fit.poly.deconv", m_deconv_r_wrong),
+    "residue_r_wrong": ("fit.poly.residue", m_residue_r_wrong),
+    "residue_p_wrong": ("fit.poly.residue", m_residue_p_wrong),
+    "residue_k_wrong": ("fit.poly.residue", m_residue_k_wrong),
+    "residue_overclaim": ("fit.poly.residue", m_residue_overclaim),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

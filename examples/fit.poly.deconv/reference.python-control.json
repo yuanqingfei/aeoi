@@ -1,0 +1,42 @@
+{
+ "note": "exact rational long division of the stored f64 coefficients, rounded to f64; NOT MATLAB output",
+ "request.json": {
+  "q_ref": [
+   3.0,
+   0.0
+  ],
+  "r_ref": [
+   0.0,
+   0.0,
+   0.0,
+   9.0
+  ]
+ },
+ "request.leading_zeros.json": {
+  "q_ref": [
+   3.0,
+   0.0
+  ],
+  "r_ref": [
+   0.0,
+   0.0,
+   0.0,
+   9.0
+  ],
+  "warnings": [
+   "W.VALIDATION.LEADING_ZEROS_STRIPPED"
+  ]
+ },
+ "request.proper.json": {
+  "q_ref": [
+   0.0
+  ],
+  "r_ref": [
+   3.0,
+   6.0
+  ]
+ },
+ "request.error.json": {
+  "expected_error": "E.VALIDATION.ZERO_DENOMINATOR"
+ }
+}

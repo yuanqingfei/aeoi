@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 101 个（91%），由 92 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 103 个（93%），由 94 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -39,7 +39,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 101 个（91%），由 92 �
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
 | 3 | `stiff` | v0.5 之后 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
-| 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径 |
+| 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径；长除法与部分分式（residue、deconv，v0.4.60） |
 | 5 | `iir` | 已有 | `poly` | kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
 | 5 | `lti` | 已有 | `poly`, `eig`, `dense` | aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点 |
 | 5 | `riccati` | 已有 | `schur`, `svd`, `lyap`, `eig`, `sum` | kernels::riccati：CARE 符号函数 + Newton–Kleinman（Dot2 补偿残差），DARE 的 SDA + Newton–Hewer（每步一个 Stein 方程，用 lyap） |
@@ -125,10 +125,10 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 101 个（91%），由 92 �
 | 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | v0.5 之后 | `stiff` |
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
+| 5 | 多项式、插值、拟合 | residue | `fit.poly.residue` | 已有 | `poly` |
+| 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 已有 | `poly` |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
 | 5 | 控制 | dlyap | `control.math.lyap（type=discrete）` | 已有 | `lyap` |
-| 5 | 多项式、插值、拟合 | residue | `fit.poly.residue` | 待做 | `poly` |
-| 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 待做 | `poly` |
 | 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
 | 6 | 信号 | cheby1/cheby2 | `signal.design.cheby1 / signal.design.cheby2` | 已有 | `iir` |
@@ -173,8 +173,8 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 101 个（91%），由 92 �
 | 控制 | 36 | 30 |
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 16 |
-| 多项式、插值、拟合 | 10 | 8 |
+| 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 101（91%） |
+| 合计 | 111 | 103（93%） |

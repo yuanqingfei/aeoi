@@ -484,6 +484,10 @@ const FN = {
   roots: { tool: "fit_poly_roots", build: (a) => ({ p: toAeoi(a[0], true) }), out: (r) => [fromAeoi(r.roots, "col")] },
   polyval: { tool: "fit_poly_polyval", build: (a) => ({ p: toAeoi(a[0], true), x: toAeoi(a[1], true) }), out: (r, n, a) => [reshapeLike(fromAeoi(r.y), a[1])] },
   polyfit: { tool: "fit_poly_polyfit", build: (a) => ({ x: toAeoi(a[0], true), y: toAeoi(a[1], true), degree: sval(a[2], "n") }), out: (r) => [fromAeoi(r.p)] },
+  residue: { tool: "fit_poly_residue", build: (a) => ({ b: toAeoi(a[0], true), a: toAeoi(a[1], true) }),
+    out: (r, n) => { const rr = fromAeoi(r.r, "col"), pp = fromAeoi(r.p, "col"), kk = fromAeoi(r.k); return n >= 3 ? [rr, pp, kk] : n === 2 ? [rr, pp] : [rr]; } },
+  deconv: { tool: "fit_poly_deconv", build: (a) => ({ u: toAeoi(a[0], true), v: toAeoi(a[1], true) }),
+    out: (r, n, a) => { const ori = a[0] && a[0].r > 1 && a[0].c === 1 ? "col" : "row"; const q = fromAeoi(r.q, ori), rem = fromAeoi(r.r, ori); return n > 1 ? [q, rem] : [q]; } },
   conv: { tool: "signal_filter_conv", build: (a) => ({ u: toAeoi(a[0], true), v: toAeoi(a[1], true), ...(strArg(a[2]) ? { shape: strArg(a[2]) } : {}) }), out: (r, n, a) => [a[0].c === 1 && a[0].r > 1 ? transpose(fromAeoi(r.c)) : fromAeoi(r.c)] },
   fft: { tool: "signal_spectral_fft", build: (a) => ({ x: toAeoi(a[0], true), sides: "two", ...(a[1] ? { n: sval(a[1], "n") } : {}) }), out: (r, n, a) => [reshapeLike(fromAeoi(r.X), a[0])] },
   ifft: { tool: "signal_spectral_fft", build: (a) => ({ x: toAeoi(a[0], true), direction: "inverse", sides: "two", ...(a[1] ? { n: sval(a[1], "n") } : {}) }), out: (r, n, a) => [reshapeLike(fromAeoi(r.X), a[0])] },
@@ -562,7 +566,7 @@ function ttestOut(r) {
 }
 
 const MATLAB_HELP = "直接计算支持：矩阵 [1 2; 3 4]、变量赋值、a:s:b、+ − * / ^ .* ./ .^ '、A\\b，以及 " +
-  "inv det eig svd rank pinv cond norm chol lu qr schur expm sqrtm logm roots polyval polyfit conv fft ifft trapz interp1 " +
+  "inv det eig svd rank pinv cond norm chol lu qr schur expm sqrtm logm roots polyval polyfit residue deconv conv fft ifft trapz interp1 " +
   "mean std var skewness kurtosis mode median quantile prctile cov corrcoef ttest ttest2 pca resample、normcdf / tinv / chi2cdf / fcdf / binocdf / poisscdf 等分布函数；" +
   "本地函数 zeros ones eye linspace diag sqrt exp log sin cos abs 等；format short / format long。";
 

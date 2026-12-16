@@ -1,0 +1,61 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "fit.poly.residue",
+ "operator_version": "0.4.0",
+ "case_family": "improper_with_remainder",
+ "request": {
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    4
+   ],
+   "data": [
+    1.0,
+    2.0,
+    3.0,
+    4.0
+   ]
+  },
+  "a": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (known factorization + Taylor residues; exact rational long division) with scipy cross-check",
+  "mpmath": "1.3.0",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "p_ref": [
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "r_ref": [
+   [
+    2.0,
+    0.0
+   ]
+  ],
+  "k_ref": [
+   1.0,
+   1.0,
+   2.0
+  ],
+  "multiplicity": [
+   1
+  ],
+  "residues_resolved": true
+ }
+}

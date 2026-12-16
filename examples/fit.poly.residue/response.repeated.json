@@ -1,0 +1,229 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "fit.poly.residue",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "r": {
+      "dtype": "c128",
+      "shape": [
+        3
+      ],
+      "data": [
+        [
+          3.0000000000000013,
+          0.0
+        ],
+        [
+          -2.0000000000000013,
+          0.0
+        ],
+        [
+          2.0000000000000013,
+          -0.0
+        ]
+      ]
+    },
+    "p": {
+      "dtype": "c128",
+      "shape": [
+        3
+      ],
+      "data": [
+        [
+          -2.0,
+          0.0
+        ],
+        [
+          -0.9999999999999998,
+          0.0
+        ],
+        [
+          -0.9999999999999998,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "dtype": "f64",
+      "shape": [
+        0
+      ],
+      "data": []
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "reconstruction_error": 1.4802973661668753e-16,
+      "threshold": 1e-08,
+      "definition": "‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": true,
+      "basis": "a_posteriori",
+      "reconstruction_error": 1.4802973661668753e-16,
+      "note": "部分分式展开是病态问题（MATLAB residue 文档也如此说明）；系数重构残差是后验指标，不保证极点 / 留数对输入的敏感性"
+    },
+    "checks": {
+      "reconstruction_small": true,
+      "residues_resolved": false,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "algorithm": "roots (balanced companion + Newton) + confluent Vandermonde, real 2n×2n LU with refined solve",
+      "clusters": 1,
+      "leading_zeros_removed": {
+        "b": 0,
+        "a": 0
+      }
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:residue:roots-confluent-vandermonde",
+      "routine": "poly::residue + kernels::dense",
+      "provenance": "aeoi://operators/fit.poly.residue/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "b、a 的系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nonzero_denominator",
+        "statement": "a 不是零多项式",
+        "enforced_by": "error:E.VALIDATION.ZERO_DENOMINATOR"
+      },
+      {
+        "id": "leading_zeros_stripped",
+        "statement": "最高次精确 0 被去掉，次数按去掉后计",
+        "enforced_by": "warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"
+      },
+      {
+        "id": "order",
+        "statement": "系数按降幂排列（最高次在前）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "ill_posed",
+        "statement": "部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "reconstruction_error": 1.4802973661668753e-16
+      },
+      "basis": "a_posteriori"
+    },
+    "evidence": {
+      "claim": "unverified",
+      "postconditions": {
+        "reconstruction_small": true,
+        "residues_resolved": false,
+        "all_finite": true
+      },
+      "failed": [
+        "residues_resolved"
+      ],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "reconstruction_small": "full",
+        "residues_resolved": "full",
+        "all_finite": "full"
+      },
+      "unreliable": [
+        "/r",
+        "/p",
+        "/k"
+      ]
+    },
+    "fingerprint": {
+      "request": "sha256:cde49b3932e530160ac253a0bf4ab343fe299e23ad974d8f79b26bf29a6104cd",
+      "result": "sha256:794b4d50a8528794a0eae4fc146a153f278eba1a6f16dd8bcc60065bd013f10f",
+      "output_hash": "sha256:056d7d6b95b42fe7493fea6649b069d1dd4beaea14aece327adb8a7566976424",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.ACCURACY.CLUSTERED_ROOTS",
+      "message": "分母有 1 个重极点簇；同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。重根处的留数通常比孤立极点更不可靠。",
+      "path": "/a",
+      "details": {
+        "clusters": 1
+      }
+    },
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "后置条件未满足或未给出：residues_resolved；结果不能视为已验证；不可依赖的结果字段：/r, /p, /k",
+      "details": {
+        "failed": [
+          "residues_resolved"
+        ],
+        "postconditions": {
+          "reconstruction_small": true,
+          "residues_resolved": false,
+          "all_finite": true
+        },
+        "unreliable": [
+          "/r",
+          "/p",
+          "/k"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:f8d687a0ef8ddcd9bab9fcc1eaa7f786f82d53cf4559e21af24afe3bb121397d",
+    "output_hash": "sha256:056d7d6b95b42fe7493fea6649b069d1dd4beaea14aece327adb8a7566976424",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 33.214940999999996
+  }
+}

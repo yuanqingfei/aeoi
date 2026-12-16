@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/fit.poly.deconv/0.4.0/output",
+  "type": "object",
+  "required": [
+    "q",
+    "r"
+  ],
+  "properties": {
+    "q": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "商 q 的系数 [max(1, m−n+1)]，最高次在前；m<n 时为 [0]"
+    },
+    "r": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "余数 r 的系数 [m]，补零到 u 的长度；m ≥ n 时前 m−n+1 个系数为 0"
+    }
+  }
+}

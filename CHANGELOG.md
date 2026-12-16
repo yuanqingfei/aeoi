@@ -2,6 +2,48 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.60-draft（2026-12-16）
+
+起因：第 25 批，第 5 层的 `fit.poly.residue`（MATLAB `residue` 正向形式）与 `fit.poly.deconv`（两输入多项式长除法），都复用 `aeoi-core::poly`，不新增内核。作者的决定（2026-12-16，经 AskUserQuestion）：`residue` 只做正向 `[r,p,k]`，不返回重数、不做 `residue(r,p,k)` 逆向，极点按 `fit.poly.roots` 顺序、重极点相邻、同一重极点的留数按低次到高次；`deconv` 只做两输入长除法，字段用当前 MATLAB 文档的 `u`（被除式）/`v`（除式），去掉前导 0，q 长 `max(1, m−n+1)`、r 补零到 m。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.88（新） | RE-1 … RE-7：实数 b/a；`max_degree = 200`；`W.VALIDATION.LEADING_ZEROS_STRIPPED`；极点用 `poly::roots` 并按根包含圆盘分簇；重复极点留数低次到高次；直项 / 零分子 / 常数分母；`reconstruction_small`、`residues_resolved`、`all_finite`；非精确簇 `residues_resolved = false`、claim `unverified`；`E.NUMERICAL.SINGULAR` / `NON_FINITE_EVALUATION` / `OVERFLOW` |
+| 2 | 10.89（新） | DV-1 … DV-6：实数 u/v；`max_degree = 500`；前导 0 去掉；q/r 长度与补零、m < n 与常数除式；`reconstruction_small`（≤ 1e-10）、`all_finite`；`E.NUMERICAL.OVERFLOW`；只做长除法（不支持 3 参数 least-squares） |
+| 3 | 文件头、第 10 章索引、12.2 | v0.4.60-draft；10.88、10.89；下一批建议 `control.lti.balreal`，随后第 6 层 |
+| 4 | 12.3、roadmap | 103 / 111（93%），94 个算子，43 个内核（39 已有、1 待新写、3 推迟）；`residue`、`deconv` 完成；`poly` 内核扩展长除法 / 部分分式；v0.5 还剩 8 个；没有新增错误 / 警告码 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::poly` | 新增 `deconv`（降幂长除法；q/r 长度与补零）、`ResidueResult` / `ResidueError` / `residue`（`roots` + `inclusion_radii` / `disc_components` 分簇；共轭 Vandermonde 系统用实 2n×2n 块形式 + `kernels::dense` LU / 精化；系数重构残差）；新增 deconv / residue 单元测试 |
+| `aeoi-numeric::residue`（新） | `fit.poly.residue`：校验、前导 0 警告、极点 / 留数 / 直项、簇警告、`residues_resolved` / `reconstruction_small` / `all_finite`、trust / guards；只做正向、不返回重数 |
+| `aeoi-numeric::deconv`（新） | `fit.poly.deconv`：`u/v` 校验、前导 0 警告、长度与补零、`conv(v,q)+r` 后验残差、trust / guards；零除式 `E.VALIDATION.ZERO_DENOMINATOR` |
+| `scripts/write_manifests.py` | 两个 manifest / schema、limits（200 / 500）、errors、warnings、RECEIPT（`aeoi:residue:roots-confluent-vandermonde`、`aeoi:deconv:polynomial-long-division`）、GUARDS / COVERAGE、DESC；`residues_resolved` 后置条件 |
+| golden | `gen_golden_residue_deconv.py`：deconv 29 例（17 成功、12 错误；精确有理数长除法 + 重构）；residue 29 例（14 未 flag 成功、4 个重复极点 flag、11 错误；已知整数根 / 共轭对 + 60 位 mpmath 留数 + 重构核对，简单极点用 scipy 交叉核对） |
+| parity 与示例 | `parity_deconv.rs` / `parity_residue.rs` 与 `reports/parity-{deconv,residue}.json`；`examples/fit.poly.{residue,deconv}` 的请求 / 响应 / reference / `parity.yaml`；`examples_numeric` 的 `deconv_example`、`residue_example` |
+| 一致性规则与变异 | `rule_deconv`（长度、`conv(v,q)+r`、精确真值、前导 0 警告）；`rule_residue`（极点分组、p/r/k 真值、B/A 重建恒等式、`residues_resolved` flag）；6 个代理变异 `deconv_q_wrong`、`deconv_r_wrong`、`residue_r_wrong`、`residue_p_wrong`、`residue_k_wrong`、`residue_overclaim` |
+| 文档 | `profiles/10.88-residue.md`、`profiles/10.89-deconv.md`；README（103 / 111、94 个算子、2505 个 golden、2780 通过）；`conformance/README.md`（83 / 94 个算子有规则，172 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能目录；`aeoi-bridge::select` 的 94 工具注释与 `fit` 标题；网页直接计算 `FN` 加 `residue` / `deconv`；roadmap 重新生成；`reports/receipts.json` 随测试更新 |
+
+**开发中发现的问题**
+
+- **重极点 / 近重根不能只靠系数重构残差判断。** 对 `a = (s+1)(s+1+1e-7)`，把两个根合成一个二重极点（中心 −1.00000005）时，系数重构残差只有 ~1e-15，但真正的留数是 ±1e7 量级、两个极点并未分辨。于是增加后置条件 `residues_resolved`：有非精确重极点簇时为 false，发 `W.ACCURACY.CLUSTERED_ROOTS`、claim `unverified`，r/p/k 仍返回但不可依赖；精确零根（末尾 0 系数组成的重根）不算簇，仍可 verified。这个 flag 是作者选项之外的实现决定，检查者需复核是否接受。
+- **`deconv` 的前导 0 与长度按 T-6 处理。** 去掉最高次精确 0 后，q/r 长度按去掉后的 m、n 计算，r 补零到 m；MATLAB 对带前导 0 的输入可能按原始长度给出不同长度的 r。profile 已写明约定；不把原始长度当作结果。
+- **零分子保留分母极点。** `b = 0`、`a` 非常数时返回 a 的极点与全 0 留数、直项为空（但 `residues_resolved` 仍按是否有簇判断）；常数分母时直项为 `[0]`。这是按“部分分式展开的极点集合由分母给出”的约定，已写进 profile；MATLAB 对零分子的具体输出未实跑核对。
+- **重极点的极点值来自 roots 的簇平均。** `(s+1)²` 的 p 可能算成 −0.9999999999999998、`(s²+1)²` 的 p 实部可能 ~1e-9；这些用例已按 `residues_resolved = false` 只检查分组与 flag，不比较数值。孤立极点 / 精确零根的 p/r 与真值在 T2 内。
+- **truth 的核对方式。** 初版用 `Σ r_i/(s−p_i)` 核对重极点，漏了幂次；改为按组使用 `r/(s−p)^k`，并在 60 位下核对 `B/A`。该错误只影响生成器的自检，不进入算子。
+- **scipy `residue` 只用于简单极点交叉核对。** 重极点 / 聚簇不拿 scipy 当真值；golden 的重复极点真值来自已知整数分解 + 60 位留数，且这些用例按 flag 不比较数值。
+- **直项 `k` 的乘法方向。** 重构时 `a_asc` 与 `k` 的幂次方向一开始相反，导致非真分式的重构残差为 1/3；已把 `k` 反转成升幂后再与 `a_asc` 卷积，非真分式现在 `reconstruction_small = true`。错误只在实现内部，golden 真值未依赖它。
+
+**结果**
+
+- 58 个新 golden 全部通过：deconv 29 例（17 成功、12 错误），residue 29 例（14 未 flag 成功、4 个重复极点 flag、11 错误）。`parity_deconv` 29 / 29，最大 q/r 误差只用了各自容差的 `3.3e-7`；`parity_residue` 29 / 29，未 flag 用例最大 p/r/k 误差只用了容差的 `2.0e-7`，4 个重复极点用例只核对分组与 flag。
+- 定向一致性 60 / 60（29 + 29 golden 与 2 个方法选择用例；两个算子都没有默认值字段）；全量一致性 2780 通过 / 0 失败 / 203 跳过（2983 例）；6 个新增代理变异均按预期失败（全量 172 种由 CI 运行）。
+- `cargo test --workspace --release` 退出码 0；`validate_examples.py` 退出码 0（2169 个 golden 请求与全部示例）；`cargo test --release -p aeoi-bridge -p aeoi-web` 通过；roadmap 103 / 111（93%），94 个算子，43 个内核（39 已有、1 待新写、3 推迟），v0.5 还剩 8 个。
+
 ## v0.4.59-draft（2026-12-16）
 
 起因：第 24 批，`optim.linear.intlinprog`（MATLAB `intlinprog`，新内核 `milp` 复用 `lp`）。作者的决定（2026-12-16，经 AskUserQuestion）：输入用 MATLAB 字段 `f/intcon/A/b/Aeq/beq/lb/ub` + Matrix 编码，`intcon` 1-based；纯分支定界 + 平坦选项（`integer_tolerance`、`relative_gap_tolerance`、`max_nodes`，时间用 `exec.timeout_ms`），不支持 `x0` / MATLAB options 对象 / cuts / presolve；达到节点 / 时间上限且已有整数可行解时返回该解，`optimal=false`、claim `unverified`；输出用平坦字段并回显 `intcon` 与生效容差。

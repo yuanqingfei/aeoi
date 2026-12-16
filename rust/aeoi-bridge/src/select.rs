@@ -1,6 +1,6 @@
 //! Tool selection: give the model only the tool groups a question needs.
 //!
-//! With every operator declared (92 tools, ≈ 95 k input tokens on Gemini), each model step re-sends
+//! With every operator declared (94 tools, ≈ 97 k input tokens on Gemini), each model step re-sends
 //! all declarations; small models also misformat calls more often when the list is long. Here the
 //! question is matched against keyword lists of seven groups (the categories of `roadmap/targets.py`):
 //! Chinese terms, English terms and MATLAB function names. The groups whose tools already appear in
@@ -50,7 +50,7 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "fit",
-        title: "多项式、插值与拟合（roots / polyval / polyfit、interp1 / interp2 / spline、非线性曲线拟合）",
+        title: "多项式、插值与拟合（roots / polyval / polyfit / residue / deconv、interp1 / interp2 / spline、非线性曲线拟合）",
         prefixes: &["fit.", "interp."],
         phrases: &["多项式", "插值", "样条", "拟合", "曲线拟合", "多项式的根"],
         words: &["poly", "polyfit", "polyval", "roots", "residue", "deconv", "interp", "interp1", "interp2", "spline", "pchip", "makima", "griddata", "lsqcurvefit", "fit"],

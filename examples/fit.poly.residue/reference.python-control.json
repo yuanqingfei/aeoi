@@ -1,0 +1,94 @@
+{
+ "note": "known integer roots + 60-digit Taylor residues; NOT MATLAB output",
+ "request.json": {
+  "p_ref": [
+   [
+    -2.0,
+    0.0
+   ],
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "r_ref": [
+   [
+    2.0,
+    0.0
+   ],
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "k_ref": [],
+  "multiplicity": [
+   1,
+   1
+  ]
+ },
+ "request.improper.json": {
+  "p_ref": [
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "r_ref": [
+   [
+    0.0,
+    0.0
+   ]
+  ],
+  "k_ref": [
+   2.0,
+   1.0
+  ],
+  "multiplicity": [
+   1
+  ]
+ },
+ "request.repeated.json": {
+  "p_ref": [
+   [
+    -2.0,
+    0.0
+   ],
+   [
+    -1.0,
+    0.0
+   ],
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "r_ref": [
+   [
+    3.0,
+    0.0
+   ],
+   [
+    -2.0,
+    0.0
+   ],
+   [
+    2.0,
+    0.0
+   ]
+  ],
+  "k_ref": [],
+  "multiplicity": [
+   1,
+   2,
+   2
+  ],
+  "residues_resolved": false,
+  "warnings": [
+   "W.ACCURACY.CLUSTERED_ROOTS"
+  ]
+ },
+ "request.error.json": {
+  "expected_error": "E.VALIDATION.ZERO_DENOMINATOR"
+ }
+}

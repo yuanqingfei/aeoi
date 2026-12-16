@@ -1,0 +1,186 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "fit.poly.residue",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "r": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          2.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0
+        ]
+      ]
+    },
+    "p": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          -2.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "dtype": "f64",
+      "shape": [
+        0
+      ],
+      "data": []
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "reconstruction_error": 0.0,
+      "threshold": 1e-08,
+      "definition": "‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": true,
+      "basis": "a_posteriori",
+      "reconstruction_error": 0.0,
+      "note": "部分分式展开是病态问题（MATLAB residue 文档也如此说明）；系数重构残差是后验指标，不保证极点 / 留数对输入的敏感性"
+    },
+    "checks": {
+      "reconstruction_small": true,
+      "residues_resolved": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "algorithm": "roots (balanced companion + Newton) + confluent Vandermonde, real 2n×2n LU with refined solve",
+      "clusters": 0,
+      "leading_zeros_removed": {
+        "b": 0,
+        "a": 0
+      }
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:residue:roots-confluent-vandermonde",
+      "routine": "poly::residue + kernels::dense",
+      "provenance": "aeoi://operators/fit.poly.residue/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "b、a 的系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nonzero_denominator",
+        "statement": "a 不是零多项式",
+        "enforced_by": "error:E.VALIDATION.ZERO_DENOMINATOR"
+      },
+      {
+        "id": "leading_zeros_stripped",
+        "statement": "最高次精确 0 被去掉，次数按去掉后计",
+        "enforced_by": "warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"
+      },
+      {
+        "id": "order",
+        "statement": "系数按降幂排列（最高次在前）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "ill_posed",
+        "statement": "部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "reconstruction_error": 0.0
+      },
+      "basis": "a_posteriori"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "reconstruction_small": true,
+        "residues_resolved": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "reconstruction_small": "full",
+        "residues_resolved": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:628f088b214c4dec517a7e4e4bd29d3f9e10d17e91f785771cf5d79f369fd6aa",
+      "result": "sha256:c86610f51698119e4d8ad6944fb1754101f92f0bc2d188c970c5b2de55f83e7c",
+      "output_hash": "sha256:93ca3fc8df689049608b214487fda50f87913607cb4cac887856eef8797dc12a",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:2d9821bb45902fed431657143b2626e198adb2a6e3517ae41fb70ba22517a972",
+    "output_hash": "sha256:93ca3fc8df689049608b214487fda50f87913607cb4cac887856eef8797dc12a",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 31.607388
+  }
+}

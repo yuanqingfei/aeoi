@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/fit.poly.deconv/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "u",
+    "v"
+  ],
+  "properties": {
+    "u": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "被除式 u 的系数 [m]，最高次在前；有限实数"
+    },
+    "v": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "除式 v 的系数 [n]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "u: [m]",
+    "v: [n]，m,n ≥ 1"
+  ]
+}

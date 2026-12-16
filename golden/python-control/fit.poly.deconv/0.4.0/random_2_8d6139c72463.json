@@ -1,0 +1,54 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "fit.poly.deconv",
+ "operator_version": "0.4.0",
+ "case_family": "random_2",
+ "request": {
+  "u": {
+   "dtype": "f64",
+   "shape": [
+    5
+   ],
+   "data": [
+    -3.035662043890671,
+    -1.6692870380816105,
+    3.234016496950262,
+    -3.759764006955386,
+    -3.69041160475597
+   ]
+  },
+  "v": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    -1.9239033000433632,
+    -2.743057339855315,
+    1.941344504961065
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (known factorization + Taylor residues; exact rational long division) with scipy cross-check",
+  "mpmath": "1.3.0",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "q_ref": [
+   1.5778662284233567,
+   -1.3820291804920608,
+   1.8816697920963286
+  ],
+  "r_ref": [
+   0.0,
+   0.0,
+   0.0,
+   4.0847588826825785,
+   -7.343380915793406
+  ]
+ }
+}

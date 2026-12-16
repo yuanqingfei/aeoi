@@ -34,7 +34,7 @@ KERNELS = [
     ("eig",      "done",    ["schur", "cdense"],      "kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur）"),
     ("fft",      "done",    ["libm"],                 "kernels::fft：基 2 / 混合基 / Bluestein"),
     ("expr",     "done",    ["libm"],                 "aeoi-numeric::expr：表达式求值与自动微分"),
-    ("poly",     "done",    ["eig", "sum"],           "aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径"),
+    ("poly",     "done",    ["eig", "sum"],           "aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径；长除法与部分分式（residue、deconv，v0.4.60）"),
     ("filter",   "done",    [],                       "kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）；MATLAB resample 的滤波器、对齐与多相求和（v0.4.54）"),
     ("lp",       "done",    ["dense"],                "kernels::lp：单纯形"),
     ("qp",       "done",    ["lp", "dense"],          "kernels::qp：有效集 QP"),
@@ -166,8 +166,8 @@ add("多项式、插值、拟合", [
     ("polyfit",   "fit.poly.polyfit",          "done", ["linreg"]),
     ("polyval",   "fit.poly.polyval",          "done", ["poly", "sum"]),
     ("roots",     "fit.poly.roots",            "done", ["poly"]),
-    ("residue",   "fit.poly.residue",          "todo", ["poly"]),  # A 类（作者 2026-12-13）；进行中：DeepSeek Harness 会话（2026-12-16，batch 25）
-    ("deconv",    "fit.poly.deconv",           "todo", ["poly"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 25）
+    ("residue",   "fit.poly.residue",          "done", ["poly"]),  # A 类（v0.4.60）
+    ("deconv",    "fit.poly.deconv",           "done", ["poly"]),  # v0.4.60
     ("interp1",   "interp.grid.interp1",       "done", ["spline"]),
     ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "done", ["spline"]),  # B 类
     ("spline/pchip","interp.grid.spline",      "done", ["spline"]),

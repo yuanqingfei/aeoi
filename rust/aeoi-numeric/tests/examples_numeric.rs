@@ -1176,3 +1176,54 @@ fn intlinprog_example() {
     assert_eq!(er["error"]["code"], "E.DOMAIN.INFEASIBLE");
     assert!(!er["error"]["remediation"].as_array().unwrap().is_empty());
 }
+
+/// v0.4.60: fit.poly.deconv — exact division, leading-zero warning, proper case, zero divisor.
+#[test]
+fn deconv_example() {
+    let op = "fit.poly.deconv";
+    let dir = format!("examples/{op}");
+    let rt = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(rt["status"], "ok", "{}", rt["error"]);
+    assert_hash_on_same_platform(&rt, &read(&format!("{dir}/response.success.json")), &format!("{op} request: bitwise example"));
+    assert_eq!(rt["result"]["q"]["data"], serde_json::json!([3.0, 0.0]));
+    assert_eq!(rt["result"]["r"]["data"], serde_json::json!([0.0, 0.0, 0.0, 9.0]));
+    assert_eq!(rt["receipt"]["evidence"]["claim"], "verified");
+    let lz = call(op, &read(&format!("{dir}/request.leading_zeros.json")));
+    assert_eq!(lz["status"], "ok_with_warnings");
+    assert_hash_on_same_platform(&lz, &read(&format!("{dir}/response.leading_zeros.json")), &format!("{op} leading zeros: bitwise example"));
+    assert!(lz["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.VALIDATION.LEADING_ZEROS_STRIPPED"));
+    let pr = call(op, &read(&format!("{dir}/request.proper.json")));
+    assert_eq!(pr["status"], "ok");
+    assert_hash_on_same_platform(&pr, &read(&format!("{dir}/response.proper.json")), &format!("{op} proper: bitwise example"));
+    assert_eq!(pr["result"]["q"]["data"], serde_json::json!([0.0]));
+    assert_eq!(pr["result"]["r"]["data"], serde_json::json!([3.0, 6.0]));
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.VALIDATION.ZERO_DENOMINATOR");
+}
+
+/// v0.4.60: fit.poly.residue — distinct poles, improper with direct term, clustered/repeated poles
+/// (residues_resolved=false, claim unverified), zero denominator.
+#[test]
+fn residue_example() {
+    let op = "fit.poly.residue";
+    let dir = format!("examples/{op}");
+    let rt = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(rt["status"], "ok", "{}", rt["error"]);
+    assert_hash_on_same_platform(&rt, &read(&format!("{dir}/response.success.json")), &format!("{op} request: bitwise example"));
+    assert_eq!(rt["result"]["p"]["data"], serde_json::json!([[-2.0, 0.0], [-1.0, 0.0]]));
+    assert_eq!(rt["result"]["r"]["data"], serde_json::json!([[2.0, 0.0], [-1.0, 0.0]]));
+    assert_eq!(rt["result"]["k"]["shape"], serde_json::json!([0]));
+    assert_eq!(rt["receipt"]["evidence"]["claim"], "verified");
+    let im = call(op, &read(&format!("{dir}/request.improper.json")));
+    assert_eq!(im["status"], "ok", "{}", im["error"]);
+    assert_hash_on_same_platform(&im, &read(&format!("{dir}/response.improper.json")), &format!("{op} improper: bitwise example"));
+    assert_eq!(im["result"]["k"]["data"], serde_json::json!([2.0, 1.0]));
+    let rp = call(op, &read(&format!("{dir}/request.repeated.json")));
+    assert_eq!(rp["status"], "ok_with_warnings");
+    assert_hash_on_same_platform(&rp, &read(&format!("{dir}/response.repeated.json")), &format!("{op} repeated: bitwise example"));
+    assert_eq!(rp["trust"]["checks"]["residues_resolved"], false);
+    assert_eq!(rp["receipt"]["evidence"]["claim"], "unverified");
+    assert!(rp["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.ACCURACY.CLUSTERED_ROOTS"));
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.VALIDATION.ZERO_DENOMINATOR");
+}

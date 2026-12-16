@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 92 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 94 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -72,6 +72,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - regress 不自动加截距：X 要自己带一列全 1（同 MATLAB）；精确拟合时统计量会被标为不可依赖。
   - fitlm 默认自动加截距（`intercept = false` 可关闭），X 不要自带常数列；含 NaN 的行整行跳过。`intercept = false` 时 R² 的 SST 用 `Σy²`、F 对比零模型（MATLAB 的无截距约定）；精确拟合或极端病态时 `statistics_resolved = false`，标准误、t、p、R²、F 不可依赖。不返回残差、预测区间或模型对象。
   - intlinprog 的 `intcon` 是从 1 起算的列下标；变量缺省无界（同 MATLAB，不是 scipy 的 0）；本实现只做纯分支定界（无 cuts / presolve）。达到 `max_nodes` / `exec.timeout_ms` 且已有整数可行解时会返回 `optimal = false`、claim 为 `unverified`，此时 `fval` 不是已证明的最小值；整数容差缺省 1e-5、相对间隙容差缺省 1e-4。
+  - residue 只做正向 `[r,p,k]=residue(b,a)`，不返回重数 e；极点按 roots 顺序、重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次。非精确重极点簇会返回 r/p/k 但 `residues_resolved = false`、claim `unverified`（精确零根不算簇）；高次/病态分式不要依赖留数。deconv 是两输入多项式长除法（u 被除式、v 除式，不是信号最小二乘反卷积），前导 0 会被去掉并警告；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)。
   - 分布函数的尾概率用 `tail = upper` 直接算，不要用 1 − cdf（远尾会变成 0）；指数分布参数是均值 mu、Gamma 是尺度 b（同 MATLAB，不是速率）。
   - ttest 只给 y 时是成对检验（同 MATLAB ttest(x, y)）；独立两样本要写 `test = two_sample`，方差不等再加 `vartype = unequal`。报告时给 p 和区间，不要只说 h。
 - 线性代数：
@@ -171,12 +172,14 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | linalg_func_sqrtm | sqrtm | A | 主平方根（Schur）；负实轴特征值返回 c128，奇异但可开方时发警告，无主平方根报域错误 |
 | linalg_func_logm | logm | A | 主对数（Schur + 逆缩放平方）；负实轴特征值返回非主对数并警告，奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`；`exitflag` 通常为 0 |
 
-### 多项式、插值与拟合（7）
+### 多项式、插值与拟合（9）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | fit_poly_polyval | polyval | p, x | 补偿 Horner；可带 polyfit 返回的 mu |
 | fit_poly_roots | roots | p | 每个根带包含半径；重根和密集根簇单独报告 |
 | fit_poly_polyfit | polyfit | x, y, degree | 病态时建议用 center_scale |
+| fit_poly_residue | residue | b, a | 仅正向 r/p/k；重复极点簇 `residues_resolved = false`（unverified）；重极点按低次到高次 |
+| fit_poly_deconv | deconv | u, v | 两输入长除法；去前导 0；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)；无 least-squares |
 | fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0 | LM 算法，无约束 |
 | interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、makima（修正 Akima，平坦段不过冲）、spline |
 | interp_grid_spline | spline / pchip / makima | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；spline 可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |

@@ -1,0 +1,90 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "fit.poly.residue",
+ "operator_version": "0.4.0",
+ "case_family": "repeated_complex",
+ "request": {
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    1
+   ],
+   "data": [
+    1.0
+   ]
+  },
+  "a": {
+   "dtype": "f64",
+   "shape": [
+    5
+   ],
+   "data": [
+    1.0,
+    4.0,
+    14.0,
+    20.0,
+    25.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (known factorization + Taylor residues; exact rational long division) with scipy cross-check",
+  "mpmath": "1.3.0",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "p_ref": [
+   [
+    -1.0,
+    2.0
+   ],
+   [
+    -1.0,
+    2.0
+   ],
+   [
+    -1.0,
+    -2.0
+   ],
+   [
+    -1.0,
+    -2.0
+   ]
+  ],
+  "r_ref": [
+   [
+    0.0,
+    -0.03125
+   ],
+   [
+    -0.0625,
+    0.0
+   ],
+   [
+    0.0,
+    0.03125
+   ],
+   [
+    -0.0625,
+    0.0
+   ]
+  ],
+  "k_ref": [],
+  "multiplicity": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "residues_resolved": false
+ },
+ "expected_warnings": [
+  "W.ACCURACY.CLUSTERED_ROOTS"
+ ],
+ "expect_postcondition_failed": [
+  "residues_resolved"
+ ]
+}

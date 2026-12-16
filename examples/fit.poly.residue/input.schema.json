@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/fit.poly.residue/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "b",
+    "a"
+  ],
+  "properties": {
+    "b": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "分子 b 的系数 [n_b]，最高次在前；有限实数；最高次精确 0 会去掉"
+    },
+    "a": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "分母 a 的系数 [n_a]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "b: [n_b]",
+    "a: [n_a]，n_b,n_a ≥ 1"
+  ]
+}

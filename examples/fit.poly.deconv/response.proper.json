@@ -1,0 +1,152 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "fit.poly.deconv",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "q": {
+      "dtype": "f64",
+      "shape": [
+        1
+      ],
+      "data": [
+        0.0
+      ]
+    },
+    "r": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        3.0,
+        6.0
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "reconstruction_error": 0.0,
+      "threshold": 1e-10,
+      "definition": "‖conv(v,q) + r − u‖∞ / max(1, ‖u‖∞, ‖v‖∞‖q‖∞)；u、v 按 manifest 去掉前导 0 后的 f64 系数"
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": false
+    },
+    "checks": {
+      "reconstruction_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "algorithm": "polynomial long division (descending powers)",
+      "leading_zeros_removed": {
+        "u": 0,
+        "v": 0
+      }
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:deconv:polynomial-long-division",
+      "routine": "poly::deconv",
+      "provenance": "aeoi://operators/fit.poly.deconv/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "u、v 的系数有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nonzero_divisor",
+        "statement": "v 不是零多项式",
+        "enforced_by": "error:E.VALIDATION.ZERO_DENOMINATOR"
+      },
+      {
+        "id": "leading_zeros_stripped",
+        "statement": "最高次精确 0 被去掉，次数按去掉后计",
+        "enforced_by": "warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"
+      },
+      {
+        "id": "order",
+        "statement": "系数按降幂排列（最高次在前）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "reconstruction_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "reconstruction_small": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:380ed790bc82f6235443459326bc3694cec3063c1b1be3e3bccf13870ef6bc80",
+      "result": "sha256:8df21307547c0d972e9b3c4d174d1fd89d566c4656f68539a1aa8dbac3a4c755",
+      "output_hash": "sha256:da4a4865c6a0fe1e0ab16fd816967aa879f100e5b1889292f8b10c56fccdfb4f",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of fit.poly.deconv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:9b28174908b9b3c6a801988f049c2eb9c86d26c1063f014bc65e5941175d3826",
+    "output_hash": "sha256:da4a4865c6a0fe1e0ab16fd816967aa879f100e5b1889292f8b10c56fccdfb4f",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 30.579466
+  }
+}
