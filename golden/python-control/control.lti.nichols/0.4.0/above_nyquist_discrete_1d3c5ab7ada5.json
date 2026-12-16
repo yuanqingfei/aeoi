@@ -1,0 +1,36 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.nichols",
+ "operator_version": "0.4.0",
+ "case_family": "above_nyquist_discrete",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0
+   ],
+   "den": [
+    1.0,
+    -0.5
+   ],
+   "ts": 0.1
+  },
+  "frequency": {
+   "mode": "explicit",
+   "values": [
+    1.0,
+    2.0,
+    40.0
+   ],
+   "unit": "rad/s"
+  }
+ },
+ "reference_env": {
+  "engine": "numpy evaluation of G(jω) (tf Horner / zpk product / ss solve) + bode phase unwrap rule",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; same frequency grid, evaluation and phase convention as control.lti.bode"
+ },
+ "expected_error": "E.DOMAIN.ABOVE_NYQUIST"
+}

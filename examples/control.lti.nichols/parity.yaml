@@ -1,0 +1,24 @@
+# Parity test spec — control.lti.nichols 0.5.0 (AEOI v0.4.67-draft)
+operator: control.lti.nichols
+references:
+  - {engine: numpy, version: "1.26.3", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_nichols.py, golden_store: "golden/python-control/control.lti.nichols/0.4.0/*.json",
+     note: "evaluate G(jω) on the requested grid; magnitude 20·log10|G| (dB); phase follows the bode unwrap / branch-center convention; critical point (−180°, 0 dB); NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "[mag,phase,w] = nichols(sys) plots dB vs phase; MATLAB's automatic frequency choice is not used (the grid is explicit, as in bode)"}
+runner: "python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators control.lti.nichols; cargo test --release -p aeoi-control --test examples"
+tolerance_class: T2
+compare:
+  w: "same grid as the reference (rad/s converted from Hz)"
+  magnitude_db: "max|Δ|/max(1, max|mag_ref|) ≤ 1e-10; |G| = 0 is "-Inf" (W.NUMERICAL.ZERO_ON_GRID)"
+  phase_deg: "same phase convention as bode (unwrap default true, branch_center_deg default 0); max|Δ| ≤ 1e-9 deg modulo the requested branch; |G| = 0 is "NaN""
+  h: "c128 [nw]; max|Δh|/max(1, max|h_ref|) ≤ 1e-10"
+  critical_point: "exactly {phase_deg: −180, magnitude_db: 0}"
+conformance_compare:
+  recomputed: "runner compares w / magnitude_db / phase_deg / h to the numpy golden; |G| = 0 is checked as −Inf / NaN with the warning; h is related to magnitude and phase"
+  equivalence: "no reordering; the grid order is part of the contract (phase unwrap depends on it)"
+case_families:
+  - {name: tf / zpk / ss successes, n: 12, note: "first/second/third order, explicit rad/s and Hz, logspace, unstable, static gain, discrete, high order"}
+  - {name: phase options, n: 2, note: "unwrap=false with default center 0 and with center −180"}
+  - {name: zero on grid, n: 1, note: "G(j1) = 0: magnitude −Inf, phase NaN, W.NUMERICAL.ZERO_ON_GRID"}
+  - {name: errors, n: 6, expect: "MIMO_NOT_SUPPORTED, GRID, ABOVE_NYQUIST, SCHEMA (missing frequency), RANGE (logspace min ≥ max), IMPROPER_SYSTEM"}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; outputs validate against envelope+output schema"

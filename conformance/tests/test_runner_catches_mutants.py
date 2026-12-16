@@ -209,6 +209,10 @@ PROXY_EXPECT = {
     "ellip_k_wrong": ("signal.design.ellip", "z, p, k vs the exact construction"),
     "ellip_stopband_wrong": ("signal.design.ellip", "derived stopband_edge"),
     "ellip_transition_wrong": ("signal.design.ellip", "transition_ratio"),
+    "nichols_mag_wrong": ("control.lti.nichols", "magnitude_db = 20"),
+    "nichols_phase_wrong": ("control.lti.nichols", "phase_deg follows"),
+    "nichols_h_wrong": ("control.lti.nichols", "h = G(jω) c128"),
+    "nichols_critical_wrong": ("control.lti.nichols", "critical_point"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

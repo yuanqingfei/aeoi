@@ -1,0 +1,241 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.nichols",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "w": {
+      "unit": "rad/s",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          4
+        ],
+        "data": [
+          0.6283185307179586,
+          6.283185307179586,
+          62.83185307179586,
+          628.3185307179587
+        ]
+      }
+    },
+    "magnitude_db": {
+      "unit": "dB",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          4
+        ],
+        "data": [
+          -1.4450701162052881,
+          -16.072235265805517,
+          -35.964697308632864,
+          -55.963608367956105
+        ]
+      }
+    },
+    "phase_deg": {
+      "unit": "deg",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          4
+        ],
+        "data": [
+          -32.14190763534206,
+          -80.95693892096232,
+          -89.08818633038616,
+          -89.90881101171665
+        ]
+      }
+    },
+    "h": {
+      "dtype": "c128",
+      "shape": [
+        4
+      ],
+      "data": [
+        [
+          0.7169568003248977,
+          -0.45047724336838857
+        ],
+        [
+          0.02470452303185764,
+          -0.15522309613464763
+        ],
+        [
+          0.0002532388129651599,
+          -0.01591146388830292
+        ],
+        [
+          2.5330231748357875e-06,
+          -0.001591545399487361
+        ]
+      ]
+    },
+    "critical_point": {
+      "phase_deg": -180.0,
+      "magnitude_db": 0.0
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": {
+      "representation": "tf",
+      "max_cond_sI_minus_A": null,
+      "max_rel_error_estimate": 9.45355376409935e-16
+    },
+    "error_estimate": {
+      "kind": "a_priori_bound",
+      "rel_max": 9.45355376409935e-16,
+      "magnitude_db_abs": 8.211252468248125e-15,
+      "phase_deg_abs": 5.416487320829058e-14,
+      "worst_frequency_rad_s": 0.6283185307179586,
+      "basis": "Horner 先验误差界（一阶）：|Δp/p| ≤ γ_{2n}·Σ|a_k||s|^k/|p(s)|（Higham 2002 §5.1），分子分母相加；dB 误差 ≈ 8.686×相对误差，相位误差 ≈ 57.30°×相对误差"
+    },
+    "checks": {
+      "all_finite": true,
+      "frequencies_strictly_increasing": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "poles": {
+        "dtype": "c128",
+        "shape": [
+          1
+        ],
+        "data": [
+          [
+            -1.0,
+            0.0
+          ]
+        ]
+      },
+      "phase_convention": "unwrapped",
+      "branch_center_deg": 0.0,
+      "critical_point": {
+        "phase_deg": -180.0,
+        "magnitude_db": 0.0
+      }
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:nichols:freq-pipeline+bode-phase",
+      "routine": "freq_pipeline::evaluate + freqresp::mag_phase",
+      "provenance": "aeoi://operators/control.lti.nichols/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "siso",
+        "statement": "系统为 SISO（单输入单输出）",
+        "enforced_by": "error:E.DOMAIN.MIMO_NOT_SUPPORTED"
+      },
+      {
+        "id": "grid",
+        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz），与 bode 同一规则",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "no_pole_on_grid",
+        "statement": "频点不落在极点上",
+        "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
+      },
+      {
+        "id": "phase",
+        "statement": "相位展开 / 分支中心按 phase 选项；缺省 unwrap = true、center = 0，与 bode 相同",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "rel_max": 9.45355376409935e-16,
+        "magnitude_db_abs": 8.211252468248125e-15,
+        "phase_deg_abs": 5.416487320829058e-14
+      },
+      "basis": "Horner 先验误差界（一阶）：|Δp/p| ≤ γ_{2n}·Σ|a_k||s|^k/|p(s)|（Higham 2002 §5.1），分子分母相加；dB 误差 ≈ 8.686×相对误差，相位误差 ≈ 57.30°×相对误差"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "frequencies_strictly_increasing": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "frequencies_strictly_increasing": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:344771856837c2424ef955c12616594fee94cfd04c3eab17407e162f854a2f56",
+      "result": "sha256:570133613837a2c627f084deb6160c3b1b782dd9c6351d364be4170e2d728238",
+      "output_hash": "sha256:d662678ea436f16df0bba2fce4f584a6929467ab6645982a2f0b0ccadbebc0e3",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.nichols@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:5f0c1b495e0e151ba4a2d957ee61df4a4b2ecfa0453f6b8083e3034f1801fc11",
+    "output_hash": "sha256:d662678ea436f16df0bba2fce4f584a6929467ab6645982a2f0b0ccadbebc0e3",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 9.766641
+  }
+}

@@ -2,6 +2,45 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.67-draft（2026-12-16）
+
+起因：第 30 批（最后一批），第 7 层的 `initial`（MATLAB `initial`，roadmap 记为 `control.lti.lsim` 的 B 类选项）与 `control.lti.nichols`（SISO Nichols 图数据）。作者的决定（2026-12-16，一轮 AskUserQuestion）：`initial` 落在 `lsim`——`u` 可省略，省略时必须给 `x0`，按零输入；`time` 仍必填，`time.n` 或 `time.t_final` 给出网格；`x0` 仍只用于 ss；输出不变；`lsim` 升 0.6.0。`nichols`：SISO；`system` + `frequency`（与 bode 相同的 explicit / logspace 对象，rad/s 或 Hz）；`phase` 选项照搬 bode（unwrap 缺省 true、branch_center_deg 缺省 0）；输出 `w`、`magnitude_db`、`phase_deg`、`h`、`critical_point = {phase_deg: −180, magnitude_db: 0}`；不做 MIMO、自动选频或闭环稳定 / 裕度。**作者 2026-12-16 指示：最后一批做完后先不发布——不打 v0.5 tag、不触发 release。**
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.15（更新） | `lsim` 的 `initial` 形式：`u` 可选、`x0` 必填、`time.n` / `time.t_final`、`x0` 在 t0、错误码；算子版本 0.5.1 → 0.6.0 |
+| 2 | 10.96（新） | NC-1 … NC-6：SISO / 频点 / 响应与幅值 / 相位约定 / 输出 / 后置条件 / 限制 |
+| 3 | 文件头、第 10 章索引、12.2 | v0.4.67-draft；10.96；`initial`、`nichols` 完成；**111 / 111 目标齐，作者指示先不发布** |
+| 4 | 12.3、roadmap | 111 / 111（100%），101 个算子，43 个内核（40 已有、0 待新写、3 推迟）；`initial` 为 lsim 选项、`nichols` 新算子；`nichols` 依赖 `freqresp`、`frpipe`；v0.5 剩 0 个 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-control::lsim` | `u` 可选：省略且给 `x0` 时为零输入（initial）；`time.n` / `time.t_final` 校验、与 u 长度一致、互斥、`t_final < t0` 报 `E.VALIDATION.RANGE`；`u` 省略无 `x0`、无网格长度报 `E.VALIDATION.OPTION_CONFLICT`；`E.VALIDATION.RANGE` 加入 lsim 错误清单；`EXTRA_BUMP_67` 用 `_bump_minor_reset` 把 lsim 从 0.5.1 升到 0.6.0；`u` 与 `x0` 都给时照旧 lsim |
+| `aeoi-control::nichols`（新） | SISO Nichols：`parse_grid` / `evaluate` / `mag_phase` 与 bode 共用；输出 `w`、`magnitude_db`、`phase_deg`、`h`（c128 `[nw]`）、`critical_point`；SISO 检查、零响应 / 近极点警告、`phase_convention` / `branch_center_deg` 回显；注册 |
+| `scripts/write_manifests.py` | lsim 输入 `u` 可选、`time.n` / `time.t_final`；`initial`、`RANGE`、版本 0.6.0；`nichols` manifest / schema / `RECEIPT` / `GUARDS` / `COVERAGE` / `NONFINITE_ALLOWED`（零响应 −Inf dB / NaN）；`DESC` |
+| golden | lsim 47（29 成功 + 18 错误；新增 initial 的 n / t_final / zoh / t0 / 离散、`u_with_n` 与 8 个错误）；nichols 21（15 成功 + 6 错误；含 zero-on-grid、wrapped / center −180）；两个 golden 生成器 |
+| 示例 | lsim 新增 `request.initial.json`；nichols 4 个请求 / 响应与 reference / parity；`lsim_example`、`nichols_example` |
+| 一致性规则与变异 | `rule_nichols`（w / magnitude_db / phase_deg / h 对 numpy golden、相位约定、零响应警告、critical_point）；lsim 规则复用并覆盖 initial；4 个新变异 `nichols_mag_wrong`、`nichols_phase_wrong`、`nichols_h_wrong`、`nichols_critical_wrong` |
+| 文档 | `profiles/10.15-lsim.md`（initial）、`profiles/10.96-nichols.md`；README（111 / 111、101 个算子、2694 个 golden、2987 通过）；`conformance/README.md`（90 / 101 个算子有规则，195 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能 101 个；`aeoi-bridge::select` 的 101 工具注释；`spec-src.md`；roadmap 重新生成；`reports/receipts.json` 随测试更新 |
+
+**开发中发现的问题**
+
+- **`EXTRA_BUMP` 的版本算法。** 通用循环先把所有算子 MINOR 升一次（lsim 0.4.0 → 0.5.0），`EXTRA_BUMP_56` 再 PATCH（→ 0.5.1）；第一版 `EXTRA_BUMP_67` 用“复位 PATCH”得到 0.5.0。改用 `_bump_minor_reset` 后 0.5.1 → 0.6.0。
+- **initial 的 `x0` 时刻。** AEOI `lsim` 把 `x0` 当作第一个采样 t0 的状态；scipy `lsim` 的 `X0` 是 t=0 的状态，t 从非零开始时结果不同。golden 对零输入 initial 在 `t − t0` 上求值，python-control 同样平移，两者与实现一致；profile 写明。
+- **`missing_u` 的错误码。** 原来缺 `u` 是 schema 错误（`u` 必填）；`u` 变为可选后，缺 `u` 且无 `x0` 变成 `E.VALIDATION.OPTION_CONFLICT`；新增 `t_final < t0` 的 `E.VALIDATION.RANGE` 并加入 lsim 清单（否则 CF-8 报未声明错误码）。
+- **nichols 的离散 tf。** 第一版把离散 tf 求值写成 z⁻¹ 形式，与 AEOI（以及 bode）的 z 多项式约定不符，h / phase 在离散用例上错；改为 `np.polyval(num, z)/np.polyval(den, z)`。零响应用例第一版用了 improper 的 `(s²+1)/(s+1)`，被 `E.DOMAIN.IMPROPER_SYSTEM` 拦住，改为 proper 的 `(s²+1)/(s²+2s+2)`。
+- **`critical_point` 与形状。** SISO 输出用 1-D `[nw]`（w / magnitude_db / phase_deg / h），与 bode 的 MIMO 三维形状不同；`h` 用 c128 Matrix；`critical_point` 固定 `{phase_deg: −180, magnitude_db: 0}`。零响应点的 `magnitude_db` 为 `"-Inf"`、`phase_deg` 为 `"NaN"`，已登记 `NONFINITE_ALLOWED`。
+
+**结果**
+
+- 定向一致性：lsim 52 通过 / 0 失败 / 3 跳过（含 initial 与旧用例）；nichols 22 / 22（21 golden + 1 方法选择）。全量一致性 2987 通过 / 0 失败 / 204 跳过（3191 例）；全量 195 种代理变异（含 4 个新变异）本地通过，CI 再运行。
+- `cargo test --workspace --release` 退出码 0（含 `lsim_example`、`nichols_example`）；`validate_examples.py` 退出码 0（2346 个 golden 请求）；roadmap **111 / 111（100%）**，101 个算子，43 个内核（40 已有、0 待新写、3 推迟）。
+- **未发布**：按作者 2026-12-16 指示，未打 `v0.5` tag、未触发 release；最新 tag 仍为 `v0.4.41`。
+
 ## v0.4.66-draft（2026-12-16）
 
 起因：第 29 批，`signal.design.ellip`（MATLAB `ellip` 的椭圆 / Cauer 滤波器）与新内核 `ellipfn`（原计划唯一待新写的内核）。作者的决定（2026-12-16，一轮 AskUserQuestion）：与 `butter` / `cheby1` 完全对齐——四种带型、数字 / 模拟、三种截止写法、order 1…30、Rp / Rs、z/p/k + sos + b/a + system + type/order/domain/cutoff；`cutoff` = 通带边缘（MATLAB 的 Wp），另返回导出的 `stopband_edge`（与 cutoff 同结构）和逐边缘 `transition_ratio`（stopband/passband；低通 / 高通一个数，带通 / 带阻两个数）；`edge_meaning = passband_edge`；要求 `0 < Rp < Rs`。

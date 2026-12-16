@@ -1,10 +1,10 @@
 {
   "reference": "scipy.signal.lsim (interp=True: foh, False: zoh) / dlsim; foh cross-checked with python-control 0.10.2 forced_response. Not MATLAB.",
-  "cases": 33,
-  "error_cases": 10,
+  "cases": 47,
+  "error_cases": 18,
   "worst": {
-    "y_rel_to_max": 9.154682157384076e-14,
-    "x_rel_to_max": 9.524906504104972e-15,
+    "y_rel_to_max": 9.175116715771096e-14,
+    "x_rel_to_max": 2.2974160269512247e-14,
     "t_abs": 0.0,
     "half_step_state_rel": 1.3485082788713754e-14
   },

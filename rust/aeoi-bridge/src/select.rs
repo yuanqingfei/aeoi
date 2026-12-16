@@ -1,6 +1,6 @@
 //! Tool selection: give the model only the tool groups a question needs.
 //!
-//! With every operator declared (100 tools, ≈ 103 k input tokens on Gemini), each model step re-sends
+//! With every operator declared (101 tools, ≈ 104 k input tokens on Gemini), each model step re-sends
 //! all declarations; small models also misformat calls more often when the list is long. Here the
 //! question is matched against keyword lists of seven groups (the categories of `roadmap/targets.py`):
 //! Chinese terms, English terms and MATLAB function names. The groups whose tools already appear in

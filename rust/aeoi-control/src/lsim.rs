@@ -56,33 +56,72 @@ impl Operator for Lsim {
         let ss = sys.to_ss();
         let (nx, nu, ny) = (ss.a.nrows(), ss.b.ncols(), ss.c.nrows());
         let discrete = ss.ts > 0.0;
-        // u: [nu, nt], or [nt] when nu = 1
-        let arr = parse_array(&args["u"], "/u", host, false)?;
-        let one_d = matches!(&arr, Array::Dense(d) if d.shape.len() == 1);
-        let um = to_real_matrix(&arr, "/u", &mut w, self.meta.max_dense("/u"))?;
-        let u = if one_d {
-            if nu != 1 {
-                return Err(OpError::new("E.VALIDATION.SHAPE", format!("系统有 {nu} 个输入，u 必须是 [nu, nt] = [{nu}, nt] 的二维数组；一维 u 只用于单输入系统。"), "按行给出每个输入通道：第 i 行是第 i 个输入。")
-                    .path("/u")
-                    .detail("expected_rows", json!(nu)));
-            }
-            um.transpose()
-        } else {
-            um
-        };
-        if u.nrows() != nu {
-            return Err(OpError::new("E.VALIDATION.SHAPE", format!("u 有 {} 行，系统有 {nu} 个输入；u 的形状应为 [nu, nt]（第 i 行 = 第 i 个输入通道）。", u.nrows()), "检查是否把 [nt, nu] 当成了 [nu, nt]：每一行是一个输入通道，每一列是一个时刻。")
-                .path("/u")
-                .detail("expected_rows", json!(nu))
-                .detail("got_shape", json!([u.nrows(), u.ncols()])));
-        }
-        let nt = u.ncols();
-        if nt == 0 {
-            return Err(OpError::new("E.VALIDATION.SHAPE", "u 没有采样点（nt = 0）。", "至少给出一个时刻的输入。").path("/u"));
-        }
         let tm = &args["time"];
         let dt = tm["dt"].as_f64().unwrap();
         let t0 = tm.get("t0").and_then(|x| x.as_f64()).unwrap_or(0.0);
+        let time_n = tm.get("n").and_then(|x| x.as_u64());
+        let time_tf = tm.get("t_final").and_then(|x| x.as_f64());
+        let nt_time = match (time_n, time_tf) {
+            (Some(_), Some(_)) => {
+                return Err(OpError::new("E.VALIDATION.OPTION_CONFLICT", "time.n 与 time.t_final 只能给一个：二者都在描述同一个网格长度。", "删掉 n 或 t_final 其中一个。")
+                    .path("/time").detail("conflicting_fields", json!(["n", "t_final"])));
+            }
+            (Some(n), None) => {
+                if n == 0 {
+                    return Err(OpError::new("E.VALIDATION.RANGE", "time.n = 0：至少需要一个时刻。", "把 n 设为 ≥ 1 的整数。").path("/time/n"));
+                }
+                Some(n as usize)
+            }
+            (None, Some(tf)) => {
+                if tf < t0 {
+                    return Err(OpError::new("E.VALIDATION.RANGE", format!("time.t_final = {tf} 小于 time.t0 = {t0}。"), "让 t_final ≥ t0（差值按 dt 取整）。").path("/time/t_final"));
+                }
+                Some((((tf - t0) / dt) + 1e-9).floor() as usize + 1)
+            }
+            (None, None) => None,
+        };
+        let has_u = present(args, "u");
+        if !has_u && !present(args, "x0") {
+            return Err(OpError::new("E.VALIDATION.OPTION_CONFLICT", "省略 u 表示零输入的初始状态响应（对应 MATLAB initial），这时必须给 x0；现在既没有输入也没有初始状态。", "给出 u（任意输入），或给 x0（初始状态响应，系统须为 ss）。")
+                .path("/u").detail("missing_field", json!("x0")));
+        }
+        // u: [nu, nt], or [nt] when nu = 1; when omitted, u = 0 and nt comes from time.n / time.t_final
+        let (u, nt) = if has_u {
+            let arr = parse_array(&args["u"], "/u", host, false)?;
+            let one_d = matches!(&arr, Array::Dense(d) if d.shape.len() == 1);
+            let um = to_real_matrix(&arr, "/u", &mut w, self.meta.max_dense("/u"))?;
+            let u = if one_d {
+                if nu != 1 {
+                    return Err(OpError::new("E.VALIDATION.SHAPE", format!("系统有 {nu} 个输入，u 必须是 [nu, nt] = [{nu}, nt] 的二维数组；一维 u 只用于单输入系统。"), "按行给出每个输入通道：第 i 行是第 i 个输入。")
+                        .path("/u")
+                        .detail("expected_rows", json!(nu)));
+                }
+                um.transpose()
+            } else {
+                um
+            };
+            if u.nrows() != nu {
+                return Err(OpError::new("E.VALIDATION.SHAPE", format!("u 有 {} 行，系统有 {nu} 个输入；u 的形状应为 [nu, nt]（第 i 行 = 第 i 个输入通道）。", u.nrows()), "检查是否把 [nt, nu] 当成了 [nu, nt]：每一行是一个输入通道，每一列是一个时刻。")
+                    .path("/u")
+                    .detail("expected_rows", json!(nu))
+                    .detail("got_shape", json!([u.nrows(), u.ncols()])));
+            }
+            let nt = u.ncols();
+            if nt == 0 {
+                return Err(OpError::new("E.VALIDATION.SHAPE", "u 没有采样点（nt = 0）。", "至少给出一个时刻的输入。").path("/u"));
+            }
+            if let Some(ntt) = nt_time {
+                if ntt != nt {
+                    let field = if time_n.is_some() { "/time/n" } else { "/time/t_final" };
+                    return Err(OpError::new("E.VALIDATION.OPTION_CONFLICT", format!("u 有 {nt} 个采样，但 time 给出的网格长度是 {ntt}；两者必须一致。"), "让 time.n / time.t_final 与 u 的长度一致，或删掉网格长度字段（由 u 推出 nt）。")
+                        .path(field).detail("u_length", json!(nt)).detail("time_length", json!(ntt)));
+                }
+            }
+            (u, nt)
+        } else {
+            let nt = nt_time.ok_or_else(|| OpError::new("E.VALIDATION.OPTION_CONFLICT", "省略 u 时需要用 time.n 或 time.t_final 指定网格长度：initial 没有输入采样可以推出 nt。", "在 time 里加 n（采样点数）或 t_final（终止时刻，秒）。").path("/time"))?;
+            (DMatrix::zeros(nu, nt), nt)
+        };
         if discrete {
             if ((dt - ss.ts) / ss.ts).abs() > 1e-9 {
                 return Err(OpError::new("E.VALIDATION.GRID", format!("离散系统的输入是每个采样周期一个值，time.dt 必须等于 ts = {} s，得到 dt = {dt} s。", ss.ts), "把 time.dt 设为 ts；输入采样间隔不同就先重采样。")

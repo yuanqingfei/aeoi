@@ -1,0 +1,21 @@
+{
+  "system": {
+    "kind": "tf",
+    "num": [
+      2.0
+    ],
+    "den": [
+      1.0,
+      3.0,
+      2.0
+    ],
+    "ts": 0.0
+  },
+  "frequency": {
+    "mode": "logspace",
+    "min": 0.01,
+    "max": 100.0,
+    "n": 61,
+    "unit": "rad/s"
+  }
+}

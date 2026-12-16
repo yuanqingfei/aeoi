@@ -92,10 +92,10 @@ add("控制", [
     ("step",      "control.lti.step",          "done", ["timeresp", "freqresp"]),
     ("impulse",   "control.lti.impulse",       "done", ["timeresp"]),
     ("lsim",      "control.lti.lsim",          "done", ["timeresp"]),
-    ("initial",   "control.lti.lsim（initial）", "todo", ["timeresp"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 30）
+    ("initial",   "control.lti.lsim（initial）", "done", ["timeresp"]),  # v0.4.67 (batch 30)
     ("bode",      "control.lti.bode",          "done", ["freqresp", "frpipe"]),
     ("nyquist",   "control.lti.nyquist",       "done", ["frpipe", "poly"]),
-    ("nichols",   "control.lti.nichols",       "todo", ["freqresp", "frpipe"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 30）
+    ("nichols",   "control.lti.nichols",       "done", ["freqresp", "frpipe"]),  # v0.4.67 (batch 30)
     ("margin",    "control.analysis.margin",   "done", ["freqresp", "poly", "frpipe"]),
     ("rlocus",    "control.analysis.rlocus",   "done", ["poly", "lti"]),  # v0.4.65 (batch 28)
     ("pole",      "control.lti.poles_zeros",   "done", ["lti", "freqresp"]),

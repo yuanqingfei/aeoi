@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.lsim",
-    "version": "0.5.1",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.6.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -1286,7 +1286,7 @@
     "method": {
       "id": "aeoi:lsim:block-expm-pade13-recursion",
       "routine": "lsim::simulate (block expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.lsim/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.lsim/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -1313,6 +1313,11 @@
         "id": "uniform_grid",
         "statement": "均匀网格 t_k = t0 + k·dt；离散系统 dt = ts",
         "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "initial_zero_input",
+        "statement": "省略 u 时为 initial 的零输入响应：x0 必填、time.n 或 time.t_final 给出 nt；u 与 x0 都给时按 lsim",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "x0_coordinates",
@@ -1355,14 +1360,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:78b8392f66ecc1e2303a4cc8aa79c2f7ddc3e44db763bd7ebed5843ab44581a1",
-      "result": "sha256:317034f9a2c0e75e0c277c0b6f47ec1df93bfb6046dfe1636bf0a3e484fa3987",
+      "request": "sha256:dfa1cf55e1d574115264b20fce37ad646562d9d4914d39132789d1d0b38eedc9",
+      "result": "sha256:1f9c63e68f1c23e9e5f654a32f375111432259d003ff56fab2360632b3990aea",
       "output_hash": "sha256:383c44f6ab8ca9e5de342350ba102d8a06c7be96ddfbbe776ba0324533ca69cc",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.lsim@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.lsim@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -1392,6 +1397,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.436154
+    "wall_ms": 12.348728
   }
 }

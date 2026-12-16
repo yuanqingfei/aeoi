@@ -48,6 +48,7 @@ pub mod lyap;
 pub mod margin;
 pub mod minreal;
 pub mod nyquist;
+pub mod nichols;
 pub mod rlocus;
 pub mod pade;
 pub mod pid;
@@ -92,6 +93,7 @@ pub fn registry() -> Vec<Box<dyn DynOperator>> {
         Box::new(are::Dare::new()),
         Box::new(kalman::Kalman::new()),
         Box::new(nyquist::Nyquist::new()),
+        Box::new(nichols::Nichols::new()),
         Box::new(dcgain::DcGain::new()),
     ]
 }

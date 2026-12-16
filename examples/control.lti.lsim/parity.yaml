@@ -1,9 +1,9 @@
-# Parity test spec — control.lti.lsim 0.4.0 (AEOI v0.4.5-draft)
+# Parity test spec — control.lti.lsim 0.6.0 (AEOI v0.4.67-draft)
 operator: control.lti.lsim
 references:
   - {engine: scipy, version: "scipy 1.18.1, numpy 2.5.3", role: dev_reference, status: active,
      generator: scripts/golden/gen_golden_lsim.py, golden_store: "golden/python-control/control.lti.lsim/0.4.0/*.json",
-     note: "NOT MATLAB output. scipy.signal.lsim (interp=True: foh, interp=False: zoh) and dlsim; every continuous foh case cross-checked with python-control 0.10.2 forced_response (≤ 1e-11 relative, generator asserts)"}
+     note: "NOT MATLAB output. scipy.signal.lsim (interp=True: foh, interp=False: zoh) and dlsim; every continuous foh case, including zero-input initial responses (u omitted + x0), cross-checked with python-control 0.10.2 forced_response (≤ 1e-11 relative, generator asserts)"}
   - {engine: MATLAB, role: ground_truth, status: planned,
      note: "MATLAB lsim picks foh/zoh automatically from the input's smoothness when 'method' is omitted; AEOI has a fixed default (foh). Compare with an explicit method"}
 runner: "cargo test --release -p aeoi-control --test parity_lsim"
@@ -29,9 +29,11 @@ case_families:
   - {name: siso_unstable_foh, n: 1, expect_warning: W.DOMAIN.UNSTABLE_SYSTEM}
   - {name: siso_explicit_default, n: 1, note: "interpolation: foh written out"}
   - {name: ss_x0_free / ss_x0_forced_zoh, n: 2, note: "x0 and states"}
+  - {name: initial_ss_n / initial_ss_t_final / initial_ss_zoh / initial_ss_t0 / initial_discrete, n: 5, note: "u omitted (u ≡ 0): time.n or time.t_final; continuous foh/zoh, discrete none; states returned; t0 ≠ 0"}
+  - {name: u_with_n, n: 1, note: "time.n may accompany u when it agrees with u's length"}
   - {name: mimo_random_foh, n: 3, note: "column_major_mistake_request (section 0)"}
   - {name: mimo_states_zoh, n: 1}
   - {name: siso_random_noise_foh, n: 4}
   - {name: discrete_tf / discrete_ss_x0, n: 2}
   - {name: siso_long_b64, n: 1, note: "20000 samples, u as DenseMatrixB64 (3.6)"}
-  - {name: errors, n: 10, expect: "OPTION_CONFLICT (x0 with tf; interpolation on discrete), GRID, SHAPE ×3, IMPROPER_SYSTEM, SCHEMA ×2, NON_FINITE"}
+  - {name: errors, n: 18, expect: "OPTION_CONFLICT ×9 (x0 with tf; interpolation on discrete; u omitted without x0; u omitted without time.n/t_final; initial with tf; time.n + t_final; u length ≠ time.n; u length ≠ time.t_final), GRID, SHAPE ×3, IMPROPER_SYSTEM, SCHEMA ×2 (dt = 0, time.n = 0), NON_FINITE, RANGE (t_final < t0)"}

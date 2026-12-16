@@ -1202,6 +1202,40 @@ def rule_d2c(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- control.lti.nichols (profile 10.96, parity.yaml: T2)
+def rule_nichols(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    out = []
+    try:
+        wg = arr(r["w"]["value"]).ravel(); mg = arr(r["magnitude_db"]["value"]).ravel(); pg = arr(r["phase_deg"]["value"]).ravel(); hg = arr(r["h"]).ravel()
+    except Exception as ex:
+        return [fail("w / magnitude_db / phase_deg / h decode", str(ex))]
+    ww = np.array(e["w"], float); mw = np.array([num(x) for x in e["magnitude_db"]], float); pw = np.array([num(x) for x in e["phase_deg"]], float); hw = np.array([complex(a, b) for a, b in e["h"]])
+    n = len(ww)
+    if not (wg.size == mg.size == pg.size == hg.size == n):
+        return [fail("w / magnitude_db / phase_deg / h shapes", f"got {wg.size}, {mg.size}, {pg.size}, {hg.size}; reference {n}")]
+    out.append(check("w: same grid as the reference (rad/s)  [NC-1]", float(np.max(np.abs(wg - ww)) / max(1.0, float(np.max(np.abs(ww))))), 1e-12))
+    fm = np.isfinite(mw) & np.isfinite(mg)
+    mfin = float(np.max(np.abs(mg[fm] - mw[fm]))) / max(1.0, float(np.max(np.abs(mw[fm])))) if fm.any() else 0.0
+    minf_ok = bool(np.all(np.isneginf(mg[~fm]) == np.isneginf(mw[~fm])))
+    out.append(check("magnitude_db = 20·log10|G| vs the numpy reference (|G| = 0 ↔ −Inf)  [NC-2]", mfin, 1e-10) if minf_ok else fail("magnitude_db = 20·log10|G| vs the numpy reference  [NC-2]", "−Inf positions differ"))
+    fp = np.isfinite(pw) & np.isfinite(pg)
+    pfin = float(np.max(np.abs(pg[fp] - pw[fp]))) if fp.any() else 0.0
+    pnan_ok = bool(np.all(np.isnan(pg[~fp]) == np.isnan(pw[~fp])))
+    out.append(check("phase_deg follows the requested bode convention (unwrap / branch center; |G| = 0 ↔ NaN)  [NC-3]", pfin, 1e-9) if pnan_ok else fail("phase_deg follows the requested bode convention  [NC-3]", "NaN positions differ"))
+    hfin = float(np.max(np.abs(hg - hw)) / max(1.0, float(np.max(np.abs(hw))))) if n and np.any(np.isfinite(hw)) else 0.0
+    out.append(check("h = G(jω) c128 matches the reference  [NC-4]", hfin, 1e-10))
+    cp = r.get("critical_point") or {}
+    out.append(("critical_point = (−180°, 0 dB)  [NC-5]", num(cp.get("phase_deg")) == -180.0 and num(cp.get("magnitude_db")) == 0.0, None, None, f"got {cp}"))
+    derived = env.get("trust", {}).get("derived", {})
+    out.append(("phase_convention / branch_center_deg echoed in trust.derived  [NC-3]",
+                derived.get("phase_convention") == e["phase_convention"] and num(derived.get("branch_center_deg")) == e["branch_center_deg"], None, None,
+                f"got {derived.get('phase_convention')}, {derived.get('branch_center_deg')}"))
+    zero_warned = any(w.get("code") == "W.NUMERICAL.ZERO_ON_GRID" for w in env.get("warnings") or [])
+    out.append(("W.NUMERICAL.ZERO_ON_GRID exactly when the grid hits a zero  [NC-2]", zero_warned == (e.get("zero_on_grid", 0) > 0), None, None, f"zero points {e.get('zero_on_grid', 0)}, warned {zero_warned}"))
+    return out
+
+
 RULES = {
     "control.lti.poles_zeros": rule_poles_zeros,
     "control.lti.bode": rule_bode,
@@ -1213,6 +1247,7 @@ RULES = {
     "control.design.kalman": rule_kalman,
     "control.lti.c2d": rule_c2d,
     "control.lti.lsim": rule_lsim,
+    "control.lti.nichols": rule_nichols,
     "control.design.pidtune": rule_pidtune,
     "control.lti.convert": rule_convert,
     "control.lti.nyquist": rule_nyquist,

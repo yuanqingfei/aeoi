@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2082,
-  "golden_errors": 577,
+  "golden_successes": 2103,
+  "golden_errors": 591,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -70,10 +70,14 @@
       "verified": 27
     },
     "control.lti.lsim": {
-      "verified": 23
+      "verified": 29
     },
     "control.lti.minreal": {
       "verified": 28
+    },
+    "control.lti.nichols": {
+      "unverified": 1,
+      "verified": 14
     },
     "control.lti.nyquist": {
       "spot_checked": 44

@@ -310,7 +310,7 @@ fn lsim_example() {
     let op = "control.lti.lsim";
     let dir = format!("examples/{op}");
     let rf = read(&format!("{dir}/reference.python-control.json"));
-    for (rq, rs) in [("request.json", "response.success.json"), ("request.ss_x0.json", "response.ss_x0.json")] {
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.ss_x0.json", "response.ss_x0.json"), ("request.initial.json", "response.initial.json")] {
         let env = call(op, &read(&format!("{dir}/{rq}")), &h);
         assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
         assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
@@ -599,4 +599,35 @@ fn rlocus_example() {
     assert_eq!(x["status"], "error");
     assert_eq!(x["error"]["code"], "E.VALIDATION.SCHEMA");
     assert_eq!(x["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+}
+
+#[test]
+fn nichols_example() {
+    let h = HostCtx::default();
+    let op = "control.lti.nichols";
+    let dir = format!("examples/{op}");
+    let rf = read(&format!("{dir}/reference.python-control.json"));
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.hz.json", "response.hz.json"), ("request.wrapped.json", "response.wrapped.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")), &h);
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        let mag = fvec(&env["result"]["magnitude_db"]["value"]["data"]);
+        let w = fvec(&env["result"]["w"]["value"]["data"]);
+        assert_eq!(w.len(), rf[rq]["w"].as_array().unwrap().len());
+        assert_eq!(mag.len(), w.len());
+        assert_eq!(env["result"]["h"]["shape"], serde_json::json!([w.len()]));
+        assert_eq!(env["result"]["critical_point"]["phase_deg"], -180.0);
+        assert_eq!(env["result"]["critical_point"]["magnitude_db"], 0.0);
+        let ph = fvec(&env["result"]["phase_deg"]["value"]["data"]);
+        for (i, (g, r)) in ph.iter().zip(rf[rq]["phase_deg"].as_array().unwrap()).enumerate() {
+            let want = r.as_f64().unwrap_or(f64::NAN);
+            if want.is_finite() {
+                assert!((g - want).abs() <= 1e-9, "{rq} phase[{i}]: {g} vs {want}");
+            }
+        }
+    }
+    let e = call(op, &read(&format!("{dir}/request.error.json")), &h);
+    assert_eq!(e["status"], "error");
+    assert_eq!(e["error"]["code"], "E.DOMAIN.MIMO_NOT_SUPPORTED");
+    assert_eq!(e["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
 }

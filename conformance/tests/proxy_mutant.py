@@ -1206,6 +1206,30 @@ def m_ellip_transition_wrong(r):         # perturb the transition ratio
         r["transition_ratio"] = tr * 1.001
 
 
+def m_nichols_mag_wrong(r):              # perturb the first magnitude sample
+    d = _data(r["magnitude_db"])
+    if d:
+        d[0] = d[0] + 1e-3
+
+
+def m_nichols_phase_wrong(r):            # perturb the first phase sample
+    d = _data(r["phase_deg"])
+    if d:
+        d[0] = d[0] + 1e-3
+
+
+def m_nichols_h_wrong(r):                # perturb the complex response
+    d = _data(r["h"])
+    if d and isinstance(d[0], list):
+        d[0][0] = d[0][0] + 1e-3
+
+
+def m_nichols_critical_wrong(r):         # wrong critical point
+    cp = r.get("critical_point")
+    if isinstance(cp, dict):
+        cp["phase_deg"] = -170.0
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1390,6 +1414,10 @@ MUTANTS = {
     "ellip_k_wrong": ("signal.design.ellip", m_ellip_k_wrong),
     "ellip_stopband_wrong": ("signal.design.ellip", m_ellip_stopband_wrong),
     "ellip_transition_wrong": ("signal.design.ellip", m_ellip_transition_wrong),
+    "nichols_mag_wrong": ("control.lti.nichols", m_nichols_mag_wrong),
+    "nichols_phase_wrong": ("control.lti.nichols", m_nichols_phase_wrong),
+    "nichols_h_wrong": ("control.lti.nichols", m_nichols_h_wrong),
+    "nichols_critical_wrong": ("control.lti.nichols", m_nichols_critical_wrong),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

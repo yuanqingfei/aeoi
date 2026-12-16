@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.lsim",
-  "version": "0.5.1",
-  "title": "Response to an arbitrary input",
-  "description": "计算 LTI 系统对任意采样输入 u 的响应（斜坡、正弦、扰动、实测数据），可给初始状态。采样之间的输入按 interpolation 解释：foh（线性，缺省）或 zoh（保持）；对这个解释，采样点上的响应没有离散化误差。",
+  "version": "0.6.0",
+  "title": "Response to an arbitrary input or initial state",
+  "description": "计算 LTI 系统对任意采样输入 u 的响应（斜坡、正弦、扰动、实测数据），可给初始状态；也可省略 u 并给 x0（= MATLAB initial，零输入的初始状态响应）。采样之间的输入按 interpolation 解释：foh（线性，缺省）或 zoh（保持）；对这个解释，采样点上的响应没有离散化误差。",
   "category": "analysis",
   "tags": [
     "time-domain",
@@ -13,8 +13,8 @@
   "applicability": {
     "preconditions": [
       "system 为 proper",
-      "u 的形状 [nu, nt]（第 i 行 = 第 i 个输入通道，第 k 列 = t_k = t0 + k·dt 时刻）；nu = 1 时也可给一维 [nt]",
-      "均匀网格：t_k = t0 + k·dt，k = 0..nt−1；非均匀时间戳先重采样",
+      "u 的形状 [nu, nt]（第 i 行 = 第 i 个输入通道，第 k 列 = t_k = t0 + k·dt 时刻）；nu = 1 时也可给一维 [nt]；省略 u（initial）：x0 必填且 time 给出 n 或 t_final，u = 0",
+      "均匀网格：t_k = t0 + k·dt，k = 0..nt−1；非均匀时间戳先重采样；u 已给时 nt 由 u 推出，time.n / time.t_final 若给出必须与 nt 一致",
       "离散系统要求 dt = ts（相对误差 1e-9），interpolation 不适用（给出即 E.VALIDATION.OPTION_CONFLICT，F-8）",
       "x0 只用于 kind = ss 的系统：状态坐标由给定实现定义；tf/zpk 没有状态坐标，给 x0 即 E.VALIDATION.OPTION_CONFLICT（先用 control.lti.convert 转成 ss，那个实现有规范定义）"
     ],
@@ -27,7 +27,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "连续系统：对增广矩阵 M = [[A·dt, B·dt, 0], [0, 0, I], [0, 0, 0]] 求矩阵指数（Padé 13 阶 + scaling & squaring），E = expm(M)，Φ = E[x,x]，F1 = E[x,u1]，F2 = E[x,u2]；foh：x_{k+1} = Φx_k + (F1 − F2)u_k + F2·u_{k+1}；zoh：x_{k+1} = Φx_k + F1·u_k（M 去掉第三块）。离散系统：x_{k+1} = Ax_k + Bu_k。y_k = Cx_k + Du_k，x_0 = x0（缺省 0）。与 scipy.signal.lsim（interp=True/False）及 python-control forced_response 的公式相同。tf/zpk 先转为可控标准型实现（与 control.lti.step 相同）。后验检查：在 dt/2 上重新离散化，用同一插值输入跑前 64 步，偶数步状态须与原递推一致",
+    "algorithm": "连续系统：对增广矩阵 M = [[A·dt, B·dt, 0], [0, 0, I], [0, 0, 0]] 求矩阵指数（Padé 13 阶 + scaling & squaring），E = expm(M)，Φ = E[x,x]，F1 = E[x,u1]，F2 = E[x,u2]；foh：x_{k+1} = Φx_k + (F1 − F2)u_k + F2·u_{k+1}；zoh：x_{k+1} = Φx_k + F1·u_k（M 去掉第三块）。离散系统：x_{k+1} = Ax_k + Bu_k。y_k = Cx_k + Du_k，x_0 = x0（缺省 0）。省略 u 时 u ≡ 0、nt 由 time.n 或 time.t_final 给出，即 initial 条件响应。与 scipy.signal.lsim（interp=True/False）及 python-control forced_response 的公式相同。tf/zpk 先转为可控标准型实现（与 control.lti.step 相同）。后验检查：在 dt/2 上重新离散化，用同一插值输入跑前 64 步，偶数步状态须与原递推一致",
     "references": [
       {
         "type": "paper",
@@ -110,7 +110,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.lsim/0.5.1/credentials",
+  "credentials": "aeoi://operators/control.lti.lsim/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -128,6 +128,7 @@
     "E.INTERNAL.PANIC",
     "E.VALIDATION.GRID",
     "E.VALIDATION.OPTION_CONFLICT",
+    "E.VALIDATION.RANGE",
     "E.RESOURCE.COMPUTE_LIMIT",
     "E.RESOURCE.OUTPUT_TOO_LARGE",
     "E.VALIDATION.METHOD_UNAVAILABLE"
@@ -173,6 +174,11 @@
         "id": "uniform_grid",
         "statement": "均匀网格 t_k = t0 + k·dt；离散系统 dt = ts",
         "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "initial_zero_input",
+        "statement": "省略 u 时为 initial 的零输入响应：x0 必填、time.n 或 time.t_final 给出 nt；u 与 x0 都给时按 lsim",
+        "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "x0_coordinates",

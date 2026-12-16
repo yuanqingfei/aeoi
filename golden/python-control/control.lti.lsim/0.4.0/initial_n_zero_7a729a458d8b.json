@@ -1,0 +1,82 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.lsim",
+ "operator_version": "0.4.0",
+ "case_family": "initial_n_zero",
+ "request": {
+  "system": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     0.0,
+     1.0,
+     -4.0,
+     -0.4
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     0.0,
+     1.0
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     1.0,
+     0.0
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.0
+    ]
+   },
+   "ts": 0.0
+  },
+  "x0": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    1.0,
+    0.0
+   ]
+  },
+  "time": {
+   "dt": 0.1,
+   "n": 0,
+   "unit": "s"
+  }
+ },
+ "reference_env": {
+  "engine": "scipy.signal.lsim / dlsim (cross-checked: python-control forced_response)",
+  "scipy": "1.12.0",
+  "python_control": "0.10.2",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "seed": 20261124,
+  "note": "scipy reference values; NOT MATLAB output"
+ },
+ "expected_error": "E.VALIDATION.SCHEMA"
+}

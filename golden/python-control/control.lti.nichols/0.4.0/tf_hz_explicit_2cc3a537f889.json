@@ -1,0 +1,81 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.nichols",
+ "operator_version": "0.4.0",
+ "case_family": "tf_hz_explicit",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0
+   ],
+   "den": [
+    1.0,
+    1.0
+   ],
+   "ts": 0.0
+  },
+  "frequency": {
+   "mode": "explicit",
+   "values": [
+    0.1,
+    1.0,
+    10.0,
+    100.0
+   ],
+   "unit": "Hz"
+  }
+ },
+ "reference_env": {
+  "engine": "numpy evaluation of G(jω) (tf Horner / zpk product / ss solve) + bode phase unwrap rule",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; same frequency grid, evaluation and phase convention as control.lti.bode"
+ },
+ "expected": {
+  "w": [
+   0.6283185307179586,
+   6.283185307179586,
+   62.83185307179586,
+   628.3185307179587
+  ],
+  "magnitude_db": [
+   -1.445070116205287,
+   -16.072235265805517,
+   -35.96469730863286,
+   -55.963608367956105
+  ],
+  "phase_deg": [
+   -32.14190763534206,
+   -80.95693892096232,
+   -89.08818633038616,
+   -89.90881101171665
+  ],
+  "h": [
+   [
+    0.7169568003248977,
+    -0.45047724336838857
+   ],
+   [
+    0.024704523031857644,
+    -0.15522309613464763
+   ],
+   [
+    0.0002532388129651599,
+    -0.01591146388830292
+   ],
+   [
+    2.5330231748357875e-06,
+    -0.001591545399487361
+   ]
+  ],
+  "phase_convention": "unwrapped",
+  "branch_center_deg": 0.0,
+  "critical_point": {
+   "phase_deg": -180.0,
+   "magnitude_db": 0.0
+  },
+  "zero_on_grid": 0
+ }
+}

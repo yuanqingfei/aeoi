@@ -67,8 +67,14 @@ def scipy_sys(kind, sysd):
     return (A, B, C, D_)
 
 
-def case(family, sysd, u, dt, t0=0.0, interp="foh", x0=None, states=False, u_enc=None, give_interp=None, cm=None):
-    """u: array [nu, nt]. Computes the reference with scipy; foh also with python-control."""
+def case(family, sysd, u, dt, t0=0.0, interp="foh", x0=None, states=False, u_enc=None, give_interp=None, cm=None, n=None, t_final=None):
+    """u: array [nu, nt], or None for the initial-state (zero-input) form; computes the reference
+    with scipy; foh also with python-control."""
+    zero = u is None
+    if zero:
+        nu = 1 if sysd["kind"] == "tf" else int(sysd["B"]["shape"][1])
+        nt = int(n) if n is not None else int(np.floor((t_final - t0) / dt + 1e-9) + 1)
+        u = np.zeros((nu, nt))
     u = np.atleast_2d(np.asarray(u, float))
     nu, nt = u.shape
     t = t0 + dt * np.arange(nt)
@@ -77,18 +83,22 @@ def case(family, sysd, u, dt, t0=0.0, interp="foh", x0=None, states=False, u_enc
         s = scipy_sys(kind, sysd)
         if kind == "ss":
             A, B, C, D_ = s; s = sig.dlti(A, B, C, D_, dt=sysd["ts"])
-        res = sig.dlsim(s, u.T, t=t, x0=x0)                           # (t, y) for tf, (t, y, x) for ss
+        res = sig.dlsim(s, u.T, t=(t - t0) if zero else t, x0=x0)     # (t, y) for tf, (t, y, x) for ss
         y, x = res[1], (res[2] if len(res) > 2 else None)
         used = "none"
     else:
         s = scipy_sys(kind, sysd)
         if kind == "ss":
             s = sig.StateSpace(*s)
-        tout, y, x = sig.lsim(s, u.T if nu > 1 else u[0], t, X0=x0, interp=(interp == "foh"))
+        # For the initial response x0 is the state at the first sample t0 (AEOI/MATLAB initial);
+        # scipy lsim reads X0 at t=0, so evaluate the zero-input response on t - t0.
+        tout, y, x = sig.lsim(s, u.T if nu > 1 else u[0], (t - t0) if zero else t, X0=x0, interp=(interp == "foh"))
         used = interp
         if interp == "foh":  # independent cross-check
             sysc = ct.tf(sysd["num"], sysd["den"]) if kind == "tf" else ct.ss(*scipy_sys("ss", sysd))
-            r = ct.forced_response(sysc, t, u if nu > 1 else u[0], initial_state=0 if x0 is None else x0)
+            # python-control forced_response treats initial_state as the state at t=0; for the
+            # zero-input initial response a time shift is equivalent, so compare on t - t0.
+            r = ct.forced_response(sysc, (t - t0) if zero else t, u if nu > 1 else u[0], initial_state=0 if x0 is None else x0)
             yc = np.atleast_2d(r.outputs)
             ys = np.atleast_2d(np.asarray(y).T) if np.ndim(y) > 1 else np.atleast_2d(y)
             scale = max(1.0, np.max(np.abs(ys)))
@@ -96,8 +106,13 @@ def case(family, sysd, u, dt, t0=0.0, interp="foh", x0=None, states=False, u_enc
             assert dev <= 1e-11, (family, dev)
     y = np.asarray(y, float)
     y = y.reshape(nt, -1).T if y.ndim > 1 else y.reshape(1, nt)
-    req = {"system": sysd, "u": u_enc if u_enc is not None else (mat(u[0]) if nu == 1 and family.startswith("siso") else mat(u)),
-           "time": {"dt": dt, "unit": "s"}}
+    req = {"system": sysd, "time": {"dt": dt, "unit": "s"}}
+    if not zero:
+        req["u"] = u_enc if u_enc is not None else (mat(u[0]) if nu == 1 and family.startswith("siso") else mat(u))
+    if n is not None:
+        req["time"]["n"] = int(n)
+    elif t_final is not None:
+        req["time"]["t_final"] = float(t_final)
     if t0: req["time"]["t0"] = t0
     if give_interp is not None: req["interpolation"] = give_interp
     elif sysd["ts"] == 0 and interp != "foh": req["interpolation"] = interp
@@ -137,6 +152,10 @@ case("siso_explicit_default", G2, np.sin(2 * tt), 0.01, give_interp="foh")   # i
 A = np.array([[0.0, 1.0], [-4.0, -0.4]]); B = np.array([[0.0], [1.0]]); C = np.array([[1.0, 0.0]]); D0 = np.zeros((1, 1))
 case("ss_x0_free", ss(A, B, C, D0), np.zeros((1, 601)), 0.01, x0=[1.0, 0.0], states=True)
 case("ss_x0_forced_zoh", ss(A, B, C, D0), np.sin(tt[None, :601]), 0.01, x0=[0.5, -1.0], states=True, interp="zoh")
+case("initial_ss_n", ss(A, B, C, D0), None, 0.05, x0=[1.0, 0.0], states=True, n=101)
+case("initial_ss_t_final", ss(A, B, C, D0), None, 0.05, x0=[0.5, -1.0], states=True, t_final=5.0)
+case("initial_ss_zoh", ss(A, B, C, D0), None, 0.05, x0=[1.0, 0.0], states=True, interp="zoh", n=101)
+case("initial_ss_t0", ss(A, B, C, D0), None, 0.05, t0=2.0, x0=[1.0, 0.0], states=True, n=51)
 # ---- MIMO
 for i in range(3):
     A_, B_, C_, D_ = rand_stable_ss(int(rng.integers(2, 5)), 2, 2)
@@ -152,6 +171,8 @@ for i in range(4):
 case("discrete_tf", tf([0.2, 0.1], [1.0, -1.2, 0.5], ts=0.1), np.ones(51), 0.1)
 Ad = np.array([[0.9, 0.1], [0.0, 0.7]]); Bd = np.array([[0.0], [1.0]])
 case("discrete_ss_x0", ss(Ad, Bd, np.array([[1.0, 1.0]]), np.zeros((1, 1)), ts=0.5), np.sin(np.arange(41) * 0.3)[None, :], 0.5, x0=[1.0, -1.0], states=True)
+case("initial_discrete", ss(Ad, Bd, np.array([[1.0, 1.0]]), np.zeros((1, 1)), ts=0.5), None, 0.5, x0=[1.0, -1.0], states=True, n=41)
+case("u_with_n", G2, np.sin(2 * tt[:101]), 0.01, n=101)  # time.n may accompany u when it agrees
 # ---- long input as b64 (3.6): 20000 samples
 ul = np.sin(0.7 * np.arange(20000) * 0.001) + 0.2 * rng.normal(size=20000)
 case("siso_long_b64", tf([4.0], [1.0, 2.0, 4.0]), ul, 0.001, u_enc=b64(ul))
@@ -164,7 +185,15 @@ save("u_one_d_for_mimo", {"system": ss(A_, B_, C_, D_), "u": mat(np.ones(10)), "
 save("x0_wrong_length", {"system": ss(A, B, C, D0), "u": mat(np.zeros(3)), "time": {"dt": 0.1, "unit": "s"}, "x0": mat([1.0, 2.0, 3.0])}, expected_error="E.VALIDATION.SHAPE")
 save("improper_tf", {"system": tf([1.0, 0.0, 0.0], [1.0, 1.0]), "u": mat(np.zeros(3)), "time": {"dt": 0.1, "unit": "s"}}, expected_error="E.DOMAIN.IMPROPER_SYSTEM")
 save("dt_not_positive", {"system": G2, "u": mat(np.zeros(3)), "time": {"dt": 0.0, "unit": "s"}}, expected_error="E.VALIDATION.SCHEMA")
-save("missing_u", {"system": G2, "time": {"dt": 0.1, "unit": "s"}}, expected_error="E.VALIDATION.SCHEMA")
+save("missing_u", {"system": G2, "time": {"dt": 0.1, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("initial_missing_x0", {"system": ss(A, B, C, D0), "time": {"dt": 0.1, "n": 3, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("initial_missing_grid", {"system": ss(A, B, C, D0), "x0": mat([1.0, 0.0]), "time": {"dt": 0.1, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("initial_tf_x0", {"system": G2, "x0": mat([1.0, 0.0]), "time": {"dt": 0.1, "n": 3, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("initial_n_and_t_final", {"system": ss(A, B, C, D0), "x0": mat([1.0, 0.0]), "time": {"dt": 0.1, "n": 3, "t_final": 0.2, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("u_time_n_mismatch", {"system": G2, "u": mat(np.zeros(3)), "time": {"dt": 0.1, "n": 4, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("u_time_tf_mismatch", {"system": G2, "u": mat(np.zeros(3)), "time": {"dt": 0.1, "t_final": 0.5, "unit": "s"}}, expected_error="E.VALIDATION.OPTION_CONFLICT")
+save("initial_t_final_before_t0", {"system": ss(A, B, C, D0), "x0": mat([1.0, 0.0]), "time": {"dt": 0.1, "t0": 1.0, "t_final": 0.5, "unit": "s"}}, expected_error="E.VALIDATION.RANGE")
+save("initial_n_zero", {"system": ss(A, B, C, D0), "x0": mat([1.0, 0.0]), "time": {"dt": 0.1, "n": 0, "unit": "s"}}, expected_error="E.VALIDATION.SCHEMA")
 save("u_nonfinite", {"system": G2, "u": {"dtype": "f64", "shape": [3], "data": [0.0, "NaN", 1.0]}, "time": {"dt": 0.1, "unit": "s"}}, expected_error="E.VALIDATION.NON_FINITE")
 print("lsim golden:", n, "cases →", D)
 
@@ -182,10 +211,14 @@ u2 = 0.5 * np.ones(301)
 req_x0 = {"system": sys_ex, "u": mat(u2), "time": {"dt": 0.02, "unit": "s"}, "x0": mat([1.0, 0.0]), "return_states": True, "interpolation": "zoh"}
 _, y2, x2 = sig.lsim(sig.StateSpace(A_ex, [[0.0], [1.0]], [[1.0, 0.0]], [[0.0]]), u2, t2, X0=[1.0, 0.0], interp=False)
 req_err = {"system": tf([2.0], [1.0, 3.0, 2.0]), "u": mat(u_ex[:5]), "time": {"dt": 0.05, "unit": "s"}, "x0": mat([1.0, 0.0])}
-for name, obj in [("request.json", req_ex), ("request.ss_x0.json", req_x0), ("request.error.json", req_err)]:
+t3 = np.arange(151) * 0.02
+req_init = {"system": sys_ex, "x0": mat([1.0, 0.0]), "time": {"dt": 0.02, "n": 151, "unit": "s"}, "return_states": True}
+_, y3, x3 = sig.lsim(sig.StateSpace(A_ex, [[0.0], [1.0]], [[1.0, 0.0]], [[0.0]]), np.zeros(151), t3, X0=[1.0, 0.0], interp=True)
+for name, obj in [("request.json", req_ex), ("request.ss_x0.json", req_x0), ("request.initial.json", req_init), ("request.error.json", req_err)]:
     open(f"{E}/{name}", "w").write(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
 ref = {"request.json": {"y": [float(v) for v in y_ex]},
        "request.ss_x0.json": {"y": [float(v) for v in y2], "x": [float(v) for v in np.asarray(x2).T.ravel()]},
-       "note": "scipy.signal.lsim reference values (interp=True for request.json, interp=False for request.ss_x0.json); NOT MATLAB output"}
+       "request.initial.json": {"y": [float(v) for v in y3], "x": [float(v) for v in np.asarray(x3).T.ravel()]},
+       "note": "scipy.signal.lsim reference values (interp=True for request.json and request.initial.json, interp=False for request.ss_x0.json); NOT MATLAB output"}
 open(f"{E}/reference.python-control.json", "w").write(json.dumps(ref, indent=1) + "\n")
 print("lsim examples →", E)

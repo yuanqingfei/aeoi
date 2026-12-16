@@ -5,7 +5,6 @@
   "additionalProperties": false,
   "required": [
     "system",
-    "u",
     "time"
   ],
   "properties": {
@@ -15,7 +14,7 @@
     },
     "u": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入采样，形状 [nu, nt]：第 i 行是第 i 个输入通道，第 k 列是 t_k = t0 + k·dt 时刻的值。SISO 可给一维 [nt]。长数据可用 b64 或 ref 编码（3.6）"
+      "description": "输入采样，形状 [nu, nt]：第 i 行是第 i 个输入通道，第 k 列是 t_k = t0 + k·dt 时刻的值。SISO 可给一维 [nt]。长数据可用 b64 或 ref 编码（3.6）。可选：省略 u 且给 x0 表示零输入的初始状态响应（= MATLAB initial）；此时 time 必须给 n 或 t_final"
     },
     "time": {
       "type": "object",
@@ -35,9 +34,18 @@
         },
         "unit": {
           "const": "s"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "采样点数 nt（省略 u 时必填其一；u 给定时若给出须等于 u 的长度）"
+        },
+        "t_final": {
+          "type": "number",
+          "description": "终止时刻（s）；nt = floor((t_final−t0)/dt + 1e-9)+1；与 n 互斥，u 给定时若给出须与 nt 一致"
         }
       },
-      "description": "均匀网格：dt（s，> 0），t0（起始时刻，缺省 0），unit 固定 s。离散系统 dt 必须等于 ts。非均匀时间戳先重采样"
+      "description": "均匀网格：dt（s，> 0），t0（起始时刻，缺省 0），unit 固定 s。离散系统 dt 必须等于 ts。非均匀时间戳先重采样。可选 n（采样点数）或 t_final（终止时刻）：省略 u 时必填其一（initial 没有 u 可以推出 nt）；u 给定时若给出须与 u 的长度一致；n 与 t_final 互斥"
     },
     "interpolation": {
       "enum": [
@@ -46,11 +54,11 @@
       ],
       "default": "foh",
       "x-aeoi-provenance": "convention",
-      "description": "采样之间的输入怎么解释：foh 线性（缺省，与 scipy lsim、python-control 相同），zoh 保持到下一个采样。离散系统不要给"
+      "description": "采样之间的输入怎么解释：foh 线性（缺省，与 scipy lsim、python-control 相同），zoh 保持到下一个采样。离散系统不要给；零输入时 foh/zoh 对结果相同，仍按给出的值回显（缺省 foh）"
     },
     "x0": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "初始状态 [n]，缺省 0。只用于 kind = ss：tf/zpk 没有状态坐标，要给初始状态先用 control_lti_convert 转成 ss"
+      "description": "初始状态 [n]，缺省 0。只用于 kind = ss：tf/zpk 没有状态坐标，要给初始状态先用 control_lti_convert 转成 ss。省略 u 时必须给 x0（initial）"
     },
     "return_states": {
       "type": "boolean",
@@ -82,7 +90,8 @@
     }
   },
   "x-aeoi-shape-constraints": [
-    "u: [nu, nt]（nu = 1 时也可 [nt]）",
-    "x0: [n]，只用于 ss"
+    "u: [nu, nt]（nu = 1 时也可 [nt]）；省略 u = 零输入（initial），此时必须给 x0",
+    "x0: [n]，只用于 ss",
+    "time.n / time.t_final 互斥；省略 u 时至少给一个"
   ]
 }

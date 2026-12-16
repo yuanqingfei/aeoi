@@ -1,0 +1,34 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.nichols",
+ "operator_version": "0.4.0",
+ "case_family": "logspace_min_ge_max",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0
+   ],
+   "den": [
+    1.0,
+    1.0
+   ],
+   "ts": 0.0
+  },
+  "frequency": {
+   "mode": "logspace",
+   "min": 10.0,
+   "max": 1.0,
+   "n": 11,
+   "unit": "rad/s"
+  }
+ },
+ "reference_env": {
+  "engine": "numpy evaluation of G(jω) (tf Horner / zpk product / ss solve) + bode phase unwrap rule",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; same frequency grid, evaluation and phase convention as control.lti.bode"
+ },
+ "expected_error": "E.VALIDATION.RANGE"
+}

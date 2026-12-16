@@ -4,16 +4,17 @@
 
 ## 1. 控制
 
-30 个算子（覆盖本类 34 / 36 个目标函数），用到 16 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
+31 个算子（覆盖本类 36 / 36 个目标函数），用到 16 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
 
 ```mermaid
 graph BT
   o_control_lti_convert(["tf / ss / zpk"]):::op
   o_control_lti_step(["step"]):::op
   o_control_lti_impulse(["impulse"]):::op
-  o_control_lti_lsim(["lsim"]):::op
+  o_control_lti_lsim(["lsim / initial"]):::op
   o_control_lti_bode(["bode"]):::op
   o_control_lti_nyquist(["nyquist"]):::op
+  o_control_lti_nichols(["nichols"]):::op
   o_control_analysis_margin(["margin"]):::op
   o_control_analysis_rlocus(["rlocus"]):::op
   o_control_lti_poles_zeros(["pole / zero"]):::op
@@ -63,6 +64,8 @@ graph BT
   o_control_lti_bode --> frpipe
   o_control_lti_nyquist --> frpipe
   o_control_lti_nyquist --> poly
+  o_control_lti_nichols --> freqresp
+  o_control_lti_nichols --> frpipe
   o_control_analysis_margin --> freqresp
   o_control_analysis_margin --> frpipe
   o_control_analysis_margin --> poly

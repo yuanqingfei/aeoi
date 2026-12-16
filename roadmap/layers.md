@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 109 个（98%），由 100 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 40，待从算子中抽出 0，待新写 0，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 111 个（100%），由 101 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 40，待从算子中抽出 0，待新写 0，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -152,6 +152,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 109 个（98%），由 100 �
 | 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp`, `freqresp` |
 | 7 | 控制 | impulse | `control.lti.impulse` | 已有 | `timeresp` |
 | 7 | 控制 | lsim | `control.lti.lsim` | 已有 | `timeresp` |
+| 7 | 控制 | initial | `control.lti.lsim（initial）` | 已有 | `timeresp` |
 | 7 | 控制 | pole | `control.lti.poles_zeros` | 已有 | `lti`, `freqresp` |
 | 7 | 控制 | dcgain | `control.lti.dcgain` | 已有 | `lti`, `freqresp` |
 | 7 | 控制 | care/icare | `control.math.care` | 已有 | `arepipe` |
@@ -159,10 +160,9 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 109 个（98%），由 100 �
 | 7 | 控制 | lqr | `control.design.lqr` | 已有 | `arepipe` |
 | 7 | 控制 | dlqr | `control.design.dlqr` | 已有 | `arepipe` |
 | 7 | 控制 | kalman/lqe | `control.design.kalman` | 已有 | `arepipe`, `dense` |
-| 7 | 控制 | initial | `control.lti.lsim（initial）` | 待做 | `timeresp` |
-| 7 | 控制 | nichols | `control.lti.nichols` | 待做 | `freqresp` |
 | 8 | 控制 | bode | `control.lti.bode` | 已有 | `freqresp`, `frpipe` |
 | 8 | 控制 | nyquist | `control.lti.nyquist` | 已有 | `frpipe`, `poly` |
+| 8 | 控制 | nichols | `control.lti.nichols` | 已有 | `freqresp`, `frpipe` |
 | 8 | 控制 | margin | `control.analysis.margin` | 已有 | `freqresp`, `poly`, `frpipe` |
 | 8 | 控制 | stepinfo | `control.lti.stepinfo` | 已有 | **step** |
 | 9 | 控制 | pidtune | `control.design.pidtune` | 已有 | **margin**, **pid** |
@@ -170,11 +170,11 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 109 个（98%），由 100 �
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 36 | 34 |
+| 控制 | 36 | 36 |
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 18 |
 | 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 109（98%） |
+| 合计 | 111 | 111（100%） |

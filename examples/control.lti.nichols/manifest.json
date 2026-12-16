@@ -1,0 +1,209 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "control.lti.nichols",
+  "version": "0.5.0",
+  "title": "Nichols chart data for a SISO system",
+  "description": "计算 SISO LTI 系统在给定频率点上的开环 Nichols 曲线数据（= MATLAB nichols 的 [mag,phase,w] 绘图形式，但幅值以 dB 给出）：G(jω) 的 20·log10|G|（dB）与相位（deg）、复响应 h，以及临界点（−180°, 0 dB）。频点（explicit / logspace，rad/s 或 Hz）、求值、相位展开 / 分支中心与 control.lti.bode 完全一致；只做 SISO；不做闭环稳定 / 裕度分析（用 control.analysis.margin）。",
+  "category": "analysis",
+  "tags": [
+    "frequency-domain",
+    "nichols",
+    "lti",
+    "open-loop"
+  ],
+  "applicability": {
+    "preconditions": [
+      "system 为 proper、SISO 的 LTI（ss/tf/zpk；连续或离散）",
+      "频点为正、严格递增；离散系统 ω ≤ π/ts",
+      "phase 选项与 bode 相同：unwrap 缺省 true、branch_center_deg 缺省 0"
+    ],
+    "not_for": [
+      "MIMO 系统（用 control.lti.bode / nyquist 的多通道数据）",
+      "闭环稳定判据 / 增益、相位裕度（用 control.analysis.margin）",
+      "自动选频（频点由调用方给出，同 bode）",
+      "Nichols 图的绘图布局 / 网格线",
+      "带时滞的系统"
+    ],
+    "siso_only": true
+  },
+  "provenance": {
+    "algorithm": "与 control.lti.bode 同一流程：freq_pipeline::parse_grid 校验频点（explicit 严格递增，logspace 取对数均匀，Hz 换算为 rad/s，离散 ω ≤ π/ts），freq_pipeline::evaluate 用 tf Horner / zpk 乘积 / ss 复 LU 逐点求 G(jω) 并给误差界与极点缺口判定；freqresp::mag_phase 把 |G| 转成 20·log10|G| dB、相位按 atan2 并在频点顺序上展开（unwrap=true，首点落到 (c−180°, c+180°]）或逐点折到该区间（unwrap=false）。h 为原始复响应；critical_point 固定为 (−180°, 0 dB)。零响应频点发 W.NUMERICAL.ZERO_ON_GRID（−Inf dB / NaN deg）。",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §6.4（Nichols 图与临界点 −180°, 0 dB）"
+      },
+      {
+        "type": "textbook",
+        "cite": "K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton 2021, §10.3（Nichols 图）"
+      },
+      {
+        "type": "software",
+        "cite": "MATLAB nichols 的公开文档（[mag,phase,w] = nichols(sys)）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-control (pure Rust) + nalgebra 0.33",
+    "routine": "freq_pipeline::evaluate + freqresp::mag_phase",
+    "version": "0.4.0",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/system/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/B": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/C": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/D": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_frequency_points": 100000,
+    "max_states_for_svd_condition": 64
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/control.lti.nichols/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.VALIDATION.NOT_CONJUGATE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.DOMAIN.IMPROPER_SYSTEM",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.RANGE",
+    "E.DOMAIN.ABOVE_NYQUIST",
+    "E.NUMERICAL.POLE_ON_GRID",
+    "E.DOMAIN.MIMO_NOT_SUPPORTED",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.NEAR_POLE",
+    "W.NUMERICAL.ZERO_ON_GRID",
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "control_lti_nichols",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:nichols:freq-pipeline+bode-phase",
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "siso",
+        "statement": "系统为 SISO（单输入单输出）",
+        "enforced_by": "error:E.DOMAIN.MIMO_NOT_SUPPORTED"
+      },
+      {
+        "id": "grid",
+        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz），与 bode 同一规则",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "no_pole_on_grid",
+        "statement": "频点不落在极点上",
+        "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
+      },
+      {
+        "id": "phase",
+        "statement": "相位展开 / 分支中心按 phase 选项；缺省 unwrap = true、center = 0，与 bode 相同",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "all_finite",
+      "frequencies_strictly_increasing"
+    ],
+    "coverage": {
+      "all_finite": "full",
+      "frequencies_strictly_increasing": "full"
+    },
+    "guards": {
+      "all_finite": [
+        "/magnitude_db",
+        "/phase_deg",
+        "/h"
+      ],
+      "frequencies_strictly_increasing": [
+        "/w"
+      ]
+    },
+    "nonfinite_allowed": [
+      "/magnitude_db",
+      "/phase_deg"
+    ]
+  }
+}

@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 100 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 101 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -102,11 +102,11 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（100 个）
+## 算子目录（101 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
-### 控制系统（30）
+### 控制系统（31）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | control_lti_convert | tf / ss / zpk | system, to | 在三种表示之间互转，并给出转换残差 |
@@ -117,6 +117,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_lti_step | step | system, time | 可同时给出阶跃指标（step_info） |
 | control_lti_impulse | impulse | system, time | 每个输入通道分别施加脉冲 |
 | control_lti_lsim | lsim | system, u, time | 任意输入；采样之间按 foh（缺省）或 zoh 解释；可给初始状态 x0 |
+| control_lti_nichols | nichols | system, frequency | SISO Nichols 数据；频点 / 求值 / 相位约定同 bode；输出 w / magnitude_db / phase_deg / h / critical_point（−180°, 0 dB）；不做 MIMO / 裕度 |
 | control_lti_stepinfo | stepinfo | system, time | 不稳定的通道，依赖稳态值的指标为 null |
 | control_lti_c2d | c2d | system, ts | 方法有 zoh、foh、tustin，tustin 可预畸变 |
 | control_lti_pade | pade | delay, order | 时延的 [N/N] 近似，两个参数都没有缺省值 |

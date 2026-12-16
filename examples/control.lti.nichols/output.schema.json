@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.nichols/0.4.0/output",
+  "type": "object",
+  "required": [
+    "w",
+    "magnitude_db",
+    "phase_deg",
+    "h",
+    "critical_point"
+  ],
+  "properties": {
+    "w": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "频率，unit 固定为 rad/s（Hz 输入会被换算），shape [nw]"
+    },
+    "magnitude_db": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "20·log10|G(jω)|，unit=dB，shape [nw]；|G|=0 时为 \"-Inf\""
+    },
+    "phase_deg": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
+      "description": "相位，unit=deg，shape [nw]；按 phase 选项展开或折回；|G|=0 时为 \"NaN\""
+    },
+    "h": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "复响应 G(jω)，c128 [nw]"
+    },
+    "critical_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase_deg",
+        "magnitude_db"
+      ],
+      "properties": {
+        "phase_deg": {
+          "type": "number"
+        },
+        "magnitude_db": {
+          "type": "number"
+        }
+      },
+      "description": "Nichols 图的临界点：相位 −180°、幅值 0 dB"
+    }
+  }
+}

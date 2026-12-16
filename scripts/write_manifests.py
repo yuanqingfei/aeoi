@@ -437,13 +437,13 @@ ls_out=outs("control.analysis.loopsens",{
 },["open_loop","closed_loop","sensitivity","roles","closed_loop_poles","closed_loop_stable","margins","gain_crossover_rad_s","gain_crossover_hz","bandwidth_rad_s","bandwidth_hz","bandwidth_definition","step_metrics","composition"],ver=V36)
 # ---- control.lti.lsim (v0.4.5): response to an arbitrary sampled input
 V45="0.4.0"
-lsim=man("control.lti.lsim","Response to an arbitrary input","计算 LTI 系统对任意采样输入 u 的响应（斜坡、正弦、扰动、实测数据），可给初始状态。采样之间的输入按 interpolation 解释：foh（线性，缺省）或 zoh（保持）；对这个解释，采样点上的响应没有离散化误差。","analysis",["time-domain","lti","simulation"],
- ["system 为 proper","u 的形状 [nu, nt]（第 i 行 = 第 i 个输入通道，第 k 列 = t_k = t0 + k·dt 时刻）；nu = 1 时也可给一维 [nt]","均匀网格：t_k = t0 + k·dt，k = 0..nt−1；非均匀时间戳先重采样","离散系统要求 dt = ts（相对误差 1e-9），interpolation 不适用（给出即 E.VALIDATION.OPTION_CONFLICT，F-8）","x0 只用于 kind = ss 的系统：状态坐标由给定实现定义；tf/zpk 没有状态坐标，给 x0 即 E.VALIDATION.OPTION_CONFLICT（先用 control.lti.convert 转成 ss，那个实现有规范定义）"],
+lsim=man("control.lti.lsim","Response to an arbitrary input or initial state","计算 LTI 系统对任意采样输入 u 的响应（斜坡、正弦、扰动、实测数据），可给初始状态；也可省略 u 并给 x0（= MATLAB initial，零输入的初始状态响应）。采样之间的输入按 interpolation 解释：foh（线性，缺省）或 zoh（保持）；对这个解释，采样点上的响应没有离散化误差。","analysis",["time-domain","lti","simulation"],
+ ["system 为 proper","u 的形状 [nu, nt]（第 i 行 = 第 i 个输入通道，第 k 列 = t_k = t0 + k·dt 时刻）；nu = 1 时也可给一维 [nt]；省略 u（initial）：x0 必填且 time 给出 n 或 t_final，u = 0","均匀网格：t_k = t0 + k·dt，k = 0..nt−1；非均匀时间戳先重采样；u 已给时 nt 由 u 推出，time.n / time.t_final 若给出必须与 nt 一致","离散系统要求 dt = ts（相对误差 1e-9），interpolation 不适用（给出即 E.VALIDATION.OPTION_CONFLICT，F-8）","x0 只用于 kind = ss 的系统：状态坐标由给定实现定义；tf/zpk 没有状态坐标，给 x0 即 E.VALIDATION.OPTION_CONFLICT（先用 control.lti.convert 转成 ss，那个实现有规范定义）"],
  ["非均匀采样的输入","非线性系统","带时滞的系统（用 control.lti.pade 近似后串联）","采样之间输入形状既不是线性也不是常数时的精确响应（结果对 foh/zoh 的解释精确，对真实输入的误差取决于采样）"],
- "连续系统：对增广矩阵 M = [[A·dt, B·dt, 0], [0, 0, I], [0, 0, 0]] 求矩阵指数（Padé 13 阶 + scaling & squaring），E = expm(M)，Φ = E[x,x]，F1 = E[x,u1]，F2 = E[x,u2]；foh：x_{k+1} = Φx_k + (F1 − F2)u_k + F2·u_{k+1}；zoh：x_{k+1} = Φx_k + F1·u_k（M 去掉第三块）。离散系统：x_{k+1} = Ax_k + Bu_k。y_k = Cx_k + Du_k，x_0 = x0（缺省 0）。与 scipy.signal.lsim（interp=True/False）及 python-control forced_response 的公式相同。tf/zpk 先转为可控标准型实现（与 control.lti.step 相同）。后验检查：在 dt/2 上重新离散化，用同一插值输入跑前 64 步，偶数步状态须与原递推一致",
+ "连续系统：对增广矩阵 M = [[A·dt, B·dt, 0], [0, 0, I], [0, 0, 0]] 求矩阵指数（Padé 13 阶 + scaling & squaring），E = expm(M)，Φ = E[x,x]，F1 = E[x,u1]，F2 = E[x,u2]；foh：x_{k+1} = Φx_k + (F1 − F2)u_k + F2·u_{k+1}；zoh：x_{k+1} = Φx_k + F1·u_k（M 去掉第三块）。离散系统：x_{k+1} = Ax_k + Bu_k。y_k = Cx_k + Du_k，x_0 = x0（缺省 0）。省略 u 时 u ≡ 0、nt 由 time.n 或 time.t_final 给出，即 initial 条件响应。与 scipy.signal.lsim（interp=True/False）及 python-control forced_response 的公式相同。tf/zpk 先转为可控标准型实现（与 control.lti.step 相同）。后验检查：在 dt/2 上重新离散化，用同一插值输入跑前 64 步，偶数步状态须与原递推一致",
  [{"type":"paper","cite":"C. Van Loan, Computing integrals involving the matrix exponential, IEEE TAC 23(3), 1978","doi":"10.1109/TAC.1978.1101743"},R_HIGHAM,R_FPE],
  "lsim::simulate (block expm Padé-13 + recursion)","T2",{"max_grid_points":10000000,"max_output_values":1000000,"half_step_check_steps":64},
- COMMON_LTI_ERR+["E.VALIDATION.GRID","E.VALIDATION.OPTION_CONFLICT","E.RESOURCE.COMPUTE_LIMIT","E.RESOURCE.OUTPUT_TOO_LARGE"],
+ COMMON_LTI_ERR+["E.VALIDATION.GRID","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.RANGE","E.RESOURCE.COMPUTE_LIMIT","E.RESOURCE.OUTPUT_TOO_LARGE"],
  ["W.DOMAIN.UNSTABLE_SYSTEM","W.ACCURACY.GRID_TOO_COARSE"]+LW,
  sparse=dict(SS_SPARSE,**{"/u":{"policy":"densify","max_dense_elements":10000000}}),ver=V45)
 # ---- control.design.pidtune (v0.4.6): PI/PID by crossover frequency + phase margin (A-4)
@@ -568,10 +568,11 @@ itp_out=outs("interp.grid.interp1",{"yq":dict(M,description="插值结果：y �
  ["yq","method","extrapolation","out_of_range_count"],ver=V410)
 OUTSEL={"type":"object","additionalProperties":False,"properties":{"return_samples":{"enum":["all","decimated","none"],"default":"all"},"max_samples":{"type":"integer","minimum":2,"default":10001}}}
 lsim_in=ins("control.lti.lsim",{"system":LTI,"u":M,
- "time":{"type":"object","additionalProperties":False,"required":["dt","unit"],"properties":{"dt":{"type":"number","exclusiveMinimum":0},"t0":{"type":"number","default":0},"unit":{"const":"s"}}},
+ "time":{"type":"object","additionalProperties":False,"required":["dt","unit"],"properties":{"dt":{"type":"number","exclusiveMinimum":0},"t0":{"type":"number","default":0},"unit":{"const":"s"},
+   "n":{"type":"integer","minimum":1,"description":"采样点数 nt（省略 u 时必填其一；u 给定时若给出须等于 u 的长度）"},"t_final":{"type":"number","description":"终止时刻（s）；nt = floor((t_final−t0)/dt + 1e-9)+1；与 n 互斥，u 给定时若给出须与 nt 一致"}}},
  "interpolation":{"enum":["foh","zoh"],"default":"foh","x-aeoi-provenance":"convention"},
- "x0":M,"return_states":{"type":"boolean","default":False},"output":OUTSEL},["system","u","time"],
- {"x-aeoi-shape-constraints":["u: [nu, nt]（nu = 1 时也可 [nt]）","x0: [n]，只用于 ss"]},ver=V45)
+ "x0":M,"return_states":{"type":"boolean","default":False},"output":OUTSEL},["system","time"],
+ {"x-aeoi-shape-constraints":["u: [nu, nt]（nu = 1 时也可 [nt]）；省略 u = 零输入（initial），此时必须给 x0","x0: [n]，只用于 ss","time.n / time.t_final 互斥；省略 u 时至少给一个"]},ver=V45)
 lsim_out=outs("control.lti.lsim",{"t":{"oneOf":[{"type":"null"},Q]},"y":{"oneOf":[{"type":"null"},dict(Q,description="shape [ny, nt]")]},
  "x":{"oneOf":[{"type":"null"},dict(M,description="[n, nt]，return_states = true 时给出；坐标由 realization 定义")]},
  "n_grid_points":{"type":"integer"},"interpolation":{"enum":["foh","zoh","none"],"description":"实际使用的插值；离散系统为 none"},
@@ -624,7 +625,7 @@ DESC={
  "interp.grid.interp1":{"x":"采样点 [n]，严格递增","y":"采样值：[n]，或 [k, n]（k 个通道，每行一个；MATLAB 习惯按列存，要转置）","xq":"查询点 [q]，任意顺序","method":"linear（缺省）、nearest（中点归右）、previous、next、pchip（保形三次，不过冲）、spline（not-a-knot 三次样条，可能过冲）","extrapolation":"查询点超出 [x 的最小值, 最大值] 时：error（缺省，报错并给出可选补丁）、nan（标成缺失）、clamp（取端点值）、extrapolate（延长端点那一段）。不确定时问用户"},
  "signal.spectral.fft":{"x":"要变换的序列：f64 或 c128，形状 [n] 或 [m, n]（m 个通道，沿最后一维变换，与 lsim 的 [nu, nt] 相同）。长数据可用 b64 或 ref 编码","n":"变换长度。缺省为 x 最后一维的长度；更短则截断，更长则在末尾补零（= MATLAB fft(x, n)）","direction":"forward（缺省）或 inverse","normalization":"backward（缺省：正变换不缩放、逆变换乘 1/n，与 MATLAB、numpy 相同）、ortho（两个方向都乘 1/√n）或 forward（正变换乘 1/n）","sides":"two（缺省，全部 n 个频点）或 one（只返回 0..fs/2，仅用于实数输入的正变换）","sample_rate_hz":"采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位"},
  "control.design.pidtune":{"plant":"被控对象 G（SISO、连续、proper）。上一个工具返回了系统就原样粘贴 result.system","type":"PI 或 PID。必填：控制器类型是设计决定，不由算子选","wc_rad_s":"目标增益穿越频率 ωc（rad/s）。必填，由用户或题目给出，算子不猜；不知道就问用户期望的响应速度（ωc 约为闭环带宽）","phase_margin_deg":"目标相位裕度（度），默认 60。定义默认值，省略即可","ti_td_ratio":"只用于 PID：Ti/Td 比，默认 4（Åström–Hägglund）。PI 不要给","derivative_filter_n":"只用于 PID：微分滤波 Tf = Td/N 的 N，默认 10。PI 不要给","lineage":"可选。上游 receipt.fingerprint.request，只回显"},
- "control.lti.lsim":{"system":SYS_D,"u":"输入采样，形状 [nu, nt]：第 i 行是第 i 个输入通道，第 k 列是 t_k = t0 + k·dt 时刻的值。SISO 可给一维 [nt]。长数据可用 b64 或 ref 编码（3.6）","time":"均匀网格：dt（s，> 0），t0（起始时刻，缺省 0），unit 固定 s。离散系统 dt 必须等于 ts。非均匀时间戳先重采样","interpolation":"采样之间的输入怎么解释：foh 线性（缺省，与 scipy lsim、python-control 相同），zoh 保持到下一个采样。离散系统不要给","x0":"初始状态 [n]，缺省 0。只用于 kind = ss：tf/zpk 没有状态坐标，要给初始状态先用 control_lti_convert 转成 ss","return_states":"true 时同时返回状态轨迹 x [n, nt]，缺省 false","output":"返回的采样点：all / decimated（最多 max_samples 点）/ none"},
+ "control.lti.lsim":{"system":SYS_D,"u":"输入采样，形状 [nu, nt]：第 i 行是第 i 个输入通道，第 k 列是 t_k = t0 + k·dt 时刻的值。SISO 可给一维 [nt]。长数据可用 b64 或 ref 编码（3.6）。可选：省略 u 且给 x0 表示零输入的初始状态响应（= MATLAB initial）；此时 time 必须给 n 或 t_final","time":"均匀网格：dt（s，> 0），t0（起始时刻，缺省 0），unit 固定 s。离散系统 dt 必须等于 ts。非均匀时间戳先重采样。可选 n（采样点数）或 t_final（终止时刻）：省略 u 时必填其一（initial 没有 u 可以推出 nt）；u 给定时若给出须与 u 的长度一致；n 与 t_final 互斥","interpolation":"采样之间的输入怎么解释：foh 线性（缺省，与 scipy lsim、python-control 相同），zoh 保持到下一个采样。离散系统不要给；零输入时 foh/zoh 对结果相同，仍按给出的值回显（缺省 foh）","x0":"初始状态 [n]，缺省 0。只用于 kind = ss：tf/zpk 没有状态坐标，要给初始状态先用 control_lti_convert 转成 ss。省略 u 时必须给 x0（initial）","return_states":"true 时同时返回状态轨迹 x [n, nt]，缺省 false","output":"返回的采样点：all / decimated（最多 max_samples 点）/ none"},
  "control.analysis.loopsens":{"plant":"被控对象 G（SISO）。上一个工具返回了系统（例如 control_lti_pade 与对象串联的结果、control_lti_convert 的结果）就原样粘贴 result.system","controller":"控制器 C，在前向通路。省略 = 1（只看对象本身的单位负反馈）。PID 用 control_design_pid 的 result.system 原样粘贴","sensor":"反馈通路 H（测量动态）。省略 = 单位反馈。不要把控制器放在这里","time":"可选。给出时返回闭环 T 的阶跃指标（step_metrics）：uniform（t_final、dt，单位 s）或 auto。不给则 step_metrics 为 null","rise_time_limits":"阶跃上升时间阈值，默认 [0.1, 0.9]。定义默认值，省略即可","settling_threshold":"调节带半宽，默认 0.02（2%）。定义默认值，省略即可","bandwidth_drop_db":"闭环带宽的下降量（dB，负数），默认 -3。定义默认值，省略即可","lineage":"可选。上游 receipt.fingerprint.request，只回显"},
  "control.lti.pade":{"delay":"纯时滞 θ（秒），必须 > 0。没有默认值。用户没给、题目也算不出时先询问，不得假设 0.1 或 1。这不是采样周期那种必须逐字引用的测量值：由 t1、t2 算出的 θ 可以填在这里","order":"对角 Padé 阶次 N（1 到 20）。没有默认值，不得假设 N=1。题目没指定时先询问；设计评测的提示若写明了用哪个 N，按提示填写","lineage":"可选。上游 receipt 指纹，只回显"},
 }
@@ -2201,6 +2202,30 @@ DESC.update({"signal.design.ellip":{"order":_bd["order"],"type":_bd["type"],"dom
   "sample_rate_hz":_bd["sample_rate_hz"],"passband_ripple_db":"通带波纹 Rp（dB，= MATLAB ellip 的 Rp）：通带内 |H| 在 0 与 −Rp dB 之间起伏；必须来自用户或题目",
   "stopband_attenuation_db":"阻带衰减 Rs（dB，= MATLAB ellip 的 Rs）：阻带内 |H| ≤ −Rs dB；必须大于 Rp"}})
 
+# ---- v0.4.67 (batch 30): control.lti.nichols (10.96)
+V467="0.4.0"
+R_NICHOLS=[{"type":"textbook","cite":"G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §6.4（Nichols 图与临界点 −180°, 0 dB）"},
+  {"type":"textbook","cite":"K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton 2021, §10.3（Nichols 图）"},
+  {"type":"software","cite":"MATLAB nichols 的公开文档（[mag,phase,w] = nichols(sys)）"}]
+nich=man("control.lti.nichols","Nichols chart data for a SISO system","计算 SISO LTI 系统在给定频率点上的开环 Nichols 曲线数据（= MATLAB nichols 的 [mag,phase,w] 绘图形式，但幅值以 dB 给出）：G(jω) 的 20·log10|G|（dB）与相位（deg）、复响应 h，以及临界点（−180°, 0 dB）。频点（explicit / logspace，rad/s 或 Hz）、求值、相位展开 / 分支中心与 control.lti.bode 完全一致；只做 SISO；不做闭环稳定 / 裕度分析（用 control.analysis.margin）。","analysis",["frequency-domain","nichols","lti","open-loop"],
+ ["system 为 proper、SISO 的 LTI（ss/tf/zpk；连续或离散）","频点为正、严格递增；离散系统 ω ≤ π/ts","phase 选项与 bode 相同：unwrap 缺省 true、branch_center_deg 缺省 0"],
+ ["MIMO 系统（用 control.lti.bode / nyquist 的多通道数据）","闭环稳定判据 / 增益、相位裕度（用 control.analysis.margin）","自动选频（频点由调用方给出，同 bode）","Nichols 图的绘图布局 / 网格线","带时滞的系统"],
+ "与 control.lti.bode 同一流程：freq_pipeline::parse_grid 校验频点（explicit 严格递增，logspace 取对数均匀，Hz 换算为 rad/s，离散 ω ≤ π/ts），freq_pipeline::evaluate 用 tf Horner / zpk 乘积 / ss 复 LU 逐点求 G(jω) 并给误差界与极点缺口判定；freqresp::mag_phase 把 |G| 转成 20·log10|G| dB、相位按 atan2 并在频点顺序上展开（unwrap=true，首点落到 (c−180°, c+180°]）或逐点折到该区间（unwrap=false）。h 为原始复响应；critical_point 固定为 (−180°, 0 dB)。零响应频点发 W.NUMERICAL.ZERO_ON_GRID（−Inf dB / NaN deg）。",
+ R_NICHOLS,"freq_pipeline::evaluate + freqresp::mag_phase","T2",{"max_frequency_points":100000,"max_states_for_svd_condition":64},
+ COMMON_LTI_ERR+["E.VALIDATION.GRID","E.VALIDATION.RANGE","E.DOMAIN.ABOVE_NYQUIST","E.NUMERICAL.POLE_ON_GRID","E.DOMAIN.MIMO_NOT_SUPPORTED"],
+ ["W.NUMERICAL.NEAR_POLE","W.NUMERICAL.ZERO_ON_GRID","W.VALIDATION.LEADING_ZEROS_STRIPPED","W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse=dict(SS_SPARSE),siso_only=True,ver=V467,det="bitwise",backend=BACK3("freq_pipeline::evaluate + freqresp::mag_phase"))
+nich_in=ins("control.lti.nichols",{"system":LTI,"frequency":json.loads(json.dumps(bode_in["properties"]["frequency"])),"phase":json.loads(json.dumps(bode_in["properties"]["phase"]))},["system","frequency"],ver=V467)
+nich_out=outs("control.lti.nichols",{
+ "w":dict(Q,description="频率，unit 固定为 rad/s（Hz 输入会被换算），shape [nw]"),
+ "magnitude_db":dict(Q,description="20·log10|G(jω)|，unit=dB，shape [nw]；|G|=0 时为 \"-Inf\""),
+ "phase_deg":dict(Q,description="相位，unit=deg，shape [nw]；按 phase 选项展开或折回；|G|=0 时为 \"NaN\""),
+ "h":dict(M,description="复响应 G(jω)，c128 [nw]"),
+ "critical_point":{"type":"object","additionalProperties":False,"required":["phase_deg","magnitude_db"],"properties":{"phase_deg":{"type":"number"},"magnitude_db":{"type":"number"}},"description":"Nichols 图的临界点：相位 −180°、幅值 0 dB"}},
+ ["w","magnitude_db","phase_deg","h","critical_point"],ver=V467)
+B3.update({"control.lti.nichols":(nich,nich_in,nich_out)})
+DESC.update({"control.lti.nichols":{"system":SYS_D+"。只接受 SISO；MIMO 报 E.DOMAIN.MIMO_NOT_SUPPORTED","frequency":DESC["control.lti.bode"]["frequency"],"phase":DESC["control.lti.bode"]["phase"]}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2383,7 +2408,7 @@ RECEIPT["interp.grid.interp1"]={"method_id":"aeoi:interp1:piecewise","assumption
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["all_finite","pieces_interpolate","spline_c2","local_bounds"]}
 RECEIPT["control.design.pidtune"]={"method_id":"aeoi:pidtune:frequency-point","assumptions":[A("lti_model","plant 准确描述被控对象（单位、符号）","caller"),A("siso_continuous","SISO、连续、proper","error:E.DOMAIN.NOT_CONTINUOUS"),A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("target_from_user","ωc 由调用方给出；PM、Ti/Td、N 用请求里的值或规范默认","validation"),A("achievable","所需控制器相位在 PI/PID 可达范围内","error:E.DOMAIN.TARGET_NOT_ACHIEVABLE"),A("closed_loop_stable","结果闭环稳定","error:E.DOMAIN.TARGET_NOT_ACHIEVABLE"),A("single_crossover","L 只有一个增益穿越点（否则实际相位裕度可能小于目标）","warning:W.DOMAIN.EXTRA_CROSSOVER")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["target_met","closed_loop_stable","sub_operator_checks","all_finite"]}
-RECEIPT["control.lti.lsim"]={"method_id":"aeoi:lsim:block-expm-pade13-recursion","assumptions":LTI_A+[A("interpolation","采样之间的输入按 foh（线性）或 zoh（保持）解释；响应对这个解释精确","validation"),A("uniform_grid","均匀网格 t_k = t0 + k·dt；离散系统 dt = ts","error:E.VALIDATION.GRID"),A("x0_coordinates","x0 属于给定的 ss 实现","error:E.VALIDATION.OPTION_CONFLICT"),A("input_sampling","输入采样足以描述真实输入（结果对真实输入的误差取决于采样）","caller"),A("grid","dt 足以分辨系统动态","warning:W.ACCURACY.GRID_TOO_COARSE")],
+RECEIPT["control.lti.lsim"]={"method_id":"aeoi:lsim:block-expm-pade13-recursion","assumptions":LTI_A+[A("interpolation","采样之间的输入按 foh（线性）或 zoh（保持）解释；响应对这个解释精确","validation"),A("uniform_grid","均匀网格 t_k = t0 + k·dt；离散系统 dt = ts","error:E.VALIDATION.GRID"),A("initial_zero_input","省略 u 时为 initial 的零输入响应：x0 必填、time.n 或 time.t_final 给出 nt；u 与 x0 都给时按 lsim","error:E.VALIDATION.OPTION_CONFLICT"),A("x0_coordinates","x0 属于给定的 ss 实现","error:E.VALIDATION.OPTION_CONFLICT"),A("input_sampling","输入采样足以描述真实输入（结果对真实输入的误差取决于采样）","caller"),A("grid","dt 足以分辨系统动态","warning:W.ACCURACY.GRID_TOO_COARSE")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","half_step_consistent"]}
 RECEIPT["control.analysis.loopsens"]={"method_id":"aeoi:loopsens:connect+margin+stepinfo","assumptions":[A("lti_model","plant、controller、sensor 准确描述回路（单位、符号、row-major 录入）","caller"),A("topology","单回路负反馈 r → e = r − H·y → C → G → y","validation"),A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("same_ts","三个系统采样周期相同","error:E.DOMAIN.SAMPLE_TIME_MISMATCH"),A("siso","SISO","error:E.DOMAIN.MIMO_NOT_SUPPORTED"),A("proper_for_metrics","裕度与阶跃指标要求 L、T proper，否则该项为 null","warning:W.DOMAIN.ANALYSIS_SKIPPED"),A("definitions","带宽、阶跃阈值用请求里的值；省略则是规范默认 −3 dB、10–90%、2%","validation"),A("no_cancel","不做零极点对消","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["closed_loop_identity","stability_consistent","all_finite","sub_operator_checks"]}
@@ -2592,6 +2617,12 @@ RECEIPT["signal.design.ellip"]={"method_id":"aeoi:ellip:prototype-zpk-bilinear",
  "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["stable","edge_gain","sos_consistent","all_finite"]}
 GUARDS["signal.design.ellip"]=GUARDS["signal.design.butter"]
 COVERAGE["signal.design.ellip"]={"stable":"full","edge_gain":"full","sos_consistent":"test_points","all_finite":"full"}
+# v0.4.67: nichols (10.96)
+RECEIPT["control.lti.nichols"]={"method_id":"aeoi:nichols:freq-pipeline+bode-phase",
+ "assumptions":LTI_A+[A("siso","系统为 SISO（单输入单输出）","error:E.DOMAIN.MIMO_NOT_SUPPORTED"),A("grid","频率网格与单位为调用方所需（rad/s 或 Hz），与 bode 同一规则","caller"),A("no_pole_on_grid","频点不落在极点上","warning:W.NUMERICAL.NEAR_POLE"),A("phase","相位展开 / 分支中心按 phase 选项；缺省 unwrap = true、center = 0，与 bode 相同","validation")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","frequencies_strictly_increasing"]}
+GUARDS["control.lti.nichols"]={"all_finite":["/magnitude_db","/phase_deg","/h"],"frequencies_strictly_increasing":["/w"]}
+COVERAGE["control.lti.nichols"]={"all_finite":"full","frequencies_strictly_increasing":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2629,6 +2660,7 @@ NONFINITE_ALLOWED={
  "control.lti.dcgain":["/dcgain"],                       # integrator → ±Inf, 0/0 → NaN (DG-2)
  "control.lti.poles_zeros":["/dcgain","/damping_ratio"],
  "control.lti.bode":["/magnitude","/phase"],             # frequency on a zero: −Inf dB, NaN phase (ZERO_ON_GRID)
+ "control.lti.nichols":["/magnitude_db","/phase_deg"],   # same zero-on-grid convention as bode (ZERO_ON_GRID)
  "control.lti.balreal":["/g"],                           # unstable / boundary modes: Inf (BL-3)
  "signal.design.freqz":["/magnitude_db","/phase","/error_bound"],
  "fit.poly.polyval":["/condition"],                       # p(t) = 0 → Inf
@@ -2703,6 +2735,9 @@ def _bump_minor_reset(v):  # SemVer: MINOR resets PATCH (residue 0.5.1 → 0.6.0
     a,b,c=v.split(".")
     return f"{a}.{int(b)+1}.0"
 EXTRA_BUMP_63={"optim.linear.intlinprog":_bump_minor_reset,"fit.poly.deconv":_bump_minor_reset,"fit.poly.residue":_bump_minor_reset}
+# v0.4.67 (batch 30): lsim gains the initial-state response form (u omitted + x0) — MINOR (G-2),
+# 0.5.1 → 0.6.0 (after the generic loop's 0.4.0 → 0.5.0 and EXTRA_BUMP_56's PATCH).
+EXTRA_BUMP_67={"control.lti.lsim":_bump_minor_reset}
 EXTRA_BUMP_56={op:_bump_patch for op in (
     "control.analysis.ctrb_obsv",
     "control.analysis.loopsens",
@@ -2744,6 +2779,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_57: m["version"]=EXTRA_BUMP_57[op](m["version"])
     if op in EXTRA_BUMP_61: m["version"]=EXTRA_BUMP_61[op](m["version"])
     if op in EXTRA_BUMP_63: m["version"]=EXTRA_BUMP_63[op](m["version"])
+    if op in EXTRA_BUMP_67: m["version"]=EXTRA_BUMP_67[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:
