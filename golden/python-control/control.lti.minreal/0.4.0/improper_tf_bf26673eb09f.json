@@ -1,0 +1,27 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.minreal",
+ "operator_version": "0.4.0",
+ "case_family": "improper_tf",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0,
+    0.0
+   ],
+   "den": [
+    1.0
+   ],
+   "ts": 0.0
+  }
+ },
+ "reference_env": {
+  "engine": "numpy SVD Kalman decomposition + root matching; python-control minimal_realization cross-check for SISO tf where available",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; U is not unique; golden stores removed / minimal dimension / minimal poles / SISO system_ref"
+ },
+ "expected_error": "E.DOMAIN.IMPROPER_SYSTEM"
+}

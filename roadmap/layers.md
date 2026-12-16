@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 104 个（94%），由 95 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 106 个（95%），由 97 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -140,13 +140,13 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 104 个（94%），由 95 �
 | 6 | 控制 | series | `control.lti.series` | 已有 | `lti` |
 | 6 | 控制 | parallel | `control.lti.parallel` | 已有 | `lti` |
 | 6 | 控制 | c2d | `control.lti.c2d` | 已有 | `expm`, `lti` |
+| 6 | 控制 | d2c | `control.lti.d2c` | 已有 | `logm`, `expm`, `dense`, `lti` |
 | 6 | 控制 | pade | `control.lti.pade` | 已有 | `lti`, `dense` |
+| 6 | 控制 | minreal | `control.lti.minreal` | 已有 | `lti`, `svd`, `poly`, **ctrb/obsv** |
 | 6 | 控制 | pid | `control.design.pid` | 已有 | `lti` |
 | 6 | 信号 | ellip | `signal.design.ellip` | 待做 | `iir`, `ellipfn` |
 | 6 | 信号 | decimate | `signal.rate.decimate` | 待做 | `iir`, **filtfilt** |
 | 6 | 控制 | rlocus | `control.analysis.rlocus` | 待做 | `poly`, `lti` |
-| 6 | 控制 | d2c | `control.lti.d2c` | 待做 | `logm`, `lti` |
-| 6 | 控制 | minreal | `control.lti.minreal` | 待做 | `lti`, `svd` |
 | 7 | 信号 | freqz | `signal.design.freqz` | 已有 | `poly`, `freqresp` |
 | 7 | 信号 | hilbert | `signal.spectral.hilbert` | 已有 | `fft`, `freqresp` |
 | 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp`, `freqresp` |
@@ -170,11 +170,11 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 104 个（94%），由 95 �
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 36 | 31 |
+| 控制 | 36 | 33 |
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 104（94%） |
+| 合计 | 111 | 106（95%） |

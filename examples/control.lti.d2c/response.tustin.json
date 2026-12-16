@@ -1,0 +1,200 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.d2c",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "system": {
+      "kind": "ss",
+      "A": {
+        "dtype": "f64",
+        "shape": [
+          2,
+          2
+        ],
+        "data": [
+          -1.000000000000002,
+          0.5,
+          -0.5,
+          -2.0000000000000013
+        ]
+      },
+      "B": {
+        "dtype": "f64",
+        "shape": [
+          2,
+          1
+        ],
+        "data": [
+          1.0,
+          0.25000000000000006
+        ]
+      },
+      "C": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          2
+        ],
+        "data": [
+          1.0,
+          -3.469446951953614e-18
+        ]
+      },
+      "D": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          0.1
+        ]
+      },
+      "ts": 0.0,
+      "time_unit": "s"
+    },
+    "method": "tustin",
+    "effective_ts_for_formula": 0.1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "pole_mapping_max_rel": 3.407282071377783e-10,
+      "log_inverse_residual": null,
+      "log_iterations": null,
+      "log_exitflag": null,
+      "definition": "eig(A_d) 与 (1+λT_w/2)/(1−λT_w/2)（λ ∈ eig(A_c)）逐个最近匹配的最大相对差（以 max(1,|·|) 归一）"
+    },
+    "condition": {
+      "norm1_A_ts": 0.25000000000000017,
+      "cond_Ad_plus_I": 1.0476058694810308,
+      "log_iterations": null,
+      "realization": "given ss",
+      "method": "tustin",
+      "effective_ts_for_formula": 0.1
+    },
+    "error_estimate": {
+      "basis": "zoh/foh：logm（逆缩放平方，Higham 2011）+ expm（Padé-13）的舍入；tustin：κ(A_d+I) 与 LU；极点映射残差为后验旁证"
+    },
+    "checks": {
+      "pole_mapping_consistent": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:d2c:logm-hold-or-tustin-lu",
+      "routine": "d2c::continuous (kernels::logm + kernels::timeresp::hold + kernels::dense LU)",
+      "provenance": "aeoi://operators/control.lti.d2c/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "discrete",
+        "statement": "输入为离散系统（ts > 0）",
+        "enforced_by": "error:E.DOMAIN.NOT_DISCRETE"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "log_branch",
+        "statement": "zoh/foh 要求 A_d 无零特征值、无负实轴特征值，logm 为主对数且为实数",
+        "enforced_by": "error:E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT"
+      },
+      {
+        "id": "tustin_invertible",
+        "statement": "tustin 要求 A_d + I 可逆（无特征值 −1）",
+        "enforced_by": "error:E.NUMERICAL.SINGULAR"
+      },
+      {
+        "id": "prewarp",
+        "statement": "prewarp_frequency 仅用于 tustin 且 < π/ts",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "ts_formula",
+        "statement": "缺省 T_w = ts；预畸变时 T_w = 2·tan(ω_w·ts/2)/ω_w；输出 ts = 0",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "zoh/foh：logm（逆缩放平方，Higham 2011）+ expm（Padé-13）的舍入；tustin：κ(A_d+I) 与 LU；极点映射残差为后验旁证"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "pole_mapping_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "pole_mapping_consistent": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:bafb5872b6fe503ae17547ecbb7914375fc4810130b5aa647535898dc6c839c7",
+      "result": "sha256:883d17047c235bc2252a3782b557ed61baacd1043a0d5b4d18c92866968aefb9",
+      "output_hash": "sha256:cb18fe112a7ad105bc26736d89189dfbb21a82e37fba5b70bb15a4bb4bb77db1",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.d2c@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:1b4d8b6b1e7cd37371b1ad3d3b5f55d47e9ce849106abde2cd5a0115a337ff17",
+    "output_hash": "sha256:cb18fe112a7ad105bc26736d89189dfbb21a82e37fba5b70bb15a4bb4bb77db1",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 21.134097
+  }
+}

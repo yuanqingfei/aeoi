@@ -1,0 +1,46 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.d2c",
+ "operator_version": "0.4.0",
+ "case_family": "tf_tustin",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    0.04761904761904767,
+    0.008658008658008587,
+    -0.03896103896103886
+   ],
+   "den": [
+    1.0,
+    -1.722943722943723,
+    0.7402597402597403
+   ],
+   "ts": 0.1
+  },
+  "method": "tustin"
+ },
+ "reference_env": {
+  "engine": "scipy.signal.cont2discrete (zoh/foh/tustin) + bilinear prewarp formula; known continuous system as reference",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; ss realizations compared by transfer-function values / poles / D; tf/zpk by coefficients / roots"
+ },
+ "expected": {
+  "method": "tustin",
+  "effective_ts_for_formula": 0.1,
+  "system_ref": {
+   "kind": "tf",
+   "num": [
+    1.0,
+    2.0
+   ],
+   "den": [
+    1.0,
+    3.0,
+    2.0
+   ]
+  }
+ }
+}

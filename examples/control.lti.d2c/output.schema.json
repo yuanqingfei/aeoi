@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.d2c/0.4.0/output",
+  "type": "object",
+  "required": [
+    "system",
+    "method"
+  ],
+  "properties": {
+    "system": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
+      "description": "连续系统（ts = 0）；输出表示按 output_kind，缺省与输入相同"
+    },
+    "method": {
+      "enum": [
+        "zoh",
+        "foh",
+        "tustin"
+      ]
+    },
+    "effective_ts_for_formula": {
+      "type": "number",
+      "description": "tustin 预畸变时为 T_w，否则 = ts"
+    }
+  }
+}

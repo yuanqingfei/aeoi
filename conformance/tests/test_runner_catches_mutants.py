@@ -194,6 +194,12 @@ PROXY_EXPECT = {
     "balreal_g_wrong": ("control.lti.balreal", "g vs golden reference"),
     "balreal_TL_wrong": ("control.lti.balreal", "TL·TR = I"),
     "balreal_unbalanced": ("control.lti.balreal", "balanced stable Gramians"),
+    "minreal_removed_wrong": ("control.lti.minreal", "removed equals the reference count"),
+    "minreal_U_wrong": ("control.lti.minreal", "U orthogonal"),
+    "minreal_system_wrong": ("control.lti.minreal", "response of the returned system"),
+    "d2c_A_wrong": ("control.lti.d2c", "transfer-function values"),
+    "d2c_method_wrong": ("control.lti.d2c", "method matches the request"),
+    "d2c_tf_num_wrong": ("control.lti.d2c", "response vs the continuous reference"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

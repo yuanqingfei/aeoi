@@ -504,3 +504,70 @@ fn balreal_example() {
     assert_eq!(e["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
     assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn minreal_example() {
+    let h = HostCtx::default();
+    let dir = "examples/control.lti.minreal";
+    for (rq, resp, removed, kind) in [
+        ("request.json", "response.success.json", 2u64, "ss"),
+        ("request.tf.json", "response.tf.json", 1, "tf"),
+        ("request.tol.json", "response.tol.json", 1, "tf"),
+        ("request.mimo_tf.json", "response.mimo_tf.json", 3, "ss"),
+    ] {
+        let e = call("control.lti.minreal", &read(&format!("{dir}/{rq}")), &h);
+        assert!(e["status"] == "ok" || e["status"] == "ok_with_warnings", "{rq}: {}", e["error"]);
+        let pub_ = read(&format!("{dir}/{resp}"));
+        assert_hash_on_same_platform(&e, &pub_, &format!("minreal {rq}: bitwise determinism on this platform"));
+        assert_eq!(e["result"]["removed"], removed, "{rq}");
+        assert_eq!(e["result"]["system"]["kind"], kind, "{rq}");
+        let ref_ = read(&format!("{dir}/reference.python-control.json"))[rq]["removed"].as_u64().unwrap();
+        assert_eq!(ref_, removed, "{rq} reference removed");
+    }
+    let e = call("control.lti.minreal", &read(&format!("{dir}/request.mimo_tf.json")), &h);
+    assert!(e["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.DOMAIN.REALIZATION_DEPENDENT"));
+    assert!(e["result"]["U"].is_object());
+    let t = call("control.lti.minreal", &read(&format!("{dir}/request.tf.json")), &h);
+    assert!(t["result"]["U"].is_null());
+    let x = call("control.lti.minreal", &read(&format!("{dir}/request.error.json")), &h);
+    assert_eq!(x["status"], "error");
+    assert_eq!(x["error"]["code"], "E.DOMAIN.IMPROPER_SYSTEM");
+    assert_eq!(x["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+    assert!(!x["error"]["remediation"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn d2c_example() {
+    let h = HostCtx::default();
+    let dir = "examples/control.lti.d2c";
+    for (rq, resp, method) in [
+        ("request.json", "response.success.json", "zoh"),
+        ("request.foh.json", "response.foh.json", "foh"),
+        ("request.tustin.json", "response.tustin.json", "tustin"),
+        ("request.tf.json", "response.tf.json", "zoh"),
+    ] {
+        let e = call("control.lti.d2c", &read(&format!("{dir}/{rq}")), &h);
+        assert_eq!(e["status"], "ok", "{rq}: {}", e["error"]);
+        let pub_ = read(&format!("{dir}/{resp}"));
+        assert_hash_on_same_platform(&e, &pub_, &format!("d2c {rq}: bitwise determinism on this platform"));
+        assert_eq!(e["result"]["method"], method);
+        assert_eq!(e["result"]["system"]["ts"], 0.0);
+        assert!(e["result"]["effective_ts_for_formula"].as_f64().unwrap() > 0.0);
+    }
+    // the zoh/foh/tustin ss examples recover the known continuous matrices
+    let rf = read(&format!("{dir}/reference.python-control.json"));
+    for (rq, _) in [("request.json", ""), ("request.foh.json", ""), ("request.tustin.json", "")] {
+        let e = call("control.lti.d2c", &read(&format!("{dir}/{rq}")), &h);
+        let r = &rf[rq]["system_ref"];
+        for k in ["A", "B", "C", "D"] {
+            let a = fvec(&e["result"]["system"][k]["data"]);
+            let b = fvec(&r[k]["data"]);
+            assert!(relf(&a, &b) <= 1e-10, "{rq} {k}: {:e}", relf(&a, &b));
+        }
+    }
+    let x = call("control.lti.d2c", &read(&format!("{dir}/request.error.json")), &h);
+    assert_eq!(x["status"], "error");
+    assert_eq!(x["error"]["code"], "E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT");
+    assert_eq!(x["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+    assert!(!x["error"]["remediation"].as_array().unwrap().is_empty());
+}

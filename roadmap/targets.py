@@ -105,9 +105,9 @@ add("控制", [
     ("parallel",  "control.lti.parallel",      "done", ["lti"]),
     ("dcgain",    "control.lti.dcgain",        "done", ["lti", "freqresp"]),
     ("c2d",       "control.lti.c2d",           "done", ["expm", "lti"]),
-    ("d2c",       "control.lti.d2c",           "todo", ["logm", "lti"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 27）
+    ("d2c",       "control.lti.d2c",           "done", ["logm", "expm", "dense", "lti"]),  # v0.4.64 (batch 27)
     ("pade",      "control.lti.pade",          "done", ["lti", "dense"]),
-    ("minreal",   "control.lti.minreal",       "todo", ["lti", "svd"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 27）
+    ("minreal",   "control.lti.minreal",       "done", ["lti", "svd", "poly", "op:ctrb/obsv"]),  # v0.4.64 (batch 27)
     ("balreal",   "control.lti.balreal",       "done", ["schur", "lyap", "svd", "dense", "op:ctrb/obsv"]),  # v0.4.62 (batch 26)
     ("ctrb/obsv", "control.analysis.ctrb_obsv","done", ["svd"]),
     ("lyap",      "control.math.lyap",         "done", ["lyap"]),

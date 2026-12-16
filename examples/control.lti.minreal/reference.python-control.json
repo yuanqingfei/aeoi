@@ -1,0 +1,61 @@
+{
+ "note": "numpy SVD Kalman decomposition / root matching reference; NOT MATLAB output; U is not unique; golden stores removed / minimal dimension / minimal poles / SISO system_ref",
+ "request.json": {
+  "kind": "ss",
+  "removed": 2,
+  "minimal_dimension": 1,
+  "poles": [
+   [
+    -0.9999999999999998,
+    0.0
+   ]
+  ],
+  "tolerance": 1.4901161193847656e-08
+ },
+ "request.tf.json": {
+  "kind": "tf",
+  "removed": 1,
+  "tolerance": 1.4901161193847656e-08,
+  "system_ref": {
+   "kind": "tf",
+   "num": [
+    1.0
+   ],
+   "den": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "request.mimo_tf.json": {
+  "kind": "ss",
+  "removed": 3,
+  "minimal_dimension": 1,
+  "poles": [
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "tolerance": 1.4901161193847656e-08
+ },
+ "request.tol.json": {
+  "kind": "tf",
+  "removed": 1,
+  "tolerance": 0.0001,
+  "system_ref": {
+   "kind": "tf",
+   "num": [
+    1.0,
+    2.0
+   ],
+   "den": [
+    1.0,
+    1.0000000000000002
+   ]
+  }
+ },
+ "request.error.json": {
+  "expected_error": "E.DOMAIN.IMPROPER_SYSTEM"
+ }
+}

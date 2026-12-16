@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.d2c/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "system"
+  ],
+  "properties": {
+    "system": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
+      "description": "待反变换的离散系统（ts > 0）；tf/zpk 系数降幂，ss 矩阵 row-major"
+    },
+    "method": {
+      "enum": [
+        "zoh",
+        "foh",
+        "tustin"
+      ],
+      "default": "zoh",
+      "description": "反变换方法：zoh（零阶保持，默认）、foh（一阶保持）、tustin（双线性，可配 prewarp_frequency）"
+    },
+    "prewarp_frequency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "预畸变频率（rad/s），仅 tustin"
+    },
+    "output_kind": {
+      "enum": [
+        "same",
+        "tf",
+        "ss",
+        "zpk"
+      ],
+      "default": "same",
+      "description": "输出表示：same（与输入相同，默认）、tf、ss、zpk"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

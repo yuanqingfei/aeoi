@@ -1,0 +1,168 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.minreal",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "system": {
+      "kind": "tf",
+      "num": [
+        1.0
+      ],
+      "den": [
+        1.0,
+        1.0
+      ],
+      "ts": 0.0,
+      "time_unit": "s"
+    },
+    "U": null,
+    "removed": 1,
+    "tolerance": 1.4901161193847656e-08
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "response": {
+        "rel": 1.3136335981433191e-16,
+        "threshold": 1.4901161193847656e-07,
+        "definition": "response_discrepancy 在虚轴 / 单位圆上 9 个测试点上的 max|ΔG|/max|G|"
+      },
+      "transformation": {
+        "rel": 0.0,
+        "u_orthogonal_abs": 0.0,
+        "u_orthogonal_threshold": 1e-08,
+        "definition": "U·A·Uᵀ 的前 r×r 块与 A_m，U·B / C·Uᵀ 与 B_m/C_m 的相对差；U 正交；tf/zpk 不适用时为 0"
+      },
+      "minimality_removed": 1
+    },
+    "condition": {
+      "state_dim": 2,
+      "minimal_dimension": 1,
+      "removed": 1,
+      "tolerance": 1.4901161193847656e-08,
+      "definition": "removed = 删去状态数（ss / MIMO tf）或对消零极对数（tf/zpk）；tolerance 为生效的相对容差"
+    },
+    "error_estimate": {
+      "basis": "Kalman 分解 / 零极对消的容差是建模选择；response 残差为后验旁证；U 与最小实现只在状态符号 / 正交基内唯一"
+    },
+    "checks": {
+      "minimal": true,
+      "response_consistent": true,
+      "all_finite": true,
+      "transformation_valid": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:minreal:kalman-svd-or-polezero-cancel",
+      "routine": "minreal::minimize (kernels::svd + ctrb_obsv::ctrb)",
+      "provenance": "aeoi://operators/control.lti.minreal/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "relative_tol",
+        "statement": "tol 为相对容差：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)；缺省 sqrt(eps)",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "realization",
+        "statement": "ss 的最小化按可控 / 可观矩阵的 SVD 数值秩；tf/zpk 按零极点匹配；结果依赖数值判据",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "nonunique",
+        "statement": "U 的正交基与最小实现的状态次序不唯一；removed 与响应不变量确定",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "Kalman 分解 / 零极对消的容差是建模选择；response 残差为后验旁证；U 与最小实现只在状态符号 / 正交基内唯一"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "minimal": true,
+        "response_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "minimal": "full",
+        "response_consistent": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:737eace30d5c42def39287c9dd537ae6595db6e654dd3fd89d6ec5996efc4e64",
+      "result": "sha256:d1fe102e4b6e01c03cc372b9ff1b67c0cfe240e61af47c69961c0fecaa8e55b2",
+      "output_hash": "sha256:bc7bb3f9e1f8fc0004018813bbd0ebfa8fa21b2f4ddbdbe20e2f2f4d47900780",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.minreal@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:838a36736f45151ae20d8d4656c31d9950241b8ebb031dc59f6c14ae6c454626",
+    "output_hash": "sha256:bc7bb3f9e1f8fc0004018813bbd0ebfa8fa21b2f4ddbdbe20e2f2f4d47900780",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 22.820449
+  }
+}

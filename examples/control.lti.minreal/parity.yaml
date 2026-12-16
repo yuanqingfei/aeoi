@@ -1,0 +1,27 @@
+# Parity test spec — control.lti.minreal 0.4.0 (AEOI v0.4.64-draft)
+operator: control.lti.minreal
+references:
+  - {engine: numpy, version: "1.26.3", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_minreal.py, golden_store: "golden/python-control/control.lti.minreal/0.4.0/*.json",
+     note: "SVD Kalman decomposition (relative rank tol·σ_max) and root matching (relative tol); NOT MATLAB output"}
+  - {engine: python-control, role: cross_check, status: active,
+     note: "SISO tf: python-control minimal_realization/minreal agrees on the minimal order where slycot is not required"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "minreal(sys,tol): ss Kalman decomposition, SISO tf/zpk cancellation, [msys,U]"}
+runner: "python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators control.lti.minreal; cargo test --release -p aeoi-control --test examples"
+tolerance_class: T2
+compare:
+  removed: "exact integer: states removed (ss / MIMO tf) or pole-zero pairs cancelled (tf/zpk); zero numerator removes all denominator poles"
+  minimal: "ss: ctrb/obsv SVD rank full under tol·σ_max; tf/zpk: no pair within tol·max(1,|p|,|z|); MIMO tf→ss"
+  response: "max|ΔG|/max|G| at 9 runner-chosen points on the imaginary axis / unit circle ≤ max(1e-8, 10·tol)"
+  U: "ss / MIMO tf: n×n orthogonal; (U·A·Uᵀ, U·B, C·Uᵀ) has the minimal block first; tf/zpk: null"
+  system_ref: "SISO tf/zpk: output coefficients / zeros-poles-gain agree with the reference minimal system; ss realization is not unique"
+conformance_compare:
+  recomputed: "runner recomputes response, poles, minimality (ctrb/obsv SVD), U orthogonality and the U similarity relation from the returned system; no self-reported check is used"
+  equivalence: "different orthogonal U / state order or equivalent ss realizations are accepted; removed, minimal dimension, poles and response are checked"
+case_families:
+  - {name: "ss successes", n: 13, note: "minimal, unreachable, unobservable, both, MIMO, complex pair + unreachable, defective Jordan, discrete, near-uncontrollable default/custom tol, zero system, static gain"}
+  - {name: "tf successes", n: 9, note: "real / repeated / complex common factors, no common, near cancel default/custom tol, zero numerator, leading zeros, discrete"}
+  - {name: "zpk successes", n: 4, note: "real / complex common factors, zero gain, discrete"}
+  - {name: "MIMO tf→ss successes", n: 2, note: "all-same and rank-2 2×2 tf; W.DOMAIN.REALIZATION_DEPENDENT"}
+  - {name: errors, n: 5, expect: "IMPROPER_SYSTEM, SCHEMA missing system, SHAPE A not square, INPUT_TOO_LARGE n=101, SCHEMA tol=0"}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; outputs validate against envelope+output schema"

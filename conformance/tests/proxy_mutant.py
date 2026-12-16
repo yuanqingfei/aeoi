@@ -1091,6 +1091,64 @@ def m_balreal_unbalanced(r):             # stable-block B rows scaled by 1+1e-6;
             b["data"][i * m + j] = b["data"][i * m + j] * (1 + 1e-6)
 
 
+def _bump_num_leaf(x):
+    """Multiply the first numeric coefficient of a (possibly nested) tf num list."""
+    if isinstance(x, list):
+        if x and isinstance(x[0], (int, float)):
+            x[0] = x[0] * (1 + 1e-3) + 1e-6
+            return True
+        for y in x:
+            if _bump_num_leaf(y):
+                return True
+    return False
+
+
+def m_minreal_removed_wrong(r):          # removed count off by one
+    if isinstance(r.get("removed"), int):
+        r["removed"] += 1
+
+
+def m_minreal_U_wrong(r):                # U[0,0] shifted; orthogonality and the similarity break
+    u = r.get("U")
+    if isinstance(u, dict) and isinstance(u.get("data"), list) and u["data"]:
+        u["data"][0] = u["data"][0] + 1e-3
+
+
+def m_minreal_system_wrong(r):           # perturb the returned minimal system
+    sysd = r.get("system")
+    if not isinstance(sysd, dict):
+        return
+    k = sysd.get("kind")
+    if k == "ss":
+        b = sysd.get("B")
+        if isinstance(b, dict) and b.get("data"):
+            b["data"][0] = b["data"][0] * (1 + 1e-3) + 1e-6
+    elif k == "tf":
+        _bump_num_leaf(sysd.get("num"))
+    elif k == "zpk":
+        sysd["k"] = float(sysd.get("k", 0.0)) * (1 + 1e-3) + 1e-6
+
+
+def m_d2c_A_wrong(r):                    # perturb continuous A (ss results only)
+    sysd = r.get("system")
+    if isinstance(sysd, dict) and sysd.get("kind") == "ss":
+        a = sysd.get("A")
+        if isinstance(a, dict) and a.get("data"):
+            a["data"][0] = a["data"][0] + 1e-3
+
+
+def m_d2c_method_wrong(r):               # echo a different method
+    m = r.get("method")
+    if isinstance(m, str):
+        r["method"] = "foh" if m == "zoh" else "zoh"
+
+
+def m_d2c_tf_num_wrong(r):               # perturb tf numerator (tf results only)
+    sysd = r.get("system")
+    if isinstance(sysd, dict) and sysd.get("kind") == "tf":
+        _bump_num_leaf(sysd.get("num"))
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1260,6 +1318,12 @@ MUTANTS = {
     "balreal_g_wrong": ("control.lti.balreal", m_balreal_g_wrong),
     "balreal_TL_wrong": ("control.lti.balreal", m_balreal_TL_wrong),
     "balreal_unbalanced": ("control.lti.balreal", m_balreal_unbalanced),
+    "minreal_removed_wrong": ("control.lti.minreal", m_minreal_removed_wrong),
+    "minreal_U_wrong": ("control.lti.minreal", m_minreal_U_wrong),
+    "minreal_system_wrong": ("control.lti.minreal", m_minreal_system_wrong),
+    "d2c_A_wrong": ("control.lti.d2c", m_d2c_A_wrong),
+    "d2c_method_wrong": ("control.lti.d2c", m_d2c_method_wrong),
+    "d2c_tf_num_wrong": ("control.lti.d2c", m_d2c_tf_num_wrong),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

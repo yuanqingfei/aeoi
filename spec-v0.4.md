@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.63-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.64-draft
 
-> 状态：Draft v0.4.63 · 2026-12-16 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：Draft v0.4.64 · 2026-12-16 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -498,7 +498,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | 类别 | 何时使用 | `retryable` 默认 | 已登记的码（v0.3 新增的加粗） |
 |---|---|---|---|
 | `VALIDATION` | 输入不符合 schema 或语义约束 | true（改输入） | `SCHEMA`、`SHAPE`、`DTYPE`、`RANGE`、`NON_FINITE`、`NOT_SYMMETRIC`、`NOT_CONJUGATE`、`ZERO_DENOMINATOR`、`GRID`、`SPARSE_STRUCTURE`、`DIGEST_MISMATCH`、`REF_UNSUPPORTED`、`REF_FORBIDDEN`、**`OPTION_CONFLICT`**、**`RANK_DEFICIENT`**、**`UNGROUNDED_INPUT`**（v0.3.1，绑定层）、**`METHOD_UNAVAILABLE`**、`EXPRESSION`（v0.4.8，3.15） |
-| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、**`ZERO_ENERGY`**、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE`、**`NO_SQUARE_ROOT`**、**`NO_LOGARITHM`**、**`NONMINIMAL_REALIZATION`**（v0.4.62） |
+| `DOMAIN` | 输入合法，但数学问题本身无解/不适用 | 视情况 | `IMPROPER_SYSTEM`、**`ZERO_ENERGY`**、`NOT_STABILIZABLE`、`R_NOT_POSITIVE_DEFINITE`、`WEIGHT_NOT_PSD`、`HAMILTONIAN_IMAG_AXIS_EIG`、`ABOVE_NYQUIST`、**`MIMO_NOT_SUPPORTED`**、**`DEGENERATE_SYSTEM`**、**`NOT_CONTINUOUS`**、**`NOT_DISCRETE`**、**`NOT_CONTROLLABLE`**、**`POLE_MULTIPLICITY`**、**`LYAP_SINGULAR`**、**`SYMPLECTIC_UNIT_CIRCLE_EIG`**、`UNDERDETERMINED`、`EXTRAPOLATION_REQUIRED`、`NO_SIGN_CHANGE`、`INFEASIBLE`、`UNBOUNDED`、`ZERO_POLYNOMIAL`、`NOT_POSITIVE_DEFINITE`、`NO_STEADY_STATE`、**`NO_SQUARE_ROOT`**、**`NO_LOGARITHM`**、**`NO_REAL_CONTINUOUS_EQUIVALENT`**、**`NONMINIMAL_REALIZATION`**（v0.4.62/64） |
 | `NUMERICAL` | 问题理论上可解，但数值上失败或不可信 | true（正则化/放宽/换算法） | `SINGULAR`、`NO_CONVERGENCE`、`OVERFLOW`、`POLE_ON_GRID`、`NON_FINITE_EVALUATION`、`STEP_SIZE_TOO_SMALL`、`LOCAL_MINIMUM` |
 | `RESOURCE` | 超时、超规模、被取消 | true | `TIMEOUT`、`INPUT_TOO_LARGE`、`COMPUTE_LIMIT`、`OUTPUT_TOO_LARGE` |
 | `INTERNAL` | 实现缺陷或后端异常 | false（可原样重试一次） | `PANIC`（`BACKEND`、`INVARIANT_VIOLATED` 为保留码，v0.2 算子未使用） |
@@ -522,6 +522,8 @@ v0.4.54 新增码：警告 `W.NUMERICAL.RANK_DEFICIENT_DATA`（数据矩阵的�
 v0.4.55 新增码：`E.DOMAIN.NO_SQUARE_ROOT`（零特征值的 Schur 块不是半单，主平方根不存在，10.83 SQ-2、SQ-3）、`E.DOMAIN.NO_LOGARITHM`（矩阵奇异，不存在有限的对数，10.84 LG-3）；警告 `W.DOMAIN.MATRIX_SINGULAR`（sqrtm 有零特征值，10.83 SQ-3）、`W.DOMAIN.NON_PRINCIPAL_BRANCH`（logm 有负实轴上的特征值，返回上侧分支的非主对数，10.84 LG-3）、`W.NUMERICAL.MAX_SQUARE_ROOTS`（logm 逆缩放平方达到 100 次上限，10.84 LG-2）。
 
 v0.4.62 新增码：`E.DOMAIN.NONMINIMAL_REALIZATION`（输入的状态空间实现不是最小实现：可控性矩阵或可观性矩阵的 SVD 数值秩小于 n；`balreal` 要求最小实现，因为非最小实现的 Hankel 奇异值含 0、平衡变换不正则，10.90 BL-4；`retryable: true`，修复是先化为最小实现）。
+
+v0.4.64 新增码：`E.DOMAIN.NOT_DISCRETE`（需要离散系统却给了连续系统：`d2c` 的 `system.ts = 0`；`retryable: true`，修复是确认采样周期或改用 `c2d`，10.92 D2-1）；`E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`（`d2c` 的 zoh / foh 要求 `A_d` 无零特征值、无负实轴特征值，使 `logm(A_d)` 为实数主对数；不满足时没有有限的实连续等价，MATLAB 会引入共轭对 / 额外状态，本实现不模仿；`retryable: true`，可改用 tustin，10.92 D2-4）。`NOT_CONTINUOUS` 仍是需要连续系统却给了离散系统（`c2d`），与 `NOT_DISCRETE` 对称。
 
 v0.4.36 新增码：警告 `W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE`（Nyquist 包围次数没有定义：闭环根在稳定边界上、闭环非正则，或 MIMO；`details.reason` 给出原因，曲线点照常返回，计数字段为 null，10.54 NQ-4、NQ-6）。
 
@@ -884,6 +886,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.88 | `fit.poly.residue`：部分分式展开（MATLAB residue 正向形式；重极点低次到高次、簇标记、后验重构） | [`profiles/10.88-residue.md`](profiles/10.88-residue.md) |
 | 10.89 | `fit.poly.deconv`：多项式长除法（MATLAB deconv(u,v)；前导 0、长度 / 补零、构造性后验残差） | [`profiles/10.89-deconv.md`](profiles/10.89-deconv.md) |
 | 10.90 | `control.lti.balreal`：平衡状态空间实现（MATLAB balreal；稳定 / 不稳定分离、Hankel 奇异值、TL/TR、非最小实现报错） | [`profiles/10.90-balreal.md`](profiles/10.90-balreal.md) |
+| 10.91 | `control.lti.minreal`：最小实现 / 零极点对消（MATLAB minreal；ss 的 SVD Kalman 分解、SISO tf/zpk 对消、MIMO tf→ss、U/removed/tolerance） | [`profiles/10.91-minreal.md`](profiles/10.91-minreal.md) |
+| 10.92 | `control.lti.d2c`：离散 → 连续（MATLAB d2c 的 zoh/foh/tustin；主对数、预畸变、负实轴 / 零特征值报错） | [`profiles/10.92-d2c.md`](profiles/10.92-d2c.md) |
 
 ## 11. 参考实现
 
@@ -924,7 +928,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）；v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭；v0.4.59 完成了 `optim.linear.intlinprog`（新内核 milp，复用 lp 的两阶段单纯形；纯分支定界，根 LP 无界时先用目标 0 的可行性分支定界区分无界与不可行）；v0.4.60 完成了 `fit.poly.residue`（正向；极点按 roots 顺序、重复极点低次到高次的留数；非精确重极点簇照常返回但 `residues_resolved = false`）与 `fit.poly.deconv`（两输入长除法；前导 0、长度与补零约定）。v0.4.61 按复核修正了 `residue`：单极点的留数直接按 `N(p)/Π(p−p_g)^{m_g}` 求（每个留数都有分量相对精度），重构后置条件改为相对于被求和项的大小。v0.4.62 完成了 `control.lti.balreal`（按 MATLAB 当前文档输出 `[sysb,g,TL,TR]`；稳定 / 不稳定分离、不稳定与边界模态 g = Inf；要求最小实现，非最小报 `E.DOMAIN.NONMINIMAL_REALIZATION`；稳定 / 不稳定子空间放进 `kernels::schur`）。v0.4.63 按作者决定（2026-12-16）改用 MATLAB 约定：`intlinprog` 接受空 `intcon`（按 LP 求解）；`deconv` 保留 `u` 的前导 0，q、r 的长度同 MATLAB；`residue` 按 MATLAB `mpoles`（相对 1e-3）分组重极点并用 Laurent 展开求留数，删去 `residues_resolved`；一致性规则对留数按分量相对误差比较。下一批建议第 6 层的 `minreal`、`rlocus`、`d2c`、`decimate`、`ellip`（`ellip` 需要新内核 `ellipfn`）。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
+1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）；v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭；v0.4.59 完成了 `optim.linear.intlinprog`（新内核 milp，复用 lp 的两阶段单纯形；纯分支定界，根 LP 无界时先用目标 0 的可行性分支定界区分无界与不可行）；v0.4.60 完成了 `fit.poly.residue`（正向；极点按 roots 顺序、重复极点低次到高次的留数；非精确重极点簇照常返回但 `residues_resolved = false`）与 `fit.poly.deconv`（两输入长除法；前导 0、长度与补零约定）。v0.4.61 按复核修正了 `residue`：单极点的留数直接按 `N(p)/Π(p−p_g)^{m_g}` 求（每个留数都有分量相对精度），重构后置条件改为相对于被求和项的大小。v0.4.62 完成了 `control.lti.balreal`（按 MATLAB 当前文档输出 `[sysb,g,TL,TR]`；稳定 / 不稳定分离、不稳定与边界模态 g = Inf；要求最小实现，非最小报 `E.DOMAIN.NONMINIMAL_REALIZATION`；稳定 / 不稳定子空间放进 `kernels::schur`）。v0.4.63 按作者决定（2026-12-16）改用 MATLAB 约定：`intlinprog` 接受空 `intcon`（按 LP 求解）；`deconv` 保留 `u` 的前导 0，q、r 的长度同 MATLAB；`residue` 按 MATLAB `mpoles`（相对 1e-3）分组重极点并用 Laurent 展开求留数，删去 `residues_resolved`；一致性规则对留数按分量相对误差比较。v0.4.64 完成了 `control.lti.minreal`（保持 ss→ss、SISO tf/zpk→同类型、MIMO tf→ss；SVD Kalman 分解与零极点对消；输出 `U`/`removed`/`tolerance`；`tol` 缺省 sqrt(eps)、相对）与 `control.lti.d2c`（zoh/foh/tustin、预畸变、负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`；连续输入报 `E.DOMAIN.NOT_DISCRETE`）。下一批建议第 6 层的 `rlocus`、`decimate`，再 `ellip`（需要新内核 `ellipfn`），最后第 7 层的 `initial`（lsim 选项）与 `nichols`。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
 4. 发布：v0.5 的 111 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115；2026-12-15 把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标数改为 111）；在此之前不打 tag。v0.5 之后的次序：先做这四个大项还是先做剂量-反应 / BMD（12.3 末尾），由作者当时决定；作者 2026-12-15 的意向是 v0.5 发布后先做 BMD。
@@ -944,18 +948,18 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 - TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 104 个（94%），由 95 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 106 个（95%），由 97 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 36 | 31 |
+| 控制 | 36 | 33 |
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 104（94%） |
+| 合计 | 111 | 106（95%） |
 
 **v0.5 之后（作者 2026-12-15 记录）**
 

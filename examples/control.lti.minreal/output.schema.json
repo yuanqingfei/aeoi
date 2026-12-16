@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.minreal/0.4.0/output",
+  "type": "object",
+  "required": [
+    "system",
+    "U",
+    "removed",
+    "tolerance"
+  ],
+  "properties": {
+    "system": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
+      "description": "最小实现：ss→ss；SISO tf→tf；zpk→zpk；MIMO tf→ss（发 W.DOMAIN.REALIZATION_DEPENDENT）"
+    },
+    "U": {
+      "oneOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+          "description": "ss / MIMO tf 的 [n,n] 正交 Kalman 变换：U·A·Uᵀ、U·B、C·Uᵀ 的最小块在前；tf/zpk 为 null"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "removed": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "删去状态数（ss / MIMO tf）或对消的零极对数（tf/zpk）；零分子视为删去全部极点"
+    },
+    "tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "生效的相对容差（回显）"
+    }
+  }
+}

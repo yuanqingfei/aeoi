@@ -1,0 +1,47 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.d2c",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT",
+    "category": "domain",
+    "retryable": true,
+    "message": "离散矩阵 A_d 含零特征值或负实轴特征值：zoh 需要实数主对数 logm(A_d)/ts，这个离散系统没有有限的实连续等价（MATLAB 会引入共轭对 / 额外状态）。",
+    "agent_hint": "改用 tustin（可保留负实轴 / 零特征值，除 A_d + I 奇异外），或修改离散模型。",
+    "details": {
+      "path": "/system/A",
+      "method": "zoh",
+      "ts": 0.2
+    },
+    "remediation": [
+      {
+        "id": "use_tustin",
+        "kind": "modify_input",
+        "description": "改用 tustin 反变换",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "replace",
+            "path": "/method",
+            "value": "tustin"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 25.446194
+  }
+}

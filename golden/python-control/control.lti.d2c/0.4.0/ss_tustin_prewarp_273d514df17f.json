@@ -1,0 +1,118 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.d2c",
+ "operator_version": "0.4.0",
+ "case_family": "ss_tustin_prewarp",
+ "request": {
+  "system": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     0.9030313715195031,
+     0.04354807803757686,
+     -0.04354807803757686,
+     0.8159352154443495
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     0.09642015779131122,
+     0.020677097640416957
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     0.9515156857597515,
+     0.02177403901878843
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.14821007889565563
+    ]
+   },
+   "ts": 0.1
+  },
+  "method": "tustin",
+  "prewarp_frequency": 3.0
+ },
+ "reference_env": {
+  "engine": "scipy.signal.cont2discrete (zoh/foh/tustin) + bilinear prewarp formula; known continuous system as reference",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; ss realizations compared by transfer-function values / poles / D; tf/zpk by coefficients / roots"
+ },
+ "expected": {
+  "method": "tustin",
+  "effective_ts_for_formula": 0.10075681203886339,
+  "system_ref": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     -1.0,
+     0.5,
+     -0.5,
+     -2.0
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     1.0,
+     0.25
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     1.0,
+     0.0
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.1
+    ]
+   }
+  }
+ }
+}

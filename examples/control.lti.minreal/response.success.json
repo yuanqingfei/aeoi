@@ -1,0 +1,218 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.minreal",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "system": {
+      "kind": "ss",
+      "A": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          -1.0
+        ]
+      },
+      "B": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          1.0
+        ]
+      },
+      "C": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          1.0
+        ]
+      },
+      "D": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          0.0
+        ]
+      },
+      "ts": 0.0,
+      "time_unit": "s"
+    },
+    "U": {
+      "dtype": "f64",
+      "shape": [
+        3,
+        3
+      ],
+      "data": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "removed": 2,
+    "tolerance": 1.4901161193847656e-08
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "response": {
+        "rel": 0.0,
+        "threshold": 1.4901161193847656e-07,
+        "definition": "response_discrepancy 在虚轴 / 单位圆上 9 个测试点上的 max|ΔG|/max|G|"
+      },
+      "transformation": {
+        "rel": 0.0,
+        "u_orthogonal_abs": 0.0,
+        "u_orthogonal_threshold": 3.0000000000000004e-08,
+        "definition": "U·A·Uᵀ 的前 r×r 块与 A_m，U·B / C·Uᵀ 与 B_m/C_m 的相对差；U 正交；tf/zpk 不适用时为 0"
+      },
+      "minimality_removed": 2
+    },
+    "condition": {
+      "state_dim": 3,
+      "minimal_dimension": 1,
+      "removed": 2,
+      "tolerance": 1.4901161193847656e-08,
+      "definition": "removed = 删去状态数（ss / MIMO tf）或对消零极对数（tf/zpk）；tolerance 为生效的相对容差"
+    },
+    "error_estimate": {
+      "basis": "Kalman 分解 / 零极对消的容差是建模选择；response 残差为后验旁证；U 与最小实现只在状态符号 / 正交基内唯一"
+    },
+    "checks": {
+      "minimal": true,
+      "response_consistent": true,
+      "all_finite": true,
+      "transformation_valid": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:minreal:kalman-svd-or-polezero-cancel",
+      "routine": "minreal::minimize (kernels::svd + ctrb_obsv::ctrb)",
+      "provenance": "aeoi://operators/control.lti.minreal/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "relative_tol",
+        "statement": "tol 为相对容差：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)；缺省 sqrt(eps)",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "realization",
+        "statement": "ss 的最小化按可控 / 可观矩阵的 SVD 数值秩；tf/zpk 按零极点匹配；结果依赖数值判据",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "nonunique",
+        "statement": "U 的正交基与最小实现的状态次序不唯一；removed 与响应不变量确定",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "Kalman 分解 / 零极对消的容差是建模选择；response 残差为后验旁证；U 与最小实现只在状态符号 / 正交基内唯一"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "minimal": true,
+        "response_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "minimal": "full",
+        "response_consistent": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:d9e3dc8891a51d6c410e0eab506ca99c4bd26cafd909d7c3ce0a1264add0b0c1",
+      "result": "sha256:25a73451937ad978b9cbed775baadabc929fa61d44f5b4972b96060412404ef9",
+      "output_hash": "sha256:dddd44b8fb7d3bdad08daec569c53e9a499dff7cbdcd794415830cd3cde0bfec",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.minreal@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:3270d98d536ec386bc0a1348a1f8b760a4b084daf142f3b3a7840ecf229853b3",
+    "output_hash": "sha256:dddd44b8fb7d3bdad08daec569c53e9a499dff7cbdcd794415830cd3cde0bfec",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 25.744237
+  }
+}

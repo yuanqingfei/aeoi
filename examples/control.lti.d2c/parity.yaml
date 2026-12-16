@@ -1,0 +1,27 @@
+# Parity test spec — control.lti.d2c 0.4.0 (AEOI v0.4.64-draft)
+operator: control.lti.d2c
+references:
+  - {engine: scipy, version: "1.12.0", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_d2c.py, golden_store: "golden/python-control/control.lti.d2c/0.4.0/*.json",
+     note: "discrete systems constructed with cont2discrete; the known continuous system is the reference; NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "d2c(sys, method): zoh/foh/tustin/matched; zoh/foh add states for negative real / zero A_d"}
+runner: "python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators control.lti.d2c; cargo test --release -p aeoi-control --test examples"
+tolerance_class: T2
+compare:
+  ss: "transfer-function values at runner-chosen continuous points, poles and D; not element-wise A/B/C (equivalent continuous realizations accepted)"
+  tf: "monic coefficients; zpk: zero/pole sets and k"
+  inverse: "zoh/foh use the principal real log; tustin uses (A_d+I)^-1; continuous poles map back to the discrete poles by exp(lambda*ts) or the bilinear transform"
+  negative: "zoh/foh with zero or negative-real discrete eigenvalues -> E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT; tustin remains valid except A_d+I singular"
+conformance_compare:
+  recomputed: "runner compares the returned continuous system with the known reference at continuous test points, checks poles/D or coefficients/zeros, checks method and effective_ts_for_formula, and maps returned poles back to the discrete poles"
+  equivalence: "equivalent ss realizations accepted; tf/zpk compared by coefficients/roots"
+case_families:
+  - {name: "ss zoh", n: 5, note: "first order, coupled, MIMO, complex pair, static gain n=0"}
+  - {name: "ss foh", n: 4, note: "first order, coupled, static gain"}
+  - {name: "ss tustin", n: 7, note: "coupled, MIMO, prewarp, negative discrete eigenvalue, zero discrete eigenvalue"}
+  - {name: "ss output_kind", n: 2, note: "tf / zpk output"}
+  - {name: "tf", n: 5, note: "zoh/foh/tustin/prewarp, output ss"}
+  - {name: "zpk", n: 2, note: "zoh and tustin (complex pair)"}
+  - {name: "MIMO tf", n: 2, note: "output tf; output ss with W.DOMAIN.NONMINIMAL_REALIZATION"}
+  - {name: errors, n: 9, expect: "NOT_DISCRETE, OPTION_CONFLICT, ABOVE_NYQUIST, NO_REAL_CONTINUOUS_EQUIVALENT ×3, SINGULAR, MIMO_NOT_SUPPORTED, INPUT_TOO_LARGE"}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; outputs validate against envelope+output schema"

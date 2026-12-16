@@ -4,7 +4,7 @@
 
 ## 1. 控制
 
-27 个算子（覆盖本类 31 / 36 个目标函数），用到 15 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
+29 个算子（覆盖本类 33 / 36 个目标函数），用到 16 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
 
 ```mermaid
 graph BT
@@ -21,7 +21,9 @@ graph BT
   o_control_lti_parallel(["parallel"]):::op
   o_control_lti_dcgain(["dcgain"]):::op
   o_control_lti_c2d(["c2d"]):::op
+  o_control_lti_d2c(["d2c"]):::op
   o_control_lti_pade(["pade"]):::op
+  o_control_lti_minreal(["minreal"]):::op
   o_control_lti_balreal(["balreal"]):::op
   o_control_analysis_ctrb_obsv(["ctrb/obsv"]):::op
   o_control_math_lyap(["lyap / dlyap"]):::op
@@ -43,6 +45,7 @@ graph BT
   eig["eig"]:::done
   poly["poly"]:::done
   expm["expm"]:::done
+  logm["logm"]:::done
   lti["lti"]:::done
   lyap["lyap"]:::done
   riccati["riccati"]:::done
@@ -71,8 +74,16 @@ graph BT
   o_control_lti_dcgain --> lti
   o_control_lti_c2d --> expm
   o_control_lti_c2d --> lti
+  o_control_lti_d2c --> dense
+  o_control_lti_d2c --> expm
+  o_control_lti_d2c --> logm
+  o_control_lti_d2c --> lti
   o_control_lti_pade --> dense
   o_control_lti_pade --> lti
+  o_control_lti_minreal --> o_control_analysis_ctrb_obsv
+  o_control_lti_minreal --> lti
+  o_control_lti_minreal --> poly
+  o_control_lti_minreal --> svd
   o_control_lti_balreal --> o_control_analysis_ctrb_obsv
   o_control_lti_balreal --> dense
   o_control_lti_balreal --> lyap
@@ -106,6 +117,8 @@ graph BT
   poly --> eig
   poly --> sum
   expm --> dense
+  logm --> schur
+  logm --> expm
   lti --> poly
   lti --> eig
   lti --> dense

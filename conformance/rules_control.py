@@ -879,6 +879,246 @@ def rule_balreal(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- control.lti.minreal (profile 10.91, parity.yaml: T2)
+def _cpairs(v):
+    if v is None or len(v) == 0:
+        return np.array([], dtype=complex)
+    a = np.array(v, dtype=float)
+    if a.ndim == 1:
+        return a.astype(complex)
+    return a[:, 0] + 1j * a[:, 1]
+
+
+def _minreal_ctrb(A, B):
+    n = A.shape[0]
+    if n == 0:
+        return np.zeros((0, 0))
+    blocks, blk = [], B.copy()
+    for _ in range(n):
+        blocks.append(blk)
+        blk = A @ blk
+    return np.hstack(blocks)
+
+
+def _minreal_rank(M, tol):
+    if M.size == 0:
+        return 0
+    s = np.linalg.svd(M, compute_uv=False)
+    if s.size == 0 or s[0] == 0.0:
+        return 0
+    return int(np.sum(s > tol * s[0]))
+
+
+def _minreal_cancel_count(z, p, tol):
+    z, p = list(z), list(p)
+    uz = [False] * len(z)
+    up = [False] * len(p)
+    n = 0
+    for i, zi in enumerate(z):
+        if uz[i]:
+            continue
+        best = None
+        for j, pj in enumerate(p):
+            if up[j]:
+                continue
+            d = abs(zi - pj)
+            if d <= tol * max(1.0, abs(zi), abs(pj)) and (best is None or d < best[0]):
+                best = (d, j)
+        if best is not None:
+            uz[i] = True
+            up[best[1]] = True
+            n += 1
+    return n
+
+
+def _minreal_out_minimal(g, tol):
+    kind = g.get("kind")
+    if kind == "ss":
+        A, B, C, D = arr(g["A"]), arr(g["B"]), arr(g["C"]), arr(g["D"])
+        n = A.shape[0]
+        if n == 0:
+            return True
+        return (_minreal_rank(_minreal_ctrb(A, B), tol) == n
+                and _minreal_rank(_minreal_ctrb(A.T, C.T), tol) == n)
+    k, d = _lti_any(g)
+    if k == "tf":
+        # all-zero numerator: minimal only when the denominator is constant
+        allzero = all(np.all(np.abs(nu) == 0.0) for row in d[0] for nu in row)
+        if allzero:
+            return all(len(de) <= 1 for row in d[1] for de in row)
+        zs, ps = [], []
+        for row in d[0]:
+            for nu in row:
+                zs.extend(np.roots(nu).tolist() if len(nu) > 1 else [])
+        for row in d[1]:
+            for de in row:
+                ps.extend(np.roots(de).tolist() if len(de) > 1 else [])
+        return _minreal_cancel_count(zs, ps, tol) == 0
+    z, p, kk = d
+    if kk == 0.0:
+        return len(p) == 0
+    return _minreal_cancel_count(z, p, tol) == 0
+
+
+def _ss_input_for_u(req, e):
+    sysd = req["system"]
+    if sysd.get("kind") == "ss":
+        return arr(sysd["A"]), arr(sysd["B"]), arr(sysd["C"]), arr(sysd["D"])
+    if "ss_ref" in e:
+        s = e["ss_ref"]
+        return arr(s["A"]), arr(s["B"]), arr(s["C"]), arr(s["D"])
+    return None
+
+
+def rule_minreal(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    out = []
+    g = r.get("system")
+    if not isinstance(g, dict):
+        return [fail("output system present  [MN-1]", "result.system is not an object")]
+    kind = e["kind"]
+    tol = float(e["tolerance"])
+    out.append(("output system kind preserves the input representation (MIMO tf -> ss)  [MN-1, MN-2]",
+                g.get("kind") == kind, None, None, f"got {g.get('kind')}, reference {kind}"))
+    out.append(("removed equals the reference count  [MN-1..MN-4]",
+                r.get("removed") == e["removed"], None, None, f"got {r.get('removed')}, reference {e['removed']}"))
+    got_tol = num(r.get("tolerance", -1.0))
+    out.append(("tolerance echo  [MN-5]", abs(got_tol - tol) <= 1e-15 * max(1.0, tol), None, None, f"got {got_tol}, reference {tol}"))
+    k_in, d_in = _lti_any(req["system"])
+    k_out, d_out = _lti_any(g)
+    ts = num(req["system"].get("ts", 0.0))
+    pts = _convert_points(_lti_poles(k_in, d_in), ts)
+    di = _discrepancy(k_in, d_in, k_out, d_out, pts)
+    out.append(check("response of the returned system vs the input at runner-chosen points: max|ΔG|/max|G| ≤ max(1e-8, 10·tol)  [MN-1..MN-4]",
+                     di, max(1e-8, 10.0 * tol)))
+    # minimality, recomputed by the runner
+    out.append(("minimal realization: ss ctrb/obsv full SVD rank; tf/zpk no pair within tol  [MN-1..MN-4]",
+                _minreal_out_minimal(g, tol), None, None, "returned system is still reducible under tol"))
+    # poles / SISO reference
+    if kind == "ss":
+        gp = np.linalg.eigvals(arr(g["A"])) if arr(g["A"]).size else np.array([])
+        wp = _cpairs(e.get("poles", []))
+        out.append(roots_check("minimal poles: matched set, |Δ|/max(1,|r|) ≤ 1e-10·max(1,κ_root)  [MN-4]", gp, wp, 1e-10))
+    else:
+        ref = e.get("system_ref")
+        if ref is not None:
+            k_ref, d_ref = _lti_any(ref)
+            rp = _lti_poles(k_ref, d_ref)
+            out.append(roots_check("poles vs the reference minimal system: matched set  [MN-4]", _lti_poles(k_out, d_out), rp, 1e-10))
+            dz = _discrepancy(k_ref, d_ref, k_out, d_out, pts)
+            out.append(check("response vs the reference minimal system at runner-chosen points  [MN-4]",
+                             dz, max(1e-8, 10.0 * tol)))
+    # U: matrix for ss / MIMO tf, null for tf / zpk
+    U = r.get("U")
+    if e.get("u") == "null":
+        out.append(("U is null for tf/zpk  [MN-3]", U is None, None, None, f"got {type(U).__name__}"))
+    elif e.get("u") == "matrix":
+        if U is None:
+            out.append(fail("U is an orthogonal Kalman transformation for ss/MIMO tf  [MN-3]", "U is null"))
+        else:
+            try:
+                Um = arr(U)
+                n = Um.shape[0]
+                orth = float(np.linalg.norm(Um.T @ Um - np.eye(n)))
+                out.append(check("U orthogonal: ‖UᵀU − I‖_F ≤ 1e-8  [MN-3]", orth, 1e-8))
+                ssin = _ss_input_for_u(req, e)
+                if ssin is None:
+                    out.append(fail("U·A·Uᵀ, U·B, C·Uᵀ match the returned minimal system  [MN-3]", "no input ss for U"))
+                else:
+                    Ai, Bi, Ci, Di = ssin
+                    gA, gB, gC, gD = arr(g["A"]), arr(g["B"]), arr(g["C"]), arr(g["D"])
+                    nout = gA.shape[0]
+                    uau = Um @ Ai @ Um.T
+                    ub = Um @ Bi
+                    cu = Ci @ Um.T
+                    err = max(
+                        float(np.linalg.norm(uau[:nout, :nout] - gA)) / max(float(np.linalg.norm(Ai)), 1.0),
+                        float(np.linalg.norm(ub[:nout, :] - gB)) / max(float(np.linalg.norm(Bi)), 1.0),
+                        float(np.linalg.norm(cu[:, :nout] - gC)) / max(float(np.linalg.norm(Ci)), 1.0),
+                        float(np.linalg.norm(gD - Di)) / max(float(np.linalg.norm(Di)), 1.0),
+                    )
+                    out.append(check("U·A·Uᵀ, U·B, C·Uᵀ match the returned minimal system (minimal block first)  [MN-3]", err, 1e-8))
+            except Exception as ex:
+                out.append(fail("U structural checks  [MN-3]", str(ex)))
+    return out
+
+
+# ---------------------------------------------------------------- control.lti.d2c (profile 10.92, parity.yaml: T2)
+def _d2c_map_poles(pc, method, ts, tw):
+    if method == "tustin":
+        return (1.0 + pc * (tw / 2.0)) / (1.0 - pc * (tw / 2.0))
+    return np.exp(pc * ts)
+
+
+def _d2c_match_err(a, b):
+    if len(a) != len(b):
+        return float("inf")
+    if len(a) == 0:
+        return 0.0
+    worst = 0.0
+    for x in a:
+        d = min(abs(x - y) for y in b)
+        worst = max(worst, d)
+    return worst
+
+
+def rule_d2c(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    out = []
+    g = r.get("system")
+    ref = e["system_ref"]
+    if not isinstance(g, dict):
+        return [fail("output system present  [D2-1]", "result.system is not an object")]
+    out.append(("method matches the request  [D2-1]", r.get("method") == e.get("method"), None, None,
+                f"got {r.get('method')}, reference {e.get('method')}"))
+    tw_e = num(e["effective_ts_for_formula"])
+    tw_g = num(r.get("effective_ts_for_formula", -1.0))
+    out.append(("effective_ts_for_formula matches the reference  [D2-2]", abs(tw_g - tw_e) <= 1e-15 * max(1.0, abs(tw_e)), None, None,
+                f"got {tw_g}, reference {tw_e}"))
+    out.append(("returned continuous system has ts = 0  [D2-3]", num(g.get("ts", -1.0)) == 0.0, None, None, f"got {g.get('ts')}"))
+    k_out, d_out = _lti_any(g)
+    k_ref, d_ref = _lti_any(ref)
+    out.append(("output kind matches the requested representation  [D2-3]", k_out == k_ref, None, None, f"got {k_out}, reference {k_ref}"))
+    if k_out != k_ref:
+        return out
+    rp = _lti_poles(k_ref, d_ref)
+    gp = _lti_poles(k_out, d_out)
+    ts = num(req["system"].get("ts", 0.0))
+    tw = tw_e
+    if k_ref == "ss":
+        A_r, B_r, C_r, D_r = (arr(ref[x]) for x in "ABCD")
+        A_g, B_g, C_g, D_g = (arr(g[x]) for x in "ABCD")
+        pts = _convert_points(rp, 0.0)
+        He, Hg = _ss_eval(A_r, B_r, C_r, D_r, pts), _ss_eval(A_g, B_g, C_g, D_g, pts)
+        kz = max(1.0, float(np.max([np.linalg.cond(zz * np.eye(A_r.shape[0]) - A_r) for zz in pts]))) if A_r.size else 1.0
+        out.append(check("transfer-function values at runner-chosen continuous points: rel_fro ≤ 1e-10·κ  [D2-4]",
+                         rel_fro(Hg, He), 1e-10 * kz))
+        out.append(roots_check("continuous poles eig(A): matched set ≤ 1e-10·κ  [D2-4]", gp, rp, 1e-10))
+        out.append(check("D (feedthrough is realization-independent): rel_fro ≤ 1e-10·κ  [D2-4]",
+                         rel_fro(D_g, D_r) if np.linalg.norm(D_r) else float(np.linalg.norm(D_g)), 1e-10 * kz))
+    else:
+        pts = _convert_points(rp, 0.0)
+        out.append(check("response vs the continuous reference at runner-chosen points: max|ΔG|/max|G| ≤ 1e-8  [D2-4]",
+                         _discrepancy(k_ref, d_ref, k_out, d_out, pts), 1e-8))
+        out.append(roots_check("continuous poles: matched set  [D2-4]", gp, rp, 1e-10))
+        rz = _cpairs(ref.get("z", [])) if k_ref == "zpk" else np.array([], dtype=complex)
+        if k_ref == "zpk":
+            zh = _cpairs(g.get("z", []))
+            out.append(roots_check("zeros: matched set  [D2-4]", zh, rz, 1e-10))
+    # returned continuous poles must map to the request's discrete poles
+    k_req, d_req = _lti_any(req["system"])
+    p_req = _lti_poles(k_req, d_req)
+    p_map = _d2c_map_poles(gp, req.get("method", "zoh"), ts, tw)
+    err = _d2c_match_err(p_map, p_req)
+    out.append(check("returned continuous poles map to the request's discrete poles (exp or bilinear)  [D2-5]",
+                     err, 1e-8))
+    return out
+
+
 RULES = {
     "control.lti.poles_zeros": rule_poles_zeros,
     "control.lti.bode": rule_bode,
@@ -895,4 +1135,6 @@ RULES = {
     "control.lti.nyquist": rule_nyquist,
     "control.lti.dcgain": rule_dcgain,
     "control.lti.balreal": rule_balreal,
+    "control.lti.minreal": rule_minreal,
+    "control.lti.d2c": rule_d2c,
 }

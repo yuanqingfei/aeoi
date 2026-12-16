@@ -1,0 +1,201 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "control.lti.minreal",
+  "version": "0.5.0",
+  "title": "Minimal realization / pole-zero cancellation",
+  "description": "最小实现或零极点对消（= MATLAB minreal(sys, tol)）：ss 用正交 Kalman 分解（SVD 求可达 / 可观子空间）删去不可控 / 不可观状态；SISO tf / zpk 对消容差内的零极对；MIMO tf 先转块对角可控标准型再最小化并返回 ss。输出保持 ss→ss、SISO tf→tf、zpk→zpk；U 为 ss 的正交 Kalman 变换（最小块在前），tf / zpk 为 null；removed 为删去状态数或对消零极对数；tolerance 回显生效容差。容差缺省 sqrt(eps)，相对：ss 用 SVD 秩阈值 tol·σ_max，tf / zpk 用根距离 ≤ tol·max(1,|p|,|z|)。",
+  "category": "transform",
+  "tags": [
+    "lti",
+    "minimal-realization",
+    "pole-zero-cancellation",
+    "kalman-decomposition"
+  ],
+  "applicability": {
+    "preconditions": [
+      "system 为 proper 的 LTI（ss / tf / zpk，MIMO 也可）",
+      "状态数 n ≤ max_states = 100（MIMO tf 按块对角实现的状态数计）",
+      "ss 的最小性用可控 / 可观矩阵的 SVD 秩判定；tf / zpk 的零极对按相对容差匹配"
+    ],
+    "not_for": [
+      "improper 的 tf / zpk（先 convert 或截断相对阶）",
+      "带时滞的系统",
+      "MIMO tf 的输出仍为 tf（本版本转 ss 并警告）",
+      "MATLAB 的默认打印消息（用 removed 字段代替）",
+      "数值上几乎不可控 / 不可观但希望保留的模态（减小 tol）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "ss：构造可控性矩阵 [B, AB, …] 做 SVD，取左奇异向量为可达子空间的正交基并变换；在可达块上构造可观性矩阵 [C; CA; …]（或其转置的可控性矩阵）做 SVD，取可观子空间；只保留可控且可观块，U = blockdiag(T2, I)·T1 为全阶正交 Kalman 变换（最小块在前）。tf / zpk：用 roots 求零极点；按相对容差贪心匹配（复共轭成对取消、实根与实根配对）；重建剩余多项式 / 零极点；零分子（k=0）视为无零极点的零系统。MIMO tf 先 to_ss（逐元素可控标准型块对角）再走 ss 路径。后置条件为输出最小（ss 的 ctrb/obsv 满秩；tf/zpk 无容差内可对消对）、响应一致与有限性；U 正交与变换关系记入 trust.residual。",
+    "references": [
+      {
+        "type": "software",
+        "cite": "MATLAB minreal 的公开文档（minreal(sys, tol)；ss 消去不可控 / 不可观状态，tf / zpk 对消零极对；[msys,U] 的 Kalman 分解；tol 缺省 sqrt(eps)）"
+      },
+      {
+        "type": "textbook",
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（SVD 数值秩、Schur 分解）"
+      },
+      {
+        "type": "textbook",
+        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980（实现、可控/可观、PBH 判据）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-control (pure Rust) + nalgebra 0.33",
+    "routine": "minreal::minimize (kernels::svd + ctrb_obsv::ctrb)",
+    "version": "0.4.0",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/system/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/B": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/C": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/system/D": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_states": 100
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/control.lti.minreal/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.ZERO_DENOMINATOR",
+    "E.VALIDATION.NOT_CONJUGATE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.DOMAIN.IMPROPER_SYSTEM",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.REALIZATION_DEPENDENT",
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED",
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "control_lti_minreal",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:minreal:kalman-svd-or-polezero-cancel",
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "relative_tol",
+        "statement": "tol 为相对容差：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)；缺省 sqrt(eps)",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "realization",
+        "statement": "ss 的最小化按可控 / 可观矩阵的 SVD 数值秩；tf/zpk 按零极点匹配；结果依赖数值判据",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "nonunique",
+        "statement": "U 的正交基与最小实现的状态次序不唯一；removed 与响应不变量确定",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "minimal",
+      "response_consistent",
+      "all_finite"
+    ],
+    "coverage": {
+      "minimal": "full",
+      "response_consistent": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "minimal": [
+        "/system",
+        "/removed"
+      ],
+      "response_consistent": [
+        "/system"
+      ],
+      "all_finite": [
+        "/system",
+        "/U",
+        "/removed",
+        "/tolerance"
+      ]
+    }
+  }
+}

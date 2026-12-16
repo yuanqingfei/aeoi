@@ -34,6 +34,7 @@ pub mod balreal;
 pub mod bode;
 pub mod c2d;
 pub mod connect;
+pub mod d2c;
 pub mod convert;
 pub mod ctrb_obsv;
 pub mod dcgain;
@@ -45,6 +46,7 @@ pub mod kalman;
 pub mod lsim;
 pub mod lyap;
 pub mod margin;
+pub mod minreal;
 pub mod nyquist;
 pub mod pade;
 pub mod pid;
@@ -71,6 +73,8 @@ pub fn registry() -> Vec<Box<dyn DynOperator>> {
         Box::new(step::Step::impulse()),
         Box::new(lyap::Lyap::new()),
         Box::new(balreal::Balreal::new()),
+        Box::new(d2c::D2c::new()),
+        Box::new(minreal::Minreal::new()),
         Box::new(place::Place::new()),
         Box::new(dlqr::Dlqr::new()),
         Box::new(connect::Series::new()),

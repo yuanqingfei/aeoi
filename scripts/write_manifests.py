@@ -2099,6 +2099,47 @@ bal_out=outs("control.lti.balreal",{
 B3.update({"control.lti.balreal":(bal,bal_in,bal_out)})
 DESC.update({"control.lti.balreal":{"system":SYS_D}})
 
+# ---- v0.4.64 (batch 27): control.lti.minreal (10.91), control.lti.d2c (10.92)
+V464="0.4.0"
+R_MINR=[{"type":"software","cite":"MATLAB minreal 的公开文档（minreal(sys, tol)；ss 消去不可控 / 不可观状态，tf / zpk 对消零极对；[msys,U] 的 Kalman 分解；tol 缺省 sqrt(eps)）"},
+ R_GVL,R_KAI]
+R_D2C=[{"type":"software","cite":"MATLAB d2c 的公开文档（zoh / foh / tustin / matched；缺省 zoh；输入/输出表示与 c2d 相同；负实轴 / 零特征值的处理）"},
+ {"type":"paper","cite":"C. Van Loan, Computing integrals involving the matrix exponential, IEEE TAC 23(3), 1978","doi":"10.1109/TAC.1978.1101743"},R_HIGHAM,R_FPE]
+minr=man("control.lti.minreal","Minimal realization / pole-zero cancellation","最小实现或零极点对消（= MATLAB minreal(sys, tol)）：ss 用正交 Kalman 分解（SVD 求可达 / 可观子空间）删去不可控 / 不可观状态；SISO tf / zpk 对消容差内的零极对；MIMO tf 先转块对角可控标准型再最小化并返回 ss。输出保持 ss→ss、SISO tf→tf、zpk→zpk；U 为 ss 的正交 Kalman 变换（最小块在前），tf / zpk 为 null；removed 为删去状态数或对消零极对数；tolerance 回显生效容差。容差缺省 sqrt(eps)，相对：ss 用 SVD 秩阈值 tol·σ_max，tf / zpk 用根距离 ≤ tol·max(1,|p|,|z|)。","transform",["lti","minimal-realization","pole-zero-cancellation","kalman-decomposition"],
+ ["system 为 proper 的 LTI（ss / tf / zpk，MIMO 也可）","状态数 n ≤ max_states = 100（MIMO tf 按块对角实现的状态数计）","ss 的最小性用可控 / 可观矩阵的 SVD 秩判定；tf / zpk 的零极对按相对容差匹配"],
+ ["improper 的 tf / zpk（先 convert 或截断相对阶）","带时滞的系统","MIMO tf 的输出仍为 tf（本版本转 ss 并警告）","MATLAB 的默认打印消息（用 removed 字段代替）","数值上几乎不可控 / 不可观但希望保留的模态（减小 tol）"],
+ "ss：构造可控性矩阵 [B, AB, …] 做 SVD，取左奇异向量为可达子空间的正交基并变换；在可达块上构造可观性矩阵 [C; CA; …]（或其转置的可控性矩阵）做 SVD，取可观子空间；只保留可控且可观块，U = blockdiag(T2, I)·T1 为全阶正交 Kalman 变换（最小块在前）。tf / zpk：用 roots 求零极点；按相对容差贪心匹配（复共轭成对取消、实根与实根配对）；重建剩余多项式 / 零极点；零分子（k=0）视为无零极点的零系统。MIMO tf 先 to_ss（逐元素可控标准型块对角）再走 ss 路径。后置条件为输出最小（ss 的 ctrb/obsv 满秩；tf/zpk 无容差内可对消对）、响应一致与有限性；U 正交与变换关系记入 trust.residual。",
+ R_MINR,"minreal::minimize (kernels::svd + ctrb_obsv::ctrb)","T2",{"max_states":100},
+ COMMON_LTI_ERR+["E.NUMERICAL.NO_CONVERGENCE"],
+ ["W.DOMAIN.REALIZATION_DEPENDENT","W.VALIDATION.LEADING_ZEROS_STRIPPED","W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse=dict(SS_SPARSE),ver=V464,det="bitwise",backend=BACK3("minreal::minimize (kernels::svd + ctrb_obsv::ctrb)"))
+minr_in=ins("control.lti.minreal",{"system":LTI,
+ "tol":{"type":"number","exclusiveMinimum":0,"default":1.4901161193847656e-8,"description":"相对容差（缺省 sqrt(eps)）：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)","x-aeoi-provenance":"convention"}},["system"],ver=V464)
+minr_out=outs("control.lti.minreal",{
+ "system":dict(LTI,description="最小实现：ss→ss；SISO tf→tf；zpk→zpk；MIMO tf→ss（发 W.DOMAIN.REALIZATION_DEPENDENT）"),
+ "U":{"oneOf":[dict(M,description="ss / MIMO tf 的 [n,n] 正交 Kalman 变换：U·A·Uᵀ、U·B、C·Uᵀ 的最小块在前；tf/zpk 为 null"),{"type":"null"}]},
+ "removed":{"type":"integer","minimum":0,"description":"删去状态数（ss / MIMO tf）或对消的零极对数（tf/zpk）；零分子视为删去全部极点"},
+ "tolerance":{"type":"number","exclusiveMinimum":0,"description":"生效的相对容差（回显）"}},["system","U","removed","tolerance"],ver=V464)
+
+d2c=man("control.lti.d2c","Discrete-to-continuous conversion","把离散时间 LTI 系统按 zoh / foh / tustin（可选预畸变）反变换为连续系统（= MATLAB d2c 的缺省形式）。zoh / foh 通过主矩阵对数 A_c = logm(A_d)/ts 并用 hold 的 F1/F2 反解 B_c；tustin 用 (A_d+I)⁻¹ 的双线性逆。不接受 matched；负实轴 / 零特征值的 zoh / foh 报 E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT（不模仿 MATLAB 加状态）。输入输出表示与 c2d 相同：ss/tf/zpk、MIMO、output_kind = same/ss/tf/zpk。","transform",["lti","discretization","continuous-time"],
+ ["system 必须为离散系统（ts > 0）且 proper；连续输入报 E.DOMAIN.NOT_DISCRETE","tustin 要求 A_d + I 可逆（无特征值 −1）","zoh / foh 要求 A_d 无零特征值、无负实轴特征值（主对数实且有限）","prewarp_frequency 仅用于 tustin，且 < π/ts；输出 ts = 0"],
+ ["连续输入（E.DOMAIN.NOT_DISCRETE）","method = matched（本版本不支持）","zoh/foh 的负实轴 / 零特征值（E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT；可改用 tustin）","非线性系统","带时滞的系统"],
+ "ss 层面计算；tf/zpk 先实现为可控标准型（MIMO tf 逐元素反变换后拼装，输出 ss 时发非最小警告）。zoh：A_c = logm(A_d)/ts（主对数，要求实数）；F1 = hold(A_c, I, ts, false)；B_c = F1⁻¹·B_d，C_c = C_d，D_c = D_d。foh：A_c = logm(A_d)/ts；hold(A_c, I, ts, true) 给 F1、F2；M = F1 − F2 + A_d·F2；B_c = M⁻¹·B_d，C_c = C_d，D_c = D_d − C_d·F2·B_c。tustin（T_w = 预畸变时 2·tan(ω_w·ts/2)/ω_w，否则 ts）：A_c = (2/T_w)(A_d−I)(A_d+I)⁻¹，B_c = (2/T_w)(A_d+I)⁻¹B_d，C_c = 2·C_d(A_d+I)⁻¹，D_c = D_d − ½·C_c·B_d。连续极点经 exp(λ_c·ts) 或 (1+λ_c·T_w/2)/(1−λ_c·T_w/2) 映回离散极点，作后验核对。",
+ R_D2C,"d2c::continuous (kernels::logm + kernels::timeresp::hold + kernels::dense LU)","T2",{"max_states":200},
+ COMMON_LTI_ERR+["E.DOMAIN.NOT_DISCRETE","E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT","E.DOMAIN.ABOVE_NYQUIST","E.VALIDATION.OPTION_CONFLICT","E.NUMERICAL.SINGULAR","E.NUMERICAL.NO_CONVERGENCE","E.NUMERICAL.OVERFLOW","E.DOMAIN.MIMO_NOT_SUPPORTED","E.DOMAIN.DEGENERATE_SYSTEM"],
+ ["W.DOMAIN.NONMINIMAL_REALIZATION","W.NUMERICAL.ILL_CONDITIONED"]+LW,
+ sparse=dict(SS_SPARSE),ver=V464,det="bitwise",backend=BACK3("d2c::continuous (kernels::logm + kernels::timeresp::hold + kernels::dense LU)"))
+d2c_in=ins("control.lti.d2c",{"system":LTI,
+ "method":{"enum":["zoh","foh","tustin"],"default":"zoh"},
+ "prewarp_frequency":{"type":"number","exclusiveMinimum":0,"description":"rad/s，仅 tustin；缺省不预畸变"},
+ "output_kind":{"enum":["same","tf","ss","zpk"],"default":"same"}},["system"],ver=V464)
+d2c_out=outs("control.lti.d2c",{"system":dict(LTI,description="连续系统（ts = 0）；输出表示按 output_kind，缺省与输入相同"),
+ "method":{"enum":["zoh","foh","tustin"]},
+ "effective_ts_for_formula":{"type":"number","description":"tustin 预畸变时为 T_w，否则 = ts"}},["system","method"],ver=V464)
+B3.update({"control.lti.minreal":(minr,minr_in,minr_out),"control.lti.d2c":(d2c,d2c_in,d2c_out)})
+DESC.update({"control.lti.minreal":{"system":SYS_D,"tol":"相对容差（缺省 sqrt(eps)）：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)"},
+ "control.lti.d2c":{"system":"待反变换的离散系统（ts > 0）；tf/zpk 系数降幂，ss 矩阵 row-major","method":"反变换方法：zoh（零阶保持，默认）、foh（一阶保持）、tustin（双线性，可配 prewarp_frequency）","prewarp_frequency":"预畸变频率（rad/s），仅 tustin","output_kind":"输出表示：same（与输入相同，默认）、tf、ss、zpk"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2458,6 +2499,19 @@ RECEIPT["control.lti.balreal"]={"method_id":"aeoi:balreal:ordered-schur-lyap-sqr
  "postconditions":["balanced","block_diagonal","transform_invertible","all_finite"]}
 GUARDS["control.lti.balreal"]={"balanced":["/system","/g"],"block_diagonal":["/system","/g"],"transform_invertible":["/system","/TL","/TR","/g"],"all_finite":["/system","/g","/TL","/TR"]}
 COVERAGE["control.lti.balreal"]={"balanced":"full","block_diagonal":"full","transform_invertible":"full","all_finite":"full"}
+# v0.4.64: minreal (10.91), d2c (10.92)
+RECEIPT["control.lti.minreal"]={"method_id":"aeoi:minreal:kalman-svd-or-polezero-cancel",
+ "assumptions":LTI_A+[A("relative_tol","tol 为相对容差：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)；缺省 sqrt(eps)","validation"),A("realization","ss 的最小化按可控 / 可观矩阵的 SVD 数值秩；tf/zpk 按零极点匹配；结果依赖数值判据","caller"),A("nonunique","U 的正交基与最小实现的状态次序不唯一；removed 与响应不变量确定","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},
+ "postconditions":["minimal","response_consistent","all_finite"]}
+GUARDS["control.lti.minreal"]={"minimal":["/system","/removed"],"response_consistent":["/system"],"all_finite":["/system","/U","/removed","/tolerance"]}
+COVERAGE["control.lti.minreal"]={"minimal":"full","response_consistent":"full","all_finite":"full"}
+RECEIPT["control.lti.d2c"]={"method_id":"aeoi:d2c:logm-hold-or-tustin-lu",
+ "assumptions":[A("discrete","输入为离散系统（ts > 0）","error:E.DOMAIN.NOT_DISCRETE"),A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("proper","系统为 proper","error:E.DOMAIN.IMPROPER_SYSTEM"),A("log_branch","zoh/foh 要求 A_d 无零特征值、无负实轴特征值，logm 为主对数且为实数","error:E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT"),A("tustin_invertible","tustin 要求 A_d + I 可逆（无特征值 −1）","error:E.NUMERICAL.SINGULAR"),A("prewarp","prewarp_frequency 仅用于 tustin 且 < π/ts","error:E.DOMAIN.ABOVE_NYQUIST"),A("ts_formula","缺省 T_w = ts；预畸变时 T_w = 2·tan(ω_w·ts/2)/ω_w；输出 ts = 0","validation")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},
+ "postconditions":["pole_mapping_consistent","all_finite"]}
+GUARDS["control.lti.d2c"]={"pole_mapping_consistent":["/system"],"all_finite":["/system","/method","/effective_ts_for_formula"]}
+COVERAGE["control.lti.d2c"]={"pole_mapping_consistent":"full","all_finite":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).

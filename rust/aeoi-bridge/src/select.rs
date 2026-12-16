@@ -1,6 +1,6 @@
 //! Tool selection: give the model only the tool groups a question needs.
 //!
-//! With every operator declared (95 tools, ≈ 98 k input tokens on Gemini), each model step re-sends
+//! With every operator declared (97 tools, ≈ 100 k input tokens on Gemini), each model step re-sends
 //! all declarations; small models also misformat calls more often when the list is long. Here the
 //! question is matched against keyword lists of seven groups (the categories of `roadmap/targets.py`):
 //! Chinese terms, English terms and MATLAB function names. The groups whose tools already appear in
@@ -29,7 +29,7 @@ pub struct Group {
 pub const GROUPS: &[Group] = &[
     Group {
         id: "control",
-        title: "控制（传递函数、状态空间、时域与频域响应、稳定裕度、LQR / 极点配置 / PID、Lyapunov、平衡实现、离散化）",
+        title: "控制（传递函数、状态空间、时域与频域响应、稳定裕度、LQR / 极点配置 / PID、Lyapunov、平衡实现、最小实现、离散化与反变换）",
         prefixes: &["control."],
         phrases: &["传递函数", "传函", "状态空间", "极点", "零点", "阶跃", "冲激", "脉冲响应", "伯德", "波特", "奈奎斯特", "裕度", "闭环", "开环", "反馈", "极点配置", "控制器", "可控", "可观", "能控", "能观", "李雅普诺夫", "平衡实现", "Hankel", "离散化", "零阶保持", "时滞", "超调", "调节时间", "上升时间", "峰值时间", "稳态误差", "根轨迹", "灵敏度", "控制系统", "频率响应", "(s)", "(z)", "s^2"],
         words: &["bode", "nyquist", "margin", "allmargin", "lqr", "dlqr", "place", "acker", "pid", "pidtune", "ctrb", "obsv", "lyap", "dlyap", "c2d", "d2c", "zoh", "tustin", "pade", "step", "impulse", "lsim", "initial", "stepinfo", "tf", "ss", "zpk", "feedback", "series", "parallel", "pole", "zero", "rlocus", "minreal", "balreal", "nichols", "loopsens"],

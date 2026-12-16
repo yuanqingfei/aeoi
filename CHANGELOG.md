@@ -2,6 +2,47 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.64-draft（2026-12-16）
+
+起因：第 27 批，第 6 层的 `control.lti.minreal`（MATLAB `minreal(sys,tol)`）与 `control.lti.d2c`（MATLAB `d2c` 的 zoh/foh/tustin）。作者的决定（2026-12-16，一轮 AskUserQuestion）：`minreal` 保持表示（ss→ss；SISO tf→tf、zpk→zpk；MIMO tf 先转块对角实现再最小化并返回 ss，发 `W.DOMAIN.REALIZATION_DEPENDENT`）；输出 `system`、`U`、`removed`、`tolerance`；`tol` 缺省 `sqrt(eps)`、相对（ss 的 SVD 秩阈值 `tol·σ_max`；tf/zpk 的根距离 `≤ tol·max(1,|p|,|z|)`）。`d2c` 支持 `zoh` / `foh` / `tustin`（缺省 zoh；tustin 支持 prewarp），不实现 matched；输入 / 输出按 c2d 惯例（ss/tf/zpk、MIMO、`output_kind`）；连续输入报 `E.DOMAIN.NOT_DISCRETE`；zoh/foh 的负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`（不模仿 MATLAB 加状态；tustin 仍可用）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.91（新） | MN-1 … MN-8：输入与表示、SISO tf/zpk 对消、ss 的 Kalman 分解与 `U`、最小性、`tol`、输出字段、后置条件、错误 / 警告 / 限制 |
+| 2 | 10.92（新） | D2-1 … D2-8：输入与表示、方法与采样、zoh/foh 的逆（主实对数 + F1/F2）、tustin 的逆、极点映射、输出比较、后置条件、错误 / 警告 / 限制 |
+| 3 | 5.1 | 新错误码 `E.DOMAIN.NOT_DISCRETE`、`E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`；`NOT_CONTINUOUS` 与 `NOT_DISCRETE` 对称 |
+| 4 | 文件头、第 10 章索引、12.2 | v0.4.64-draft；10.91、10.92；`minreal` / `d2c` 完成；下一批第 6 层的 `rlocus` / `decimate`，再 `ellip`，最后第 7 层 |
+| 5 | 12.3、roadmap | 106 / 111（95%），97 个算子，43 个内核（39 已有、1 待新写、3 推迟）；`minreal` 依赖 `lti`、`svd`、`poly`、`op:ctrb/obsv`；`d2c` 依赖 `logm`、`expm`、`dense`、`lti`；v0.5 还剩 5 个 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-control::minreal`（新） | `control.lti.minreal`：ss 用可控 / 可观矩阵的 SVD 做 Kalman 分解（复用 `ctrb_obsv::ctrb`），`U = blockdiag(T2, I)·T1` 为全阶正交变换；SISO tf/zpk 用 `poly::roots` 做相对容差零极对消（复共轭成对、实根配实根）；零分子视为零系统并删去全部极点；MIMO tf 先转块对角可控标准型再最小化并返回 ss；`removed`、`tolerance`、`U`；`minimal` / `response_consistent` / `all_finite` 后置条件；`U` 正交与相似关系记入 trust.residual；注册到 `aeoi-control::registry` |
+| `aeoi-control::d2c`（新） | `control.lti.d2c`：zoh/foh 用 `kernels::logm` 的实主对数 + `timeresp::hold` 的 F1/F2 反解；tustin 用 `(A_d+I)⁻¹` 与 bilinear 逆（含 prewarp）；输出 `system`（ts = 0）、`method`、`effective_ts_for_formula`；`output_kind` 与 c2d 相同；MIMO tf 输出 ss 发非最小警告；负实轴 / 零特征值的 zoh/foh 报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`；连续输入报 `E.DOMAIN.NOT_DISCRETE`；`pole_mapping_consistent` / `all_finite` 后置条件；注册 |
+| `scripts/write_manifests.py` | 两个新 manifest / schema；`max_states` 100 / 200；新错误码；`RECEIPT`（`aeoi:minreal:kalman-svd-or-polezero-cancel`、`aeoi:d2c:logm-hold-or-tustin-lu`）、`GUARDS` / `COVERAGE`、`DESC`；没有新内核 |
+| golden | `gen_golden_minreal.py`：28 成功 + 5 错误；`gen_golden_d2c.py`：23 成功 + 9 错误。`minreal` 真值：numpy SVD Kalman 分解 + 相对容差根匹配，SISO tf 与 python-control 交叉核对；`d2c` 真值：已知连续系统（离散输入由 scipy `cont2discrete` / bilinear prewarp 公式构造）；ss 按等价实现比较，tf/zpk 按系数 / 根比较 |
+| parity 与示例 | `examples/control.lti.minreal`、`examples/control.lti.d2c` 各 5 个请求 / 响应、`reference.python-control.json`、`parity.yaml`；`examples.rs` 的 `minreal_example`、`d2c_example` |
+| 一致性规则与变异 | `rule_minreal`（removed / tolerance / kind、响应、最小性、U 正交与相似关系、tf/zpk 参考、ss 极点）；`rule_d2c`（method / effective_ts / output kind、连续参考的响应 / 极点 / D 或系数 / 根、连续极点映回离散极点）；6 个代理变异 `minreal_removed_wrong`、`minreal_U_wrong`、`minreal_system_wrong`、`d2c_A_wrong`、`d2c_method_wrong`、`d2c_tf_num_wrong` |
+| 文档 | `profiles/10.91-minreal.md`、`profiles/10.92-d2c.md`；README（106 / 111、97 个算子、2598 个 golden、2885 通过）；`conformance/README.md`（86 / 97 个算子有规则，182 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能 97 个；`aeoi-bridge::select` 的 97 工具注释与控制组标题 / 关键词；`spec-src.md`；roadmap 重新生成；`reports/receipts.json` 随测试更新 |
+
+**开发中发现的问题**
+
+- **`U` 在 `rc = n` 且 `ro < n` 时漏了 T1。** 可控性矩阵满秩时，可控性 SVD 仍给出一个非平凡正交基 `T1`；`minimal_ss` 先做 `T1` 变换、再做可观性 `T2`，但 `U` 只取了 `T2`。`ss_unobservable` 的一致性检查（`U·A·Uᵀ` 与返回的最小系统）立即失败。`U = T2·T1` 后正确。教训：全秩分解的基变换不是单位阵；运行器用 U 关系独立复算，比只看响应更容易抓到这类错。
+- **`d2c` 的 zpk golden 把连续 z/p 当成了离散输入。** 第一版 `zpk_success` 把连续 zpk 的 `z`/`p` 直接写进 `system`（`ts = 0.1`），于是离散 A 有负实轴极点，zoh 正确地报了 `NO_REAL_CONTINUOUS_EQUIVALENT`。改为先由连续 zpk 经 `c2d_tf` 得到离散 tf，再取离散 zpk 作为输入；连续 zpk 只作参考。这个错误恰好验证了 zoh/foh 的负实轴检查。
+- **自定义 `tol` 的 golden 没把 `tol` 写进 request。** `ss_near_keep_with_small_tol` 与 `tf_near_custom_tol_cancelled` 的 expected 用了 1e-12 / 1e-4，但 request 缺 `tol`，实现按缺省值处理；一致性检查的 `removed` / `tolerance` 不一致。生成器现在在 `tol != sqrt(eps)` 时写入 `request["tol"]`。
+- **zoh/foh 的逆用 F1/F2 而不是 `A_c⁻¹`。** `B_c = F1⁻¹ B_d`（zoh）与 `M = F1 − F2 + A_d F2`（foh）在连续 `A_c` 有零特征值（即离散 A_d 有特征值 1、积分器型）时仍可定义：此时 logm 给出 0 特征值，F1 在 ts > 0 下可逆。主对数只要求 A_d 无负实轴 / 零特征值。foh 的 `D_c = D_d − C_d F2 B_c`；与 c2d 的 FOH 公式逐项对应。`scipy` 没有 `d2c` 参考，真值通过已知连续系统构造离散输入来闭合。
+- **负实轴 / 零特征值。** 离散 A 有负实轴特征值时 `logm` 返回非主 / 复对数；本实现不返回复数系统、也不模仿 MATLAB 加状态，直接报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`。tustin 对这两类特征值仍可用（除 A_d + I 奇异）。tustin 的负 / 零特征值用例用连续系统经 bilinear 公式构造，验证 `A_c = (2/T_w)(A_d−I)(A_d+I)⁻¹` 能恢复。
+- **MIMO tf 输出 ss 的表示变化。** `minreal` 对 MIMO tf 返回 ss（发 `W.DOMAIN.REALIZATION_DEPENDENT`）；`d2c` 对 MIMO tf 的 `output_kind = same/tf` 逐元素反变换后仍为 tf，只有 `output_kind = ss` 时才返回块对角非最小 ss 并发 `W.DOMAIN.NONMINIMAL_REALIZATION`（与 c2d 一致）。
+- **`tol` 的相对语义。** `ss` 的秩阈值是 `tol·σ_max`；tf/zpk 的根距离是 `tol·max(1,|p|,|z|)`。默认 `sqrt(eps)` 下，`ss_near_default_removed` 删去一个相对耦合 1e-10 的模态；同一系统 `tol = 1e-12` 时保留。`tf_near_default_kept`（零点 -0.5、极点 -0.50001）默认不消，`tol = 1e-4` 时消去。这是容差语义，不是后置条件失败。
+
+**结果**
+
+- 定向一致性 76 / 76（`minreal` 33 golden + 1 方法选择 + 3 默认值；`d2c` 32 golden + 1 方法选择 + 6 默认值）；全量一致性 2885 通过 / 0 失败 / 203 跳过（3088 例）；全量 182 种代理变异（含 6 个新变异）在本地通过，CI 再运行。
+- `cargo test --workspace --release` 退出码 0（含 `minreal_example`、`d2c_example` 与全部 bridge / web 测试）；`validate_examples.py` 退出码 0（2259 个 golden 请求与全部示例）；roadmap 106 / 111（95%），97 个算子，43 个内核（39 已有、1 待新写、3 推迟），v0.5 还剩 5 个。
+
 ## v0.4.63-draft（2026-12-16）
 
 起因：作者对 v0.4.61 复核列出的五件事的决定（2026-12-16）：① `intlinprog` 的空 `intcon`、② `deconv` 的输出长度都跟 MATLAB 一致；③ `deconv` 商增长时给 `r` 加警告；④ `residue` 的近重根改成 MATLAB 的做法；⑤ 收紧 `residue` 的一致性规则。

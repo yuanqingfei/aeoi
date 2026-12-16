@@ -1,0 +1,77 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.minreal",
+ "operator_version": "0.4.0",
+ "case_family": "ss_near_default_removed",
+ "request": {
+  "system": {
+   "kind": "ss",
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     -1.0,
+     0.0,
+     0.0,
+     -2.0
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     1.0,
+     1e-10
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     1.0,
+     1.0
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.0
+    ]
+   },
+   "ts": 0.0
+  }
+ },
+ "reference_env": {
+  "engine": "numpy SVD Kalman decomposition + root matching; python-control minimal_realization cross-check for SISO tf where available",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; U is not unique; golden stores removed / minimal dimension / minimal poles / SISO system_ref"
+ },
+ "expected": {
+  "kind": "ss",
+  "removed": 1,
+  "minimal_dimension": 1,
+  "poles": [
+   [
+    -1.0,
+    0.0
+   ]
+  ],
+  "tolerance": 1.4901161193847656e-08,
+  "u": "matrix"
+ }
+}
