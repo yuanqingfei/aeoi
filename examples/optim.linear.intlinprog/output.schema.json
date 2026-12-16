@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.linear.intlinprog/0.4.0/output",
+  "type": "object",
+  "required": [
+    "x",
+    "fval",
+    "relative_gap",
+    "absolute_gap",
+    "optimal",
+    "nodes",
+    "lp_iterations",
+    "bounds_used",
+    "intcon",
+    "integer_tolerance",
+    "relative_gap_tolerance",
+    "max_nodes"
+  ],
+  "properties": {
+    "x": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "最优或当前最好整数可行解 [n]，f64；intcon 中的分量都在 integer_tolerance 内接近整数"
+    },
+    "fval": {
+      "type": "number",
+      "description": "fᵀx（当前最好整数可行解的目标值；optimal=false 时不是已证明的最小值）"
+    },
+    "relative_gap": {
+      "type": "number",
+      "description": "(U−L)/(|U|+1)；U = fval，L = 分支定界的 LP 下界"
+    },
+    "absolute_gap": {
+      "type": "number",
+      "description": "U−L（≥ 0）"
+    },
+    "optimal": {
+      "type": "boolean",
+      "description": "true 表示树已穷尽或相对间隙 ≤ relative_gap_tolerance；false 表示达到节点 / 时间上限"
+    },
+    "nodes": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "已求解的 LP 节点数（含根；上限 max_nodes）"
+    },
+    "lp_iterations": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "所有成功的 LP 松弛的单纯形迭代之和（不可行节点的迭代数未由单纯形内核报告）"
+    },
+    "bounds_used": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lb",
+        "ub"
+      ],
+      "properties": {
+        "lb": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dtype",
+            "shape",
+            "data"
+          ],
+          "properties": {
+            "dtype": {
+              "const": "f64"
+            },
+            "shape": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+                  }
+                ]
+              }
+            }
+          },
+          "description": "实际使用的下界 [n]（回显；无界为 \"-Inf\"）"
+        },
+        "ub": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dtype",
+            "shape",
+            "data"
+          ],
+          "properties": {
+            "dtype": {
+              "const": "f64"
+            },
+            "shape": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+                  }
+                ]
+              }
+            }
+          },
+          "description": "实际使用的上界 [n]（回显；无界为 \"Inf\"）"
+        }
+      }
+    },
+    "intcon": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "description": "整数变量下标（1-based，回显）"
+    },
+    "integer_tolerance": {
+      "type": "number",
+      "description": "生效的整数容差（回显）"
+    },
+    "relative_gap_tolerance": {
+      "type": "number",
+      "description": "生效的相对间隙容差（回显）"
+    },
+    "max_nodes": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "生效的节点上限（回显）"
+    }
+  }
+}

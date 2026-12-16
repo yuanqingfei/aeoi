@@ -1142,3 +1142,37 @@ fn logm_example() {
     assert_eq!(er["error"]["code"], "E.DOMAIN.NO_LOGARITHM");
     assert_eq!(er["error"]["retryable"], false);
 }
+
+/// v0.4.59: intlinprog — request.json (MATLAB example, (6.5, 7), fval 59), request.binary.json
+/// (binary knapsack, fval −9), request.limit.json (max_nodes = 2 → optimal=false, claim unverified),
+/// request.error.json (LP 2x₁ = 1 feasible, integer x₁ impossible → E.DOMAIN.INFEASIBLE).
+#[test]
+fn intlinprog_example() {
+    let op = "optim.linear.intlinprog";
+    let dir = format!("examples/{op}");
+    let rf = read(&format!("{dir}/reference.python-control.json"));
+    for (rq, rs) in [
+        ("request.json", "response.success.json"),
+        ("request.binary.json", "response.binary.json"),
+    ] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), &format!("{op} {rq}: bitwise example"));
+        assert_eq!(env["result"]["optimal"], true, "{rq}");
+        assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{rq}");
+        let f = env["result"]["fval"].as_f64().unwrap();
+        let want = rf[rq]["fval_opt"].as_f64().unwrap();
+        assert!((f - want).abs() <= 1e-9 * want.abs().max(1.0), "{rq}: {f} vs {want}");
+    }
+    let lim = call(op, &read(&format!("{dir}/request.limit.json")));
+    assert_eq!(lim["status"], "ok_with_warnings");
+    assert_hash_on_same_platform(&lim, &read(&format!("{dir}/response.limit.json")), &format!("{op} request.limit: bitwise example"));
+    assert_eq!(lim["result"]["optimal"], false);
+    assert_eq!(lim["trust"]["checks"]["proven_optimal"], false);
+    assert_eq!(lim["trust"]["convergence"]["reason"], "node_limit");
+    assert_eq!(lim["receipt"]["evidence"]["claim"], "unverified");
+    assert!(lim["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.EVIDENCE.POSTCONDITION_FAILED"));
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.DOMAIN.INFEASIBLE");
+    assert!(!er["error"]["remediation"].as_array().unwrap().is_empty());
+}

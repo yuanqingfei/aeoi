@@ -1,6 +1,6 @@
 //! Tool selection: give the model only the tool groups a question needs.
 //!
-//! With every operator declared (91 tools, ≈ 94 k input tokens on Gemini), each model step re-sends
+//! With every operator declared (92 tools, ≈ 95 k input tokens on Gemini), each model step re-sends
 //! all declarations; small models also misformat calls more often when the list is long. Here the
 //! question is matched against keyword lists of seven groups (the categories of `roadmap/targets.py`):
 //! Chinese terms, English terms and MATLAB function names. The groups whose tools already appear in
@@ -64,7 +64,7 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "optim",
-        title: "非线性方程与优化（fzero / fsolve、fminbnd / fminsearch / fminunc / fmincon、linprog / quadprog、最小二乘）",
+        title: "非线性方程与优化（fzero / fsolve、fminbnd / fminsearch / fminunc / fmincon、linprog / intlinprog / quadprog、最小二乘）",
         prefixes: &["nonlinear.", "optim."],
         phrases: &["优化", "最小化", "最大化", "极小", "极大", "最小值", "最大值", "线性规划", "二次规划", "整数规划", "约束", "非线性方程", "求根", "解方程", "方程的根", "函数的零点", "最小二乘"],
         words: &["fzero", "fsolve", "fminbnd", "fminsearch", "fminunc", "fmincon", "linprog", "quadprog", "intlinprog", "lsqnonlin", "lsqlin", "lsqnonneg", "minimize", "optimize", "optimization"],

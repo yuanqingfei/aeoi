@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/optim.linear.intlinprog/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "f",
+    "intcon"
+  ],
+  "properties": {
+    "f": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "目标系数 [n]（求最小：min fᵀx）；有限实数"
+    },
+    "intcon": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异且非空"
+    },
+    "A": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "不等式约束矩阵 [m, n]，每行 A·x ≤ b"
+    },
+    "b": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "不等式右端 [m]"
+    },
+    "Aeq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "等式约束矩阵 [me, n]"
+    },
+    "beq": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "等式右端 [me]"
+    },
+    "lb": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB / linprog）"
+    },
+    "ub": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "上界 [n]，无界写 \"Inf\""
+    },
+    "integer_tolerance": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 0.5,
+      "default": 1e-05,
+      "x-aeoi-provenance": "convention",
+      "description": "|x_j − round(x_j)| ≤ 该值即视为整数；缺省 1e-5"
+    },
+    "relative_gap_tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.0001,
+      "x-aeoi-provenance": "convention",
+      "description": "(U−L)/(|U|+1) ≤ 该值即停止；缺省 1e-4"
+    },
+    "max_nodes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000000,
+      "default": 10000000,
+      "x-aeoi-provenance": "convention",
+      "description": "分支定界节点上限；缺省 1e7"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "f: [n]，n ≥ 1",
+    "intcon: [k]，k ≥ 1，1-based，互异",
+    "A: [m, n]，b: [m]",
+    "Aeq: [me, n]，beq: [me]",
+    "lb, ub: [n]（缺省 ±Inf）"
+  ]
+}

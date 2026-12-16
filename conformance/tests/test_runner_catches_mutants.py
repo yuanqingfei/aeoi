@@ -181,6 +181,9 @@ PROXY_EXPECT = {
     "fitlm_b_wrong": ("stats.regression.fitlm", "b vs the 60-digit truth"),
     "fitlm_se_wrong": ("stats.regression.fitlm", "std_errors vs the 60-digit truth"),
     "fitlm_r2_wrong": ("stats.regression.fitlm", "r_squared vs the 60-digit truth"),
+    "intlinprog_fval_wrong": ("optim.linear.intlinprog", "fval vs golden optimum"),
+    "intlinprog_x_infeasible": ("optim.linear.intlinprog", "primal feasibility"),
+    "intlinprog_overclaim": ("optim.linear.intlinprog", "optimal=false"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

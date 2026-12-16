@@ -1,0 +1,94 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.linear.intlinprog",
+ "operator_version": "0.4.0",
+ "case_family": "sparse_A",
+ "request": {
+  "f": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    -1.0,
+    -2.0
+   ]
+  },
+  "intcon": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    1.0,
+    2.0
+   ]
+  },
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    2
+   ],
+   "format": "csr",
+   "indptr": [
+    0,
+    2
+   ],
+   "indices": [
+    0,
+    1
+   ],
+   "data": [
+    1.0,
+    1.0
+   ]
+  },
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    1
+   ],
+   "data": [
+    3.5
+   ]
+  },
+  "lb": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.0,
+    0.0
+   ]
+  },
+  "ub": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    3.0,
+    3.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "scipy.optimize.milp (HiGHS) with brute-force integer-domain enumeration cross-check",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "fval_opt": -6.0,
+  "x_ref": [
+   0.0,
+   3.0
+  ],
+  "optimal": true,
+  "enumeration_fval": -6.0
+ },
+ "expect_warning": "W.PERFORMANCE.SPARSE_DENSIFIED"
+}

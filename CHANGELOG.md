@@ -2,6 +2,46 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.59-draft（2026-12-16）
+
+起因：第 24 批，`optim.linear.intlinprog`（MATLAB `intlinprog`，新内核 `milp` 复用 `lp`）。作者的决定（2026-12-16，经 AskUserQuestion）：输入用 MATLAB 字段 `f/intcon/A/b/Aeq/beq/lb/ub` + Matrix 编码，`intcon` 1-based；纯分支定界 + 平坦选项（`integer_tolerance`、`relative_gap_tolerance`、`max_nodes`，时间用 `exec.timeout_ms`），不支持 `x0` / MATLAB options 对象 / cuts / presolve；达到节点 / 时间上限且已有整数可行解时返回该解，`optimal=false`、claim `unverified`；输出用平坦字段并回显 `intcon` 与生效容差。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.87（新） | IL-1 … IL-6：MATLAB 字段与 Matrix 编码、`intcon` 1-based 且互异；缺省边界 ±Inf（同 MATLAB）；纯分支定界（复用 `kernels::lp`）；整数容差缺省 1e-5、相对间隙容差缺省 1e-4、`max_nodes` 缺省 1e7；根 LP 无界时用目标 0 的可行性 B&B 区分无界与不可行；`x/fval/relative_gap/absolute_gap/optimal/nodes/lp_iterations/bounds_used` 与容差回显；`primal_feasible` / `integer_feasible` / `proven_optimal` / `all_finite` 后置条件；无可行解时 `COMPUTE_LIMIT` / `TIMEOUT` |
+| 2 | 文件头、第 10 章索引、12.2 | v0.4.59-draft；10.87；下一批建议第 5 层 `fit.poly.residue` / `fit.poly.deconv` / `control.lti.balreal` |
+| 3 | 12.3、roadmap | 101 / 111（91%），92 个算子，43 个内核（39 已有、1 待新写、3 推迟）；`milp` 完成；v0.5 还剩 10 个；4 个大项仍在 v0.5 之后。没有新增错误 / 警告码 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::milp`（新） | 分支定界：复用 `kernels::lp` 的 LP 松弛；best-bound、most-fractional、并列取最小列号、低分支先；整数容差与相对间隙；无 cuts / presolve；根 LP 无界时用目标 0 的可行性分支定界（可行→UNBOUNDED，不可行→INFEASIBLE）；4 个单元测试（分支、上限、根 LP 无界、超时） |
+| `aeoi-numeric::intlinprog`（新） | `optim.linear.intlinprog`：校验 Matrix 输入与 1-based `intcon`、稀疏 A/Aeq 稠密化并警告、`max_variables = 200` / `max_constraints = 400`；执行、后置条件、trust、节点 / 时间上限行为、整数 / 相对间隙容差、溢出与资源错误 |
+| `scripts/write_manifests.py` | 两个 schema、`MAT_NF_F`（`bounds_used` 的 ±Inf）、`sparse_support`（A/Aeq）、limits、errors、RECEIPT（`aeoi:intlinprog:branch-and-bound-simplex`）、GUARDS / COVERAGE、`nonfinite_allowed`（`/bounds_used/lb`、`/bounds_used/ub`）、DESC |
+| golden | `gen_golden_intlinprog.py`：43 例（22 最优、1 个 `max_nodes=2` 的 flagged 上限、20 错误：14 校验 / 5 域 / 1 个 `max_nodes=1` 资源上限）；真值用 scipy `optimize.milp`（HiGHS、`mip_rel_gap=0`），有界整数变量用枚举 + `linprog` 交叉核对；另有随机用例和 sparse A |
+| parity 与示例 | `parity_intlinprog.rs` 与 `reports/parity-intlinprog.json`（43 例）；`examples/optim.linear.intlinprog` 的 4 个请求（MATLAB 示例、二元背包、`max_nodes=2` 上限、整数不可行）、`reference.python-control.json` 与响应；`examples_numeric` 的 `intlinprog_example` |
+| 一致性规则与变异 | `rule_intlinprog`（fval = fᵀx、尺度化原始可行性、整数性、间隙公式、回显、上限 flag、与 scipy 最优值的间隙 / 整数容差比较）；3 个代理变异 `intlinprog_fval_wrong`、`intlinprog_x_infeasible`、`intlinprog_overclaim` |
+| 文档 | `profiles/10.87-intlinprog.md`；README 进度（101 / 111、92 个算子、39 个已有内核、2447 个 golden、2720 通过）；`conformance/README.md`（81 / 92 个算子有规则，166 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能目录；`aeoi-bridge::select` 的 92 工具注释；roadmap 重新生成 |
+
+**开发中发现的问题**
+
+- **scipy `milp` 对无界与不可行都返回 status 4。** 它不能区分 `E.DOMAIN.UNBOUNDED` 和 `E.DOMAIN.INFEASIBLE`；golden 的两个根 LP 无界用例按构造分类，并用接口的可行性分支定界行为验证，不把 scipy 的 status 当域错误真值。
+- **根 LP 无界不等于整数问题无界。** 例如 `min −x₂, 2x₁ = 1, x₁ ∈ ℤ`：LP 松弛可行且无界，但 MILP 不可行。直接报 `E.DOMAIN.UNBOUNDED` 会错。本实现先用目标 0 的可行性分支定界判断整数可行性：可行→UNBOUNDED，不可行→INFEASIBLE；两个方向都有 golden。
+- **整数容差是建模语义。** 根 LP 解里 `intcon` 分量可以只在 `integer_tolerance` 内接近整数；因此 `optimal=true` / `relative_gap=0` 是相对该容差与相对间隙容差的 a posteriori 证书，不是对 LP 舍入误差的形式化证明。profile 已写明；一致性规则在 golden 最优值的下侧允许 `integer_tolerance·Σ|f|`、上侧允许 `relative_gap_tolerance·(|fval|+1)`。
+- **`lp_iterations` 的口径。** `lp::solve` 的 `Infeasible` / `Unbounded` 错误不带迭代数，因此该字段只累计成功 LP 松弛的单纯形迭代；`nodes` 则计入所有已求解节点。profile 写明，避免把它当“总迭代数”。
+- **scipy 缺省边界是 x ≥ 0，MATLAB 是自由变量。** 生成器与算子都显式使用 ±Inf；`upper_bound_only`（缺省下界 −Inf）用例验证。
+- **网页直接计算 `FN` 未加 `intlinprog`。** 这与现有 `linprog` / `fitlm` 一致：该小解释器目前不包含优化算子，且 `intlinprog` 的正常调用带矩阵 / 可选参数组。文档已注明。
+
+**结果**
+
+- 43 个新 golden 全部通过（22 最优、1 个 flagged 节点上限、20 错误）；`parity_intlinprog` 43 / 43，最大 fval 误差只用了各自容差的 `1.4e-7`。
+- 定向一致性 53 / 53（43 golden + 9 默认值 + 1 方法选择）；全量一致性 2720 通过 / 0 失败 / 203 跳过（2923 例）；新增 3 个代理变异均按预期失败（全量变异 166 种由 CI 运行）。
+- `cargo test --workspace --release` 退出码 0（含 `milp::tests` 4 / 4、`parity_intlinprog` 43 / 43、`intlinprog_example`）；`validate_examples.py` 退出码 0（2115 个 golden 请求与全部示例）；`write_manifests.py`、`roadmap/targets.py`、`build_spec.py` 一致，`spec-v0.4.md` 无未展开 include。参考实现一致性中的 golden 内核对：`golden/python-control` 1464、`golden/mpmath` 983、运行器派生 476（384 个默认值、92 个方法选择）。
+- roadmap：101 / 111（91%），92 个算子，43 个内核（39 已有、1 待新写、3 推迟）；v0.5 还剩 10 个。
+
 ## v0.4.58-draft（2026-12-15）
 
 起因：按分工（实现由别的 AI 做，Claude 会话检查）复核 v0.4.57（DeepSeek Harness 的 `geig` / `fitlm`）。全套验证通过，`fitlm` 在常规与边界输入上对 mpmath 真值约 1e-15（病态设计的误差与 κ·u 相称），没有发现问题；`geig` 发现三处正确性问题，本版修正。

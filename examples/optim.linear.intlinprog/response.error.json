@@ -1,0 +1,38 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.linear.intlinprog",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.DOMAIN.INFEASIBLE",
+    "category": "domain",
+    "retryable": true,
+    "message": "没有满足约束和整数要求的解。",
+    "agent_hint": "检查约束、边界与 intcon 是否互相矛盾；可以先用 linprog 看 LP 松弛是否可行。",
+    "details": {
+      "path": "/"
+    },
+    "remediation": [
+      {
+        "id": "relax",
+        "kind": "ask_user",
+        "description": "哪些约束或整数要求可以放宽？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 21.888773999999998
+  }
+}

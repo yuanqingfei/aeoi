@@ -63,7 +63,7 @@ KERNELS = [
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
     ("delaunay", "later",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("qz",       "done",    [],                       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57）；自包含移植：与 schur 同属 Francis 型迭代，但变换须同时作用于 A、B，不能复用（v0.4.58 复核改依赖）"),
-    ("milp",     "new",     ["lp"],                   "混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入）"),
+    ("milp",     "done",    ["lp"],                   "kernels::milp：分支定界（复用 kernels::lp；根 LP 无界时用目标 0 的可行性分支定界区分无界/不可行，v0.4.59）"),
     ("ellipfn",  "new",     ["libm"],                 "Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入）"),
     ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
     ("peaks",    "done",    [],                       "kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43）"),
@@ -195,7 +195,7 @@ add("非线性方程与优化", [
     ("fminunc",   "optim.local.fminunc",       "done", ["quasi", "expr"]),
     ("fmincon",   "optim.local.fmincon",       "done", ["qp", "expr"]),
     ("linprog",   "optim.linear.linprog",      "done", ["lp"]),
-    ("intlinprog","optim.linear.intlinprog",   "todo", ["milp"]),  # A 类（作者 2026-12-13）；进行中：DeepSeek Harness 会话（2026-12-16，batch 24）
+    ("intlinprog","optim.linear.intlinprog",   "done", ["milp"]),  # A 类（v0.4.59）
     ("quadprog",  "optim.quadratic.quadprog",  "done", ["qp"]),
     ("lsqnonlin", "optim.lsq.lsqnonlin",       "done", ["lsq", "expr"]),
     ("lsqlin",    "optim.lsq.lsqlin",          "done", ["qp", "dense"]),

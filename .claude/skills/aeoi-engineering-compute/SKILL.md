@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 91 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 92 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -71,6 +71,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - fminunc 的缺省梯度阈值是相对的（1e-6·max(1, ‖∇f(x0)‖∞)），x 通常只准到 1e-6 左右；要更准，同时收紧 optimality_tolerance 和 step_tolerance。
   - regress 不自动加截距：X 要自己带一列全 1（同 MATLAB）；精确拟合时统计量会被标为不可依赖。
   - fitlm 默认自动加截距（`intercept = false` 可关闭），X 不要自带常数列；含 NaN 的行整行跳过。`intercept = false` 时 R² 的 SST 用 `Σy²`、F 对比零模型（MATLAB 的无截距约定）；精确拟合或极端病态时 `statistics_resolved = false`，标准误、t、p、R²、F 不可依赖。不返回残差、预测区间或模型对象。
+  - intlinprog 的 `intcon` 是从 1 起算的列下标；变量缺省无界（同 MATLAB，不是 scipy 的 0）；本实现只做纯分支定界（无 cuts / presolve）。达到 `max_nodes` / `exec.timeout_ms` 且已有整数可行解时会返回 `optimal = false`、claim 为 `unverified`，此时 `fval` 不是已证明的最小值；整数容差缺省 1e-5、相对间隙容差缺省 1e-4。
   - 分布函数的尾概率用 `tail = upper` 直接算，不要用 1 − cdf（远尾会变成 0）；指数分布参数是均值 mu、Gamma 是尺度 b（同 MATLAB，不是速率）。
   - ttest 只给 y 时是成对检验（同 MATLAB ttest(x, y)）；独立两样本要写 `test = two_sample`，方差不等再加 `vartype = unequal`。报告时给 p 和区间，不要只说 h。
 - 线性代数：
@@ -95,7 +96,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（91 个）
+## 算子目录（92 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -192,10 +193,11 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
 | ode_ivp_solve | ode45 / ode23 | states, rhs, initial, t_span | 缺省 Dormand–Prince 5(4)；`method = "ode23"` 用 Bogacki–Shampine 3(2)；都估计全局误差 |
 
-### 优化（8）
+### 优化（9）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | optim_linear_linprog | linprog | c | 变量缺省没有界；给出全部乘子 |
+| optim_linear_intlinprog | intlinprog | f, intcon | `intcon` 1-based；变量缺省无界；纯分支定界（无 cuts / presolve）；整数容差 / 相对间隙 / max_nodes；上限时已有可行解会返回 `optimal = false` |
 | optim_quadratic_quadprog | quadprog | H, f | H 必须正定 |
 | optim_lsq_lsqlin | lsqlin | C, d | C 必须列满秩 |
 | optim_lsq_lsqnonlin | lsqnonlin | unknowns, residuals, x0 | 无约束 |

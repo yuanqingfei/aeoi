@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1911,
-  "golden_errors": 493,
+  "golden_successes": 1934,
+  "golden_errors": 513,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -189,6 +189,10 @@
     "ode.ivp.solve": {
       "unverified": 5,
       "verified": 20
+    },
+    "optim.linear.intlinprog": {
+      "unverified": 1,
+      "verified": 22
     },
     "optim.linear.linprog": {
       "verified": 9

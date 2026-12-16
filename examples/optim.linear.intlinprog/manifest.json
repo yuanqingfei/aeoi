@@ -1,0 +1,208 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "optim.linear.intlinprog",
+  "version": "0.5.0",
+  "title": "Mixed-integer linear programming",
+  "description": "混合整数线性规划（= MATLAB intlinprog）：min fᵀx，s.t. A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub，intcon 中的变量取整数。intcon 是从 1 起算的列下标（同 MATLAB）；f、A、b、Aeq、beq、lb、ub 用 Matrix 编码（lb/ub 可含 \"Inf\" / \"-Inf\"，缺省全部无界，同 MATLAB）。纯分支定界：复用两阶段稠密单纯形求每个节点的 LP 松弛，best-bound 选节点、most-fractional 分支，整数容差缺省 1e-5、相对间隙容差缺省 1e-4、max_nodes 缺省 1e7（时间由 exec.timeout_ms 控制）。没有 cuts / presolve，不支持 x0 或 options 对象。relative_gap = (U−L)/(|U|+1)；optimal = true 只在树穷尽或相对间隙 ≤ 容差时出现。达到 max_nodes / 超时且已有整数可行解时，返回该可行解但 optimal = false，proven_optimal 后置条件为 false，claim 为 unverified；没有整数可行解时才报 E.RESOURCE.COMPUTE_LIMIT / TIMEOUT。若根 LP 松弛无界，先用目标 0 的可行性分支定界判断整数可行性：可行→E.DOMAIN.UNBOUNDED，不可行→E.DOMAIN.INFEASIBLE。",
+  "category": "design",
+  "tags": [
+    "optimization",
+    "integer-programming",
+    "milp",
+    "intlinprog",
+    "branch-and-bound"
+  ],
+  "applicability": {
+    "preconditions": [
+      "f 为 [n]（n ≥ 1）；f、A、b、Aeq、beq 有限",
+      "intcon 为非空 [k]、1-based、互异、均在 1..n 内",
+      "A、Aeq 为 [m, n]；b、beq 为 [m]；缺省表示没有相应约束",
+      "lb、ub 缺省为 −Inf / +Inf；lb ≤ ub（同 MATLAB）",
+      "n ≤ max_variables，A 与 Aeq 的总行数 ≤ max_constraints（稠密分支定界）"
+    ],
+    "not_for": [
+      "cuts / presolve / 分支规则 / 节点选择选项（本版本只做纯分支定界）",
+      "x0 初值、options 对象、AbsoluteGapTolerance（时间用 exec.timeout_ms）",
+      "大规模稀疏 MILP（本版本稠密求解）",
+      "整数非线性规划（只接受线性约束）",
+      "复数或 bool 数据"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "分支定界：复用 kernels::lp 的两阶段稠密单纯形求每个节点的 LP 松弛；整数变量按 integer_tolerance 判定；选最分数整数变量分支；节点按 LP 下界 best-bound 排序，字典序决胜。树穷尽或相对间隙 (U−L)/(|U|+1) ≤ relative_gap_tolerance 时停止。根 LP 无界时，用目标 0 的可行性分支定界判断整数可行性：可行→UNBOUNDED，不可行→INFEASIBLE。无 cuts、无 presolve、确定性；达到 max_nodes / exec.timeout_ms 时如有可行解返回 optimal=false，否则报资源错误。",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "G. L. Nemhauser, L. A. Wolsey, Integer and Combinatorial Optimization, Wiley 1988（分支定界）"
+      },
+      {
+        "type": "software",
+        "cite": "MATLAB intlinprog 的公开文档（f、intcon、A、b、Aeq、beq、lb、ub；intcon 1-based；缺省无界；MaxNodes / IntegerTolerance / RelativeGapTolerance）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "intlinprog::solve (kernels::milp + kernels::lp)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    },
+    "/Aeq": {
+      "policy": "densify",
+      "max_dense_elements": 1000000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_variables": 200,
+    "max_constraints": 400,
+    "max_nodes": 10000000,
+    "max_lp_iterations": 100000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/optim.linear.intlinprog/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.SPARSE_STRUCTURE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.DOMAIN.INFEASIBLE",
+    "E.DOMAIN.UNBOUNDED",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.NUMERICAL.OVERFLOW",
+    "E.RESOURCE.COMPUTE_LIMIT",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "optim_linear_intlinprog",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:intlinprog:branch-and-bound-simplex",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "f、A、b、Aeq、beq 有限；lb / ub 可以为 ±Inf",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "intcon",
+        "statement": "intcon 是 1..n 内互异的 1-based 整数下标",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "bounds",
+        "statement": "lb ≤ ub",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "feasible",
+        "statement": "存在满足线性约束和整数要求的解",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "bounded",
+        "statement": "目标在整数可行域上有下界",
+        "enforced_by": "error:E.DOMAIN.UNBOUNDED"
+      },
+      {
+        "id": "optimality_is_a_posteriori",
+        "statement": "最优性由 LP 下界与相对间隙判定；relative_gap 是数值界",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "non_unique",
+        "statement": "最优解可能不唯一；结果给出其中一个最优（或当前最好）整数可行解",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "primal_feasible",
+      "integer_feasible",
+      "proven_optimal",
+      "all_finite"
+    ],
+    "coverage": {
+      "primal_feasible": "full",
+      "integer_feasible": "full",
+      "proven_optimal": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "primal_feasible": [
+        "/x",
+        "/fval"
+      ],
+      "integer_feasible": [
+        "/x",
+        "/fval"
+      ],
+      "all_finite": [
+        "/x",
+        "/fval",
+        "/relative_gap",
+        "/absolute_gap"
+      ],
+      "proven_optimal": []
+    },
+    "nonfinite_allowed": [
+      "/bounds_used/lb",
+      "/bounds_used/ub"
+    ]
+  }
+}

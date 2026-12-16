@@ -660,6 +660,111 @@ def rule_linprog(case, env, manifest, req=None, expected=None):
     return out
 
 
+def _im(o):
+    """Real Matrix from inline dense or CSR/CSC encoding (the request may use sparse A/Aeq)."""
+    if isinstance(o, dict) and "format" in o:
+        m, n = o["shape"]
+        fmt = o["format"]
+        ip = o["indptr"]
+        ix = o["indices"]
+        data = [num(v) for v in o["data"]]
+        a = np.zeros((m, n), float)
+        if fmt == "csr":
+            for i in range(m):
+                for k in range(ip[i], ip[i + 1]):
+                    a[i, ix[k]] += data[k]
+        else:
+            for j in range(n):
+                for k in range(ip[j], ip[j + 1]):
+                    a[ix[k], j] += data[k]
+        return a
+    return arr(o).astype(float)
+
+
+def _ivec(o, n, default):
+    if o is None:
+        return np.full(n, default, float)
+    return arr(o).astype(float).ravel()
+
+
+def rule_intlinprog(case, env, manifest, req=None, expected=None):
+    """optim.linear.intlinprog: feasibility / integrality / gap / fixed truth; flagged limits."""
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    claims = (env.get("trust") or {}).get("checks") or {}
+    f = arr(req["f"]).astype(float).ravel()
+    n = len(f)
+    x = arr(r["x"]).astype(float).ravel()
+    intcon = [int(round(v)) - 1 for v in arr(req["intcon"]).astype(float).ravel()]
+    A = _im(req["A"]) if req.get("A") is not None else np.zeros((0, n))
+    b = arr(req["b"]).astype(float).ravel() if req.get("b") is not None else np.zeros(0)
+    Ae = _im(req["Aeq"]) if req.get("Aeq") is not None else np.zeros((0, n))
+    be = arr(req["beq"]).astype(float).ravel() if req.get("beq") is not None else np.zeros(0)
+    lb = _ivec(req.get("lb"), n, -np.inf)
+    ub = _ivec(req.get("ub"), n, np.inf)
+    fval = num(r["fval"])
+    rel = num(r["relative_gap"])
+    absg = num(r["absolute_gap"])
+    t_int = num(r["integer_tolerance"])
+    t_gap = num(r["relative_gap_tolerance"])
+    xmax = float(np.max(np.abs(x))) if n else 0.0
+
+    def row_scale(row, rhs):
+        return max(1.0, abs(float(rhs)), float(np.max(np.abs(row))) * xmax if row.size else 0.0)
+
+    prim = 0.0
+    for row, rhs in zip(A, b):
+        prim = max(prim, max(0.0, float(row @ x) - float(rhs)) / row_scale(row, rhs))
+    for row, rhs in zip(Ae, be):
+        prim = max(prim, abs(float(row @ x) - float(rhs)) / row_scale(row, rhs))
+    for j in range(n):
+        if np.isfinite(lb[j]):
+            prim = max(prim, max(0.0, lb[j] - x[j]) / max(1.0, abs(lb[j]), abs(x[j])))
+        if np.isfinite(ub[j]):
+            prim = max(prim, max(0.0, x[j] - ub[j]) / max(1.0, abs(ub[j]), abs(x[j])))
+    iv = max([0.0] + [abs(x[j] - round(x[j])) for j in intcon])
+    fv = float(np.dot(f, x))
+    out = [
+        ("intcon echoes the request (1-based)  [10.87 IL-1, O-1]", [int(v) for v in r.get("intcon", [])] == [j + 1 for j in intcon], None, None, f"got {r.get('intcon')}"),
+        ("integer_tolerance echoes the request/default  [10.87 IL-3]", abs(t_int - float(req.get("integer_tolerance", 1e-5))) <= 1e-15, None, None, f"got {t_int}"),
+        ("relative_gap_tolerance echoes the request/default  [10.87 IL-3]", abs(t_gap - float(req.get("relative_gap_tolerance", 1e-4))) <= 1e-15, None, None, f"got {t_gap}"),
+        ("max_nodes echoes the request/default  [10.87 IL-3]", int(r.get("max_nodes", -1)) == int(req.get("max_nodes", 10_000_000)), None, None, f"got {r.get('max_nodes')}"),
+        ("bounds_used echoes the effective request bounds  [10.87 IL-1]", bool(np.array_equal(arr(r["bounds_used"]["lb"]).astype(float).ravel(), lb) and np.array_equal(arr(r["bounds_used"]["ub"]).astype(float).ravel(), ub)), None, None, "bounds_used differs"),
+        check("fval = fᵀx, recomputed by the runner  [10.87 IL-4]", abs(fval - fv) / max(1.0, abs(fv)), 1e-9),
+        check("primal feasibility recomputed by the runner from the request and returned x  [10.87 IL-4]", prim, 1e-8),
+        check("integer feasibility of x[intcon] within integer_tolerance  [10.87 IL-4]", iv, t_int),
+        ("absolute_gap ≥ 0  [10.87 IL-5]", absg >= 0.0, None, None, f"got {absg}"),
+        check("relative_gap = absolute_gap / (|fval| + 1)  [10.87 IL-5]", abs(rel - absg / (abs(fval) + 1.0)) / max(1.0, abs(rel)), 1e-12),
+        ("nodes ≥ 1 and ≤ max_nodes  [10.87 IL-6]", 1 <= int(r.get("nodes", 0)) <= int(r.get("max_nodes", 0)), None, None, f"nodes={r.get('nodes')}, max_nodes={r.get('max_nodes')}"),
+        ("lp_iterations ≥ 0  [10.87 IL-6]", int(r.get("lp_iterations", -1)) >= 0, None, None, f"got {r.get('lp_iterations')}"),
+    ]
+    flagged = bool(case.get("expect_postcondition_failed"))
+    if flagged:
+        out += [
+            ("limit case: optimal=false and proven_optimal=false  [10.87 IL-6, E-11]", r["optimal"] is False and claims.get("proven_optimal") is False, None, None, f"optimal={r.get('optimal')}, proven={claims.get('proven_optimal')}"),
+            ("limit case: relative_gap > relative_gap_tolerance  [10.87 IL-6]", rel > t_gap, None, None, f"gap={rel}, tol={t_gap}"),
+        ]
+        if "limit_reason" in e:
+            out.append(("limit reason echo  [10.87 IL-6]", (env.get("trust") or {}).get("convergence", {}).get("reason") == e["limit_reason"], None, None, f"got {(env.get('trust') or {}).get('convergence', {}).get('reason')}"))
+    else:
+        out += [
+            ("optimal=true on a non-flagged case  [10.87 IL-5]", r["optimal"] is True, None, None, f"optimal={r.get('optimal')}"),
+            check("relative_gap ≤ relative_gap_tolerance when optimal=true  [10.87 IL-5]", rel, t_gap),
+            ("proven_optimal agrees with optimal  [10.87 IL-5, E-11]", claims.get("proven_optimal") == r["optimal"], None, None, f"proven={claims.get('proven_optimal')}, optimal={r.get('optimal')}"),
+        ]
+        if "fval_opt" in e:
+            fstar = float(e["fval_opt"])
+            scale = max(1.0, abs(fstar))
+            upper_tol = t_gap * max(1.0, abs(fval)) + 1e-9 * scale
+            lower_tol = t_int * float(np.sum(np.abs(f))) + 1e-9 * scale
+            out += [
+                check("fval vs golden optimum: fval ≤ f* + relative_gap_tolerance·(|fval|+1)  [10.87 IL-5]", max(0.0, fval - fstar), upper_tol),
+                check("fval vs golden optimum: fval ≥ f* − integer_tolerance·Σ|f|  [10.87 IL-5]", max(0.0, fstar - fval), lower_tol),
+            ]
+    return out
+
+
 def rule_fmincon(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
     names = req["unknowns"]; P = req.get("params", {}); x = np.array([num(v) for v in r["x"]], float); n = len(x)
@@ -2688,7 +2793,7 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "fit.poly.polyfit": rule_polyfit, "linalg.decomp.eig": rule_eig, "linalg.decomp.svd": rule_svd,
          "signal.design.butter": rule_butter, "signal.filter.filter": rule_filter,
          "nonlinear.root.fzero": rule_fzero, "nonlinear.system.fsolve": rule_fsolve,
-         "optim.linear.linprog": rule_linprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
+         "optim.linear.linprog": rule_linprog, "optim.linear.intlinprog": rule_intlinprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,

@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 38，待从算子中抽出 0，待新写 2，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 101 个（91%），由 92 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -35,7 +35,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur） |
 | 3 | `logm` | 已有 | `schur`, `expm` | kernels::logm：矩阵平方根（Schur + Björck–Hammarling）与矩阵对数（逆缩放平方 + Padé），逆残差用 expm（v0.4.55） |
 | 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
-| 3 | `milp` | 待新写 | `lp` | 混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入） |
+| 3 | `milp` | 已有 | `lp` | kernels::milp：分支定界（复用 kernels::lp；根 LP 无界时用目标 0 的可行性分支定界区分无界/不可行，v0.4.59） |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
 | 3 | `stiff` | v0.5 之后 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
@@ -116,13 +116,13 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 4 | 线性代数 | sqrtm/logm | `linalg.func.sqrtm / linalg.func.logm` | 已有 | `logm` |
 | 4 | 统计 | cov/corrcoef | `stats.describe.cov` | 已有 | `stats`, `sum`, `eig` |
 | 4 | 非线性方程与优化 | fmincon | `optim.local.fmincon` | 已有 | `qp`, `expr` |
+| 4 | 非线性方程与优化 | intlinprog | `optim.linear.intlinprog` | 已有 | `milp` |
 | 4 | 非线性方程与优化 | quadprog | `optim.quadratic.quadprog` | 已有 | `qp` |
 | 4 | 非线性方程与优化 | lsqnonlin | `optim.lsq.lsqnonlin` | 已有 | `lsq`, `expr` |
 | 4 | 非线性方程与优化 | lsqlin | `optim.lsq.lsqlin` | 已有 | `qp`, `dense` |
 | 4 | 微积分与 ODE | ode15s | `ode.ivp.solve（stiff）` | v0.5 之后 | `stiff`, `expr` |
 | 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | v0.5 之后 | `bvp`, `expr` |
 | 4 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | v0.5 之后 | `stiff` |
-| 4 | 非线性方程与优化 | intlinprog | `optim.linear.intlinprog` | 待做 | `milp` |
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
@@ -175,6 +175,6 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 10 | 8 |
 | 微积分与 ODE | 7 | 7 |
-| 非线性方程与优化 | 11 | 10 |
+| 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 100（90%） |
+| 合计 | 111 | 101（91%） |

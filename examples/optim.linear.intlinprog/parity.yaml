@@ -1,0 +1,26 @@
+# Parity test spec — optim.linear.intlinprog 0.4.0 (AEOI v0.4.59-draft)
+operator: optim.linear.intlinprog
+references:
+  - {engine: scipy, version: "scipy 1.12.0 / HiGHS (milp, mip_rel_gap = 0)", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_intlinprog.py, golden_store: "golden/python-control/optim.linear.intlinprog/0.4.0/*.json",
+     note: "integer optimum of the stored f64 data; limit cases are marked by the request's max_nodes, not produced by scipy. NOT MATLAB output"}
+  - {engine: enumeration, role: cross_check, status: active,
+     note: "bounded integer variables enumerated; each assignment solved as an LP with scipy.optimize.linprog (HiGHS), for small domains"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "x = intlinprog(f, intcon, A, b, Aeq, beq, lb, ub)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_intlinprog"
+tolerance_class: T1
+compare:
+  fval: "when optimal=true: fval ≤ f* + relative_gap_tolerance·(|fval|+1) and fval ≥ f* − integer_tolerance·Σ|f|, where f* is the scipy optimum; flagged node-limit cases are not compared on fval"
+  feasibility: "scaled primal violation ≤ 1e-8 (inequality / equality / bounds; definition in 10.87 IL-4), recomputed from the request and returned x"
+  integrality: "max_{j∈intcon} |x_j − round(x_j)| ≤ integer_tolerance"
+  gap: "relative_gap = (U−L)/(|U|+1) = absolute_gap/(|fval|+1); absolute_gap ≥ 0; optimal=true only when relative_gap ≤ relative_gap_tolerance or the tree is exhausted"
+  flags: "max_nodes / exec.timeout_ms with an incumbent: optimal=false, proven_optimal=false, claim unverified, W.EVIDENCE.POSTCONDITION_FAILED; no incumbent: E.RESOURCE.COMPUTE_LIMIT / E.RESOURCE.TIMEOUT"
+  echoes: "intcon (1-based, input order), bounds_used (request/default ±Inf), integer_tolerance, relative_gap_tolerance, max_nodes, nodes, lp_iterations"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_intlinprog)
+  fval: "compared with the scipy optimum using the gap / integer tolerance above; no self-reported trust values are used"
+  recomputed: "the runner recomputes fᵀx, primal feasibility, integer violation, the gap formula and the echoes from the request and returned x"
+  limit_cases: "the flagged case must have optimal=false, proven_optimal=false and relative_gap > relative_gap_tolerance; its fval is not compared with the optimum"
+case_families:
+  - {name: "22 optimal mixed / binary / integer / continuous / equality / fixed-bound / random instances", n: 22, note: "one case uses sparse A and expects W.PERFORMANCE.SPARSE_DENSIFIED"}
+  - {name: "limit_with_incumbent", n: 1, note: "max_nodes=2; optimal=false, proven_optimal=false, claim unverified, x/fval/gap still returned"}
+  - {name: errors, n: 20, expect: "SCHEMA ×2, SHAPE ×6, RANGE ×3, NON_FINITE ×2, DTYPE ×1, INFEASIBLE ×4, UNBOUNDED ×1, COMPUTE_LIMIT ×1 (limit_no_incumbent)"}

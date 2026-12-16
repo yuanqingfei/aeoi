@@ -1985,6 +1985,61 @@ DESC.update({
   "X":"自变量矩阵 [n, p]（p = 1 时也可写 [n]）；不要自己放常数列，intercept = true 时会自动加"},
 })
 
+# ---- v0.4.59 (batch 24): optim.linear.intlinprog (10.87)
+V459="0.4.0"
+R_MILP=[
+ {"type":"textbook","cite":"G. L. Nemhauser, L. A. Wolsey, Integer and Combinatorial Optimization, Wiley 1988（分支定界）"},
+ {"type":"software","cite":"MATLAB intlinprog 的公开文档（f、intcon、A、b、Aeq、beq、lb、ub；intcon 1-based；缺省无界；MaxNodes / IntegerTolerance / RelativeGapTolerance）"},
+]
+# An f64 vector Matrix whose entries may be ±Inf (bounds_used echo).
+MAT_NF_F={"type":"object","additionalProperties":False,"required":["dtype","shape","data"],
+ "properties":{"dtype":{"const":"f64"},
+  "shape":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"integer","minimum":0}},
+  "data":{"type":"array","items":{"oneOf":[{"type":"number"},{"$ref":C+"NonFinite"}]}}}}
+intlin=man("optim.linear.intlinprog","Mixed-integer linear programming","混合整数线性规划（= MATLAB intlinprog）：min fᵀx，s.t. A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub，intcon 中的变量取整数。intcon 是从 1 起算的列下标（同 MATLAB）；f、A、b、Aeq、beq、lb、ub 用 Matrix 编码（lb/ub 可含 \"Inf\" / \"-Inf\"，缺省全部无界，同 MATLAB）。纯分支定界：复用两阶段稠密单纯形求每个节点的 LP 松弛，best-bound 选节点、most-fractional 分支，整数容差缺省 1e-5、相对间隙容差缺省 1e-4、max_nodes 缺省 1e7（时间由 exec.timeout_ms 控制）。没有 cuts / presolve，不支持 x0 或 options 对象。relative_gap = (U−L)/(|U|+1)；optimal = true 只在树穷尽或相对间隙 ≤ 容差时出现。达到 max_nodes / 超时且已有整数可行解时，返回该可行解但 optimal = false，proven_optimal 后置条件为 false，claim 为 unverified；没有整数可行解时才报 E.RESOURCE.COMPUTE_LIMIT / TIMEOUT。若根 LP 松弛无界，先用目标 0 的可行性分支定界判断整数可行性：可行→E.DOMAIN.UNBOUNDED，不可行→E.DOMAIN.INFEASIBLE。","design",["optimization","integer-programming","milp","intlinprog","branch-and-bound"],
+ ["f 为 [n]（n ≥ 1）；f、A、b、Aeq、beq 有限","intcon 为非空 [k]、1-based、互异、均在 1..n 内","A、Aeq 为 [m, n]；b、beq 为 [m]；缺省表示没有相应约束","lb、ub 缺省为 −Inf / +Inf；lb ≤ ub（同 MATLAB）","n ≤ max_variables，A 与 Aeq 的总行数 ≤ max_constraints（稠密分支定界）"],
+ ["cuts / presolve / 分支规则 / 节点选择选项（本版本只做纯分支定界）","x0 初值、options 对象、AbsoluteGapTolerance（时间用 exec.timeout_ms）","大规模稀疏 MILP（本版本稠密求解）","整数非线性规划（只接受线性约束）","复数或 bool 数据"],
+ "分支定界：复用 kernels::lp 的两阶段稠密单纯形求每个节点的 LP 松弛；整数变量按 integer_tolerance 判定；选最分数整数变量分支；节点按 LP 下界 best-bound 排序，字典序决胜。树穷尽或相对间隙 (U−L)/(|U|+1) ≤ relative_gap_tolerance 时停止。根 LP 无界时，用目标 0 的可行性分支定界判断整数可行性：可行→UNBOUNDED，不可行→INFEASIBLE。无 cuts、无 presolve、确定性；达到 max_nodes / exec.timeout_ms 时如有可行解返回 optimal=false，否则报资源错误。",
+ R_MILP,"intlinprog::solve (kernels::milp + kernels::lp)","T1",
+ {"max_variables":200,"max_constraints":400,"max_nodes":10000000,"max_lp_iterations":100000},
+ MAT_ERR[:4]+["E.VALIDATION.RANGE","E.VALIDATION.SPARSE_STRUCTURE","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.DOMAIN.INFEASIBLE","E.DOMAIN.UNBOUNDED","E.NUMERICAL.NO_CONVERGENCE","E.NUMERICAL.OVERFLOW","E.RESOURCE.COMPUTE_LIMIT"]+TAIL_ERR,
+ ["W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={"/A":{"policy":"densify","max_dense_elements":1000000},"/Aeq":{"policy":"densify","max_dense_elements":1000000}},ver=V459,det="bitwise",backend=BACK_NUM("intlinprog::solve (kernels::milp + kernels::lp)"))
+intlin_in=ins("optim.linear.intlinprog",{"f":M,"intcon":M,"A":M,"b":M,"Aeq":M,"beq":M,"lb":M,"ub":M,
+ "integer_tolerance":{"type":"number","exclusiveMinimum":0,"exclusiveMaximum":0.5,"default":1e-5,"x-aeoi-provenance":"convention","description":"整数容差：|x_j − round(x_j)| ≤ 该值即视为整数（缺省 1e-5）"},
+ "relative_gap_tolerance":{"type":"number","minimum":0,"maximum":1,"default":1e-4,"x-aeoi-provenance":"convention","description":"相对间隙容差：(U−L)/(|U|+1) ≤ 该值即停止（缺省 1e-4，同 MATLAB）"},
+ "max_nodes":{"type":"integer","minimum":1,"maximum":10000000,"default":10000000,"x-aeoi-provenance":"convention","description":"分支定界节点上限（缺省 1e7，同 MATLAB）"}},
+ ["f","intcon"],{"x-aeoi-shape-constraints":["f: [n]，n ≥ 1","intcon: [k]，k ≥ 1，1-based，互异","A: [m, n]，b: [m]","Aeq: [me, n]，beq: [me]","lb, ub: [n]（缺省 ±Inf）"]},ver=V459)
+intlin_out=outs("optim.linear.intlinprog",{
+ "x":dict(M,description="最优或当前最好整数可行解 [n]，f64；intcon 中的分量都在 integer_tolerance 内接近整数"),
+ "fval":{"type":"number","description":"fᵀx（当前最好整数可行解的目标值；optimal=false 时不是已证明的最小值）"},
+ "relative_gap":{"type":"number","description":"(U−L)/(|U|+1)；U = fval，L = 分支定界的 LP 下界"},
+ "absolute_gap":{"type":"number","description":"U−L（≥ 0）"},
+ "optimal":{"type":"boolean","description":"true 表示树已穷尽或相对间隙 ≤ relative_gap_tolerance；false 表示达到节点 / 时间上限"},
+ "nodes":{"type":"integer","minimum":0,"description":"已求解的 LP 节点数（含根；上限 max_nodes）"},
+ "lp_iterations":{"type":"integer","minimum":0,"description":"所有成功的 LP 松弛的单纯形迭代之和（不可行节点的迭代数未由单纯形内核报告）"},
+ "bounds_used":{"type":"object","additionalProperties":False,"required":["lb","ub"],"properties":{"lb":dict(MAT_NF_F,description="实际使用的下界 [n]（回显；无界为 \"-Inf\"）"),"ub":dict(MAT_NF_F,description="实际使用的上界 [n]（回显；无界为 \"Inf\"）")}},
+ "intcon":{"type":"array","items":{"type":"integer","minimum":1},"description":"整数变量下标（1-based，回显）"},
+ "integer_tolerance":{"type":"number","description":"生效的整数容差（回显）"},
+ "relative_gap_tolerance":{"type":"number","description":"生效的相对间隙容差（回显）"},
+ "max_nodes":{"type":"integer","minimum":1,"description":"生效的节点上限（回显）"}},
+ ["x","fval","relative_gap","absolute_gap","optimal","nodes","lp_iterations","bounds_used","intcon","integer_tolerance","relative_gap_tolerance","max_nodes"],ver=V459)
+B3.update({"optim.linear.intlinprog":(intlin,intlin_in,intlin_out)})
+DESC.update({
+ "optim.linear.intlinprog":{
+  "f":"目标系数 [n]（求最小：min fᵀx）；有限实数",
+  "intcon":"整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异且非空",
+  "A":"不等式约束矩阵 [m, n]，每行 A·x ≤ b",
+  "b":"不等式右端 [m]",
+  "Aeq":"等式约束矩阵 [me, n]",
+  "beq":"等式右端 [me]",
+  "lb":"下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB / linprog）",
+  "ub":"上界 [n]，无界写 \"Inf\"",
+  "integer_tolerance":"|x_j − round(x_j)| ≤ 该值即视为整数；缺省 1e-5",
+  "relative_gap_tolerance":"(U−L)/(|U|+1) ≤ 该值即停止；缺省 1e-4",
+  "max_nodes":"分支定界节点上限；缺省 1e7",
+ }})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2319,6 +2374,13 @@ GUARDS["linalg.decomp.geig"]={"residual_small":["/values","/vectors"]}
 COVERAGE["linalg.func.sqrtm"]={"residual_small":"full","all_finite":"full"}
 COVERAGE["linalg.func.logm"]={"inverse_consistent":"full","all_finite":"full"}
 COVERAGE["linalg.decomp.geig"]={"residual_small":"full"}
+# v0.4.59: intlinprog (10.87)
+RECEIPT["optim.linear.intlinprog"]={"method_id":"aeoi:intlinprog:branch-and-bound-simplex",
+ "assumptions":[A("finite","f、A、b、Aeq、beq 有限；lb / ub 可以为 ±Inf","error:E.VALIDATION.NON_FINITE"),A("intcon","intcon 是 1..n 内互异的 1-based 整数下标","error:E.VALIDATION.RANGE"),A("bounds","lb ≤ ub","error:E.DOMAIN.INFEASIBLE"),A("feasible","存在满足线性约束和整数要求的解","error:E.DOMAIN.INFEASIBLE"),A("bounded","目标在整数可行域上有下界","error:E.DOMAIN.UNBOUNDED"),A("optimality_is_a_posteriori","最优性由 LP 下界与相对间隙判定；relative_gap 是数值界","caller"),A("non_unique","最优解可能不唯一；结果给出其中一个最优（或当前最好）整数可行解","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},
+ "postconditions":["primal_feasible","integer_feasible","proven_optimal","all_finite"]}
+GUARDS["optim.linear.intlinprog"]={"primal_feasible":["/x","/fval"],"integer_feasible":["/x","/fval"],"all_finite":["/x","/fval","/relative_gap","/absolute_gap"],"proven_optimal":[]}
+COVERAGE["optim.linear.intlinprog"]={"primal_feasible":"full","integer_feasible":"full","proven_optimal":"full","all_finite":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2365,6 +2427,7 @@ NONFINITE_ALLOWED={
  "linalg.matrix.cond":["/cond","/relative_error_estimate"],
  "linalg.matrix.det":["/det","/log_abs_det","/relative_error_estimate"],
  "optim.linear.linprog":["/bounds_used"],                 # echoed infinite bounds
+ "optim.linear.intlinprog":["/bounds_used/lb","/bounds_used/ub"],  # echoed infinite bounds
  "optim.lsq.lsqlin":["/bounds_used"],
  "optim.quadratic.quadprog":["/bounds_used"],
  "signal.measure.findpeaks":["/min_peak_height_effective"],  # −Inf when no threshold

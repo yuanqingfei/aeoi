@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.58-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.59-draft
 
-> 状态：Draft v0.4.58 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：Draft v0.4.59 · 2026-12-16 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -878,6 +878,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.84 | `linalg.func.logm`：矩阵对数（MATLAB logm：主对数、exitflag；逆缩放平方与 Padé 部分分式） | [`profiles/10.84-logm.md`](profiles/10.84-logm.md) |
 | 10.85 | `linalg.decomp.geig`：广义特征值与右特征向量（MATLAB eig(A,B)；QZ 对角对 alpha/beta，奇异 B 的无穷/不定值） | [`profiles/10.85-geig.md`](profiles/10.85-geig.md) |
 | 10.86 | `stats.regression.fitlm`：线性回归模型摘要（MATLAB fitlm；自动截距、无截距约定、NaN 行、系数推断与 F 检验） | [`profiles/10.86-fitlm.md`](profiles/10.86-fitlm.md) |
+| 10.87 | `optim.linear.intlinprog`：混合整数线性规划（MATLAB intlinprog；纯分支定界、整数容差、相对间隙、节点 / 时间上限） | [`profiles/10.87-intlinprog.md`](profiles/10.87-intlinprog.md) |
 
 ## 11. 参考实现
 
@@ -918,7 +919,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）。v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭。下一批建议 `optim.linear.intlinprog`（新内核 milp），随后是第 5 层的 `fit.poly.residue`、`fit.poly.deconv`、`control.lti.balreal`。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
+1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）；v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭；v0.4.59 完成了 `optim.linear.intlinprog`（新内核 milp，复用 lp 的两阶段单纯形；纯分支定界，根 LP 无界时先用目标 0 的可行性分支定界区分无界与不可行）。下一批建议第 5 层的 `fit.poly.residue`、`fit.poly.deconv`、`control.lti.balreal`。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
 4. 发布：v0.5 的 111 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115；2026-12-15 把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标数改为 111）；在此之前不打 tag。v0.5 之后的次序：先做这四个大项还是先做剂量-反应 / BMD（12.3 末尾），由作者当时决定；作者 2026-12-15 的意向是 v0.5 发布后先做 BMD。

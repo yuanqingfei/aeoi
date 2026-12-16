@@ -378,7 +378,7 @@ graph BT
 
 ## 6. 非线性方程与优化
 
-10 个算子（覆盖本类 10 / 11 个目标函数），用到 11 个内核。单独的文件：[`deps/6-optim.mmd`](deps/6-optim.mmd)
+11 个算子（覆盖本类 11 / 11 个目标函数），用到 12 个内核。单独的文件：[`deps/6-optim.mmd`](deps/6-optim.mmd)
 
 ```mermaid
 graph BT
@@ -389,6 +389,7 @@ graph BT
   o_optim_local_fminunc(["fminunc"]):::op
   o_optim_local_fmincon(["fmincon"]):::op
   o_optim_linear_linprog(["linprog"]):::op
+  o_optim_linear_intlinprog(["intlinprog"]):::op
   o_optim_quadratic_quadprog(["quadprog"]):::op
   o_optim_lsq_lsqnonlin(["lsqnonlin"]):::op
   o_optim_lsq_lsqlin(["lsqlin"]):::op
@@ -403,6 +404,7 @@ graph BT
   newton["newton"]:::done
   lsq["lsq"]:::done
   quasi["quasi"]:::done
+  milp["milp"]:::done
   o_nonlinear_root_fzero --> bracket
   o_nonlinear_root_fzero --> expr
   o_nonlinear_system_fsolve --> expr
@@ -415,6 +417,7 @@ graph BT
   o_optim_local_fmincon --> expr
   o_optim_local_fmincon --> qp
   o_optim_linear_linprog --> lp
+  o_optim_linear_intlinprog --> milp
   o_optim_quadratic_quadprog --> qp
   o_optim_lsq_lsqnonlin --> expr
   o_optim_lsq_lsqnonlin --> lsq
@@ -430,6 +433,7 @@ graph BT
   lsq --> dense
   lsq --> svd
   quasi --> dense
+  milp --> lp
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32

@@ -1,0 +1,69 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.linear.intlinprog",
+ "operator_version": "0.4.0",
+ "case_family": "matlab_example",
+ "request": {
+  "f": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    8.0,
+    1.0
+   ]
+  },
+  "intcon": {
+   "dtype": "f64",
+   "shape": [
+    1
+   ],
+   "data": [
+    2.0
+   ]
+  },
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    2
+   ],
+   "data": [
+    -1.0,
+    -2.0,
+    -4.0,
+    -1.0,
+    2.0,
+    1.0
+   ]
+  },
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    14.0,
+    -33.0,
+    20.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "scipy.optimize.milp (HiGHS) with brute-force integer-domain enumeration cross-check",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "fval_opt": 59.0,
+  "x_ref": [
+   6.5,
+   7.000000000000002
+  ],
+  "optimal": true,
+  "enumeration_fval": null
+ }
+}

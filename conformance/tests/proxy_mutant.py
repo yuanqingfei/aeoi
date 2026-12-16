@@ -998,6 +998,22 @@ def m_fitlm_r2_wrong(r):                 # R² shifted by 1e-5 (should fail the 
         r["r_squared"] = r["r_squared"] * (1 + 1e-5) + 1e-9
 
 
+def m_intlinprog_fval_wrong(r):          # objective value off by 1e-6 relative
+    if isinstance(r.get("fval"), (int, float)):
+        r["fval"] = r["fval"] * (1 + 1e-6) + 1e-9
+
+
+def m_intlinprog_x_infeasible(r):        # first variable far outside the feasible region
+    x = r.get("x")
+    if isinstance(x, dict) and x.get("data"):
+        x["data"][0] = x["data"][0] + 1e6
+
+
+def m_intlinprog_overclaim(r):           # a node-limit result is declared optimal
+    if r.get("optimal") is False:
+        r["optimal"] = True
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1154,6 +1170,9 @@ MUTANTS = {
     "fitlm_b_wrong": ("stats.regression.fitlm", m_fitlm_b_wrong),
     "fitlm_se_wrong": ("stats.regression.fitlm", m_fitlm_se_wrong),
     "fitlm_r2_wrong": ("stats.regression.fitlm", m_fitlm_r2_wrong),
+    "intlinprog_fval_wrong": ("optim.linear.intlinprog", m_intlinprog_fval_wrong),
+    "intlinprog_x_infeasible": ("optim.linear.intlinprog", m_intlinprog_x_infeasible),
+    "intlinprog_overclaim": ("optim.linear.intlinprog", m_intlinprog_overclaim),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

@@ -1,0 +1,213 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.linear.intlinprog",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "x": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        6.5,
+        7.0
+      ]
+    },
+    "fval": 59.0,
+    "relative_gap": 0.0,
+    "absolute_gap": 0.0,
+    "optimal": true,
+    "nodes": 1,
+    "lp_iterations": 4,
+    "bounds_used": {
+      "lb": {
+        "dtype": "f64",
+        "shape": [
+          2
+        ],
+        "data": [
+          "-Inf",
+          "-Inf"
+        ]
+      },
+      "ub": {
+        "dtype": "f64",
+        "shape": [
+          2
+        ],
+        "data": [
+          "Inf",
+          "Inf"
+        ]
+      }
+    },
+    "intcon": [
+      2
+    ],
+    "integer_tolerance": 1e-05,
+    "relative_gap_tolerance": 0.0001,
+    "max_nodes": 10000000
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 1,
+      "reason": "optimal"
+    },
+    "residual": {
+      "primal_violation": 0.0,
+      "integer_violation": 0.0,
+      "primal_threshold": 1e-08,
+      "integer_tolerance": 1e-05,
+      "definition": "max of scaled (A x - b), |Aeq x - beq| and bound violations; integer_violation = max |x_j - round(x_j)| over intcon"
+    },
+    "condition": {
+      "applicable": false
+    },
+    "error_estimate": {
+      "applicable": true,
+      "basis": "a_posteriori",
+      "relative_gap": 0.0,
+      "absolute_gap": 0.0,
+      "note": "相对间隙 (U - L) / (|U| + 1)，U 为当前最好整数可行解，L 为分支定界的 LP 下界"
+    },
+    "checks": {
+      "primal_feasible": true,
+      "integer_feasible": true,
+      "proven_optimal": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "method": "分支定界（best-bound、most-fractional、无 cuts / presolve）+ 两阶段稠密单纯形；整数容差与相对间隙容差",
+      "nodes": 1,
+      "lp_iterations": 4,
+      "lower_bound": 59.0,
+      "upper_bound": 59.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:intlinprog:branch-and-bound-simplex",
+      "routine": "intlinprog::solve (kernels::milp + kernels::lp)",
+      "provenance": "aeoi://operators/optim.linear.intlinprog/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "f、A、b、Aeq、beq 有限；lb / ub 可以为 ±Inf",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "intcon",
+        "statement": "intcon 是 1..n 内互异的 1-based 整数下标",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "bounds",
+        "statement": "lb ≤ ub",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "feasible",
+        "statement": "存在满足线性约束和整数要求的解",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "bounded",
+        "statement": "目标在整数可行域上有下界",
+        "enforced_by": "error:E.DOMAIN.UNBOUNDED"
+      },
+      {
+        "id": "optimality_is_a_posteriori",
+        "statement": "最优性由 LP 下界与相对间隙判定；relative_gap 是数值界",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "non_unique",
+        "statement": "最优解可能不唯一；结果给出其中一个最优（或当前最好）整数可行解",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "relative_gap": 0.0,
+        "absolute_gap": 0.0
+      },
+      "basis": "a_posteriori"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "primal_feasible": true,
+        "integer_feasible": true,
+        "proven_optimal": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 1
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "primal_feasible": "full",
+        "integer_feasible": "full",
+        "proven_optimal": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:0dfdf22d938cc61f46ee3cca23153d49a218fd7218683ec07591a147276a7233",
+      "result": "sha256:23393d4b27dabf74b40516895db195f38375dcab20c2c329cb616c19f52d7ee9",
+      "output_hash": "sha256:5b1e95fbcbc0c674fb30cb2fedd1fd7e49b79f8952767ef6af641c9b1c524901",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of optim.linear.intlinprog@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:65a1fc6db7db94c05c5bb71678d4474502d3a63c749a8f60f296e9b301d15d3a",
+    "output_hash": "sha256:5b1e95fbcbc0c674fb30cb2fedd1fd7e49b79f8952767ef6af641c9b1c524901",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 27.492005
+  }
+}

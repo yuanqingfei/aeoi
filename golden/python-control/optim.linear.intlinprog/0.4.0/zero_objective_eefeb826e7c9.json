@@ -1,0 +1,84 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "optim.linear.intlinprog",
+ "operator_version": "0.4.0",
+ "case_family": "zero_objective",
+ "request": {
+  "f": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.0,
+    0.0
+   ]
+  },
+  "intcon": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    1.0,
+    2.0
+   ]
+  },
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    1,
+    2
+   ],
+   "data": [
+    1.0,
+    1.0
+   ]
+  },
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    1
+   ],
+   "data": [
+    2.0
+   ]
+  },
+  "lb": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    0.0,
+    0.0
+   ]
+  },
+  "ub": {
+   "dtype": "f64",
+   "shape": [
+    2
+   ],
+   "data": [
+    2.0,
+    2.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "scipy.optimize.milp (HiGHS) with brute-force integer-domain enumeration cross-check",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "fval_opt": 0.0,
+  "x_ref": [
+   0.0,
+   0.0
+  ],
+  "optimal": true,
+  "enumeration_fval": 0.0
+ }
+}
