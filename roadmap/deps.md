@@ -4,7 +4,7 @@
 
 ## 1. 控制
 
-26 个算子（覆盖本类 30 / 36 个目标函数），用到 15 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
+27 个算子（覆盖本类 31 / 36 个目标函数），用到 15 个内核。单独的文件：[`deps/1-control.mmd`](deps/1-control.mmd)
 
 ```mermaid
 graph BT
@@ -22,6 +22,7 @@ graph BT
   o_control_lti_dcgain(["dcgain"]):::op
   o_control_lti_c2d(["c2d"]):::op
   o_control_lti_pade(["pade"]):::op
+  o_control_lti_balreal(["balreal"]):::op
   o_control_analysis_ctrb_obsv(["ctrb/obsv"]):::op
   o_control_math_lyap(["lyap / dlyap"]):::op
   o_control_math_care(["care/icare"]):::op
@@ -72,6 +73,11 @@ graph BT
   o_control_lti_c2d --> lti
   o_control_lti_pade --> dense
   o_control_lti_pade --> lti
+  o_control_lti_balreal --> o_control_analysis_ctrb_obsv
+  o_control_lti_balreal --> dense
+  o_control_lti_balreal --> lyap
+  o_control_lti_balreal --> schur
+  o_control_lti_balreal --> svd
   o_control_analysis_ctrb_obsv --> svd
   o_control_math_lyap --> lyap
   o_control_math_care --> arepipe

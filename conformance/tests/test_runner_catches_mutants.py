@@ -190,6 +190,9 @@ PROXY_EXPECT = {
     "residue_p_wrong": ("fit.poly.residue", "p vs golden truth"),
     "residue_k_wrong": ("fit.poly.residue", "k vs golden truth"),
     "residue_overclaim": ("fit.poly.residue", "flagged residue case"),
+    "balreal_g_wrong": ("control.lti.balreal", "g vs golden reference"),
+    "balreal_TL_wrong": ("control.lti.balreal", "TL·TR = I"),
+    "balreal_unbalanced": ("control.lti.balreal", "balanced stable Gramians"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

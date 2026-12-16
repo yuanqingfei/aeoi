@@ -2075,6 +2075,30 @@ DESC.update({
  "fit.poly.residue":{"b":"分子 b 的系数 [n_b]，最高次在前；有限实数；最高次精确 0 会去掉","a":"分母 a 的系数 [n_a]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"},
 })
 
+# ---- v0.4.62 (batch 26): control.lti.balreal (10.90)
+V461="0.4.0"
+R_BALR=[{"type":"paper","cite":"B. C. Moore, Principal component analysis in linear systems: controllability, observability, and model reduction, IEEE TAC 26(1), 1981, 17–32","doi":"10.1109/TAC.1981.1102568"},
+ {"type":"paper","cite":"C. S. Hsu, D. Hou, Reducing unstable linear control systems via real Schur transformation, Electronics Letters 27(11), 1991, 984–986"},
+ {"type":"software","cite":"MATLAB balreal 的公开文档（[sysb,g,TL,TR]=balreal(sys)；稳定部分、不稳定模态 g=Inf；R2023b+ 的 TL/TR 命名；Goal / Regularization 选项不在本版本范围内）"},
+ R_GVL,R_KAI]
+bal=man("control.lti.balreal","Balanced state-space realization","平衡状态空间实现（= MATLAB [sysb, g, TL, TR] = balreal(sys) 的缺省形式）：稳定部分做 Gramian 平衡，TL 与 TR 为全阶互逆状态变换，g 为 Hankel 奇异值。稳定 / 不稳定按严格稳定划分（连续 Re λ < 0，离散 |λ| < 1）；不稳定及边界模态只做稳定 / 不稳定分离、不做平衡，g 对应位置为 Inf，状态排在稳定块之后（g = [稳定 Hankel 奇异值降序…, Inf…]），并发 W.DOMAIN.UNSTABLE_SYSTEM。要求输入实现最小（不可控 / 不可观报 E.DOMAIN.NONMINIMAL_REALIZATION）；tf/zpk 先转成可控标准型（MIMO 为块对角非最小实现，通常会被判非最小）。TL/TR 不是唯一：一致性只验证 TL·TR=I、相似关系与平衡 Gramian，不要求逐元素等于某个参考实现。","analysis",["control","balancing","balanced-realization","hankel-singular-values","model-reduction","gramian"],
+ ["system 为 proper；状态数 n ≤ 100","实现最小：可控性矩阵与可观性矩阵在 SVD 数值秩下都满秩","稳定部分必须严格稳定；边界模态按不稳定处理","tf/zpk 先按可控标准型（MIMO 为块对角）实现；MIMO tf 通常非最小"],
+ ["非最小实现（先 minreal 或提供最小状态空间实现；MIMO tf 的块对角实现通常非最小）","MATLAB 的 Goal / Regularization 选项","模型降阶（balred / modred；本版本只给平衡实现与 g）","时滞系统","边界模态（连续虚轴 / 离散单位圆）的稳定分离（按不稳定处理并警告）"],
+ "把 A 做复 Schur 分解（复用 kernels::schur::complex_schur），用酉 2×2 交换把稳定对角块排到前面（稳定 = 严格 Re λ<0 / |λ|<1）；由实部 / 虚部经 SVD 取稳定与不稳定不变子空间的实正交基，得到分块对角化 T_sep。若全稳定或全不稳定则不重排（T_sep=I）。对稳定块求连续 / 离散 Lyapunov 方程得到可控 / 可观 Gramian（复用 sysalg::lyap_refined）；Cholesky 分解 Wc=RcRcᵀ、Wo=RoRoᵀ，SVD 求 RcᵀRo=UΣVᵀ；T_bal=Σ^{1/2}UᵀRc^{-1}、T_bal^{-1}=RcUΣ^{-1/2}。全阶 TL 把稳定平衡块与不稳定块组合，TR=TL^{-1}；g 的稳定块为 Σ 的降序奇异值，不稳定 / 边界模态为 Inf。最小性先用 ctrb / obsv 的 Krylov 矩阵与 SVD 数值秩判断（复用 control.analysis.ctrb_obsv 的 ctrb / num_rank）；稳定 Hankel 奇异值的最小值与最大值的相对大小再作一次数值非最小判定。后置条件用平衡 Gramian 残差、分块耦合、TL·TR=I 与有限性检查。",
+ R_BALR,"balreal::solve (ordered complex Schur + real subspaces + lyap + Cholesky + SVD)","T2",{"max_states":100},
+ COMMON_LTI_ERR+["E.DOMAIN.NONMINIMAL_REALIZATION","E.DOMAIN.LYAP_SINGULAR","E.NUMERICAL.SINGULAR","E.NUMERICAL.NO_CONVERGENCE","E.NUMERICAL.OVERFLOW"],
+ ["W.DOMAIN.REALIZATION_DEPENDENT","W.DOMAIN.UNSTABLE_SYSTEM","W.VALIDATION.LEADING_ZEROS_STRIPPED","W.PERFORMANCE.SPARSE_DENSIFIED"],
+ sparse={f"/system/{x}":{"policy":"densify","max_dense_elements":1000000} for x in "ABCD"},ver=V461,det="bitwise",
+ backend=BACK3("balreal::solve (kernels::schur + sysalg::lyap_refined + kernels::svd + kernels::dense)"))
+bal_in=ins("control.lti.balreal",{"system":LTI},["system"],ver=V461)
+bal_out=outs("control.lti.balreal",{
+ "system":dict(LTI,description="平衡后的 ss：稳定块在前、不稳定块在后；D 与 ts 不变；不稳定与边界模态未平衡"),
+ "g":dict(M,description="Hankel 奇异值 [n]：稳定块按降序在前，不稳定 / 边界模态为 Inf（允许 Inf）"),
+ "TL":dict(M,description="全阶状态变换 [n,n]（当前 MATLAB 命名）：x_b = TL·x；A_b = TL·A·TR、B_b = TL·B、C_b = C·TR、D_b = D"),
+ "TR":dict(M,description="[n,n] TL 的逆：x = TR·x_b；TL·TR = I")},["system","g","TL","TR"],ver=V461)
+B3.update({"control.lti.balreal":(bal,bal_in,bal_out)})
+DESC.update({"control.lti.balreal":{"system":SYS_D}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2427,6 +2451,13 @@ GUARDS["fit.poly.deconv"]={"reconstruction_small":["/q","/r"],"all_finite":["/q"
 GUARDS["fit.poly.residue"]={"reconstruction_small":["/r","/p","/k"],"residues_resolved":["/r","/p","/k"],"all_finite":["/r","/p","/k"]}
 COVERAGE["fit.poly.deconv"]={"reconstruction_small":"full","all_finite":"full"}
 COVERAGE["fit.poly.residue"]={"reconstruction_small":"full","residues_resolved":"full","all_finite":"full"}
+# v0.4.62: balreal (10.90)
+RECEIPT["control.lti.balreal"]={"method_id":"aeoi:balreal:ordered-schur-lyap-sqrt-balance",
+ "assumptions":LTI_A+[A("minimal","实现最小：可控性矩阵与可观性矩阵的 SVD 数值秩都为 n（非最小报 E.DOMAIN.NONMINIMAL_REALIZATION）","error:E.DOMAIN.NONMINIMAL_REALIZATION"),A("strict_stability","稳定 = 严格 Re λ<0（连续）或 |λ|<1（离散）；边界模态按不稳定处理","warning:W.DOMAIN.UNSTABLE_SYSTEM"),A("realization_dependent","tf/zpk 先按可控标准型实现（MIMO 为块对角实现）；TL/TR 相对于该实现","warning:W.DOMAIN.REALIZATION_DEPENDENT"),A("nonunique","TL/TR 与平衡表现在状态符号 / 重奇异值次序内不唯一；一致性验证相似关系、TL·TR=I 与平衡 Gramian，不要求逐元素等于参考变换","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},
+ "postconditions":["balanced","block_diagonal","transform_invertible","all_finite"]}
+GUARDS["control.lti.balreal"]={"balanced":["/system","/g"],"block_diagonal":["/system","/g"],"transform_invertible":["/system","/TL","/TR","/g"],"all_finite":["/system","/g","/TL","/TR"]}
+COVERAGE["control.lti.balreal"]={"balanced":"full","block_diagonal":"full","transform_invertible":"full","all_finite":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2463,6 +2494,7 @@ NONFINITE_ALLOWED={
  "control.lti.dcgain":["/dcgain"],                       # integrator → ±Inf, 0/0 → NaN (DG-2)
  "control.lti.poles_zeros":["/dcgain","/damping_ratio"],
  "control.lti.bode":["/magnitude","/phase"],             # frequency on a zero: −Inf dB, NaN phase (ZERO_ON_GRID)
+ "control.lti.balreal":["/g"],                           # unstable / boundary modes: Inf (BL-3)
  "signal.design.freqz":["/magnitude_db","/phase","/error_bound"],
  "fit.poly.polyval":["/condition"],                       # p(t) = 0 → Inf
  "interp.grid.interp1":["/yq"],                           # extrapolation = nan

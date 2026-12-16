@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 103 个（93%），由 94 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 104 个（94%），由 95 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -28,7 +28,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 103 个（93%），由 94 �
 | 2 | `lp` | 已有 | `dense` | kernels::lp：单纯形 |
 | 2 | `newton` | 已有 | `dense` | kernels::newton：Powell dogleg 信赖域、后验 Newton 修正与 κ₁(J) |
 | 2 | `quasi` | 已有 | `dense` | kernels::quasi：BFGS（逆 Hessian）+ 强 Wolfe 线搜索（v0.4.50） |
-| 2 | `schur` | 已有 | `dense` | kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入） |
+| 2 | `schur` | 已有 | `dense` | kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入）；稳定 / 不稳定不变子空间（有序复 Schur + 实基，v0.4.62） |
 | 2 | `spline` | 已有 | `dense` | kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48） |
 | 2 | `svd` | 已有 | `dense` | kernels::svd：单边 Jacobi SVD |
 | 3 | `bvp` | v0.5 之后 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
@@ -127,9 +127,9 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 103 个（93%），由 94 �
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 多项式、插值、拟合 | residue | `fit.poly.residue` | 已有 | `poly` |
 | 5 | 多项式、插值、拟合 | deconv | `fit.poly.deconv` | 已有 | `poly` |
+| 5 | 控制 | balreal | `control.lti.balreal` | 已有 | `schur`, `lyap`, `svd`, `dense`, **ctrb/obsv** |
 | 5 | 控制 | lyap | `control.math.lyap` | 已有 | `lyap` |
 | 5 | 控制 | dlyap | `control.math.lyap（type=discrete）` | 已有 | `lyap` |
-| 5 | 控制 | balreal | `control.lti.balreal` | 待做 | `lyap`, `svd` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
 | 6 | 信号 | cheby1/cheby2 | `signal.design.cheby1 / signal.design.cheby2` | 已有 | `iir` |
 | 6 | 控制 | tf | `control.lti.convert` | 已有 | `lti` |
@@ -170,11 +170,11 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 103 个（93%），由 94 �
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
-| 控制 | 36 | 30 |
+| 控制 | 36 | 31 |
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 16 |
 | 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 103（93%） |
+| 合计 | 111 | 104（94%） |

@@ -13,6 +13,7 @@ Ground rules (CF-6):
     (transfer-function values and poles), because a different but equivalent realization is a correct answer (V-5).
 """
 import numpy as np
+import scipy.linalg as sla
 
 EPS = np.finfo(float).eps
 _NF = {"NaN": float("nan"), "Inf": float("inf"), "-Inf": float("-inf")}
@@ -768,6 +769,116 @@ def rule_dcgain(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- control.lti.balreal (profile 10.90, parity.yaml: T2)
+def _bal_stable(eig, disc):
+    return (np.abs(eig) < 1.0) if disc else (eig.real < 0.0)
+
+
+def _bal_lyap(A, Q, disc):
+    if disc:
+        return sla.solve_discrete_lyapunov(A, Q)
+    return sla.solve_continuous_lyapunov(A, -Q)
+
+
+def rule_balreal(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]
+    e = expected or case["expected"]
+    r = env["result"]
+    out = []
+    sysd = r.get("system")
+    if not isinstance(sysd, dict) or sysd.get("kind") != "ss":
+        return [fail("output system is ss  [BL-1]", "system kind is not ss")]
+    try:
+        A_ref = arr(e["ss_ref"]["A"]); B_ref = arr(e["ss_ref"]["B"])
+        C_ref = arr(e["ss_ref"]["C"]); D_ref = arr(e["ss_ref"]["D"])
+        A_b = arr(sysd["A"]); B_b = arr(sysd["B"]); C_b = arr(sysd["C"]); D_b = arr(sysd["D"])
+        TL = arr(r["TL"]); TR = arr(r["TR"]); g = arr(r["g"])
+    except Exception as ex:
+        return [fail("output arrays decode  [BL-1]", str(ex))]
+    n = A_ref.shape[0]
+    ts = num(req["system"].get("ts", 0))
+    disc = ts > 0.0
+    out.append(("output system is ss with the same ts and state dimension  [BL-1]",
+                sysd.get("kind") == "ss" and num(sysd.get("ts", 0)) == ts
+                and A_b.shape == A_ref.shape == (n, n) and B_b.shape == B_ref.shape
+                and C_b.shape == C_ref.shape and D_b.shape == D_ref.shape,
+                None, None, f"A_b={A_b.shape}, A_ref={A_ref.shape}, ts={sysd.get('ts')}/{ts}"))
+    eig_ref = np.linalg.eigvals(A_ref) if n else np.array([])
+    ns = int(np.sum(_bal_stable(eig_ref, disc))) if n else 0
+    if "stable_count" in e and int(e["stable_count"]) != ns:
+        out.append(fail("stable_count matches the request's eigenvalues  [BL-3]",
+                        f"expected {e['stable_count']}, runner {ns}"))
+    g_ref = np.array([num(x) for x in e["g_ref"]], dtype=float)
+    if g.shape != g_ref.shape or g.shape != (n,):
+        out.append(fail("g vs golden reference: shape  [BL-3]", f"got {g.shape}, reference {g_ref.shape}"))
+    else:
+        g_name = "g vs golden reference: finite values, descending order, Inf for unstable modes  [BL-3]"
+        finite = np.isfinite(g_ref)
+        bad = (np.any(np.isnan(g)) or np.any(g == -np.inf)
+               or not np.all(np.isfinite(g[finite])) or not np.all(g[finite] > 0)
+               or not np.all(np.isposinf(g[~finite])))
+        if bad:
+            out.append(fail(g_name, f"got {g_ref.tolist()[:4]}... shape {g.shape}"))
+        else:
+            if np.any(finite):
+                gmax, gmin = float(np.max(g[finite])), float(np.min(g[finite]))
+                if not (gmax > 0 and gmin > 0):
+                    out.append(fail(g_name, f"gmax={gmax}, gmin={gmin}"))
+                else:
+                    err = float(np.max(np.abs(g[finite] - g_ref[finite]) / np.maximum(1.0, np.abs(g_ref[finite]))))
+                    tol = 1e-10 * max(1.0, gmax / gmin)
+                    out.append(check(g_name, err, tol))
+            else:
+                out.append((g_name, True, 0.0, 0.0, ""))
+    # similarity and inverse transformation
+    if TL.shape != (n, n) or TR.shape != (n, n):
+        out.append(fail("TL·TR = I  [BL-2]", f"TL {TL.shape}, TR {TR.shape}, n={n}"))
+    else:
+        err = float(np.linalg.norm(TL @ TR - np.eye(n)) / max(np.linalg.norm(TL) * np.linalg.norm(TR), 1.0))
+        out.append(check("TL·TR = I  [BL-2]", err, 1e-8))
+    if TL.shape == (n, n) and TR.shape == (n, n):
+        try:
+            terms = [rel_fro(A_b, TL @ A_ref @ TR), rel_fro(B_b, TL @ B_ref),
+                     rel_fro(C_b, C_ref @ TR), rel_fro(D_b, D_ref)]
+            err = float(max(terms))
+        except Exception as ex:
+            err = float("inf")
+            terms = [str(ex)]
+        out.append(check("similarity: A_b = TL·A·TR, B_b = TL·B, C_b = C·TR, D_b = D  [BL-2]", err, 1e-8))
+    else:
+        out.append(fail("similarity: A_b = TL·A·TR, B_b = TL·B, C_b = C·TR, D_b = D  [BL-2]", "TL/TR shape"))
+    if ns > 0 and ns < n:
+        cross = max(float(np.linalg.norm(A_b[:ns, ns:])), float(np.linalg.norm(A_b[ns:, :ns])))
+        c_err = cross / max(float(np.linalg.norm(A_b)), 1.0)
+    else:
+        c_err = 0.0
+    out.append(check("block structure: stable block first, cross blocks zero  [BL-2]", c_err, 1e-8))
+    if ns > 0 and g.shape == g_ref.shape and np.all(np.isfinite(g[:ns])):
+        try:
+            Wc = _bal_lyap(A_b[:ns, :ns], B_b[:ns, :] @ B_b[:ns, :].T, disc)
+            Wo = _bal_lyap(A_b[:ns, :ns].T, C_b[:, :ns].T @ C_b[:, :ns], disc)
+            Wc, Wo = (Wc + Wc.T) / 2, (Wo + Wo.T) / 2
+            dg = np.diag(g[:ns])
+            b_err = float(max(np.linalg.norm(Wc - dg), np.linalg.norm(Wo - dg)) / max(g[0], np.finfo(float).tiny))
+            out.append(check("balanced stable Gramians = diag(g)  [BL-3]", b_err, 1e-8))
+        except Exception as ex:
+            out.append(fail("balanced stable Gramians = diag(g)  [BL-3]", str(ex)))
+    else:
+        out.append(("balanced stable Gramians = diag(g)  [BL-3]", True, 0.0, 1e-8, ""))
+    eig_b = np.linalg.eigvals(A_b) if n else np.array([])
+    s_ok = bool(np.all(_bal_stable(eig_b[:ns], disc))) and bool(np.all(~_bal_stable(eig_b[ns:], disc)))
+    out.append(("stable / unstable eigenvalues match the g pattern  [BL-3]", s_ok, None, None,
+                f"eigs={eig_b}"))
+    ws = {w.get("code") for w in env.get("warnings", [])}
+    if ns < n:
+        out.append(("W.DOMAIN.UNSTABLE_SYSTEM for unstable / boundary modes  [BL-3]",
+                    "W.DOMAIN.UNSTABLE_SYSTEM" in ws, None, None, f"warnings={sorted(ws)}"))
+    if req["system"].get("kind") in ("tf", "zpk"):
+        out.append(("W.DOMAIN.REALIZATION_DEPENDENT for tf/zpk input  [BL-2]",
+                    "W.DOMAIN.REALIZATION_DEPENDENT" in ws, None, None, f"warnings={sorted(ws)}"))
+    return out
+
+
 RULES = {
     "control.lti.poles_zeros": rule_poles_zeros,
     "control.lti.bode": rule_bode,
@@ -783,4 +894,5 @@ RULES = {
     "control.lti.convert": rule_convert,
     "control.lti.nyquist": rule_nyquist,
     "control.lti.dcgain": rule_dcgain,
+    "control.lti.balreal": rule_balreal,
 }

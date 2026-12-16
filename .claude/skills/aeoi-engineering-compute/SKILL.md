@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 94 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 95 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -73,6 +73,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - fitlm 默认自动加截距（`intercept = false` 可关闭），X 不要自带常数列；含 NaN 的行整行跳过。`intercept = false` 时 R² 的 SST 用 `Σy²`、F 对比零模型（MATLAB 的无截距约定）；精确拟合或极端病态时 `statistics_resolved = false`，标准误、t、p、R²、F 不可依赖。不返回残差、预测区间或模型对象。
   - intlinprog 的 `intcon` 是从 1 起算的列下标；变量缺省无界（同 MATLAB，不是 scipy 的 0）；本实现只做纯分支定界（无 cuts / presolve）。达到 `max_nodes` / `exec.timeout_ms` 且已有整数可行解时会返回 `optimal = false`、claim 为 `unverified`，此时 `fval` 不是已证明的最小值；整数容差缺省 1e-5、相对间隙容差缺省 1e-4。
   - residue 只做正向 `[r,p,k]=residue(b,a)`，不返回重数 e；极点按 roots 顺序、重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次。非精确重极点簇会返回 r/p/k 但 `residues_resolved = false`、claim `unverified`（精确零根不算簇）；高次/病态分式不要依赖留数。deconv 是两输入多项式长除法（u 被除式、v 除式，不是信号最小二乘反卷积），前导 0 会被去掉并警告；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)。
+  - balreal 只平衡严格稳定部分（连续 Re λ < 0，离散 |λ| < 1）；不稳定和边界（虚轴 / 单位圆）模态不做平衡，排在稳定块之后，g 对应位置为 `"Inf"`，并警告 `W.DOMAIN.UNSTABLE_SYSTEM`。输出用当前 MATLAB 的 `TL` / `TR`（不是旧 `T` / `Ti`）；它们不是逐元素唯一的。输入必须最小，否则 `E.DOMAIN.NONMINIMAL_REALIZATION`；MIMO tf 的块对角实现通常非最小，需要先给最小 ss。非 ss 输入会发 `W.DOMAIN.REALIZATION_DEPENDENT`。
   - 分布函数的尾概率用 `tail = upper` 直接算，不要用 1 − cdf（远尾会变成 0）；指数分布参数是均值 mu、Gamma 是尺度 b（同 MATLAB，不是速率）。
   - ttest 只给 y 时是成对检验（同 MATLAB ttest(x, y)）；独立两样本要写 `test = two_sample`，方差不等再加 `vartype = unequal`。报告时给 p 和区间，不要只说 h。
 - 线性代数：
@@ -97,11 +98,11 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（92 个）
+## 算子目录（95 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
-### 控制系统（26）
+### 控制系统（27）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | control_lti_convert | tf / ss / zpk | system, to | 在三种表示之间互转，并给出转换残差 |
@@ -129,6 +130,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_design_kalman | kalman / lqe / dlqe | A, C, Qn, Rn | 连续或离散由 type 指定 |
 | control_math_care / control_math_dare | care / icare、dare / idare | A, B, Q, R | Q 可以不定 |
 | control_math_lyap | lyap / dlyap | A, Q | 离散方程用 type = "discrete" |
+| control_lti_balreal | balreal | system | 平衡状态空间实现；稳定块在前，g 为稳定 Hankel 奇异值降序 + 不稳定 / 边界模态 "Inf"；输出 TL/TR（当前 MATLAB 命名）；要求最小实现，否则报 `E.DOMAIN.NONMINIMAL_REALIZATION`；MIMO tf 先转块对角实现、通常非最小 |
 
 ### 信号处理（15）
 | 工具 | MATLAB | 必填 | 要点 |

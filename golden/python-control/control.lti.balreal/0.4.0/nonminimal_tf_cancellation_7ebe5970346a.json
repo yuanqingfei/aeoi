@@ -1,0 +1,30 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.balreal",
+ "operator_version": "0.4.0",
+ "case_family": "nonminimal_tf_cancellation",
+ "request": {
+  "system": {
+   "kind": "tf",
+   "num": [
+    1.0,
+    3.0
+   ],
+   "den": [
+    1.0,
+    4.0,
+    3.0
+   ],
+   "ts": 0.0
+  }
+ },
+ "reference_env": {
+  "engine": "scipy.linalg ordered real Schur + Lyapunov + Cholesky/SVD; 60-digit mpmath Lyapunov cross-check on small cases",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "mpmath": "1.3.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; TL/TR are not unique (state signs / ordering inside equal Hankel singular values)"
+ },
+ "expected_error": "E.DOMAIN.NONMINIMAL_REALIZATION"
+}

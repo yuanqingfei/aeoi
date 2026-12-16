@@ -1050,6 +1050,36 @@ def m_residue_overclaim(r, env):         # a clustered-pole result claims residu
         checks["residues_resolved"] = True
 
 
+def m_balreal_g_wrong(r):                # first finite Hankel singular value shifted by 1e-6 relative
+    g = r.get("g")
+    if isinstance(g, dict) and isinstance(g.get("data"), list):
+        for i, x in enumerate(g["data"]):
+            if isinstance(x, (int, float)) and math.isfinite(x):
+                g["data"][i] = x * (1 + 1e-6) + 1e-9
+                break
+
+
+def m_balreal_TL_wrong(r):               # TL[0,0] shifted; TL·TR = I and the similarity both break
+    tl = r.get("TL")
+    if isinstance(tl, dict) and tl.get("data"):
+        tl["data"][0] = tl["data"][0] + 1e-6
+
+
+def m_balreal_unbalanced(r):             # stable-block B rows scaled by 1+1e-6; Gramians no longer = diag(g)
+    g, b = r.get("g"), r.get("B")
+    sysd = r.get("system")
+    b = sysd.get("B") if isinstance(sysd, dict) else b
+    if not (isinstance(g, dict) and isinstance(b, dict) and isinstance(b.get("data"), list)):
+        return
+    ns = sum(1 for x in g.get("data", []) if isinstance(x, (int, float)) and math.isfinite(x))
+    if ns <= 0 or len(b.get("shape", [])) != 2:
+        return
+    m = b["shape"][1]
+    for i in range(ns):
+        for j in range(m):
+            b["data"][i * m + j] = b["data"][i * m + j] * (1 + 1e-6)
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1215,6 +1245,9 @@ MUTANTS = {
     "residue_p_wrong": ("fit.poly.residue", m_residue_p_wrong),
     "residue_k_wrong": ("fit.poly.residue", m_residue_k_wrong),
     "residue_overclaim": ("fit.poly.residue", m_residue_overclaim),
+    "balreal_g_wrong": ("control.lti.balreal", m_balreal_g_wrong),
+    "balreal_TL_wrong": ("control.lti.balreal", m_balreal_TL_wrong),
+    "balreal_unbalanced": ("control.lti.balreal", m_balreal_unbalanced),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

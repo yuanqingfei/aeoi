@@ -30,7 +30,7 @@ KERNELS = [
     ("dense",    "done",    ["sum"],                  "kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差"),
     ("cdense",   "done",    ["dense"],                "kernels::cdense：复数 LU、复数奇异值、复数 QR"),
     ("svd",      "done",    ["dense"],                "kernels::svd：单边 Jacobi SVD"),
-    ("schur",    "done",    ["dense"],                "kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入）"),
+    ("schur",    "done",    ["dense"],                "kernels::schur：Hessenberg + Francis 双位移 QR；复 Schur（rsf2csf、complex_schur，v0.4.55 从 eig 移入）；稳定 / 不稳定不变子空间（有序复 Schur + 实基，v0.4.62）"),
     ("eig",      "done",    ["schur", "cdense"],      "kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur）"),
     ("fft",      "done",    ["libm"],                 "kernels::fft：基 2 / 混合基 / Bluestein"),
     ("expr",     "done",    ["libm"],                 "aeoi-numeric::expr：表达式求值与自动微分"),
@@ -108,7 +108,7 @@ add("控制", [
     ("d2c",       "control.lti.d2c",           "todo", ["logm", "lti"]),
     ("pade",      "control.lti.pade",          "done", ["lti", "dense"]),
     ("minreal",   "control.lti.minreal",       "todo", ["lti", "svd"]),
-    ("balreal",   "control.lti.balreal",       "todo", ["lyap", "svd"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 26）
+    ("balreal",   "control.lti.balreal",       "done", ["schur", "lyap", "svd", "dense", "op:ctrb/obsv"]),  # v0.4.62 (batch 26)
     ("ctrb/obsv", "control.analysis.ctrb_obsv","done", ["svd"]),
     ("lyap",      "control.math.lyap",         "done", ["lyap"]),
     ("dlyap",     "control.math.lyap（type=discrete）", "done", ["lyap"]),

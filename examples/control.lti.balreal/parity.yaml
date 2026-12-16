@@ -1,0 +1,23 @@
+# Parity test spec — control.lti.balreal 0.4.0 (AEOI v0.4.62-draft)
+operator: control.lti.balreal
+references:
+  - {engine: scipy, version: "scipy.linalg 1.12.0 (ordered real Schur, solve_continuous_lyapunov, solve_discrete_lyapunov, Cholesky/SVD)", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_balreal.py, golden_store: "golden/python-control/control.lti.balreal/0.4.0/*.json",
+     note: "stable/unstable split, stable Gramians and Hankel singular values of the stored f64 data; NOT MATLAB output"}
+  - {engine: mpmath, version: "mpmath 1.3.0, 60 decimal digits", role: cross_check, status: active,
+     note: "small stable blocks: Kronecker-system Lyapunov solve at 60 digits, g from eigenvalues of Wc·Wo; compared in the generator (≤ 1e-10 relative)"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "[sysb,g,TL,TR] = balreal(sys) (R2023b+ naming; unstable modes get g=Inf; Goal/Regularization options out of scope)"}
+runner: "cargo test --release -p aeoi-control --test parity_balreal"
+tolerance_class: T2
+compare:
+  g: "finite stable Hankel singular values: |Δg|/max(1,|g_ref|) ≤ 1e-10·max(1, g_max/g_min); unstable/boundary slots are \"Inf\"; stable block first, descending"
+  transformations: "TL/TR are not unique (state signs / ordering inside equal g). Checked: TL·TR = I, A_b = TL·A·TR, B_b = TL·B, C_b = C·TR, D_b = D, stable block first, cross blocks zero (all ≤ 1e-8)"
+  balance: "recomputed stable Gramians from the returned A_b, B_b, C_b: max(‖Wc − diag(g)‖_F, ‖Wo − diag(g)‖_F)/g_max ≤ 1e-8 (T2; a posteriori structural check; the golden scalar g is compared at T2)"
+  minimality: "non-minimal input realization: E.DOMAIN.NONMINIMAL_REALIZATION (ctrb/obsv SVD rank, same rule as ctrb_obsv)"
+  warnings: "W.DOMAIN.UNSTABLE_SYSTEM for any non-stable mode (including Re λ = 0 / |λ| = 1); W.DOMAIN.REALIZATION_DEPENDENT for tf/zpk input; W.VALIDATION.LEADING_ZEROS_STRIPPED when leading exact zeros are removed"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_control.py (rule_balreal)
+  recomputed: "the runner splits the request realization by eigenvalues, recomputes the stable Gramians from the returned ss, checks g against g_ref, TL·TR, the similarity, the block structure, balanced Gramians and the stable/unstable eigenvalue pattern; no self-reported trust value is used for accuracy"
+  equivalence: "a different balanced realization (state signs/ordering) is accepted; TL/TR and the balanced ss are not compared element-wise with a reference transformation"
+case_families:
+  - {name: "18 successes: stable continuous first/second order, complex pair, MIMO, defective Jordan, discrete first/MIMO, tf/zpk, leading zeros, static gain; mixed (diagonal/coupled/complex) and all-unstable; continuous zero boundary and discrete unit-circle boundary", n: 18, note: "5 tf/zpk cases carry W.DOMAIN.REALIZATION_DEPENDENT; 7 unstable/boundary cases carry W.DOMAIN.UNSTABLE_SYSTEM; one tf has leading zeros"}
+  - {name: errors, n: 6, expect: "NONMINIMAL_REALIZATION ×2 (ss and tf cancellation), IMPROPER_SYSTEM ×1, SCHEMA ×1 (missing system), SHAPE ×1 (A not square), INPUT_TOO_LARGE ×1 (n=101)"}

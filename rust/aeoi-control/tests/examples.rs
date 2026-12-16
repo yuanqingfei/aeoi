@@ -469,3 +469,38 @@ fn freq8_examples() {
         assert!(!e["error"]["remediation"].as_array().unwrap().is_empty(), "{op}: errors carry remediation");
     }
 }
+
+#[test]
+fn balreal_example() {
+    let h = HostCtx::default();
+    let dir = "examples/control.lti.balreal";
+    let env = call("control.lti.balreal", &read(&format!("{dir}/request.json")), &h);
+    assert_eq!(env["status"], "ok");
+    let pub_ = read(&format!("{dir}/response.success.json"));
+    assert_hash_on_same_platform(&env, &pub_, "balreal stable example: bitwise determinism on this platform");
+    let g: Vec<f64> = env["result"]["g"]["data"].as_array().unwrap().iter().map(f).collect();
+    let gref: Vec<f64> = read(&format!("{dir}/reference.python-control.json"))["request.json"]["g_ref"].as_array().unwrap().iter().map(f).collect();
+    assert_eq!(g.len(), gref.len());
+    for (a, b) in g.iter().zip(&gref) {
+        assert!((a - b).abs() <= 1e-10 * b.abs().max(1.0), "g {a} vs {b}");
+    }
+    assert_eq!(env["receipt"]["evidence"]["claim"], "verified");
+    // unstable / boundary modes: g has Inf, warning; tf: realization-dependent warning
+    for (rq, resp, warn) in [
+        ("request.unstable.json", "response.unstable.json", "W.DOMAIN.UNSTABLE_SYSTEM"),
+        ("request.tf.json", "response.tf.json", "W.DOMAIN.REALIZATION_DEPENDENT"),
+    ] {
+        let e = call("control.lti.balreal", &read(&format!("{dir}/{rq}")), &h);
+        assert!(e["status"] == "ok_with_warnings", "{rq}: {}", e["error"]);
+        assert!(e["warnings"].as_array().unwrap().iter().any(|w| w["code"] == warn), "{rq}: missing {warn}");
+        assert_hash_on_same_platform(&e, &read(&format!("{dir}/{resp}")), &format!("balreal {rq}: bitwise determinism on this platform"));
+    }
+    let u = call("control.lti.balreal", &read(&format!("{dir}/request.unstable.json")), &h);
+    assert_eq!(u["result"]["g"]["data"][1], "Inf");
+    // non-minimal realization
+    let e = call("control.lti.balreal", &read(&format!("{dir}/request.error.json")), &h);
+    assert_eq!(e["status"], "error");
+    assert_eq!(e["error"]["code"], "E.DOMAIN.NONMINIMAL_REALIZATION");
+    assert_eq!(e["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+    assert!(!e["error"]["remediation"].as_array().unwrap().is_empty());
+}

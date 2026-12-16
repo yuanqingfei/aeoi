@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/control.lti.balreal/0.4.0/output",
+  "type": "object",
+  "required": [
+    "system",
+    "g",
+    "TL",
+    "TR"
+  ],
+  "properties": {
+    "system": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
+      "description": "平衡后的 ss：稳定块在前、不稳定块在后；D 与 ts 不变；不稳定与边界模态未平衡"
+    },
+    "g": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "Hankel 奇异值 [n]：稳定块按降序在前，不稳定 / 边界模态为 Inf（允许 Inf）"
+    },
+    "TL": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "全阶状态变换 [n,n]（当前 MATLAB 命名）：x_b = TL·x；A_b = TL·A·TR、B_b = TL·B、C_b = C·TR、D_b = D"
+    },
+    "TR": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "[n,n] TL 的逆：x = TR·x_b；TL·TR = I"
+    }
+  }
+}

@@ -2,6 +2,49 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.62-draft（2026-12-16）
+
+起因：第 26 批，第 5 层的 `control.lti.balreal`（MATLAB 当前形式 `[sysb,g,TL,TR]=balreal(sys)`），把 `kernels::schur` 扩展出稳定 / 不稳定不变子空间；不新增内核。作者的决定（2026-12-16，两轮 AskUserQuestion）：只做 `balreal` 一个算子；按 MATLAB 处理不稳定模态（分离稳定部分，不稳定 / 边界模态 g = Inf）；要求输入实现最小，非最小报错；接受 ss/tf/zpk、连续 + 离散、MIMO；输出用当前 MATLAB 的 `TL`/`TR`（不输出旧 `T`/`Ti`）；稳定块在前、`g = [稳定 Hankel 奇异值降序…, Inf…]`；边界模态（连续 `Re λ = 0`、离散 `|λ| = 1`）算不稳定并发 `W.DOMAIN.UNSTABLE_SYSTEM`；稳定 / 不稳定分离放在现有 `kernels::schur` 里（内核总数仍 43）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.90（新） | BL-1 … BL-8：LTI 输入与 `max_states = 100`；tf/zpk 先按可控标准型（MIMO 为块对角）；严格稳定判据与边界；稳定块在前、全阶 `TL`/`TR`、`g` 降序 + `Inf`；Gramian / 平衡 / 相似关系；最小实现与 `E.DOMAIN.NONMINIMAL_REALIZATION`；`n = 0` 平凡情形；错误 / 警告与非有限输出；TL/TR 非唯一；后置条件与阈值；限制 |
+| 2 | 5.1 | 新错误码 `E.DOMAIN.NONMINIMAL_REALIZATION`（非最小实现；`retryable: true`，先最小化） |
+| 3 | 文件头、第 10 章索引、12.2 | v0.4.62-draft；10.90；`balreal` 完成；下一批第 6 层 |
+| 4 | 12.3、roadmap | 104 / 111（94%），95 个算子，43 个内核（39 已有、1 待新写、3 推迟）；`balreal` 完成，v0.5 还剩 7 个；`balreal` 依赖 `schur`、`lyap`、`svd`、`dense`、`op:ctrb/obsv`；`schur` 内核描述加入稳定 / 不稳定子空间 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::schur` | 新增 `StableSplit` / `stable_unstable_split`：有序复 Schur（复用 `complex_schur`）+ 酉 2×2 相邻交换（`complex_swap_adjacent`）+ 实部 / 虚部经 `svd_thin` 的稳定 / 不稳定不变子空间实正交基；全稳定 / 全不稳定 / 混合、缺陷 Jordan、复共轭对、边界；单元测试 |
+| `aeoi-control::ctrb_obsv` | `num_rank` 改为 `pub(crate)`，新增 `minimal` 助手（复用同一 Krylov 矩阵与 SVD 数值秩）；`balreal` 的 BL-4 复用，不另写 |
+| `aeoi-control::balreal`（新） | `control.lti.balreal`：稳定 / 不稳定分离、稳定块 Lyapunov（`lyap_refined`）、Cholesky + SVD 平方根平衡、`g` 降序 + `Inf`、全阶 `TL`/`TR`、边界 / 不稳定警告、非最小错误、`n = 0`、trust / guards；注册到 `aeoi-control::registry` |
+| `scripts/write_manifests.py` | manifest / schema、`max_states = 100`、errors、warnings、`RECEIPT`（`aeoi:balreal:ordered-schur-lyap-sqrt-balance`）、`GUARDS` / `COVERAGE`、`NONFINITE_ALLOWED["/g"]`、DESC；`E.DOMAIN.NONMINIMAL_REALIZATION` |
+| golden | `gen_golden_balreal.py`：24 例（18 成功、6 错误）。真值：scipy 有序实 Schur + Lyapunov + Cholesky/SVD；小规模稳定块用 60 位 mpmath 的 Kronecker Lyapunov 解交叉核对（相对差 ≤ 1e-10）。成功覆盖稳定连续一 / 二 / 复共轭 / MIMO / 缺陷 Jordan、离散一 / MIMO、tf / zpk / 前导 0 / 纯增益、混合（对角 / 耦合 / 复共轭 + 不稳定）、全不稳定、连续零边界、离散单位圆边界；错误覆盖非最小 ss、tf 零极点对消、improper、缺 system、A 非方阵、n = 101 |
+| parity 与示例 | `parity_balreal.rs` + `reports/parity-balreal.json`（24 例，worst g 误差 1.5e-15、最坏误差 / 容差 7.1e-7）；`examples/control.lti.balreal` 的 5 个请求 / 响应、reference、`parity.yaml`；`examples.rs` 的 `balreal_example` |
+| 一致性规则与变异 | `rule_balreal`：g 对 golden、TL·TR=I、相似关系、分块、运行器由返回的 ss 重算稳定 Gramian、稳定 / 不稳定特征值位置、警告；3 个代理变异 `balreal_g_wrong`、`balreal_TL_wrong`、`balreal_unbalanced` |
+| 文档 | `profiles/10.90-balreal.md`；README（104 / 111、95 个算子、2531 个 golden、2807 通过）；`conformance/README.md`（84 / 95 个算子有规则，175 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能目录 95 个；`aeoi-bridge::select` 的 95 工具注释与控制组标题 / 关键词；`spec-src.md`；roadmap 重新生成；`reports/receipts.json` 随测试更新 |
+
+**开发中发现的问题**
+
+- **`g` 的输出编码。** 第一版把 `g` 写成裸数组 `[0.5, "Inf"]`，而 output schema 的 `g` 是 Matrix；定向一致性里 18 个成功用例全部在 schema 校验处失败。改为 `dense_real_nd(&[n], &g)`（`{"dtype":"f64","shape":[n],"data":[…]}`），与矩阵 / 向量输出约定一致；golden / 示例 / 一致性规则的 `g_ref` 仍是数组，由规则解码。
+- **TL/TR 与 `sysb` 不唯一。** 状态符号、重奇异值对应的次序、平衡变换的左右约定都会改变它们；因此 golden 存 `g_ref`、`ss_ref`（原实现的 A/B/C/D），规则验证 `TL·TR=I`、`A_b=TL·A·TR` 等相似关系、稳定块在前且交叉块为零、稳定 Gramian = diag(g)、稳定 / 不稳定特征值位置，**不**逐元素比较 TL/TR。参考实现自身仍是 `bitwise`；一致性接受别的合法平衡实现。
+- **稳定 / 不稳定的边界。** 按作者选择，稳定只取严格 `Re λ<0` / `|λ|<1`；虚轴 / 单位圆上的模态按不稳定处理，`g=Inf` 并发 `W.DOMAIN.UNSTABLE_SYSTEM`。全稳定时不重排（`TL` 就是平衡变换）；全不稳定时不重排、`TL=TR=I`、`g` 全 `Inf`；只有混合系统才走 `stable_unstable_split`。
+- **最小实现的判定。** 输入最小性用与 `control.analysis.ctrb_obsv` 相同的 Krylov 矩阵 SVD 数值秩（`max(行,列)·ε·σ_max`）；稳定块再检查 `g_min ≤ max(n_s,1)·u·g_max`。MIMO tf 先转块对角可控标准型，通常非最小，会报 `E.DOMAIN.NONMINIMAL_REALIZATION`；需要 MIMO 时提供最小 ss。`n=0` 的纯增益允许（`g=[]`、`TL=TR=[]`、`B` 为 `[0,m]`、`C` 为 `[p,0]`）。
+- **`op:ctrb/obsv` 的依赖名。** `roadmap/targets.py` 的 MATLAB 行名是 `ctrb/obsv`（不是 `ctrb_obsv`），依赖里写 `op:ctrb_obsv` 会被 roadmap 生成器报 `unknown dependency`；已改为 `op:ctrb/obsv`。内核总数不变（`schur` 仍是 43 个之一）。
+- **truth 交叉核对。** scipy 的有序实 Schur / Lyapunov / Cholesky 是独立参考；对小规模稳定块另用 60 位 mpmath 解 Kronecker 形式的 Lyapunov 方程，算 `sqrt(eig(Wc·Wo))`，与 scipy 的 g 相对差 ≤ 1e-10（生成器内断言）。`control.lti.balreal` 的真值不是 MATLAB 的结果。
+- **`g` 的 `"Inf"` 是合法输出。** 已在 `nonfinite_allowed` 登记 `/g`；`all_finite` 后置条件把 `+Inf` 的 `g` 视为合法，`TL`、`TR`、`system` 仍必须有限。`balanced` 只检查稳定块；`ns=0` 时为真（空稳定块）。
+- **警告不使 claim 变成 unverified。** 有 `W.DOMAIN.UNSTABLE_SYSTEM` 时输出仍 verified；它是定义域 / 范围警告，不是后置条件失败。非 ss 输入的 `W.DOMAIN.REALIZATION_DEPENDENT` 同理。
+
+**结果**
+
+- 24 个新 golden：18 成功、6 错误。`parity_balreal` 24 / 24；最坏 g 相对误差 1.5e-15，最坏误差 / 容差 7.1e-7（TL·TR、相似关系、分块、平衡 Gramian 均在 1e-8 以内）。
+- 定向一致性 25 / 25（24 golden + 1 方法选择；没有默认值字段）；全量一致性 2807 通过 / 0 失败 / 203 跳过（3010 例）；全量 175 种代理变异（含 3 个新变异 `balreal_g_wrong`、`balreal_TL_wrong`、`balreal_unbalanced`）在本地通过，CI 再运行。
+- `cargo test --workspace --release` 退出码 0（含 `parity_balreal`、`balreal_example` 与 bridge/web 测试）；`validate_examples.py` 退出码 0（2194 个 golden 请求与全部示例）；roadmap 104 / 111（94%），95 个算子，43 个内核（39 已有、1 待新写、3 推迟），v0.5 还剩 7 个。
+
 ## v0.4.61-draft（2026-12-16）
 
 起因：复核 v0.4.59（`intlinprog`）与 v0.4.60（`residue`、`deconv`），两批都由 DeepSeek Harness 实现。全套验证在复核前通过：一致性 2780/0/203，172 种变异全量运行全部按预期。`intlinprog` 与 `deconv` 没有发现正确性问题；`residue` 对小留数的精度不足，本版修正。

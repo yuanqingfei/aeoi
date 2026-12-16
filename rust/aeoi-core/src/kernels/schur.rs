@@ -423,3 +423,179 @@ pub fn rsf2csf(q: DMatrix<f64>, t: DMatrix<f64>) -> ComplexSchur {
     }
     ComplexSchur { lam, first: is_block_first, u: uc, t: tc }
 }
+
+/// Real orthogonal stable / unstable split of a real matrix (spec 10.90 BL-2, v0.4.62).
+///
+/// Stable means Re(λ) < 0 for continuous time and |λ| < 1 for discrete time; eigenvalues on the
+/// stability boundary are classified as unstable. `t_sep` is orthogonal with the stable basis in rows
+/// `0..stable_dim` and the unstable basis in rows `stable_dim..n`; hence `t_sep A t_sepᵀ` is block
+/// diagonal with the stable block first.
+///
+/// Algorithm: complex Schur form (reusing `complex_schur`, which is the real Schur kernel plus
+/// rsf2csf), reorder the 1×1 diagonal blocks stable-first with unitary adjacent swaps, take a real
+/// orthonormal basis of each invariant subspace from the real and imaginary parts of the Schur
+/// vectors via the SVD kernel, and verify the cross blocks before returning.
+pub struct StableSplit {
+    pub t_sep: DMatrix<f64>,
+    pub stable_dim: usize,
+}
+
+fn complex_swap_adjacent(u: &mut DMatrix<C64>, t: &mut DMatrix<C64>, i: usize) {
+    let a = t[(i, i)];
+    let b = t[(i, i + 1)];
+    let d = t[(i + 1, i + 1)];
+    let diff = a - d;
+    let nrm = b.norm().hypot(diff.norm());
+    if nrm == 0.0 {
+        return;
+    }
+    // G = [[v0, -conj(v1)], [v1, conj(v0)]], v = [-b, a-d]/||[-b, a-d]||.
+    // T G has first column d·g1, so Gᴴ T G is upper triangular with diagonal (d, a).
+    let v0 = -b / nrm;
+    let v1 = diff / nrm;
+    let (g00, g01, g10, g11) = (v0, -v1.conj(), v1, v0.conj());
+    for r in 0..t.nrows() {
+        let (x, y) = (t[(r, i)], t[(r, i + 1)]);
+        t[(r, i)] = x * g00 + y * g10;
+        t[(r, i + 1)] = x * g01 + y * g11;
+    }
+    for c in 0..t.ncols() {
+        let (x, y) = (t[(i, c)], t[(i + 1, c)]);
+        t[(i, c)] = g00.conj() * x + g10.conj() * y;
+        t[(i + 1, c)] = g01.conj() * x + g11.conj() * y;
+    }
+    t[(i + 1, i)] = C64::new(0.0, 0.0);
+    for r in 0..u.nrows() {
+        let (x, y) = (u[(r, i)], u[(r, i + 1)]);
+        u[(r, i)] = x * g00 + y * g10;
+        u[(r, i + 1)] = x * g01 + y * g11;
+    }
+}
+
+fn real_realified_basis(u: &DMatrix<C64>, start: usize, rank: usize, n: usize) -> Option<DMatrix<f64>> {
+    if rank == 0 {
+        return Some(DMatrix::zeros(n, 0));
+    }
+    let mut m = DMatrix::zeros(n, 2 * rank);
+    for k in 0..rank {
+        for i in 0..n {
+            let z = u[(i, start + k)];
+            m[(i, 2 * k)] = z.re;
+            m[(i, 2 * k + 1)] = z.im;
+        }
+    }
+    let (s, sv, _) = crate::kernels::nalg::svd_thin(&m)?;
+    // The real and imaginary parts of rank Schur vectors span the rank-dimensional real subspace;
+    // require the first `rank` singular values to be clearly nonzero.
+    if s.len() < rank || s[rank - 1] <= n.max(2 * rank) as f64 * f64::EPSILON * s[0] {
+        return None;
+    }
+    let mut q = DMatrix::zeros(n, rank);
+    for k in 0..rank {
+        for i in 0..n {
+            q[(i, k)] = sv[(i, k)];
+        }
+    }
+    Some(q)
+}
+
+pub fn stable_unstable_split(a: &DMatrix<f64>, discrete: bool) -> Option<StableSplit> {
+    let n = a.nrows();
+    if n == 0 || a.ncols() != n {
+        return None;
+    }
+    let mut cs = complex_schur(a)?;
+    let is_stable = |z: C64| if discrete { z.norm() < 1.0 } else { z.re < 0.0 };
+    let mut i = 0;
+    while i < n {
+        if is_stable(cs.t[(i, i)]) {
+            i += 1;
+            continue;
+        }
+        let Some(k) = (i + 1..n).find(|&k| is_stable(cs.t[(k, k)])) else {
+            break;
+        };
+        let mut j = k;
+        while j > i {
+            complex_swap_adjacent(&mut cs.u, &mut cs.t, j - 1);
+            j -= 1;
+        }
+        i += 1;
+    }
+    let ns = (0..n).filter(|&k| is_stable(cs.t[(k, k)])).count();
+    if (0..ns).any(|k| !is_stable(cs.t[(k, k)])) || (ns..n).any(|k| is_stable(cs.t[(k, k)])) {
+        return None;
+    }
+    let us = real_realified_basis(&cs.u, 0, ns, n)?;
+    let uu = real_realified_basis(&cs.u, ns, n - ns, n)?;
+    let mut t_sep = DMatrix::zeros(n, n);
+    for i in 0..ns {
+        for k in 0..n {
+            t_sep[(i, k)] = us[(k, i)];
+        }
+    }
+    for i in 0..n - ns {
+        for k in 0..n {
+            t_sep[(ns + i, k)] = uu[(k, i)];
+        }
+    }
+    // Verify the real basis is orthogonal and block diagonalizes A (defensive; failures mean the
+    // Schur reorder or the realification lost accuracy).
+    let id = DMatrix::identity(n, n);
+    let orth = (&t_sep * t_sep.transpose() - &id).norm();
+    let an = a.norm().max(1.0);
+    if !(orth <= 1e-8 * n as f64) {
+        return None;
+    }
+    let sep = &t_sep * a * t_sep.transpose();
+    let mut cross: f64 = 0.0;
+    if ns > 0 && n > ns {
+        cross = cross.max(sep.view((0, ns), (ns, n - ns)).norm());
+        cross = cross.max(sep.view((ns, 0), (n - ns, ns)).norm());
+    }
+    if !(cross <= 1e-7 * an) {
+        return None;
+    }
+    Some(StableSplit { t_sep, stable_dim: ns })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lti::eigenvalues;
+
+    fn check_split(a: &DMatrix<f64>, discrete: bool, want_ns: usize) {
+        let sp = stable_unstable_split(a, discrete).expect("split");
+        assert_eq!(sp.stable_dim, want_ns);
+        let n = a.nrows();
+        let sep = &sp.t_sep * a * sp.t_sep.transpose();
+        let orth = (&sp.t_sep * sp.t_sep.transpose() - DMatrix::identity(n, n)).norm();
+        assert!(orth < 1e-10, "orth {orth}");
+        if want_ns > 0 && n > want_ns {
+            assert!(sep.view((0, want_ns), (want_ns, n - want_ns)).norm() < 1e-9);
+            assert!(sep.view((want_ns, 0), (n - want_ns, want_ns)).norm() < 1e-9);
+        }
+        let eig = eigenvalues(a);
+        let stable = |z: C64| if discrete { z.norm() < 1.0 } else { z.re < 0.0 };
+        assert_eq!(eig.iter().filter(|z| stable(**z)).count(), want_ns);
+    }
+
+    #[test]
+    fn split_stable_mixed_defective_complex_and_boundary() {
+        let d = |v: &[f64]| {
+            let n = v.len();
+            DMatrix::from_fn(n, n, |i, j| if i == j { v[i] } else { 0.0 })
+        };
+        check_split(&d(&[-1.0, -2.0, -3.0]), false, 3);
+        check_split(&d(&[1.0, 2.0]), false, 0);
+        check_split(&d(&[-1.0, 0.0, 2.0]), false, 1);
+        // stable complex pair + unstable real
+        check_split(&DMatrix::from_row_slice(3, 3, &[-1.0, 2.0, 0.0, -2.0, -1.0, 0.0, 0.0, 0.0, 1.0]), false, 2);
+        // defective stable block (-1 Jordan) + unstable block (1 Jordan)
+        check_split(&DMatrix::from_row_slice(4, 4, &[-1.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0]), false, 2);
+        // discrete unit-circle boundary is unstable
+        check_split(&d(&[0.5, 1.0, -1.0, 0.25]), true, 2);
+        check_split(&d(&[-0.5, 0.75]), true, 2);
+        check_split(&d(&[1.5, 2.0]), true, 0);
+    }
+}

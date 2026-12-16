@@ -1,0 +1,96 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "control.lti.balreal",
+ "operator_version": "0.4.0",
+ "case_family": "stable_zpk",
+ "request": {
+  "system": {
+   "kind": "zpk",
+   "z": [
+    [
+     -3.0,
+     0.0
+    ]
+   ],
+   "p": [
+    [
+     -1.0,
+     0.0
+    ],
+    [
+     -2.0,
+     0.0
+    ]
+   ],
+   "k": 2.0,
+   "ts": 0.0
+  }
+ },
+ "reference_env": {
+  "engine": "scipy.linalg ordered real Schur + Lyapunov + Cholesky/SVD; 60-digit mpmath Lyapunov cross-check on small cases",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "mpmath": "1.3.0",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; TL/TR are not unique (state signs / ordering inside equal Hankel singular values)"
+ },
+ "expected": {
+  "g_ref": [
+   1.5707381501496749,
+   0.07073815014967537
+  ],
+  "stable_count": 2,
+  "ss_ref": {
+   "A": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     2
+    ],
+    "data": [
+     -3.0,
+     -2.0,
+     1.0,
+     0.0
+    ]
+   },
+   "B": {
+    "dtype": "f64",
+    "shape": [
+     2,
+     1
+    ],
+    "data": [
+     1.0,
+     0.0
+    ]
+   },
+   "C": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     2
+    ],
+    "data": [
+     2.0,
+     6.0
+    ]
+   },
+   "D": {
+    "dtype": "f64",
+    "shape": [
+     1,
+     1
+    ],
+    "data": [
+     0.0
+    ]
+   }
+  },
+  "note": "g_ref from scipy; TL/TR not unique; consistency checks similarity, TL·TR=I, block diagonal and balanced Gramians; NOT MATLAB output",
+  "mpmath_cross_check_rel": 3.9237067348949154e-16
+ },
+ "expected_warnings": [
+  "W.DOMAIN.REALIZATION_DEPENDENT"
+ ]
+}

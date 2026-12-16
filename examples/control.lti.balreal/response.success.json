@@ -1,0 +1,268 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.balreal",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "system": {
+      "kind": "ss",
+      "A": {
+        "dtype": "f64",
+        "shape": [
+          2,
+          2
+        ],
+        "data": [
+          -0.7142857142857142,
+          1.7142857142857144,
+          -1.7142857142857144,
+          -4.285714285714284
+        ]
+      },
+      "B": {
+        "dtype": "f64",
+        "shape": [
+          2,
+          1
+        ],
+        "data": [
+          0.3779644730092272,
+          0.37796447300922714
+        ]
+      },
+      "C": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          2
+        ],
+        "data": [
+          0.3779644730092273,
+          -0.37796447300922714
+        ]
+      },
+      "D": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          0.0
+        ]
+      },
+      "ts": 0.0,
+      "time_unit": "s"
+    },
+    "g": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        0.09999999999999998,
+        0.01666666666666666
+      ]
+    },
+    "TL": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        1.511857892036909,
+        0.3779644730092272,
+        -1.1338934190276817,
+        0.37796447300922714
+      ]
+    },
+    "TR": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.3779644730092273,
+        -0.37796447300922714,
+        1.133893419027682,
+        1.5118578920369086
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "gramian_balance": {
+        "abs_fro": 3.332294980281256e-17,
+        "rel": 3.332294980281257e-16,
+        "threshold": 1e-08,
+        "definition": "max(‖T Wc Tᵀ − diag(g)‖_F, ‖T⁻ᵀ Wo T⁻¹ − diag(g)‖_F) / g_max（只对稳定块；ns = 0 时为 0）"
+      },
+      "transform_identity": {
+        "abs_fro": 4.1540741810552243e-16,
+        "rel": 1.0769821950883916e-16,
+        "threshold": 1e-08,
+        "definition": "‖TL·TR − I‖_F / max(‖TL‖_F·‖TR‖_F, 1)"
+      },
+      "block_coupling": {
+        "abs_fro": 0.0,
+        "rel": 0.0,
+        "threshold": 1e-08,
+        "definition": "max(‖A_b[0:ns, ns:n]‖_F, ‖A_b[ns:n, 0:ns]‖_F) / max(‖A_b‖_F, 1)"
+      },
+      "lyap_controllability": {
+        "rel": 8.525197584974703e-18,
+        "ok_threshold": 1e-08,
+        "failure_threshold": 1e-06,
+        "definition": "‖A_s Wc + Wc A_sᵀ + B_s B_sᵀ‖_F / (2‖A_s‖_F‖Wc‖_F + ‖B_s B_sᵀ‖_F)（离散同理）"
+      },
+      "lyap_observability": {
+        "rel": 1.5085016474170793e-16,
+        "ok_threshold": 1e-08,
+        "failure_threshold": 1e-06,
+        "definition": "‖A_sᵀ Wo + Wo A_s + C_sᵀ C_s‖_F / (2‖A_s‖_F‖Wo‖_F + ‖C_sᵀ C_s‖_F)（离散同理）"
+      }
+    },
+    "condition": {
+      "g_min": 0.01666666666666666,
+      "g_max": 0.09999999999999998,
+      "g_ratio": 0.16666666666666663,
+      "definition": "稳定块的 Hankel 奇异值（降序）；g_min/g_max 反映数值非最小化的距离"
+    },
+    "error_estimate": {
+      "g_min": 0.01666666666666666,
+      "g_max": 0.09999999999999998,
+      "basis": "后验：Hankel 奇异值由 Lyapunov Gramian 与 SVD 得到；平衡 Gramian 的相对残差见 residual.gramian_balance。平衡实现本身不唯一（状态符号 / 重奇异值次序）。"
+    },
+    "checks": {
+      "balanced": true,
+      "block_diagonal": true,
+      "transform_invertible": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:balreal:ordered-schur-lyap-sqrt-balance",
+      "routine": "balreal::solve (kernels::schur + sysalg::lyap_refined + kernels::svd + kernels::dense)",
+      "provenance": "aeoi://operators/control.lti.balreal/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "minimal",
+        "statement": "实现最小：可控性矩阵与可观性矩阵的 SVD 数值秩都为 n（非最小报 E.DOMAIN.NONMINIMAL_REALIZATION）",
+        "enforced_by": "error:E.DOMAIN.NONMINIMAL_REALIZATION"
+      },
+      {
+        "id": "strict_stability",
+        "statement": "稳定 = 严格 Re λ<0（连续）或 |λ|<1（离散）；边界模态按不稳定处理",
+        "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
+      },
+      {
+        "id": "realization_dependent",
+        "statement": "tf/zpk 先按可控标准型实现（MIMO 为块对角实现）；TL/TR 相对于该实现",
+        "enforced_by": "warning:W.DOMAIN.REALIZATION_DEPENDENT"
+      },
+      {
+        "id": "nonunique",
+        "statement": "TL/TR 与平衡表现在状态符号 / 重奇异值次序内不唯一；一致性验证相似关系、TL·TR=I 与平衡 Gramian，不要求逐元素等于参考变换",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "g_min": 0.01666666666666666,
+        "g_max": 0.09999999999999998
+      },
+      "basis": "后验：Hankel 奇异值由 Lyapunov Gramian 与 SVD 得到；平衡 Gramian 的相对残差见 residual.gramian_balance。平衡实现本身不唯一（状态符号 / 重奇异值次序）。"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "balanced": true,
+        "block_diagonal": true,
+        "transform_invertible": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "balanced": "full",
+        "block_diagonal": "full",
+        "transform_invertible": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:427dafa64144dbd22826d7525514a5a20962bdb0fe6c52a26a622b56c5ddb776",
+      "result": "sha256:a22a47d571e24f10e7c6592a6b647d668b0a975a37e502e992d25f3934357947",
+      "output_hash": "sha256:44a3d3dd982b95334da461918bb3bf09618c80753de4d4bb896f89d3b4794aa8",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.balreal@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:106d649d4a2d32b53791eaeb3a6dda5598597e3dbad4e92ca5e110bf363e9d96",
+    "output_hash": "sha256:44a3d3dd982b95334da461918bb3bf09618c80753de4d4bb896f89d3b4794aa8",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 14.920318
+  }
+}

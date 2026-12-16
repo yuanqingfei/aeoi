@@ -29,7 +29,7 @@ pub fn ctrb(a: &DMatrix<f64>, b: &DMatrix<f64>) -> DMatrix<f64> {
 }
 
 /// (rank, singular values descending, tol used, gap ratio σ_r/σ_{r+1})
-fn num_rank(m: &DMatrix<f64>, rtol: Option<f64>) -> (usize, Vec<f64>, f64, Option<f64>) {
+pub(crate) fn num_rank(m: &DMatrix<f64>, rtol: Option<f64>) -> (usize, Vec<f64>, f64, Option<f64>) {
     if m.is_empty() {
         return (0, vec![], 0.0, None);
     }
@@ -40,6 +40,19 @@ fn num_rank(m: &DMatrix<f64>, rtol: Option<f64>) -> (usize, Vec<f64>, f64, Optio
     let r = sv.iter().filter(|s| **s > tol).count();
     let gap = if r > 0 && r < sv.len() { Some(sv[r - 1] / sv[r].max(f64::MIN_POSITIVE)) } else { None };
     (r, sv, tol, gap)
+}
+
+/// Minimality of a state-space realization: controllability and observability matrices both full
+/// rank (same Krylov matrices and SVD rank rule as this operator; used by `control.lti.balreal`,
+/// which requires a minimal realization, spec 10.90 BL-4).
+pub(crate) fn minimal(a: &DMatrix<f64>, b: &DMatrix<f64>, c: &DMatrix<f64>) -> bool {
+    let n = a.nrows();
+    if n == 0 {
+        return true;
+    }
+    let kc = ctrb(a, b);
+    let ko = ctrb(&a.transpose(), &c.transpose());
+    num_rank(&kc, None).0 == n && num_rank(&ko, None).0 == n
 }
 
 impl Operator for CtrbObsv {
