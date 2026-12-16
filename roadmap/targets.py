@@ -195,7 +195,7 @@ add("非线性方程与优化", [
     ("fminunc",   "optim.local.fminunc",       "done", ["quasi", "expr"]),
     ("fmincon",   "optim.local.fmincon",       "done", ["qp", "expr"]),
     ("linprog",   "optim.linear.linprog",      "done", ["lp"]),
-    ("intlinprog","optim.linear.intlinprog",   "todo", ["milp"]),  # A 类（作者 2026-12-13）
+    ("intlinprog","optim.linear.intlinprog",   "todo", ["milp"]),  # A 类（作者 2026-12-13）；进行中：DeepSeek Harness 会话（2026-12-16，batch 24）
     ("quadprog",  "optim.quadratic.quadprog",  "done", ["qp"]),
     ("lsqnonlin", "optim.lsq.lsqnonlin",       "done", ["lsq", "expr"]),
     ("lsqlin",    "optim.lsq.lsqlin",          "done", ["qp", "dense"]),
