@@ -108,7 +108,7 @@ add("控制", [
     ("d2c",       "control.lti.d2c",           "todo", ["logm", "lti"]),
     ("pade",      "control.lti.pade",          "done", ["lti", "dense"]),
     ("minreal",   "control.lti.minreal",       "todo", ["lti", "svd"]),
-    ("balreal",   "control.lti.balreal",       "todo", ["lyap", "svd"]),
+    ("balreal",   "control.lti.balreal",       "todo", ["lyap", "svd"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 26）
     ("ctrb/obsv", "control.analysis.ctrb_obsv","done", ["svd"]),
     ("lyap",      "control.math.lyap",         "done", ["lyap"]),
     ("dlyap",     "control.math.lyap（type=discrete）", "done", ["lyap"]),
