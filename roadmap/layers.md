@@ -10,6 +10,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）；MATLAB resample 的滤波器、对齐与多相求和（v0.4.54） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
 | 0 | `peaks` | 已有 | — | kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43） |
+| 0 | `qz` | 已有 | — | 广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57）；自包含移植：与 schur 同属 Francis 型迭代，但变换须同时作用于 A、B，不能复用（v0.4.58 复核改依赖） |
 | 0 | `rk` | 已有 | — | kernels::rk：通用显式 Runge–Kutta 驱动（Butcher 表参数化）；Dormand–Prince 5(4)（同 scipy RK45）与 Bogacki–Shampine 3(2)（同 scipy RK23，v0.4.47）、稠密输出、刚性检测 |
 | 0 | `sum` | 已有 | — | kernels::sum：TwoSum、TwoProduct、Dot2、Neumaier 补偿求和 |
 | 1 | `conv` | 已有 | `sum` | kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44） |
@@ -36,7 +37,6 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
 | 3 | `milp` | 待新写 | `lp` | 混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入） |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
-| 3 | `qz` | 已有 | `dense`, `schur` | 广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57） |
 | 3 | `stiff` | v0.5 之后 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径 |
@@ -58,6 +58,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 1 | 微积分与 ODE | trapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 微积分与 ODE | cumtrapz | `calculus.quadrature.trapz` | 已有 | `sum` |
 | 1 | 微积分与 ODE | gradient | `calculus.diff.gradient` | 已有 | `diff` |
+| 1 | 线性代数 | eig(A,B) | `linalg.decomp.geig` | 已有 | `qz` |
 | 1 | 多项式、插值、拟合 | griddata | `interp.scattered.griddata` | v0.5 之后 | `delaunay` |
 | 2 | 信号 | fft/ifft | `signal.spectral.fft` | 已有 | `fft` |
 | 2 | 信号 | fft2/ifft2 | `signal.spectral.fft（二维）` | 已有 | `fft` |
@@ -112,7 +113,6 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 100 个（90%），由 91 �
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
-| 4 | 线性代数 | eig(A,B) | `linalg.decomp.geig` | 已有 | `qz` |
 | 4 | 线性代数 | sqrtm/logm | `linalg.func.sqrtm / linalg.func.logm` | 已有 | `logm` |
 | 4 | 统计 | cov/corrcoef | `stats.describe.cov` | 已有 | `stats`, `sum`, `eig` |
 | 4 | 非线性方程与优化 | fmincon | `optim.local.fmincon` | 已有 | `qp`, `expr` |

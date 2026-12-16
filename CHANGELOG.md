@@ -35,7 +35,8 @@
 
 - 一致性 2667 通过 / 0 失败 / 203 跳过（2870 例）；变异测试 163 种全部按预期（本地全量运行；v0.4.57 只在本地定向跑了新增的 6 种）；`cargo test --workspace --release`、`validate_examples.py`、`write_manifests.py` 均退出码 0。
 - 复核探针：`A`、`B` 各自 1e±300、相对 1e±300 的随机铅笔对 scipy 约 1e-15；奇异 B（末行 / 首列为 0、秩 2、`B = 0`）、奇异铅笔、`n = 1`、`n = 200` 正确；近奇异 B 的大特征值（条件差）与 mpmath 差 3.5e-3，scipy 差 5.7e-3，属问题本身的病态。
-- 未改、列给作者的事项：`fitlm` 在 `y` 乘 1e±200 时 SSE / SST 下溢或上溢，统计量变为 0 / NaN 并如实标为未验证（MATLAB 同样会溢出），可以改为先按 `max|y|` 缩放；`qz` 内核在 `roadmap/targets.py` 里登记的依赖是 `dense`、`schur`，实际实现是自包含的 EISPACK 移植。
+- 未改、列给作者的事项：`fitlm` 在 `y` 乘 1e±200 时 SSE / SST 下溢或上溢，统计量变为 0 / NaN 并如实标为未验证（MATLAB 同样会溢出），可以改为先按 `max|y|` 缩放（作者决定不改）。
+- 依赖表（作者 2026-12-15 同意）：`qz` 内核在 `roadmap/targets.py` 里的依赖由 `dense`、`schur` 改为 `[]`——EISPACK 的 QZ 四个子程序自包含，不调用 Hessenberg / QR 内核；它与 schur 同属 Francis 型迭代，但每步变换要同时作用于 A、B 并保持 B 上三角，不能复用 schur。`qz` 落到第 0 层，`geig` 由第 4 层落到第 1 层。这不涉及 RI-1：QZ 内部的变换不是别的算子的计算。
 
 ## v0.4.57-draft（2026-12-15）
 
