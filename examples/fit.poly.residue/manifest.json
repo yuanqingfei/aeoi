@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.poly.residue",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Partial-fraction expansion",
   "description": "部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。有非精确重极点簇时照常返回 r/p/k，但 residues_resolved = false、claim unverified（精确零根不算簇）。",
   "category": "analysis",
@@ -87,7 +87,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.poly.residue/0.5.0/credentials",
+  "credentials": "aeoi://operators/fit.poly.residue/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

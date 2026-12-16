@@ -1,6 +1,6 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1969,
+  "golden_successes": 1971,
   "golden_errors": 536,
   "claims_by_operator": {
     "calculus.diff.gradient": {
@@ -107,7 +107,7 @@
     },
     "fit.poly.residue": {
       "unverified": 4,
-      "verified": 14
+      "verified": 16
     },
     "fit.poly.roots": {
       "verified": 15

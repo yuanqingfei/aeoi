@@ -425,14 +425,86 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         }
     }
 
+    // Review of v0.4.60: the confluent system above is solved in coefficient space and is badly
+    // conditioned even for well-separated simple poles (random real poles of degree 15: residues wrong
+    // by 6e-5 while the coefficient reconstruction stayed small, so the claim was "verified"). Simple
+    // poles are therefore evaluated directly, r = N(p) / Π_{g≠j} (p − p_g)^{m_g} (N the proper numerator
+    // of the monic-normalized fraction), and the exact zero-root group from the Laurent series of
+    // N/Q at 0. The system's values are kept only for inexact clusters, which RE-4 already flags as
+    // unverified, or where a direct value is not finite.
+    if !residuals_zero {
+        let num_asc = asc_pad(&proper_src, n);
+        let col_of = |gi: usize, r: usize| mcols.iter().position(|(g, rr, _)| *g == gi && *rr == r);
+        let mut direct: Vec<Option<C64>> = vec![None; n];
+        for (gi, g) in groups.iter().enumerate() {
+            if g.cluster {
+                continue;
+            }
+            if g.m == 1 && !(g.p.re == 0.0 && g.p.im == 0.0 && nz > 0) {
+                if g.p.im < 0.0 {
+                    continue; // filled from its conjugate partner below when that partner exists
+                }
+                let v = direct_simple_residue(&num_asc, &groups.iter().map(|h| (h.p, h.m)).collect::<Vec<_>>(), gi);
+                if let (Some(c), Some(v)) = (col_of(gi, 1), v) {
+                    direct[c] = Some(v);
+                }
+            } else if nz > 0 && g.p.re == 0.0 && g.p.im == 0.0 {
+                // Exact zero root of multiplicity m = nz: N(s)/(s^m Q(s)), Q = a/s^m with Q(0) ≠ 0.
+                // The coefficient of s^-r is c_{m-r} of the power series N/Q.
+                let q_asc: Vec<f64> = q.iter().rev().copied().collect();
+                let m = g.m;
+                let mut c = vec![0.0f64; m];
+                for i in 0..m {
+                    let mut t = if i < num_asc.len() { num_asc[i] } else { 0.0 };
+                    for j in 1..=i {
+                        if j < q_asc.len() {
+                            t -= q_asc[j] * c[i - j];
+                        }
+                    }
+                    c[i] = t / q_asc[0];
+                }
+                if c.iter().all(|x| x.is_finite()) {
+                    for r in 1..=m {
+                        if let Some(col) = col_of(gi, r) {
+                            direct[col] = Some(C64::new(c[m - r], 0.0));
+                        }
+                    }
+                }
+            }
+        }
+        // Conjugate partners: an exactly conjugate simple pole gets the exact conjugate residue.
+        for (gi, g) in groups.iter().enumerate() {
+            if g.cluster || g.m != 1 || g.p.im >= 0.0 {
+                continue;
+            }
+            let partner = groups.iter().position(|h| !h.cluster && h.m == 1 && h.p == g.p.conj());
+            let v = match partner.and_then(|pi| col_of(pi, 1)).and_then(|c| direct[c]) {
+                Some(v) => Some(v.conj()),
+                None => direct_simple_residue(&num_asc, &groups.iter().map(|h| (h.p, h.m)).collect::<Vec<_>>(), gi),
+            };
+            if let (Some(c), Some(v)) = (col_of(gi, 1), v) {
+                direct[c] = Some(v);
+            }
+        }
+        for j in 0..n {
+            if let Some(v) = direct[j] {
+                residues[j] = v;
+            }
+        }
+    }
+
     // Reconstruct B from the terms and compare with the normalized input numerator.
     let cmp_len = bn.len().max(an.len());
     let mut bhat = vec![C64::new(0.0, 0.0); cmp_len];
+    // mag[deg] = Σ |term coefficients|: the size of what is summed, so that the residual is judged
+    // relative to the cancellation in the sum (scale-invariant; review of v0.4.60).
+    let mut mag = vec![0.0f64; cmp_len];
     for (j, (gi, _r, basis)) in mcols.iter().enumerate() {
         let _ = gi;
         for (deg, &v) in basis.iter().enumerate() {
             if deg < cmp_len {
                 bhat[deg] += residues[j] * v;
+                mag[deg] += residues[j].norm() * v.norm();
             }
         }
     }
@@ -442,6 +514,9 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         for (i, &av) in a_asc.iter().enumerate() {
             for (j, &kv) in k_asc.iter().enumerate() {
                 prod[i + j] += av * kv;
+                if i + j < cmp_len {
+                    mag[i + j] += (av * kv).abs();
+                }
             }
         }
         for (deg, &v) in prod.iter().enumerate() {
@@ -458,7 +533,8 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         let d = (bhat[i] - C64::new(v, 0.0)).norm();
         err = err.max(d);
     }
-    let reconstruction_error = err / bmax.max(1.0);
+    let scale_ref = bmax.max(mag.iter().copied().fold(0.0, f64::max));
+    let reconstruction_error = if scale_ref > 0.0 { err / scale_ref } else { err };
     if !reconstruction_error.is_finite() {
         return Err(ResidueError::NonFinite);
     }
@@ -473,6 +549,52 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         multiplicity.push(g.m);
     }
     Ok(ResidueResult { r, p, k, multiplicity, clusters, reconstruction_error })
+}
+
+/// r_j = N(p_j) / Π_{g≠j} (p_j − p_g)^{m_g} for a simple pole of a monic denominator, with the product
+/// kept as mantissa × 2^e so that it neither overflows nor underflows for high degree; None if the
+/// value is not finite.
+fn direct_simple_residue(num_asc: &[f64], poles: &[(C64, usize)], j: usize) -> Option<C64> {
+    let p = poles[j].0;
+    let mut h = C64::new(0.0, 0.0);
+    for &c in num_asc.iter().rev() {
+        h = h * p + C64::new(c, 0.0);
+    }
+    let mut mant = C64::new(1.0, 0.0);
+    let mut e: i32 = 0;
+    for (g, &(pg, mg)) in poles.iter().enumerate() {
+        if g == j {
+            continue;
+        }
+        let d = p - pg;
+        for _ in 0..mg {
+            mant *= d;
+            let mx = mant.re.abs().max(mant.im.abs());
+            if !(mx.is_finite() && mx > 0.0) {
+                return None;
+            }
+            let k = ((mx.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+            if !(-500..=500).contains(&k) {
+                let f = f64::from_bits(((1023 - k) as u64) << 52);
+                mant = C64::new(mant.re * f, mant.im * f);
+                e += k;
+            }
+        }
+    }
+    let mut v = h / mant;
+    // v · 2^-e, applied in steps so that the factor itself stays representable.
+    let mut rem = -e;
+    while rem != 0 {
+        let step = rem.clamp(-1000, 1000);
+        let f = f64::from_bits(((step + 1023) as u64) << 52);
+        v = C64::new(v.re * f, v.im * f);
+        rem -= step;
+    }
+    if v.re.is_finite() && v.im.is_finite() {
+        Some(v)
+    } else {
+        None
+    }
 }
 
 /// γ_k = k·u/(1 − k·u) (Higham 2002 §3.1).
@@ -719,5 +841,36 @@ mod tests {
 
         let d = residue(&[1.0, 2.0], &[2.0]).unwrap();
         assert!(d.p.is_empty() && d.r.is_empty() && eqd(&d.k, &[0.5, 1.0]));
+    }
+
+    #[test]
+    fn residue_simple_poles_componentwise() {
+        // Review of v0.4.60: 1/(s^24 + 1) has r_j = 1/(24 p_j^23) = −p_j/24; every residue must be
+        // accurate relative to itself (the coefficient-space system lost small residues).
+        let mut a = vec![0.0; 25];
+        a[0] = 1.0;
+        a[24] = 1.0;
+        let res = residue(&[1.0], &a).unwrap();
+        assert_eq!(res.clusters, 0);
+        for (r, p) in res.r.iter().zip(res.p.iter()) {
+            let want = -*p / 24.0;
+            assert!((*r - want).norm() <= 1e-13 * want.norm(), "{r:?} vs {want:?}");
+        }
+        // Exact conjugate poles get exactly conjugate residues.
+        for i in 0..res.p.len() {
+            if res.p[i].im < 0.0 {
+                let j = res.p.iter().position(|q| *q == res.p[i].conj()).unwrap();
+                assert_eq!(res.r[i], res.r[j].conj());
+            }
+        }
+        // Exact zero root of multiplicity 2 plus a simple pole:
+        // = (−1/4)/s + (1/2)/s^2 + (1/4)/(s+2).
+        let z = residue(&[1.0], &[1.0, 2.0, 0.0, 0.0]).unwrap();
+        let get = |p: f64, k: usize| {
+            z.p.iter().zip(z.r.iter()).filter(|(q, _)| q.re == p).nth(k).map(|(_, r)| *r).unwrap()
+        };
+        assert_eq!(get(-2.0, 0), C64::new(0.25, 0.0));
+        assert_eq!(get(0.0, 0), C64::new(-0.25, 0.0));
+        assert_eq!(get(0.0, 1), C64::new(0.5, 0.0));
     }
 }

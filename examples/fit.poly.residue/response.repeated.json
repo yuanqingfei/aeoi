@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.residue",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.1",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -16,7 +16,7 @@
       ],
       "data": [
         [
-          3.0000000000000013,
+          2.9999999999999987,
           0.0
         ],
         [
@@ -62,7 +62,7 @@
       "applicable": false
     },
     "residual": {
-      "reconstruction_error": 1.4802973661668753e-16,
+      "reconstruction_error": 3.4892723631076343e-16,
       "threshold": 1e-08,
       "definition": "‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
     },
@@ -72,7 +72,7 @@
     "error_estimate": {
       "applicable": true,
       "basis": "a_posteriori",
-      "reconstruction_error": 1.4802973661668753e-16,
+      "reconstruction_error": 3.4892723631076343e-16,
       "note": "部分分式展开是病态问题（MATLAB residue 文档也如此说明）；系数重构残差是后验指标，不保证极点 / 留数对输入的敏感性"
     },
     "checks": {
@@ -96,7 +96,7 @@
     "method": {
       "id": "aeoi:residue:roots-confluent-vandermonde",
       "routine": "poly::residue + kernels::dense",
-      "provenance": "aeoi://operators/fit.poly.residue/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.residue/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -129,7 +129,7 @@
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic",
       "bound": {
-        "reconstruction_error": 1.4802973661668753e-16
+        "reconstruction_error": 3.4892723631076343e-16
       },
       "basis": "a_posteriori"
     },
@@ -159,14 +159,14 @@
       ]
     },
     "fingerprint": {
-      "request": "sha256:cde49b3932e530160ac253a0bf4ab343fe299e23ad974d8f79b26bf29a6104cd",
-      "result": "sha256:794b4d50a8528794a0eae4fc146a153f278eba1a6f16dd8bcc60065bd013f10f",
-      "output_hash": "sha256:056d7d6b95b42fe7493fea6649b069d1dd4beaea14aece327adb8a7566976424",
+      "request": "sha256:d9cec195b7e8855abc65f00b231d486d9d2499b4575835c469cef29aa1703cb8",
+      "result": "sha256:381a3f74b48a22ba4776b4de0450a2c5d755da84a929eccd7f9ae515d52908fe",
+      "output_hash": "sha256:e95164dd38c28932098a9a0e40a98974b890d7eca13793cdef4b16541235bba0",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -210,7 +210,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:f8d687a0ef8ddcd9bab9fcc1eaa7f786f82d53cf4559e21af24afe3bb121397d",
-    "output_hash": "sha256:056d7d6b95b42fe7493fea6649b069d1dd4beaea14aece327adb8a7566976424",
+    "output_hash": "sha256:e95164dd38c28932098a9a0e40a98974b890d7eca13793cdef4b16541235bba0",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -224,6 +224,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 33.214940999999996
+    "wall_ms": 0.28182100000000004
   }
 }

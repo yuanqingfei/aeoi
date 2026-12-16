@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.residue",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.1",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -88,7 +88,7 @@
     "method": {
       "id": "aeoi:residue:roots-confluent-vandermonde",
       "routine": "poly::residue + kernels::dense",
-      "provenance": "aeoi://operators/fit.poly.residue/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.residue/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -144,14 +144,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:628f088b214c4dec517a7e4e4bd29d3f9e10d17e91f785771cf5d79f369fd6aa",
-      "result": "sha256:c86610f51698119e4d8ad6944fb1754101f92f0bc2d188c970c5b2de55f83e7c",
+      "request": "sha256:07020a6e4c6ce570758c85649e9ce03d46c35a7d215b874261812f2c57d4e90d",
+      "result": "sha256:7e898b39197cbb99f63905205363675333deffefc596b7e38f228a65c973f065",
       "output_hash": "sha256:93ca3fc8df689049608b214487fda50f87913607cb4cac887856eef8797dc12a",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -2526,6 +2526,9 @@ EXTRA_BUMP_53={"signal.spectral.fft":_bump_minor,"interp.grid.interp1":_bump_min
 # overflow or lose their eigenvectors), complex pairs are exact conjugates sharing one beta, and a NaN residual
 # fails residual_small. PATCH (G-3): ordinary results change only in the last bits of the pair members.
 EXTRA_BUMP_57={"linalg.decomp.geig":_bump_patch}
+# v0.4.60 review (RE-2, RE-4): residue evaluates simple-pole residues directly (componentwise accurate) and
+# judges the reconstruction relative to the summed terms. PATCH (G-3).
+EXTRA_BUMP_61={"fit.poly.residue":_bump_patch}
 EXTRA_BUMP_56={op:_bump_patch for op in (
     "control.analysis.ctrb_obsv",
     "control.analysis.loopsens",
@@ -2565,6 +2568,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_53: m["version"]=EXTRA_BUMP_53[op](m["version"])
     if op in EXTRA_BUMP_56: m["version"]=EXTRA_BUMP_56[op](m["version"])
     if op in EXTRA_BUMP_57: m["version"]=EXTRA_BUMP_57[op](m["version"])
+    if op in EXTRA_BUMP_61: m["version"]=EXTRA_BUMP_61[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

@@ -1,8 +1,8 @@
 # AEOI 跨实现一致性套件（v0.3）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.60-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.61-draft。
 
-**状态（2026-12-16，规范 v0.4.60-draft）**
+**状态（2026-12-16，规范 v0.4.61-draft）**
 
 - 83 / 94 个算子（88.3%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`lsim`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`
@@ -12,8 +12,8 @@
   - 微积分与 ODE：`ode.ivp.solve`（含 ode23）、`integral`、`integral2`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`intlinprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`fitlm`、`distribution.eval`、`ttest`、`pca`
-- 参考实现（Rust）：2780 通过 / 0 失败 / 203 跳过（2983 例）。
-- 变异测试：第二实现 8 种缺陷；参考实现 172 种改写。v0.4.58 的 163 种已全部按预期抓住或判定为等价；v0.4.59 的 3 种与 v0.4.60 的 6 种已在本地定向验证，全量由 CI 运行。
+- 参考实现（Rust）：2782 通过 / 0 失败 / 203 跳过（2985 例）。
+- 变异测试：第二实现 8 种缺陷；参考实现 172 种改写。全部 172 种在 v0.4.61 已全部按预期抓住或判定为等价（本地全量运行）。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，764 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
@@ -60,9 +60,9 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.60-draft，在 x86_64-linux 上运行。结果是 2780 通过 / 0 失败 / 203 跳过，共 2983 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.61-draft，在 x86_64-linux 上运行。结果是 2782 通过 / 0 失败 / 203 跳过，共 2985 个用例：
 
-- 1522 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy / mpmath）；
+- 1524 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy / mpmath）；
 - 983 个来自 `golden/mpmath`（高精度或精确有理数真值）；
 - 478 个由运行器派生，其中 384 个默认值用例、94 个方法选择用例（每个算子 1 个）。
 
@@ -110,7 +110,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | `linalg.func.sqrtm` | 28（mpmath，v0.4.55；4 例 v0.4.56） | `linalg.func.logm` | 28（mpmath，v0.4.55；4 例 v0.4.56） |
 | `linalg.decomp.geig` | 38（mpmath，v0.4.57；v0.4.58 +2） | `stats.regression.fitlm` | 23（mpmath，v0.4.57） |
 | `optim.linear.intlinprog` | 43（python-control，v0.4.59） | | |
-| `fit.poly.residue` | 29（python-control，v0.4.60；4 个 flagged 重复极点） | `fit.poly.deconv` | 29（python-control，v0.4.60） |
+| `fit.poly.residue` | 31（python-control，v0.4.60；4 个 flagged 重复极点；v0.4.61 +2） | `fit.poly.deconv` | 29（python-control，v0.4.60） |
 
 跳过的 203 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
 

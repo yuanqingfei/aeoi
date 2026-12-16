@@ -362,6 +362,36 @@ res_leading = residue_case(RES, "leading_zeros", [0.0, 1.0, 0.0], [(-2, 0, 1), (
                            warnings=["W.VALIDATION.LEADING_ZEROS_STRIPPED"])
 res_random_real = residue_case(RES, "random_distinct_real", [2.0, -1.0, 4.0, 3.0], [(-4, 0, 1), (-2, 0, 1), (3, 0, 1)])
 res_random_complex = residue_case(RES, "random_complex", [3.0, -2.0, 5.0, 1.0], [(-2, 1, 1), (1, 3, 1)])
+def truth_residue_coeffs(b, a):
+    """Truth for float-stored coefficients with simple poles: 60-digit roots of the stored a, r = b(p)/a'(p)."""
+    am = [mp.mpf(x) for x in a]
+    bm = [mp.mpf(x) for x in b]
+    rts = mp.polyroots(am, maxsteps=2000, extraprec=2000)
+    gap = min(abs(x - y) for i, x in enumerate(rts) for y in rts[i + 1:])
+    assert gap > mp.mpf("1e-3"), gap
+    da = [am[i] * (len(am) - 1 - i) for i in range(len(am) - 1)]
+    rts = sorted(rts, key=lambda z: (float(mp.re(z)), -float(mp.im(z))))
+    p_out = [mp.mpc(z) for z in rts]
+    r_out = [mp.polyval(bm, z) / mp.polyval(da, z) for z in p_out]
+    return {"p_ref": [[float(z.real), float(z.imag)] for z in p_out],
+            "r_ref": [[float(z.real), float(z.imag)] for z in r_out],
+            "k_ref": [], "multiplicity": [1] * len(p_out), "residues_resolved": True}
+
+
+def residue_coeff_case(saver, family, b, a):
+    request = {"b": enc([float(x) for x in b]), "a": enc([float(x) for x in a])}
+    saver.save(family, request, truth_residue_coeffs(b, a))
+    return request
+
+
+# Review of v0.4.60: the coefficient-space confluent system lost up to 6e-5 relative accuracy on
+# well-separated simple poles of a degree-15 denominator while its reconstruction residual stayed small
+# (claim "verified"). Truth: 60-digit roots of the stored coefficients and r = b(p)/a'(p).
+_rng = np.random.default_rng(3)
+res_rand15 = residue_coeff_case(RES, "random_coeffs_deg15", [1.0], np.real(np.poly(_rng.standard_normal(15))))
+res_rand15b = residue_coeff_case(RES, "random_coeffs_deg15_numerator", [1.0, -2.0, 3.0, 1.0],
+                                 np.real(np.poly(np.random.default_rng(11).standard_normal(15))))
+
 res_repeat = residue_case(RES, "repeated_real", [1.0, 2.0, 3.0], [(-2, 0, 1), (-1, 0, 2)], flagged=True)
 res_repeat3 = residue_case(RES, "repeated_real_three", [1.0], [(-1, 0, 3)], flagged=True)
 res_repeat_c = residue_case(RES, "repeated_complex", [1.0], [(-1, 2, 2)], flagged=True)
