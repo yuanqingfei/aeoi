@@ -1,6 +1,6 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 1909,
+  "golden_successes": 1911,
   "golden_errors": 493,
   "claims_by_operator": {
     "calculus.diff.gradient": {
@@ -122,7 +122,7 @@
     },
     "linalg.decomp.geig": {
       "unverified": 3,
-      "verified": 23
+      "verified": 25
     },
     "linalg.decomp.lu": {
       "verified": 10

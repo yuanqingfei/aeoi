@@ -7,9 +7,9 @@
 //! eigenvectors and transforms them back with Z. EISPACK is public domain (netlib); this is a direct
 //! Rust translation with 1-based internal storage so the index conventions stay auditable.
 //!
-//! The pair is scaled by an exact even power of two when max(|A|, |B|) is outside [2^-450, 2^450], so
-//! the Householder norm sums neither underflow nor overflow; the power-of-two scaling leaves the
-//! generalized eigenvalues and eigenvectors unchanged and alpha/beta are scaled back afterwards.
+//! A and B are scaled separately by exact even powers of two so that max|a_ij| and max|b_ij| lie in
+//! [1/2, 2]; the Householder norm sums and qzit's shift quantities then neither underflow nor
+//! overflow, the eigenvectors are unchanged, and alpha and beta are scaled back separately.
 //! Infinite eigenvalues (beta == 0, alpha != 0) and indeterminate ones (alpha == beta == 0) are
 //! represented by the caller as Inf / NaN in `values` while `alpha` and `beta` stay finite.
 use crate::lti::C64;
@@ -37,32 +37,32 @@ pub fn qz_geig(a0: &DMatrix<f64>, b0: &DMatrix<f64>, need_vectors: bool) -> Opti
     if b0.nrows() != n || b0.ncols() != n || a0.ncols() != n {
         return None;
     }
-    let mut amax = 0.0f64;
-    for x in a0.iter().chain(b0.iter()) {
-        amax = amax.max(x.abs());
-    }
-    let low = 2f64.powi(-450);
-    let high = 2f64.powi(450);
-    let (s, inv) = if amax.is_finite() && amax > 0.0 && (amax < low || amax > high) {
-        // An even power of two: its square root is also an exact power of two, so qzhes's
-        // normalisation and the deflation thresholds stay well-conditioned. The exponent comes
-        // from the bit pattern (same convention as lti::schur_robust, v0.4.56), not a math library.
-        let e = binary_exponent(amax);
-        let k = if e % 2 == 0 { e } else { e + 1 };
-        let k = k.clamp(-1022, 1022);
-        let pow2 = |p: i32| f64::from_bits(((p + 1023) as u64) << 52);
-        (pow2(-k), pow2(k))
-    } else {
-        (1.0, 1.0)
+    // A and B are scaled separately by exact even powers of two that bring max|a_ij| and max|b_ij|
+    // into [1/2, 2] (LAPACK dggev / dhgeqz scale A and B separately too). EISPACK's qzit forms shift
+    // quantities quadratic in a/b, so a pencil with ‖A‖/‖B‖ ≳ 1e154 overflowed and one with
+    // ‖A‖/‖B‖ ≲ 1e-190 lost its eigenvectors to underflow (review of v0.4.57). Scaling by 2^-ka and
+    // 2^-kb is exact; λ' = λ·2^(kb−ka), and alpha, beta are scaled back separately afterwards.
+    let pow2 = |p: i32| f64::from_bits(((p + 1023) as u64) << 52);
+    let even_exp = |m: &DMatrix<f64>| -> i32 {
+        let mx = m.iter().fold(0.0f64, |acc, x| acc.max(x.abs()));
+        if !(mx.is_finite() && mx > 0.0) {
+            return 0;
+        }
+        // The exponent comes from the bit pattern (same convention as lti::schur_robust, v0.4.56).
+        let e = binary_exponent(mx);
+        let k = if e % 2 == 0 { e } else { e - 1 };
+        k.clamp(-1020, 1020)
     };
+    let (ka, kb) = (even_exp(a0), even_exp(b0));
+    let (sa, sb) = (pow2(-ka), pow2(-kb));
     let nm = n + 1;
     let mut a = vec![0.0f64; nm * nm];
     let mut b = vec![0.0f64; nm * nm];
     let mut z = vec![0.0f64; nm * nm];
     for i in 1..=n {
         for j in 1..=n {
-            a[i * nm + j] = a0[(i - 1, j - 1)] * s;
-            b[i * nm + j] = b0[(i - 1, j - 1)] * s;
+            a[i * nm + j] = scale_pow2(a0[(i - 1, j - 1)], -ka, sa);
+            b[i * nm + j] = scale_pow2(b0[(i - 1, j - 1)], -kb, sb);
         }
     }
     for i in 1..=n {
@@ -89,9 +89,26 @@ pub fn qz_geig(a0: &DMatrix<f64>, b0: &DMatrix<f64>, need_vectors: bool) -> Opti
     }
     let mut alpha = Vec::with_capacity(n);
     let mut betas = Vec::with_capacity(n);
-    for i in 1..=n {
-        alpha.push(C64::new(alfr[i] * inv, alfi[i] * inv));
-        betas.push(beta[i] * inv);
+    let mut i = 1usize;
+    while i <= n {
+        if alfi[i] == 0.0 || i == n {
+            alpha.push(C64::new(scale_pow2(alfr[i], ka, pow2(ka)), scale_pow2(alfi[i], ka, pow2(ka))));
+            betas.push(scale_pow2(beta[i], kb, pow2(kb)));
+            i += 1;
+        } else {
+            // qzval gives the two members of a complex pair different betas, so alpha/beta of the
+            // pair were conjugate only up to rounding and the GG-3 ordering (positive imaginary part
+            // first) failed for most pairs. The pair now shares the beta of its positive-imaginary
+            // member and the other alpha is its exact conjugate (as LAPACK dhgeqz returns them).
+            let p = if alfi[i] > 0.0 { i } else { i + 1 };
+            let a = C64::new(scale_pow2(alfr[p], ka, pow2(ka)), scale_pow2(alfi[p], ka, pow2(ka)));
+            let bt = scale_pow2(beta[p], kb, pow2(kb));
+            alpha.push(a);
+            alpha.push(a.conj());
+            betas.push(bt);
+            betas.push(bt);
+            i += 2;
+        }
     }
     let mut vectors = Vec::with_capacity(n);
     if need_vectors {
@@ -116,6 +133,17 @@ pub fn qz_geig(a0: &DMatrix<f64>, b0: &DMatrix<f64>, need_vectors: bool) -> Opti
         }
     }
     Some(QzResult { alpha, beta: betas, vectors, sweeps })
+}
+
+/// x·2^k for k ∈ [−2040, 2040]: `f` is 2^k when k is a normal exponent; otherwise the product is
+/// formed in two exact power-of-two steps so neither factor under- or overflows.
+fn scale_pow2(x: f64, k: i32, f: f64) -> f64 {
+    if (-1022..=1023).contains(&k) && f != 0.0 && f.is_finite() {
+        return x * f;
+    }
+    let h = k / 2;
+    let p = |q: i32| f64::from_bits(((q + 1023) as u64) << 52);
+    x * p(h) * p(k - h)
 }
 
 /// e with x ∈ [2^(e−1), 2^e) for finite x > 0 (subnormals included), read from the bits.
@@ -263,6 +291,8 @@ fn qzhes(a: &mut [f64], b: &mut [f64], z: &mut [f64], n: usize, nm: usize) {
 
 /// EISPACK qzit: reduce the Hessenberg-triangular pencil to quasi-triangular form.
 /// Returns (epsb, number of QZ sweeps) or None on failure to converge in 30n iterations.
+// EISPACK's goto structure is a state machine here; some initial values are never read.
+#[allow(unused_assignments)]
 fn qzit(a: &mut [f64], b: &mut [f64], z: &mut [f64], n: usize, nm: usize) -> Option<(f64, u64)> {
     let mut anorm = 0.0f64;
     let mut bnorm = 0.0f64;
@@ -930,6 +960,8 @@ fn qzval(
 /// EISPACK qzvec: right eigenvectors of the quasi-triangular pencil, transformed back with Z.
 /// The output is left in `z`: for a real eigenvalue column i is real; for a complex pair the column
 /// with the positive imaginary part holds real part and the next column holds imaginary part.
+// EISPACK's goto structure is a state machine here; some initial values are never read.
+#[allow(unused_assignments)]
 fn qzvec(
     a: &[f64],
     b: &mut [f64],
@@ -1118,7 +1150,7 @@ fn qzvec(
         let mut s = 0.0;
         for ii in 1..=na {
             let i = en - ii;
-            let mut w = betm * a[i * nm + i] - alfm * b[i * nm + i];
+            let w = betm * a[i * nm + i] - alfm * b[i * nm + i];
             let mut r = 0.0;
             for j in m..=en {
                 r += (betm * a[i * nm + j] - alfm * b[i * nm + j]) * b[j * nm + en];
@@ -1292,6 +1324,37 @@ mod tests {
             let v = &r.vectors[i];
             let res = residual(&a, &b, lam, v);
             assert!(res < 1e-9, "i={i} lam={lam:?} residual={res}");
+        }
+    }
+
+    #[test]
+    fn separate_scaling_and_exact_conjugate_pairs() {
+        // Review of v0.4.57: ‖A‖/‖B‖ = 1e160 overflowed in qzit and ‖A‖/‖B‖ = 1e-200 lost the
+        // eigenvectors; complex pairs were conjugate only up to rounding.
+        let a1 = [1.0, 2.0, 0.0, 1.0, -3.0, 1.0, 1.0, 0.0, 0.0, 1.0, 2.0, -1.0, 1.0, 0.0, 1.0, 3.0];
+        let b1 = [2.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 3.0, 1.0, 0.0, 1.0, 0.0, 2.0];
+        let base = qz_geig(&DMatrix::from_row_slice(4, 4, &a1), &DMatrix::from_row_slice(4, 4, &b1), true).unwrap();
+        for (sa, sb) in [(1e80, 1e-80), (1e-200, 1.0), (1.0, 1e250), (1e300, 1e300)] {
+            let a = DMatrix::from_row_slice(4, 4, &a1).map(|x| x * sa);
+            let b = DMatrix::from_row_slice(4, 4, &b1).map(|x| x * sb);
+            let r = qz_geig(&a, &b, true).unwrap();
+            for i in 0..4 {
+                let lam = ratio(&r, i);
+                let want = ratio(&base, i) * (sa / sb);
+                assert!((lam - want).norm() <= 1e-13 * want.norm(), "scale ({sa},{sb}) i={i}: {lam:?} vs {want:?}");
+                assert!(r.vectors[i].iter().all(|z| z.re.is_finite() && z.im.is_finite()));
+                let res = residual(&a, &b, lam, &r.vectors[i]);
+                assert!(res < 1e-12, "scale ({sa},{sb}) i={i} residual={res}");
+            }
+            let mut i = 0;
+            while i < 4 {
+                if r.alpha[i].im != 0.0 {
+                    assert!(r.alpha[i].im > 0.0 && r.alpha[i + 1] == r.alpha[i].conj() && r.beta[i + 1] == r.beta[i]);
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
         }
     }
 }

@@ -2,6 +2,41 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.58-draft（2026-12-15）
+
+起因：按分工（实现由别的 AI 做，Claude 会话检查）复核 v0.4.57（DeepSeek Harness 的 `geig` / `fitlm`）。全套验证通过，`fitlm` 在常规与边界输入上对 mpmath 真值约 1e-15（病态设计的误差与 κ·u 相称），没有发现问题；`geig` 发现三处正确性问题，本版修正。
+
+**发现的问题（geig）**
+
+1. **‖A‖/‖B‖ 极端的一般铅笔。** 只做整体缩放时，EISPACK `qzit` 的位移量对 `a/b` 是二次的：随机 5×5 铅笔 `A·1e80, B·1e-80`（特征值约 1e160，可表示）报 `E.NUMERICAL.OVERFLOW`；`A·1e-200, B` 的右特征向量下溢成 NaN。v0.4.57 自测的 `1e±100` 相对量级用例是 2×2 三角铅笔，碰不到这条路径。
+2. **共轭对不精确共轭，GG-3 的“虚部为正在前”不成立。** `qzval` 给一对的两个成员不同的 `beta`，`alpha/beta` 只在舍入意义下共轭；排序按 `(Re, |Im|)` 时，实部小一个末位的负虚部成员排到前面。随机铅笔 225 对里 216 对不是精确共轭，其中约一半负虚部在前。一致性规则只做字典序比较，没抓到。
+3. **`residual_small` 对 NaN 失明。** 残差取最大值用 `f64::max`，NaN 被跳过；上面第 1 条的 NaN 特征向量仍得到 `residual_small = true`（只是框架的 E-11c 兜底把结果标成了未验证）。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.85 GG-2 | 整体缩放改为 `A`、`B` 分别按 2 的偶数次幂缩放到 `[1/2, 2]`（同 LAPACK dggev / dhgeqz 的做法）；`beta > 0` 而 `alpha/beta` 超出 f64 范围时报 `E.NUMERICAL.OVERFLOW`，不报成 `Inf` |
+| 2 | 10.85 GG-3 | 共轭对精确共轭：一对共用虚部为正成员的 `beta`，另一个 `alpha` 取精确共轭 |
+| 3 | 10.85 GG-5 | 残差为 NaN 或无穷时 `residual_small` 为 false |
+| 4 | 文件头、12.2 | v0.4.58-draft |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::qz` | 分别缩放（`scale_pow2` 分两步乘回，避免因子本身溢出）；输出时把共轭对规范为精确共轭；新单元测试 `separate_scaling_and_exact_conjugate_pairs`（四种量级组合）；EISPACK 状态机翻译留下的 unused-assignment 警告用 `#[allow]` 标注 |
+| `aeoi-numeric::geig` | NaN 感知的残差最大值；有限特征值溢出的检查 |
+| golden | `gen_golden_geig.py` 加 `general_ratio_huge`（4×4 一般铅笔 `A·1e80, B·1e-80`）、`general_A_tiny`（`A·1e-200, B`）；用原环境（py 3.10.13、numpy 1.26.3、scipy 1.12.0）生成，其余文件不变 |
+| 一致性规则与变异 | `rule_geig` 的排序检查加上共轭对检查（非实值必须成对相邻、正虚部在前、第二个与第一个的共轭相差 ≤ 1e-10·\|λ\|）；新代理变异 `geig_pair_flipped`（把一对换成负虚部在前并把其实部压低一个末位，字典序仍成立）。用旧二进制验证：新规则下 `general_*` 两例失败 |
+| 版本 | `linalg.decomp.geig` 0.5.0 → 0.5.1（PATCH，G-3；`EXTRA_BUMP_57`）：常规输入的结果只在共轭对成员的末位变化 |
+
+**结果**
+
+- 一致性 2667 通过 / 0 失败 / 203 跳过（2870 例）；变异测试 163 种全部按预期（本地全量运行；v0.4.57 只在本地定向跑了新增的 6 种）；`cargo test --workspace --release`、`validate_examples.py`、`write_manifests.py` 均退出码 0。
+- 复核探针：`A`、`B` 各自 1e±300、相对 1e±300 的随机铅笔对 scipy 约 1e-15；奇异 B（末行 / 首列为 0、秩 2、`B = 0`）、奇异铅笔、`n = 1`、`n = 200` 正确；近奇异 B 的大特征值（条件差）与 mpmath 差 3.5e-3，scipy 差 5.7e-3，属问题本身的病态。
+- 未改、列给作者的事项：`fitlm` 在 `y` 乘 1e±200 时 SSE / SST 下溢或上溢，统计量变为 0 / NaN 并如实标为未验证（MATLAB 同样会溢出），可以改为先按 `max|y|` 缩放；`qz` 内核在 `roadmap/targets.py` 里登记的依赖是 `dense`、`schur`，实际实现是自包含的 EISPACK 移植。
+
 ## v0.4.57-draft（2026-12-15）
 
 起因：第 23 批的两个目标：第 4 层的广义特征值 `linalg.decomp.geig`（`eig(A, B)`，新内核 `qz`）与线性回归模型摘要 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`；依赖由 `op:regress` 改为这三个内核后位于层 3）。作者的决定（2026-12-15）：`geig` 取 MATLAB 语义（接受奇异 B；无穷/不定特征值用 `Inf` / `NaN`，另回显有限的 `alpha`、`beta`；默认返回右特征向量）；`fitlm` 默认自动加截距，支持 `intercept = false`，NaN 行整行跳过，输出系数、标准误、t、p、R²、调整 R²、RMSE、SSE、SST、SSR、残差自由度、F 与 p，并给出系数名。

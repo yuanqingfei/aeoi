@@ -964,6 +964,23 @@ def m_geig_beta_negative(r):             # the first positive beta is negated (a
             break
 
 
+def m_geig_pair_flipped(r):             # first conjugate pair emitted negative-Im first, its Re nudged down so (Re, |Im|) still ascends
+    d = r["values"]["data"]; n = len(d)
+    for k in range(n - 1):
+        z = d[k]
+        if all(isinstance(x, (int, float)) for x in z) and z[1] > 0:
+            for key in ("values", "alpha"):
+                a = r[key]["data"]; a[k], a[k + 1] = a[k + 1], a[k]
+            r["values"]["data"][k][0] = r["values"]["data"][k][0] - abs(r["values"]["data"][k][0]) * 1e-15 - 1e-300
+            b = r["beta"]["data"]; b[k], b[k + 1] = b[k + 1], b[k]
+            v = r.get("vectors")
+            if v:
+                vd = v["data"]
+                for i in range(n):
+                    vd[i * n + k], vd[i * n + k + 1] = vd[i * n + k + 1], vd[i * n + k]
+            break
+
+
 def m_fitlm_b_wrong(r):                  # first coefficient off by 1e-6 relative
     d = r["b"]["data"]
     if d:
@@ -1133,6 +1150,7 @@ MUTANTS = {
     "geig_value_wrong": ("linalg.decomp.geig", m_geig_value_wrong),
     "geig_vectors_swapped": ("linalg.decomp.geig", m_geig_vectors_swapped),
     "geig_beta_negative": ("linalg.decomp.geig", m_geig_beta_negative),
+    "geig_pair_flipped": ("linalg.decomp.geig", m_geig_pair_flipped),
     "fitlm_b_wrong": ("stats.regression.fitlm", m_fitlm_b_wrong),
     "fitlm_se_wrong": ("stats.regression.fitlm", m_fitlm_se_wrong),
     "fitlm_r2_wrong": ("stats.regression.fitlm", m_fitlm_r2_wrong),

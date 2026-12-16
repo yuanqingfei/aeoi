@@ -133,6 +133,17 @@ impl Operator for Geig {
             .retryable(false));
         }
         let mut values: Vec<C64> = (0..n).map(|k| ratio(r.alpha[k], r.beta[k])).collect();
+        // alpha and beta are finite, but alpha/beta itself can leave the f64 range; such a finite
+        // eigenvalue must not be reported as Inf (which GG-4 reserves for beta = 0).
+        if (0..n).any(|k| r.beta[k] > 0.0 && !finite(values[k])) {
+            return Err(OpError::new(
+                "E.NUMERICAL.OVERFLOW",
+                "某个有限广义特征值 alpha/beta 超出 f64 范围（|λ| > 1.8e308），无法用数表示。",
+                "把 A 乘以一个较小的常数（或 B 乘以较大的常数）后再算；特征值随之按同一比例缩放。",
+            )
+            .path("/A")
+            .retryable(false));
+        }
         let mut order: Vec<usize> = (0..n).collect();
         order.sort_by(|&x, &y| {
             let (a, b) = (values[x], values[y]);
@@ -180,7 +191,12 @@ impl Operator for Geig {
                 let den = afro * beta[k].abs() + bfro * alpha[k].norm();
                 (fro_norm(&diff), den.max(f64::MIN_POSITIVE))
             };
-            worst = worst.max(res / den);
+            let q = res / den;
+            // NaN-aware maximum: a NaN or infinite residual (e.g. an eigenvector lost to
+            // under/overflow) must fail residual_small, not be skipped by f64::max.
+            if !(q <= worst) {
+                worst = if q.is_nan() { f64::INFINITY } else { q };
+            }
         }
         let threshold = 100.0 * n as f64 * U;
         let residual_small = !indeterminate && worst <= threshold;

@@ -1,0 +1,90 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.decomp.geig",
+ "operator_version": "0.4.0",
+ "case_family": "general_ratio_huge",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    4,
+    4
+   ],
+   "data": [
+    1e+80,
+    2e+80,
+    0.0,
+    1e+80,
+    -3e+80,
+    1e+80,
+    1e+80,
+    0.0,
+    0.0,
+    1e+80,
+    2e+80,
+    -1e+80,
+    1e+80,
+    0.0,
+    1e+80,
+    3e+80
+   ]
+  },
+  "B": {
+   "dtype": "f64",
+   "shape": [
+    4,
+    4
+   ],
+   "data": [
+    2e-80,
+    1e-80,
+    0.0,
+    0.0,
+    0.0,
+    1e-80,
+    1e-80,
+    0.0,
+    1e-80,
+    0.0,
+    2.9999999999999997e-80,
+    1e-80,
+    0.0,
+    1e-80,
+    0.0,
+    2e-80
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (B^-1 A / shift-invert) with scipy.linalg.eigvals cross-check",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "mpmath": "1.3.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values_true": [
+   [
+    6.555145205307835e+159,
+    1.1335454292077038e+160
+   ],
+   [
+    6.555145205307835e+159,
+    -1.1335454292077038e+160
+   ],
+   [
+    1.3444854794692166e+160,
+    1.2212801092540035e+159
+   ],
+   [
+    1.3444854794692166e+160,
+    -1.2212801092540035e+159
+   ]
+  ],
+  "value_rel_tol": 1e-09,
+  "value_abs_tol": 1e-300,
+  "residual_small": true
+ }
+}

@@ -2413,6 +2413,10 @@ EXTRA_BUMP_53={"signal.spectral.fft":_bump_minor,"interp.grid.interp1":_bump_min
 # two-step test (classical + Ahues–Tisseur) and scales inputs outside [2^-450, 2^450] by a power of two.
 # Bug fix with results inside the old tolerance class — PATCH (G-3) for every operator that reaches the kernel
 # (found by tracing all golden and example requests; most results are bitwise unchanged).
+# v0.4.57 review (GG-2, GG-3): geig scales A and B separately (pencils with an extreme ‖A‖/‖B‖ no longer
+# overflow or lose their eigenvectors), complex pairs are exact conjugates sharing one beta, and a NaN residual
+# fails residual_small. PATCH (G-3): ordinary results change only in the last bits of the pair members.
+EXTRA_BUMP_57={"linalg.decomp.geig":_bump_patch}
 EXTRA_BUMP_56={op:_bump_patch for op in (
     "control.analysis.ctrb_obsv",
     "control.analysis.loopsens",
@@ -2451,6 +2455,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_52: m["version"]=EXTRA_BUMP_52[op](m["version"])
     if op in EXTRA_BUMP_53: m["version"]=EXTRA_BUMP_53[op](m["version"])
     if op in EXTRA_BUMP_56: m["version"]=EXTRA_BUMP_56[op](m["version"])
+    if op in EXTRA_BUMP_57: m["version"]=EXTRA_BUMP_57[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

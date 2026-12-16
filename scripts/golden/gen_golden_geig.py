@@ -236,6 +236,13 @@ case("both_tiny", A0 * 1e-200, B0 * 1e-200)
 case("both_huge", A0 * 1e200, B0 * 1e200)
 case("mismatch_A_small_B_large", A0 * 1e-100, B0 * 1e100)
 case("mismatch_A_large_B_small", A0 * 1e100, B0 * 1e-100)
+# review of v0.4.57: general (non-triangular) pencils with an extreme ‖A‖/‖B‖ ratio. EISPACK qzit's
+# shift quantities are quadratic in a/b: 1e80/1e-80 overflowed (E.NUMERICAL.OVERFLOW) and 1e-200/1
+# returned NaN eigenvectors before A and B were scaled separately.
+A1 = np.array([[1.0, 2.0, 0.0, 1.0], [-3.0, 1.0, 1.0, 0.0], [0.0, 1.0, 2.0, -1.0], [1.0, 0.0, 1.0, 3.0]])
+B1 = np.array([[2.0, 1.0, 0.0, 0.0], [0.0, 1.0, 1.0, 0.0], [1.0, 0.0, 3.0, 1.0], [0.0, 1.0, 0.0, 2.0]])
+case("general_ratio_huge", A1 * 1e80, B1 * 1e-80)
+case("general_A_tiny", A1 * 1e-200, B1)
 
 # ------------------------------------------------------------------ singular B, infinite eigenvalues
 case("singular_B_diagonal", [[1.0, 0.0], [0.0, 2.0]], [[1.0, 0.0], [0.0, 0.0]],

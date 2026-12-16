@@ -177,6 +177,7 @@ PROXY_EXPECT = {
     "geig_value_wrong": ("linalg.decomp.geig", "finite generalized eigenvalues"),
     "geig_vectors_swapped": ("linalg.decomp.geig", "vectors: projective residual"),
     "geig_beta_negative": ("linalg.decomp.geig", "alpha, beta"),
+    "geig_pair_flipped": ("linalg.decomp.geig", "ordering"),
     "fitlm_b_wrong": ("stats.regression.fitlm", "b vs the 60-digit truth"),
     "fitlm_se_wrong": ("stats.regression.fitlm", "std_errors vs the 60-digit truth"),
     "fitlm_r2_wrong": ("stats.regression.fitlm", "r_squared vs the 60-digit truth"),

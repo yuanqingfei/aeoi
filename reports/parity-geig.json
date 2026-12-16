@@ -1,6 +1,6 @@
 {
   "operator": "linalg.decomp.geig",
-  "cases": 36,
+  "cases": 38,
   "error_cases": 10,
   "families": {
     "all_zero_pair": 1,
@@ -12,6 +12,8 @@
     "complex_pair": 1,
     "complex_pair_shifted": 1,
     "defective_jordan": 1,
+    "general_A_tiny": 1,
+    "general_ratio_huge": 1,
     "inf_B": 1,
     "infinite_plus_complex": 1,
     "mismatch": 1,
@@ -41,7 +43,7 @@
     "zero_matrix_A": 1
   },
   "worst_value_error_over_tolerance": 3.748947130757314e-6,
-  "worst_vector_residual": 2.96013389569545e-16,
+  "worst_vector_residual": 4.0056251153121864e-16,
   "reference": "mpmath 60-digit generalized eigenvalues of the stored f64 pencil (B^-1 A or shift-invert); scipy.linalg.eigvals cross-check where the pencil is regular. Not MATLAB.",
   "tolerance": "finite values: |Δλ| ≤ max(value_rel_tol·|λ_true|, value_abs_tol) (per-case; 1e-9 default, zero eigenvalues 1e-12); Inf/NaN counts exact; vectors residual ≤ 100·n·u"
 }

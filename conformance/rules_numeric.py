@@ -412,6 +412,21 @@ def rule_geig(case, env, manifest, req=None, expected=None):
     if truth.shape != (n,):
         return [fail("reference values_true: n entries", f"got {truth.shape}")]
     ordered = all(_geig_key(lam[k - 1]) <= _geig_key(lam[k]) for k in range(1, n))
+    # GG-3: for real A, B the non-real eigenvalues come in adjacent conjugate pairs, the member with
+    # positive Im first. A lexicographic (Re, |Im|) check alone accepts a pair whose real parts differ
+    # by rounding with the negative member first (review of v0.4.57: 216 of 225 random pairs).
+    k = 0; paired = True
+    while k < n:
+        z = lam[k]
+        if np.isfinite(z.real) and np.isfinite(z.imag) and z.imag != 0.0:
+            w = lam[k + 1] if k + 1 < n else complex("nan")
+            tol = 1e-10 * max(abs(z), 1e-300)
+            if not (z.imag > 0 and np.isfinite(w.real) and np.isfinite(w.imag) and abs(w - np.conj(z)) <= tol):
+                paired = False; break
+            k += 2
+        else:
+            k += 1
+    ordered = ordered and paired
     finite_g = lam[np.isfinite(lam.real) & np.isfinite(lam.imag)]
     finite_w = truth[np.isfinite(truth.real) & np.isfinite(truth.imag)]
     inf_g = sum(1 for z in lam if not np.isnan(z.real) and not np.isnan(z.imag) and (np.isinf(z.real) or np.isinf(z.imag)))

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.geig",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Generalized eigenvalues and eigenvectors",
   "description": "广义特征值问题 A·v = λ·B·v（= MATLAB 的 eig(A,B) 与 [V,D] = eig(A,B)）。A、B 为同阶实方阵；用 EISPACK 的 QZ 算法（Moler–Stewart 1973）：把 B 化为上三角、A 化为 Hessenberg，再用单/双位移 QZ 迭代把 A 化为拟上三角，qzval 给出 (α,β) 对角对，qzvec 求右特征向量。支持奇异 B：β = 0 且 α ≠ 0 对应无穷特征值，α = β = 0 对应不定特征值；values 中分别以 Inf / NaN 表示，同时回显有限的 alpha、beta（均为 f64 复数/实数）以便区分。values 是 c128 且可含非有限分量；vectors 为 [n,n]（第 k 列对应 values[k]），可用 vectors = false 关闭。排序同 eig：有限值按实部升序、共轭对相邻且虚部为正的在前，然后 Inf，最后 NaN。可对 A、B 的极端整体量级按 2 的偶数次幂缩放（不改变特征值与特征向量）；不估计广义特征值的条件数，也不返回 QZ 因子 Q、S、T、Z。",
   "category": "analysis",
@@ -95,7 +95,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.geig/0.5.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.geig/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
