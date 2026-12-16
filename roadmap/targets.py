@@ -154,7 +154,7 @@ add("信号", [
     ("xcorr",     "signal.spectral.xcorr",     "done", ["conv", "sum"]),
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
     ("periodogram","signal.spectral.pwelch（periodogram）", "done", ["window", "fft"]),  # B 类
-    ("ellip",     "signal.design.ellip",       "todo", ["iir", "ellipfn"]),  # A 类（作者 2026-12-13）
+    ("ellip",     "signal.design.ellip",       "todo", ["iir", "ellipfn"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 29）
     ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),
