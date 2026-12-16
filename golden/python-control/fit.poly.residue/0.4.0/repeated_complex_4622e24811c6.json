@@ -2,30 +2,28 @@
  "spec": "aeoi/0.4",
  "operator": "fit.poly.residue",
  "operator_version": "0.4.0",
- "case_family": "leading_zeros",
+ "case_family": "repeated_complex",
  "request": {
   "b": {
    "dtype": "f64",
    "shape": [
-    4
+    1
    ],
    "data": [
-    0.0,
-    0.0,
-    1.0,
-    0.0
+    1.0
    ]
   },
   "a": {
    "dtype": "f64",
    "shape": [
-    4
+    5
    ],
    "data": [
-    0.0,
     1.0,
-    3.0,
-    2.0
+    4.0,
+    14.0,
+    20.0,
+    25.0
    ]
   }
  },
@@ -40,34 +38,46 @@
  "expected": {
   "p_ref": [
    [
-    -2.0,
-    0.0
+    -1.0,
+    2.0
    ],
    [
     -1.0,
-    0.0
+    2.0
+   ],
+   [
+    -1.0,
+    -2.0
+   ],
+   [
+    -1.0,
+    -2.0
    ]
   ],
   "r_ref": [
    [
-    2.0,
+    0.0,
+    -0.03125
+   ],
+   [
+    -0.0625,
     0.0
    ],
    [
-    -1.0,
+    0.0,
+    0.03125
+   ],
+   [
+    -0.0625,
     0.0
    ]
   ],
   "k_ref": [],
   "multiplicity": [
-   1,
-   1
-  ],
-  "leading_zeros_removed_b": 1,
-  "leading_zeros_removed_a": 1,
-  "residues_resolved": true
- },
- "expected_warnings": [
-  "W.VALIDATION.LEADING_ZEROS_STRIPPED"
- ]
+   2,
+   2,
+   2,
+   2
+  ]
+ }
 }

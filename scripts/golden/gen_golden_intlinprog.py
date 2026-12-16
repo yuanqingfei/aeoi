@@ -483,7 +483,11 @@ save(
 save("missing_f", {"intcon": vec([1])}, expected_error="E.VALIDATION.SCHEMA")
 save("missing_intcon", {"f": vec([1.0])}, expected_error="E.VALIDATION.SCHEMA")
 save("f_empty", {"f": {"dtype": "f64", "shape": [0], "data": []}, "intcon": vec([1])}, expected_error="E.VALIDATION.SHAPE")
-save("intcon_empty", {"f": vec([1.0]), "intcon": {"dtype": "f64", "shape": [0], "data": []}}, expected_error="E.VALIDATION.SHAPE")
+# v0.4.63 (author 2026-12-16): an empty intcon is accepted, as in MATLAB, and the problem is solved as an LP.
+EMPTY = {"dtype": "f64", "shape": [0], "data": []}
+case("intcon_empty_is_lp", {"f": vec([1.0, -1.0]), "intcon": EMPTY, "A": mat([[1.0, 1.0]]), "b": vec([2.5]),
+                            "lb": vec([0.5, 0.0]), "ub": vec([3.0, 3.0])})
+save("intcon_empty_unbounded", {"f": vec([1.0]), "intcon": EMPTY}, expected_error="E.DOMAIN.UNBOUNDED")
 save("A_without_b", {"f": vec([1.0]), "intcon": vec([1]), "A": mat([[1.0]])}, expected_error="E.VALIDATION.SHAPE")
 save("b_without_A", {"f": vec([1.0]), "intcon": vec([1]), "b": vec([1.0])}, expected_error="E.VALIDATION.SHAPE")
 save("A_col_mismatch", {"f": vec([1.0, 1.0]), "intcon": vec([1]), "A": mat([[1.0, 1.0, 1.0]]), "b": vec([1.0])}, expected_error="E.VALIDATION.SHAPE")

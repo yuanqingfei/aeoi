@@ -2,18 +2,17 @@
  "spec": "aeoi/0.4",
  "operator": "fit.poly.deconv",
  "operator_version": "0.4.0",
- "case_family": "leading_zeros_both",
+ "case_family": "zero_dividend",
  "request": {
   "u": {
    "dtype": "f64",
    "shape": [
-    4
+    3
    ],
    "data": [
     0.0,
-    1.0,
-    2.0,
-    3.0
+    0.0,
+    0.0
    ]
   },
   "v": {
@@ -22,9 +21,9 @@
     3
    ],
    "data": [
-    0.0,
     1.0,
-    1.0
+    2.0,
+    3.0
    ]
   }
  },
@@ -38,16 +37,12 @@
  },
  "expected": {
   "q_ref": [
-   1.0,
-   1.0
+   0.0
   ],
   "r_ref": [
    0.0,
    0.0,
-   2.0
+   0.0
   ]
- },
- "expected_warnings": [
-  "W.VALIDATION.LEADING_ZEROS_STRIPPED"
- ]
+ }
 }

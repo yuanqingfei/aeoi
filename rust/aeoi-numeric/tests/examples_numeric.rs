@@ -1192,6 +1192,9 @@ fn deconv_example() {
     assert_eq!(lz["status"], "ok_with_warnings");
     assert_hash_on_same_platform(&lz, &read(&format!("{dir}/response.leading_zeros.json")), &format!("{op} leading zeros: bitwise example"));
     assert!(lz["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.VALIDATION.LEADING_ZEROS_STRIPPED"));
+    // MATLAB lengths (v0.4.63): u keeps its two leading zeros.
+    assert_eq!(lz["result"]["q"]["data"], serde_json::json!([0.0, 0.0, 3.0, 0.0]));
+    assert_eq!(lz["result"]["r"]["data"], serde_json::json!([0.0, 0.0, 0.0, 0.0, 0.0, 9.0]));
     let pr = call(op, &read(&format!("{dir}/request.proper.json")));
     assert_eq!(pr["status"], "ok");
     assert_hash_on_same_platform(&pr, &read(&format!("{dir}/response.proper.json")), &format!("{op} proper: bitwise example"));
@@ -1201,8 +1204,8 @@ fn deconv_example() {
     assert_eq!(er["error"]["code"], "E.VALIDATION.ZERO_DENOMINATOR");
 }
 
-/// v0.4.60: fit.poly.residue — distinct poles, improper with direct term, clustered/repeated poles
-/// (residues_resolved=false, claim unverified), zero denominator.
+/// v0.4.60: fit.poly.residue — distinct poles, improper with direct term, repeated poles (grouped like
+/// MATLAB since v0.4.63), zero denominator.
 #[test]
 fn residue_example() {
     let op = "fit.poly.residue";
@@ -1218,12 +1221,14 @@ fn residue_example() {
     assert_eq!(im["status"], "ok", "{}", im["error"]);
     assert_hash_on_same_platform(&im, &read(&format!("{dir}/response.improper.json")), &format!("{op} improper: bitwise example"));
     assert_eq!(im["result"]["k"]["data"], serde_json::json!([2.0, 1.0]));
+    // (s+1)^2 (s+2): grouped like MATLAB mpoles (v0.4.63), verified.
     let rp = call(op, &read(&format!("{dir}/request.repeated.json")));
-    assert_eq!(rp["status"], "ok_with_warnings");
+    assert_eq!(rp["status"], "ok", "{}", rp["warnings"]);
     assert_hash_on_same_platform(&rp, &read(&format!("{dir}/response.repeated.json")), &format!("{op} repeated: bitwise example"));
-    assert_eq!(rp["trust"]["checks"]["residues_resolved"], false);
-    assert_eq!(rp["receipt"]["evidence"]["claim"], "unverified");
-    assert!(rp["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.ACCURACY.CLUSTERED_ROOTS"));
+    for (g, w) in rp["result"]["r"]["data"].as_array().unwrap().iter().zip([3.0, -2.0, 2.0]) {
+        assert!((g[0].as_f64().unwrap() - w).abs() <= 1e-14 && g[1].as_f64().unwrap() == 0.0, "{g} vs {w}");
+    }
+    assert_eq!(rp["receipt"]["evidence"]["claim"], "verified");
     let er = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(er["error"]["code"], "E.VALIDATION.ZERO_DENOMINATOR");
 }

@@ -10,7 +10,7 @@
   "properties": {
     "u": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "被除式 u 的系数 [m]，最高次在前；有限实数"
+      "description": "被除式 u 的系数 [m]，最高次在前；有限实数；前导 0 保留（同 MATLAB，影响 q、r 的长度）"
     },
     "v": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.linear.intlinprog",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Mixed-integer linear programming",
   "description": "混合整数线性规划（= MATLAB intlinprog）：min fᵀx，s.t. A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub，intcon 中的变量取整数。intcon 是从 1 起算的列下标（同 MATLAB）；f、A、b、Aeq、beq、lb、ub 用 Matrix 编码（lb/ub 可含 \"Inf\" / \"-Inf\"，缺省全部无界，同 MATLAB）。纯分支定界：复用两阶段稠密单纯形求每个节点的 LP 松弛，best-bound 选节点、most-fractional 分支，整数容差缺省 1e-5、相对间隙容差缺省 1e-4、max_nodes 缺省 1e7（时间由 exec.timeout_ms 控制）。没有 cuts / presolve，不支持 x0 或 options 对象。relative_gap = (U−L)/(|U|+1)；optimal = true 只在树穷尽或相对间隙 ≤ 容差时出现。达到 max_nodes / 超时且已有整数可行解时，返回该可行解但 optimal = false，proven_optimal 后置条件为 false，claim 为 unverified；没有整数可行解时才报 E.RESOURCE.COMPUTE_LIMIT / TIMEOUT。若根 LP 松弛无界，先用目标 0 的可行性分支定界判断整数可行性：可行→E.DOMAIN.UNBOUNDED，不可行→E.DOMAIN.INFEASIBLE。",
   "category": "design",
@@ -96,7 +96,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.linear.intlinprog/0.5.0/credentials",
+  "credentials": "aeoi://operators/optim.linear.intlinprog/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

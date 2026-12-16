@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.poly.residue",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "title": "Partial-fraction expansion",
-  "description": "部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。有非精确重极点簇时照常返回 r/p/k，但 residues_resolved = false、claim unverified（精确零根不算簇）。",
+  "description": "部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。重极点按 MATLAB 的规则分组：相对距离 1e-3 以内的根当作一个重极点（取均值），不再标为未验证；近重根被当作重根时，系数重构残差会如实反映（作者 2026-12-16，v0.4.62）。",
   "category": "analysis",
   "tags": [
     "polynomial",
@@ -29,7 +29,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "去掉最高次精确 0 系数并按分母首项归一化；用 poly::roots 求分母的根，按重叠的包含圆盘分组（与 fit.poly.roots 相同的簇；精确零根单独成组）；直项由 poly::deconv 求得；在实 2n×2n 块形式上建立共轭 Vandermonde 系统，用 kernels::dense 的 LU 与迭代精化求解；同一重极点的留数按幂 1..m 排列。后置条件为系数重构残差 (‖B − (Σ r_i A/(s−p_i) + A k)‖∞ / max(1,‖B‖∞))。",
+    "algorithm": "去掉最高次精确 0 系数并按分母首项归一化；用 poly::roots 求分母的根，按 MATLAB mpoles 的规则分组（模降序，相对容差 1e-3，组内取均值；精确零根单独成组）；直项由 poly::deconv 求得；每组的留数由 Laurent 展开求（单极点即 N(p)/Π(p−p_h)^{m_h}，重极点同 MATLAB resi2），只有其值非有限时才退回实 2n×2n 共轭 Vandermonde 系统（kernels::dense 的 LU 与迭代精化）；同一重极点的留数按幂 1..m 排列。后置条件为系数重构残差 (‖B − (Σ r_i A/(s−p_i) + A k)‖∞ / max(‖B‖∞, 被求和项的模))。",
     "references": [
       {
         "type": "software",
@@ -87,7 +87,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.poly.residue/0.5.1/credentials",
+  "credentials": "aeoi://operators/fit.poly.residue/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -108,8 +108,7 @@
     "E.VALIDATION.METHOD_UNAVAILABLE"
   ],
   "warnings": [
-    "W.VALIDATION.LEADING_ZEROS_STRIPPED",
-    "W.ACCURACY.CLUSTERED_ROOTS"
+    "W.VALIDATION.LEADING_ZEROS_STRIPPED"
   ],
   "mcp": {
     "tool_name": "fit_poly_residue",
@@ -120,7 +119,7 @@
     }
   },
   "receipt": {
-    "method_id": "aeoi:residue:roots-confluent-vandermonde",
+    "method_id": "aeoi:residue:roots-mpoles-laurent",
     "assumptions": [
       {
         "id": "finite",
@@ -146,6 +145,11 @@
         "id": "ill_posed",
         "statement": "部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性",
         "enforced_by": "caller"
+      },
+      {
+        "id": "mpoles",
+        "statement": "相对距离 1e-3 以内的根按 MATLAB 当作一个重极点；真正分开的近重根被当作重根时，重构残差如实变大",
+        "enforced_by": "caller"
       }
     ],
     "exactness": {
@@ -154,21 +158,14 @@
     },
     "postconditions": [
       "reconstruction_small",
-      "residues_resolved",
       "all_finite"
     ],
     "coverage": {
       "reconstruction_small": "full",
-      "residues_resolved": "full",
       "all_finite": "full"
     },
     "guards": {
       "reconstruction_small": [
-        "/r",
-        "/p",
-        "/k"
-      ],
-      "residues_resolved": [
         "/r",
         "/p",
         "/k"

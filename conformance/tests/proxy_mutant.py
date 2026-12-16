@@ -1044,10 +1044,21 @@ def m_residue_k_wrong(r):                # direct-term coefficient shifted by 1
         kk["data"][0] = kk["data"][0] + 1.0
 
 
-def m_residue_overclaim(r, env):         # a clustered-pole result claims residues_resolved
+def m_residue_overclaim(r, env):         # a grouped near-repeated result claims reconstruction_small
     checks = (env.get("trust") or {}).get("checks") or {}
-    if checks.get("residues_resolved") is False:
-        checks["residues_resolved"] = True
+    if checks.get("reconstruction_small") is False:
+        checks["reconstruction_small"] = True
+
+
+def m_residue_small_r_wrong(r):          # the smallest residue off by 1e-6 relative (normwise invisible)
+    rr = r.get("r")
+    if isinstance(rr, dict) and len(rr.get("data") or []) > 1:
+        d = rr["data"]
+        mags = [abs(complex(x[0], x[1])) if isinstance(x[0], (int, float)) and isinstance(x[1], (int, float)) else float("inf") for x in d]
+        nz = [i for i, m in enumerate(mags) if 0 < m < float("inf")]
+        if nz and max(mags[i] for i in nz) > 1e3 * min(mags[i] for i in nz):
+            i = min(nz, key=lambda j: mags[j])
+            d[i][0] = d[i][0] * (1 + 1e-6) + mags[i] * 1e-6
 
 
 def m_balreal_g_wrong(r):                # first finite Hankel singular value shifted by 1e-6 relative
@@ -1244,6 +1255,7 @@ MUTANTS = {
     "residue_r_wrong": ("fit.poly.residue", m_residue_r_wrong),
     "residue_p_wrong": ("fit.poly.residue", m_residue_p_wrong),
     "residue_k_wrong": ("fit.poly.residue", m_residue_k_wrong),
+    "residue_small_r_wrong": ("fit.poly.residue", m_residue_small_r_wrong),
     "residue_overclaim": ("fit.poly.residue", m_residue_overclaim),
     "balreal_g_wrong": ("control.lti.balreal", m_balreal_g_wrong),
     "balreal_TL_wrong": ("control.lti.balreal", m_balreal_TL_wrong),

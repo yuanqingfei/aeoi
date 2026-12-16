@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "optim.linear.intlinprog",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -104,7 +104,7 @@
     "method": {
       "id": "aeoi:intlinprog:branch-and-bound-simplex",
       "routine": "intlinprog::solve (kernels::milp + kernels::lp)",
-      "provenance": "aeoi://operators/optim.linear.intlinprog/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.linear.intlinprog/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -176,14 +176,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:5f9d711a90d616dcdffb1cdea8a1c8732b8d06abef0e69f0dca2b33c24a5cdaf",
-      "result": "sha256:6686a522170d4ef732539d18d092bca21a5cb48538a29abc15b9aa9a55dcf46a",
+      "request": "sha256:d7979681c0ab175b060b5d2e32042fe847362152c9ee4959690c54005151e4eb",
+      "result": "sha256:1e5db8d15ddc840e84206af57851c997b3d9d394de4a63531792c4bf1d79af2b",
       "output_hash": "sha256:53022a2b5fb1518ea51ada4819709be663be124276137ea8c2ba9ceac612c8d2",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.linear.intlinprog@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.linear.intlinprog@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -2,6 +2,29 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.63-draft（2026-12-16）
+
+起因：作者对 v0.4.61 复核列出的五件事的决定（2026-12-16）：① `intlinprog` 的空 `intcon`、② `deconv` 的输出长度都跟 MATLAB 一致；③ `deconv` 商增长时给 `r` 加警告；④ `residue` 的近重根改成 MATLAB 的做法；⑤ 收紧 `residue` 的一致性规则。
+
+**③ 没有加警告，复核时的说法有误。** 实现时核对发现：v0.4.61 说“200 项随机 `u` 除以 2 次 `v` 时 `r` 的前向误差达 1e67”，这个误差是相对于 `‖u‖` 算的；那个例子里 `r` 本身约 1e83，相对于自身的误差约 2e-16，是准确的。商增长时余数通常同样增长，长除法对 `r` 的相对精度没有问题。只有当真实余数远小于被相消的项时，`r` 才相对不准，而这时的问题本身（余数对 `u` 的扰动）就是病态的，与 MATLAB 相同。按“误差估计超过 `1e-8·‖u‖`”加警告，会在 `r` 准确的情形（如 `s^60 + 1` 除以 `s − 10`）误报。因此没有加，列给作者再定。
+
+**规范与实现改动**
+
+| # | 算子 | 改动 |
+|---|---|---|
+| 1 | `optim.linear.intlinprog`（10.87 IL-1、IL-5） | 接受空 `intcon`，按 LP 求解（`kernels::milp` 去掉了空 `intcon` 的拒绝分支：根松弛本身就是整数可行的，无界时零目标的可行性搜索立即成功，报 `E.DOMAIN.UNBOUNDED`）；不再因空 `intcon` 报 `E.VALIDATION.SHAPE`。golden：`intcon_empty`（原为 SHAPE 错误）改为 `intcon_empty_is_lp`（成功，含连续变量取非整数值）与 `intcon_empty_unbounded`（UNBOUNDED） |
+| 2 | `fit.poly.deconv`（10.89 DV-1–DV-3） | `u` 的前导 0 保留：`q` 长 `len(u) − n + 1`（`len(u) < n` 时为 `[0]`）、`r` 长 `len(u)`，同 MATLAB；`deconv([0 0 1 2 3], [1 1])` 给 `q = [0 0 1 1]`、`r = [0 0 0 0 2]`。`v` 的前导 0 仍去掉并发警告（MATLAB 对此报错，这里保持宽松）。golden 的 3 例与示例 `leading_zeros` 改为 MATLAB 长度；一致性规则按 MATLAB 长度检查 |
+| 3 | `fit.poly.residue`（10.88 RE-2、RE-4–RE-7） | 重极点按 MATLAB `mpoles` 分组：按模从大到小，相距 ≤ `1e-3·|z₀|` 的根并为一组，取均值，再对 `a^(m−1)` 做 Newton 修正（`(s+1)³` 的均值 −1.0000027 → −1）；每组的留数由 Laurent 展开求（同 MATLAB `resi2`）。删去后置条件 `residues_resolved` 与 `W.ACCURACY.CLUSTERED_ROOTS`。`reconstruction_small` 改用分组后的模型分母 `Ã` 检查：`Ã` 与 `A` 的差、以及分子的重构，任一超过 1e-8 即失败——两个相距 5e-4 的不同极点被并为二重极点时（MATLAB 不提示），claim 为 unverified |
+| 4 | 一致性规则（`rule_residue`、`parity_residue.rs`） | p、r、k 按分量相对误差比较：`|x − ref| ≤ 1e-8·max(|ref|, 1e-12·max|ref|)`（原为 `1e-8·max(1, |ref|)`，对小留数不起作用：v0.4.60 的算法在 15 次随机分母上最小留数误差 6e-5，原规则仍通过）。4 个重复极点用例改为按数值比较；新增 `near_repeated_grouped`（只核对分组与未验证）。新代理变异 `residue_small_r_wrong`（把最小的留数改动 1e-6 相对误差，范数意义下看不出），只有分量规则能抓住；`residue_overclaim` 改为在近重根例上谎报 `reconstruction_small` |
+| 5 | 版本 | 三个算子各升 MINOR（G-2 / G-4，`EXTRA_BUMP_63`）：intlinprog 0.5.0 → 0.6.0，deconv 0.5.0 → 0.6.0，residue 0.5.1 → 0.6.0 |
+| 6 | 文件头、12.2 | v0.4.63-draft |
+
+**复核探针（修改后）**：`(s+1)²(s+2)`、`(s+1)³(s+3)`、`(s+2)⁴`、二重复共轭对的留数与精确值逐位一致或差 1 ulp，claim verified；15 / 25 次随机分母、模拟 Butterworth 4–20 阶、`s^N + 1`（N ≤ 40）的留数分量误差与 v0.4.61 相同（≤ 2e-8，Butterworth 20 阶）；Wilkinson 型 20 次多项式 reconstruction_small 失败，claim unverified。
+
+**结果**
+
+- 一致性 2809 通过 / 0 失败 / 203 跳过（3012 例）；变异测试 176 种全部按预期；`cargo test --workspace --release`、`validate_examples.py`、`write_manifests.py` 均退出码 0。
+
 ## v0.4.62-draft（2026-12-16）
 
 起因：第 26 批，第 5 层的 `control.lti.balreal`（MATLAB 当前形式 `[sysb,g,TL,TR]=balreal(sys)`），把 `kernels::schur` 扩展出稳定 / 不稳定不变子空间；不新增内核。作者的决定（2026-12-16，两轮 AskUserQuestion）：只做 `balreal` 一个算子；按 MATLAB 处理不稳定模态（分离稳定部分，不稳定 / 边界模态 g = Inf）；要求输入实现最小，非最小报错；接受 ss/tf/zpk、连续 + 离散、MIMO；输出用当前 MATLAB 的 `TL`/`TR`（不输出旧 `T`/`Ti`）；稳定块在前、`g = [稳定 Hankel 奇异值降序…, Inf…]`；边界模态（连续 `Re λ = 0`、离散 `|λ| = 1`）算不稳定并发 `W.DOMAIN.UNSTABLE_SYSTEM`；稳定 / 不稳定分离放在现有 `kernels::schur` 里（内核总数仍 43）。

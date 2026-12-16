@@ -2009,7 +2009,7 @@ intlin_in=ins("optim.linear.intlinprog",{"f":M,"intcon":M,"A":M,"b":M,"Aeq":M,"b
  "integer_tolerance":{"type":"number","exclusiveMinimum":0,"exclusiveMaximum":0.5,"default":1e-5,"x-aeoi-provenance":"convention","description":"整数容差：|x_j − round(x_j)| ≤ 该值即视为整数（缺省 1e-5）"},
  "relative_gap_tolerance":{"type":"number","minimum":0,"maximum":1,"default":1e-4,"x-aeoi-provenance":"convention","description":"相对间隙容差：(U−L)/(|U|+1) ≤ 该值即停止（缺省 1e-4，同 MATLAB）"},
  "max_nodes":{"type":"integer","minimum":1,"maximum":10000000,"default":10000000,"x-aeoi-provenance":"convention","description":"分支定界节点上限（缺省 1e7，同 MATLAB）"}},
- ["f","intcon"],{"x-aeoi-shape-constraints":["f: [n]，n ≥ 1","intcon: [k]，k ≥ 1，1-based，互异","A: [m, n]，b: [m]","Aeq: [me, n]，beq: [me]","lb, ub: [n]（缺省 ±Inf）"]},ver=V459)
+ ["f","intcon"],{"x-aeoi-shape-constraints":["f: [n]，n ≥ 1","intcon: [k]，k ≥ 0（空时按 LP 求解，同 MATLAB），1-based，互异","A: [m, n]，b: [m]","Aeq: [me, n]，beq: [me]","lb, ub: [n]（缺省 ±Inf）"]},ver=V459)
 intlin_out=outs("optim.linear.intlinprog",{
  "x":dict(M,description="最优或当前最好整数可行解 [n]，f64；intcon 中的分量都在 integer_tolerance 内接近整数"),
  "fval":{"type":"number","description":"fᵀx（当前最好整数可行解的目标值；optimal=false 时不是已证明的最小值）"},
@@ -2028,7 +2028,7 @@ B3.update({"optim.linear.intlinprog":(intlin,intlin_in,intlin_out)})
 DESC.update({
  "optim.linear.intlinprog":{
   "f":"目标系数 [n]（求最小：min fᵀx）；有限实数",
-  "intcon":"整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异且非空",
+  "intcon":"整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异；可以为空（同 MATLAB，按 LP 求解）",
   "A":"不等式约束矩阵 [m, n]，每行 A·x ≤ b",
   "b":"不等式右端 [m]",
   "Aeq":"等式约束矩阵 [me, n]",
@@ -2046,10 +2046,10 @@ R_DE46=[{"type":"software","cite":"MATLAB deconv 的公开文档（两输入多�
 R_RES46=[{"type":"software","cite":"MATLAB residue 的公开文档（[r,p,k]=residue(b,a)；重极点 resi2；正向与逆向；本版本只做正向）"},
  {"type":"textbook","cite":"A. V. Oppenheim, R. W. Schafer, Digital Signal Processing, Prentice-Hall 1975, p. 56（部分分式展开）"},
  {"type":"textbook","cite":"N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002（病态问题的后验残差）"}]
-v46_deconv=man("fit.poly.deconv","Polynomial long division","多项式长除法（= MATLAB deconv(u, v) 的两输入形式）：把 u 除以 v，返回商 q 和余数 r，使 u = conv(v, q) + r。u 是被除式、v 是除式；系数从最高次到常数项。最高次精确 0 系数会被去掉（警告）；q 长度为 max(1, len(u)−len(v)+1)，r 补零到 len(u)。只做多项式长除法，不支持 3 参数的 least-squares 反卷积。","analysis",["polynomial","deconv","division","long-division"],
- ["u、v 为有限实数一维 [m]/[n]，非空","v 不是零多项式","次数不超过 max_degree（按原始长度检查；前导 0 去掉后计入结果）"],
+v46_deconv=man("fit.poly.deconv","Polynomial long division","多项式长除法（= MATLAB deconv(u, v) 的两输入形式）：把 u 除以 v，返回商 q 和余数 r，使 u = conv(v, q) + r。u 是被除式、v 是除式；系数从最高次到常数项。长度同 MATLAB：u 的前导 0 保留，q 长度为 len(u)−len(v)+1（len(u) < len(v) 时为 [0]），r 的长度为 len(u)；v 的最高次精确 0 系数会被去掉（警告；MATLAB 对此报错）。只做多项式长除法，不支持 3 参数的 least-squares 反卷积。","analysis",["polynomial","deconv","division","long-division"],
+ ["u、v 为有限实数一维 [m]/[n]，非空","v 不是零多项式","次数不超过 max_degree（按原始长度检查）"],
  ["3 参数 least-squares 反卷积（deconv(u,v,method=...) / shape）","信号卷积反演的统计版本","复数系数","稀疏向量"],
- "去掉最高次精确 0 系数；按降幂长除法：q_k = r_k/v_0，随后 r_{k+j} ← r_{k+j} − q_k v_j；余数取最后 n−1 个系数并补零到 m 位，使 conv(v,q)+r=u。m<n 时 q=[0]、r=u。共享内核 poly::deconv。",
+ "v 去掉最高次精确 0 系数；对 u 去掉前导 0 后的部分按降幂长除法：q_k = r_k/v_0，随后 r_{k+j} ← r_{k+j} − q_k v_j；余数取最后 n−1 个系数并补零；再在 q、r 前补回 u 的前导 0 个数，使 q 长 len(u)−n+1、r 长 len(u)、conv(v,q)+r=u（同 MATLAB）。len(u)<n 时 q=[0]、r=u。共享内核 poly::deconv。",
  R_DE46,"poly::deconv (descending polynomial long division)","T1",{"max_degree":500},
  MAT_ERR+["E.VALIDATION.RANGE","E.VALIDATION.ZERO_DENOMINATOR","E.NUMERICAL.OVERFLOW"]+TAIL_ERR,
  ["W.VALIDATION.LEADING_ZEROS_STRIPPED"],sparse={},ver=V460,backend=BACK_NUM("poly::deconv"))
@@ -2057,13 +2057,13 @@ v46_deconv_in=ins("fit.poly.deconv",{"u":M,"v":M},["u","v"],
  {"x-aeoi-shape-constraints":["u: [m]","v: [n]，m,n ≥ 1"]},ver=V460)
 v46_deconv_out=outs("fit.poly.deconv",{"q":dict(M,description="商 q 的系数 [max(1, m−n+1)]，最高次在前；m<n 时为 [0]"),
  "r":dict(M,description="余数 r 的系数 [m]，补零到 u 的长度；m ≥ n 时前 m−n+1 个系数为 0")},["q","r"],ver=V460)
-v46_res=man("fit.poly.residue","Partial-fraction expansion","部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。有非精确重极点簇时照常返回 r/p/k，但 residues_resolved = false、claim unverified（精确零根不算簇）。","analysis",["polynomial","residue","partial-fraction","poles","residues"],
+v46_res=man("fit.poly.residue","Partial-fraction expansion","部分分式展开（= MATLAB residue(b, a) 的正向形式）：把 B(s)/A(s) 写成 Σ r_i/(s−p_i) + k(s)。只支持正向；不实现 residue(r,p,k) 逆向，也不返回重数。极点按 fit.poly.roots 顺序（实部升序、虚部降序），重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。去掉前导 0 后 len(b) < len(a) 时直项 k 为空，否则为长除法的商。部分分式展开本身是病态问题；返回后验的系数重构残差。重极点按 MATLAB 的规则分组：相对距离 1e-3 以内的根当作一个重极点（取均值），不再标为未验证；近重根被当作重根时，系数重构残差会如实反映（作者 2026-12-16，v0.4.62）。","analysis",["polynomial","residue","partial-fraction","poles","residues"],
  ["b、a 为有限实数一维，非空","a 不是零多项式","次数不超过 max_degree（按原始长度检查）","部分分式展开对近重根 / 系数扰动敏感（病态）"],
  ["逆向 residue(r,p,k)（本版本不支持）","重数 e 作为输出（重复极点可从 p 的重复与留数顺序推断）","复系数 b/a","高次病态多项式（建议改用状态空间或零极点表示）","residuez（z 域）"],
- "去掉最高次精确 0 系数并按分母首项归一化；用 poly::roots 求分母的根，按重叠的包含圆盘分组（与 fit.poly.roots 相同的簇；精确零根单独成组）；直项由 poly::deconv 求得；在实 2n×2n 块形式上建立共轭 Vandermonde 系统，用 kernels::dense 的 LU 与迭代精化求解；同一重极点的留数按幂 1..m 排列。后置条件为系数重构残差 (‖B − (Σ r_i A/(s−p_i) + A k)‖∞ / max(1,‖B‖∞))。",
- R_RES46,"poly::residue (roots + confluent Vandermonde + dense LU)","T2",{"max_degree":200},
+ "去掉最高次精确 0 系数并按分母首项归一化；用 poly::roots 求分母的根，按 MATLAB mpoles 的规则分组（模降序，相对容差 1e-3，组内取均值；精确零根单独成组）；直项由 poly::deconv 求得；每组的留数由 Laurent 展开求（单极点即 N(p)/Π(p−p_h)^{m_h}，重极点同 MATLAB resi2），只有其值非有限时才退回实 2n×2n 共轭 Vandermonde 系统（kernels::dense 的 LU 与迭代精化）；同一重极点的留数按幂 1..m 排列。后置条件为系数重构残差 (‖B − (Σ r_i A/(s−p_i) + A k)‖∞ / max(‖B‖∞, 被求和项的模))。",
+ R_RES46,"poly::residue (roots + MATLAB mpoles grouping + Laurent expansion)","T2",{"max_degree":200},
  MAT_ERR+["E.VALIDATION.RANGE","E.VALIDATION.ZERO_DENOMINATOR","E.NUMERICAL.SINGULAR","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.OVERFLOW"]+TAIL_ERR,
- ["W.VALIDATION.LEADING_ZEROS_STRIPPED","W.ACCURACY.CLUSTERED_ROOTS"],sparse={},ver=V460,backend=BACK_NUM("poly::residue + kernels::dense"))
+ ["W.VALIDATION.LEADING_ZEROS_STRIPPED"],sparse={},ver=V460,backend=BACK_NUM("poly::residue + kernels::dense"))
 v46_res_in=ins("fit.poly.residue",{"b":M,"a":M},["b","a"],
  {"x-aeoi-shape-constraints":["b: [n_b]","a: [n_a]，n_b,n_a ≥ 1"]},ver=V460)
 v46_res_out=outs("fit.poly.residue",{"r":dict(M,description="留数 r，c128 [n]；与 p 一一对应；同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列"),
@@ -2071,7 +2071,7 @@ v46_res_out=outs("fit.poly.residue",{"r":dict(M,description="留数 r，c128 [n]
  "k":dict(M,description="直项 k，f64 [n_k]；deg b < deg a 时为空 [0]；否则为 b/a 的长除法商")},["r","p","k"],ver=V460)
 B3.update({"fit.poly.deconv":(v46_deconv,v46_deconv_in,v46_deconv_out),"fit.poly.residue":(v46_res,v46_res_in,v46_res_out)})
 DESC.update({
- "fit.poly.deconv":{"u":"被除式 u 的系数 [m]，最高次在前；有限实数","v":"除式 v 的系数 [n]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"},
+ "fit.poly.deconv":{"u":"被除式 u 的系数 [m]，最高次在前；有限实数；前导 0 保留（同 MATLAB，影响 q、r 的长度）","v":"除式 v 的系数 [n]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"},
  "fit.poly.residue":{"b":"分子 b 的系数 [n_b]，最高次在前；有限实数；最高次精确 0 会去掉","a":"分母 a 的系数 [n_a]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"},
 })
 
@@ -2444,13 +2444,13 @@ COVERAGE["optim.linear.intlinprog"]={"primal_feasible":"full","integer_feasible"
 RECEIPT["fit.poly.deconv"]={"method_id":"aeoi:deconv:polynomial-long-division",
  "assumptions":[A("finite","u、v 的系数有限","error:E.VALIDATION.NON_FINITE"),A("nonzero_divisor","v 不是零多项式","error:E.VALIDATION.ZERO_DENOMINATOR"),A("leading_zeros_stripped","最高次精确 0 被去掉，次数按去掉后计","warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"),A("order","系数按降幂排列（最高次在前）","caller")],
  "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstruction_small","all_finite"]}
-RECEIPT["fit.poly.residue"]={"method_id":"aeoi:residue:roots-confluent-vandermonde",
- "assumptions":[A("finite","b、a 的系数有限","error:E.VALIDATION.NON_FINITE"),A("nonzero_denominator","a 不是零多项式","error:E.VALIDATION.ZERO_DENOMINATOR"),A("leading_zeros_stripped","最高次精确 0 被去掉，次数按去掉后计","warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"),A("order","系数按降幂排列（最高次在前）","caller"),A("ill_posed","部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性","caller")],
- "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstruction_small","residues_resolved","all_finite"]}
+RECEIPT["fit.poly.residue"]={"method_id":"aeoi:residue:roots-mpoles-laurent",
+ "assumptions":[A("finite","b、a 的系数有限","error:E.VALIDATION.NON_FINITE"),A("nonzero_denominator","a 不是零多项式","error:E.VALIDATION.ZERO_DENOMINATOR"),A("leading_zeros_stripped","最高次精确 0 被去掉，次数按去掉后计","warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"),A("order","系数按降幂排列（最高次在前）","caller"),A("ill_posed","部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性","caller"),A("mpoles","相对距离 1e-3 以内的根按 MATLAB 当作一个重极点；真正分开的近重根被当作重根时，重构残差如实变大","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstruction_small","all_finite"]}
 GUARDS["fit.poly.deconv"]={"reconstruction_small":["/q","/r"],"all_finite":["/q","/r"]}
-GUARDS["fit.poly.residue"]={"reconstruction_small":["/r","/p","/k"],"residues_resolved":["/r","/p","/k"],"all_finite":["/r","/p","/k"]}
+GUARDS["fit.poly.residue"]={"reconstruction_small":["/r","/p","/k"],"all_finite":["/r","/p","/k"]}
 COVERAGE["fit.poly.deconv"]={"reconstruction_small":"full","all_finite":"full"}
-COVERAGE["fit.poly.residue"]={"reconstruction_small":"full","residues_resolved":"full","all_finite":"full"}
+COVERAGE["fit.poly.residue"]={"reconstruction_small":"full","all_finite":"full"}
 # v0.4.62: balreal (10.90)
 RECEIPT["control.lti.balreal"]={"method_id":"aeoi:balreal:ordered-schur-lyap-sqrt-balance",
  "assumptions":LTI_A+[A("minimal","实现最小：可控性矩阵与可观性矩阵的 SVD 数值秩都为 n（非最小报 E.DOMAIN.NONMINIMAL_REALIZATION）","error:E.DOMAIN.NONMINIMAL_REALIZATION"),A("strict_stability","稳定 = 严格 Re λ<0（连续）或 |λ|<1（离散）；边界模态按不稳定处理","warning:W.DOMAIN.UNSTABLE_SYSTEM"),A("realization_dependent","tf/zpk 先按可控标准型实现（MIMO 为块对角实现）；TL/TR 相对于该实现","warning:W.DOMAIN.REALIZATION_DEPENDENT"),A("nonunique","TL/TR 与平衡表现在状态符号 / 重奇异值次序内不唯一；一致性验证相似关系、TL·TR=I 与平衡 Gramian，不要求逐元素等于参考变换","caller")],
@@ -2561,6 +2561,13 @@ EXTRA_BUMP_57={"linalg.decomp.geig":_bump_patch}
 # v0.4.60 review (RE-2, RE-4): residue evaluates simple-pole residues directly (componentwise accurate) and
 # judges the reconstruction relative to the summed terms. PATCH (G-3).
 EXTRA_BUMP_61={"fit.poly.residue":_bump_patch}
+# v0.4.63 (author 2026-12-16, MATLAB conventions): intlinprog accepts an empty intcon (LP); deconv keeps u's
+# leading zeros (MATLAB lengths); residue groups poles like MATLAB mpoles (1e-3) without the cluster flag.
+# Results change for some inputs: MINOR (G-2 / G-4).
+def _bump_minor_reset(v):  # SemVer: MINOR resets PATCH (residue 0.5.1 → 0.6.0)
+    a,b,c=v.split(".")
+    return f"{a}.{int(b)+1}.0"
+EXTRA_BUMP_63={"optim.linear.intlinprog":_bump_minor_reset,"fit.poly.deconv":_bump_minor_reset,"fit.poly.residue":_bump_minor_reset}
 EXTRA_BUMP_56={op:_bump_patch for op in (
     "control.analysis.ctrb_obsv",
     "control.analysis.loopsens",
@@ -2601,6 +2608,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_56: m["version"]=EXTRA_BUMP_56[op](m["version"])
     if op in EXTRA_BUMP_57: m["version"]=EXTRA_BUMP_57[op](m["version"])
     if op in EXTRA_BUMP_61: m["version"]=EXTRA_BUMP_61[op](m["version"])
+    if op in EXTRA_BUMP_63: m["version"]=EXTRA_BUMP_63[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

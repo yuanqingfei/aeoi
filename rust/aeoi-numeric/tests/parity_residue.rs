@@ -1,6 +1,7 @@
 //! fit.poly.residue (spec v0.4.60, 10.88) against known-root mpmath 60-digit Taylor residues.
 //! Golden: golden/python-control/fit.poly.residue/0.4.0 (scripts/golden/gen_golden_residue_deconv.py).
-//! Clustered/repeated-pole cases are returned with residues_resolved = false and claim unverified;
+//! Repeated poles are grouped like MATLAB mpoles and compared numerically (v0.4.63); a near-repeated case
+//! merged by the grouping must fail reconstruction_small;
 //! their values are not compared numerically here (only the pole grouping and flags are).
 use aeoi_core::HostCtx;
 use serde_json::{json, Value};
@@ -40,8 +41,14 @@ fn groups(v: &[(f64, f64)]) -> Vec<usize> {
     out
 }
 
-fn one(got: f64, want: f64) -> f64 {
-    (got - want).abs() / (1e-8 * want.abs().max(1.0))
+/// Componentwise relative error over the 1e-8 tolerance (author 2026-12-16, v0.4.63); `floor` keeps exact
+/// zeros comparable (1e-12·max|ref| of the vector).
+fn one(got: f64, want: f64, floor: f64) -> f64 {
+    (got - want).abs() / (1e-8 * want.abs().max(floor).max(1e-300))
+}
+
+fn cfloor(v: &[(f64, f64)]) -> f64 {
+    1e-12 * v.iter().map(|z| z.0.hypot(z.1)).fold(0.0, f64::max)
 }
 
 #[test]
@@ -83,27 +90,30 @@ fn parity_residue() {
         assert_eq!(k.len(), kref.len(), "{fam}: direct-term count");
         assert_eq!(groups(&p), groups(&pref), "{fam}: pole grouping");
         if flagged {
+            // v0.4.63: distinct poles merged by MATLAB's grouping; the reconstruction must fail honestly.
             flagged_n += 1;
             assert_eq!(env["status"], "ok_with_warnings", "{fam}: {}", env["error"]);
-            assert_eq!(env["trust"]["checks"]["residues_resolved"], false, "{fam}");
+            assert_eq!(env["trust"]["checks"]["reconstruction_small"], false, "{fam}: {}", env["trust"]);
             assert_eq!(env["receipt"]["evidence"]["claim"], "unverified", "{fam}");
-            assert!(got_w.contains(&"W.ACCURACY.CLUSTERED_ROOTS"), "{fam}: {got_w:?}");
-            assert_eq!(env["trust"]["checks"]["reconstruction_small"], true, "{fam}: {}", env["trust"]);
             continue;
         }
         let warned = !want_warnings.is_empty();
         assert_eq!(env["status"], if warned { "ok_with_warnings" } else { "ok" }, "{fam}: {} {}", env["error"], env["warnings"]);
-        assert_eq!(env["trust"]["checks"]["residues_resolved"], true, "{fam}");
         assert_eq!(env["trust"]["checks"]["reconstruction_small"], true, "{fam}: {}", env["trust"]);
         assert_eq!(env["receipt"]["evidence"]["claim"], "verified", "{fam}");
+        let (fp, fr) = (cfloor(&pref), cfloor(&rref));
+        let fk = 1e-12 * kref.iter().map(|x| x.abs()).fold(0.0, f64::max);
+        let cw = |g: (f64, f64), w: (f64, f64), f: f64| -> f64 {
+            ((g.0 - w.0).hypot(g.1 - w.1)) / (1e-8 * w.0.hypot(w.1).max(f).max(1e-300))
+        };
         for (g, w) in p.iter().zip(&pref) {
-            worst = worst.max(one(g.0, w.0)).max(one(g.1, w.1));
+            worst = worst.max(cw(*g, *w, fp));
         }
         for (g, w) in r.iter().zip(&rref) {
-            worst = worst.max(one(g.0, w.0)).max(one(g.1, w.1));
+            worst = worst.max(cw(*g, *w, fr));
         }
         for (g, w) in k.iter().zip(&kref) {
-            worst = worst.max(one(*g, *w));
+            worst = worst.max(one(*g, *w, fk));
         }
     }
     let report = json!({
@@ -113,7 +123,7 @@ fn parity_residue() {
         "flagged_cases": flagged_n,
         "worst_value_error_over_tolerance": worst,
         "reference": "known integer roots + 60-digit mpmath Taylor residues, verified by reconstruction; scipy.signal.residue cross-check for simple poles; not MATLAB",
-        "tolerance": "unflagged: p/r/k ≤ 1e-8·max(1, |ref|); flagged cluster cases: residues_resolved=false, claim unverified, pole grouping checked, values not compared"
+        "tolerance": "componentwise: |x − ref| ≤ 1e-8·max(|ref|, 1e-12·max|ref|) for p, r, k; grouped near-repeated case: reconstruction_small=false, claim unverified, pole grouping checked, values not compared"
     });
     std::fs::write(root().join("reports/parity-residue.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").unwrap();
     println!("fit.poly.residue parity: {cases} cases ({errors} errors, {flagged_n} flagged); worst error/tolerance {worst:.2e}");

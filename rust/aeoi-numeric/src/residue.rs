@@ -5,7 +5,8 @@
 //! ascending, then imaginary part descending), repeated poles are grouped, and their residues are
 //! listed for powers 1, 2, …, m (lowest to highest, as MATLAB/Octave). The direct term k is empty
 //! when deg b < deg a; otherwise it is the quotient of the long division. The confluent system is
-//! solved in the real 2n×2n block form with the shared LU kernel (RI-1). The kernel is
+//! solved in the real 2n×2n block form with the shared LU kernel (RI-1) only as a fallback; v0.4.63 groups
+//! poles like MATLAB mpoles (relative 1e-3) and evaluates each group's Laurent expansion. The kernel is
 //! `aeoi_core::poly::residue`.
 use crate::interp1::vec1;
 use aeoi_core::error::{OpError, Warning};
@@ -68,7 +69,7 @@ impl Operator for Residue {
     }
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
         ctx.check()?;
-        let mut w = Vec::new();
+        let w = Vec::new();
         let d = match poly_residue(&i.b, &i.a) {
             Ok(d) => d,
             Err(ResidueError::Singular) => {
@@ -82,26 +83,19 @@ impl Operator for Residue {
         if !all_finite {
             return Err(OpError::new("E.NUMERICAL.OVERFLOW", "部分分式的留数、极点或直项超出了 f64 范围。", "检查分子 / 分母系数的量级；先把 b、a 按同一比例缩放再调用。").path("/b"));
         }
-        if d.clusters > 0 {
-            w.push(Warning::new("W.ACCURACY.CLUSTERED_ROOTS", format!("分母有 {} 个重极点簇；同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。重根处的留数通常比孤立极点更不可靠。", d.clusters)).path("/a").details(json!({"clusters": d.clusters})));
-        }
         let reconstruction_small = d.reconstruction_error <= RECON_TOL;
-        // Repeated / clustered poles are not individually resolved; the result is returned with
-        // the cluster warning but is not claimed as verified (the partial fraction coefficients at
-        // a near-multiple pole are ill-conditioned). Exact zero roots are not clusters.
-        let residues_resolved = d.clusters == 0;
         let result = json!({"r": cvec(&d.r), "p": cvec(&d.p), "k": fvec(&d.k)});
         let trust = json!({
             "convergence": {"applicable": false},
             "residual": {"reconstruction_error": num(d.reconstruction_error), "threshold": num(RECON_TOL),
-                "definition": "‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"},
+                "definition": "‖B − (Σ rᵢ·A/(s−pᵢ)^j + A·k)‖∞ / max(‖B‖∞, 各次系数上被求和项的模之和)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"},
             "condition": {"applicable": false},
             "error_estimate": {"applicable": true, "basis": "a_posteriori", "reconstruction_error": num(d.reconstruction_error),
                 "note": "部分分式展开是病态问题（MATLAB residue 文档也如此说明）；系数重构残差是后验指标，不保证极点 / 留数对输入的敏感性"},
-            "checks": {"reconstruction_small": reconstruction_small, "residues_resolved": residues_resolved, "all_finite": all_finite},
+            "checks": {"reconstruction_small": reconstruction_small, "all_finite": all_finite},
             "accuracy_grade": "B",
             "credentials": Value::Null,
-            "derived": {"algorithm": "roots (balanced companion + Newton) + confluent Vandermonde, real 2n×2n LU with refined solve", "clusters": d.clusters, "leading_zeros_removed": {"b": i.removed_b, "a": i.removed_a}}
+            "derived": {"algorithm": "roots (balanced companion + Newton) + MATLAB mpoles grouping (relative 1e-3, mean) + Laurent expansion per pole (resi2); confluent Vandermonde only as fallback", "merged_root_groups": d.clusters, "leading_zeros_removed": {"b": i.removed_b, "a": i.removed_a}}
         });
         Ok(Output { result, trust, warnings: w })
     }
@@ -131,8 +125,9 @@ mod tests {
         close(&e["result"]["r"]["data"], &[[2.0, 0.0], [-1.0, 0.0]], 1e-12);
         assert_eq!(e["result"]["k"]["shape"], json!([0]));
         let e = Residue::new().call(&json!({"b": v(&[1., 2., 3.]), "a": v(&[1., 4., 5., 2.])}), &HostCtx::default());
-        assert_eq!(e["status"], "ok_with_warnings", "{e}");
-        assert_eq!(e["warnings"][0]["code"], "W.ACCURACY.CLUSTERED_ROOTS");
+        // (s+1)^2 (s+2): MATLAB groups the double pole and returns its residues for 1/(s+1), 1/(s+1)^2.
+        assert_eq!(e["status"], "ok", "{e}");
+        assert_eq!(e["trust"]["checks"]["reconstruction_small"], true, "{e}");
         close(&e["result"]["p"]["data"], &[[-2.0, 0.0], [-1.0, 0.0], [-1.0, 0.0]], 1e-12);
         close(&e["result"]["r"]["data"], &[[3.0, 0.0], [-2.0, 0.0], [2.0, 0.0]], 1e-11);
         let e = Residue::new().call(&json!({"b": v(&[2., 3., 1.]), "a": v(&[1., 1.])}), &HostCtx::default());

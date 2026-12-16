@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.poly.deconv",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Polynomial long division",
-  "description": "多项式长除法（= MATLAB deconv(u, v) 的两输入形式）：把 u 除以 v，返回商 q 和余数 r，使 u = conv(v, q) + r。u 是被除式、v 是除式；系数从最高次到常数项。最高次精确 0 系数会被去掉（警告）；q 长度为 max(1, len(u)−len(v)+1)，r 补零到 len(u)。只做多项式长除法，不支持 3 参数的 least-squares 反卷积。",
+  "description": "多项式长除法（= MATLAB deconv(u, v) 的两输入形式）：把 u 除以 v，返回商 q 和余数 r，使 u = conv(v, q) + r。u 是被除式、v 是除式；系数从最高次到常数项。长度同 MATLAB：u 的前导 0 保留，q 长度为 len(u)−len(v)+1（len(u) < len(v) 时为 [0]），r 的长度为 len(u)；v 的最高次精确 0 系数会被去掉（警告；MATLAB 对此报错）。只做多项式长除法，不支持 3 参数的 least-squares 反卷积。",
   "category": "analysis",
   "tags": [
     "polynomial",
@@ -15,7 +15,7 @@
     "preconditions": [
       "u、v 为有限实数一维 [m]/[n]，非空",
       "v 不是零多项式",
-      "次数不超过 max_degree（按原始长度检查；前导 0 去掉后计入结果）"
+      "次数不超过 max_degree（按原始长度检查）"
     ],
     "not_for": [
       "3 参数 least-squares 反卷积（deconv(u,v,method=...) / shape）",
@@ -26,7 +26,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "去掉最高次精确 0 系数；按降幂长除法：q_k = r_k/v_0，随后 r_{k+j} ← r_{k+j} − q_k v_j；余数取最后 n−1 个系数并补零到 m 位，使 conv(v,q)+r=u。m<n 时 q=[0]、r=u。共享内核 poly::deconv。",
+    "algorithm": "v 去掉最高次精确 0 系数；对 u 去掉前导 0 后的部分按降幂长除法：q_k = r_k/v_0，随后 r_{k+j} ← r_{k+j} − q_k v_j；余数取最后 n−1 个系数并补零；再在 q、r 前补回 u 的前导 0 个数，使 q 长 len(u)−n+1、r 长 len(u)、conv(v,q)+r=u（同 MATLAB）。len(u)<n 时 q=[0]、r=u。共享内核 poly::deconv。",
     "references": [
       {
         "type": "software",
@@ -76,7 +76,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.poly.deconv/0.5.0/credentials",
+  "credentials": "aeoi://operators/fit.poly.deconv/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.residue",
-    "version": "0.5.1",
+    "version": "0.6.0",
     "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
@@ -51,7 +51,7 @@
     "residual": {
       "reconstruction_error": 0.0,
       "threshold": 1e-08,
-      "definition": "‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
+      "definition": "‖B − (Σ rᵢ·A/(s−pᵢ)^j + A·k)‖∞ / max(‖B‖∞, 各次系数上被求和项的模之和)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
     },
     "condition": {
       "applicable": false
@@ -64,14 +64,13 @@
     },
     "checks": {
       "reconstruction_small": true,
-      "residues_resolved": true,
       "all_finite": true
     },
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
-      "algorithm": "roots (balanced companion + Newton) + confluent Vandermonde, real 2n×2n LU with refined solve",
-      "clusters": 0,
+      "algorithm": "roots (balanced companion + Newton) + MATLAB mpoles grouping (relative 1e-3, mean) + Laurent expansion per pole (resi2); confluent Vandermonde only as fallback",
+      "merged_root_groups": 0,
       "leading_zeros_removed": {
         "b": 0,
         "a": 0
@@ -81,9 +80,9 @@
   "receipt": {
     "format": "aeoi-receipt/1",
     "method": {
-      "id": "aeoi:residue:roots-confluent-vandermonde",
+      "id": "aeoi:residue:roots-mpoles-laurent",
       "routine": "poly::residue + kernels::dense",
-      "provenance": "aeoi://operators/fit.poly.residue/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.residue/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -110,6 +109,11 @@
         "id": "ill_posed",
         "statement": "部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性",
         "enforced_by": "caller"
+      },
+      {
+        "id": "mpoles",
+        "statement": "相对距离 1e-3 以内的根按 MATLAB 当作一个重极点；真正分开的近重根被当作重根时，重构残差如实变大",
+        "enforced_by": "caller"
       }
     ],
     "exactness": {
@@ -124,7 +128,6 @@
       "claim": "verified",
       "postconditions": {
         "reconstruction_small": true,
-        "residues_resolved": true,
         "all_finite": true
       },
       "failed": [],
@@ -134,16 +137,15 @@
       "credentials": null,
       "coverage": {
         "reconstruction_small": "full",
-        "residues_resolved": "full",
         "all_finite": "full"
       }
     },
     "fingerprint": {
-      "request": "sha256:e610aa1c53917e1cc9fca2b500024dcc8ed5872fe8b9a63498bdc099faa2dcde",
-      "result": "sha256:36418d6a9b15caee1c6be62edcc28f25c0173e97669150e22299830e12ed2133",
+      "request": "sha256:ea3c72e0867f23046f083bd8b1aca49e937a4567497800c1dcca4850ca6fca3e",
+      "result": "sha256:752134ae8421b6edd2458f234520bddb6fd53e06cca1cd7d5b6c46aba2477b32",
       "output_hash": "sha256:a7e85d03abdad32dd4a5791c2c3947105c02de0b0e0633ecc54ba70dd98532f0",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.residue@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",

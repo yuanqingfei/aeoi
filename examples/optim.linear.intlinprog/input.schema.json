@@ -14,7 +14,7 @@
     },
     "intcon": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异且非空"
+      "description": "整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异；可以为空（同 MATLAB，按 LP 求解）"
     },
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
@@ -70,7 +70,7 @@
   },
   "x-aeoi-shape-constraints": [
     "f: [n]，n ≥ 1",
-    "intcon: [k]，k ≥ 1，1-based，互异",
+    "intcon: [k]，k ≥ 0（空时按 LP 求解，同 MATLAB），1-based，互异",
     "A: [m, n]，b: [m]",
     "Aeq: [me, n]，beq: [me]",
     "lb, ub: [n]（缺省 ±Inf）"

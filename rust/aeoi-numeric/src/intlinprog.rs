@@ -230,14 +230,7 @@ impl Operator for Intlinprog {
             .path("/f/shape"));
         }
         let intcon_v = vector(&args["intcon"], "/intcon", host, false, None)?;
-        if intcon_v.is_empty() {
-            return Err(OpError::new(
-                "E.VALIDATION.SHAPE",
-                "intcon 是空的；至少指定一个整数变量。",
-                "只含连续变量的问题请直接用 optim.linear.linprog。",
-            )
-            .path("/intcon/shape"));
-        }
+        // An empty intcon is accepted, as in MATLAB: the problem is then an LP (author 2026-12-16).
         let mut seen = vec![false; n];
         let mut intcon0 = Vec::with_capacity(intcon_v.len());
         let mut intcon_echo = Vec::with_capacity(intcon_v.len());

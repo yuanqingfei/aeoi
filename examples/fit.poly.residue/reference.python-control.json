@@ -82,10 +82,6 @@
    1,
    2,
    2
-  ],
-  "residues_resolved": false,
-  "warnings": [
-   "W.ACCURACY.CLUSTERED_ROOTS"
   ]
  },
  "request.error.json": {

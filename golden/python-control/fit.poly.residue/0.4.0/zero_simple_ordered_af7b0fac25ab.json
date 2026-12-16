@@ -2,25 +2,29 @@
  "spec": "aeoi/0.4",
  "operator": "fit.poly.residue",
  "operator_version": "0.4.0",
- "case_family": "zero_numerator",
+ "case_family": "zero_simple_ordered",
  "request": {
   "b": {
    "dtype": "f64",
    "shape": [
-    1
+    3
    ],
    "data": [
-    0.0
+    1.0,
+    0.0,
+    1.0
    ]
   },
   "a": {
    "dtype": "f64",
    "shape": [
-    2
+    4
    ],
    "data": [
     1.0,
-    1.0
+    1.0,
+    -2.0,
+    0.0
    ]
   }
  },
@@ -35,20 +39,37 @@
  "expected": {
   "p_ref": [
    [
-    -1.0,
+    -2.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.0
+   ],
+   [
+    1.0,
     0.0
    ]
   ],
   "r_ref": [
    [
-    0.0,
+    0.8333333333333334,
+    0.0
+   ],
+   [
+    -0.5,
+    0.0
+   ],
+   [
+    0.6666666666666666,
     0.0
    ]
   ],
   "k_ref": [],
   "multiplicity": [
+   1,
+   1,
    1
-  ],
-  "residues_resolved": true
+  ]
  }
 }

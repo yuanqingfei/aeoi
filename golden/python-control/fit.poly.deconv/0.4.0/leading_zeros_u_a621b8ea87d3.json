@@ -1,31 +1,32 @@
 {
  "spec": "aeoi/0.4",
- "operator": "fit.poly.residue",
+ "operator": "fit.poly.deconv",
  "operator_version": "0.4.0",
- "case_family": "random_distinct_real",
+ "case_family": "leading_zeros_u",
  "request": {
-  "b": {
+  "u": {
    "dtype": "f64",
    "shape": [
-    4
+    6
    ],
    "data": [
-    2.0,
-    -1.0,
-    4.0,
-    3.0
+    0.0,
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    9.0
    ]
   },
-  "a": {
+  "v": {
    "dtype": "f64",
    "shape": [
-    4
+    3
    ],
    "data": [
     1.0,
-    3.0,
-    -10.0,
-    -24.0
+    2.0,
+    3.0
    ]
   }
  },
@@ -38,42 +39,19 @@
   "note": "NOT MATLAB output"
  },
  "expected": {
-  "p_ref": [
-   [
-    -4.0,
-    0.0
-   ],
-   [
-    -2.0,
-    0.0
-   ],
-   [
-    3.0,
-    0.0
-   ]
+  "q_ref": [
+   0.0,
+   0.0,
+   3.0,
+   0.0
   ],
   "r_ref": [
-   [
-    -11.214285714285714,
-    0.0
-   ],
-   [
-    2.5,
-    0.0
-   ],
-   [
-    1.7142857142857142,
-    0.0
-   ]
-  ],
-  "k_ref": [
-   2.0
-  ],
-  "multiplicity": [
-   1,
-   1,
-   1
-  ],
-  "residues_resolved": true
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   9.0
+  ]
  }
 }

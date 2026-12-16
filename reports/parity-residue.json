@@ -1,9 +1,9 @@
 {
   "operator": "fit.poly.residue",
-  "cases": 31,
+  "cases": 32,
   "error_cases": 11,
-  "flagged_cases": 4,
+  "flagged_cases": 1,
   "worst_value_error_over_tolerance": 0.0009379727404875786,
   "reference": "known integer roots + 60-digit mpmath Taylor residues, verified by reconstruction; scipy.signal.residue cross-check for simple poles; not MATLAB",
-  "tolerance": "unflagged: p/r/k ≤ 1e-8·max(1, |ref|); flagged cluster cases: residues_resolved=false, claim unverified, pole grouping checked, values not compared"
+  "tolerance": "componentwise: |x − ref| ≤ 1e-8·max(|ref|, 1e-12·max|ref|) for p, r, k; grouped near-repeated case: reconstruction_small=false, claim unverified, pole grouping checked, values not compared"
 }

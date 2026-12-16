@@ -1,6 +1,6 @@
 {
   "operator": "optim.linear.intlinprog",
-  "cases": 43,
+  "cases": 44,
   "error_cases": 20,
   "limit_cases": 1,
   "families": {
@@ -24,7 +24,8 @@
     "infeasible_integrality_gap": 1,
     "infeasible_lp": 1,
     "intcon_duplicate": 1,
-    "intcon_empty": 1,
+    "intcon_empty_is_lp": 1,
+    "intcon_empty_unbounded": 1,
     "intcon_noninteger": 1,
     "intcon_out_of_range": 1,
     "integer_assignment": 1,

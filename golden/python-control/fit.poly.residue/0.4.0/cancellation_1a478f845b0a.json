@@ -2,15 +2,16 @@
  "spec": "aeoi/0.4",
  "operator": "fit.poly.residue",
  "operator_version": "0.4.0",
- "case_family": "zero_double",
+ "case_family": "cancellation",
  "request": {
   "b": {
    "dtype": "f64",
    "shape": [
-    1
+    2
    ],
    "data": [
-    1.0
+    1.0,
+    2.0
    ]
   },
   "a": {
@@ -20,8 +21,8 @@
    ],
    "data": [
     1.0,
-    0.0,
-    0.0
+    3.0,
+    2.0
    ]
   }
  },
@@ -36,11 +37,11 @@
  "expected": {
   "p_ref": [
    [
-    0.0,
+    -2.0,
     0.0
    ],
    [
-    0.0,
+    -1.0,
     0.0
    ]
   ],
@@ -56,9 +57,8 @@
   ],
   "k_ref": [],
   "multiplicity": [
-   2,
-   2
-  ],
-  "residues_resolved": true
+   1,
+   1
+  ]
  }
 }

@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-AEOI 是面向 AI Agent 的工程计算接口规范（v0.4.62-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
+AEOI 是面向 AI Agent 的工程计算接口规范（v0.4.63-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
 让 AI 做工程计算，难点不在"算出一个数"，而在于知道这个数能不能信。AEOI 的每个算子除了返回结果，还要说明：
 
@@ -74,8 +74,8 @@ v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规�
 
 ## 怎么保证算得对
 
-- **参考值**：golden 用例共 2531 个。`golden/python-control/` 的参考值来自 python-control / numpy / scipy / mpmath（`fit.poly.residue` 与 `deconv` 用已知分解 + 60 位高精度和精确有理数；`control.lti.balreal` 用有序 Schur + Lyapunov + Cholesky/SVD，小规模稳定块再用 60 位 mpmath 的 Kronecker Lyapunov 解交叉核对），`golden/mpmath/` 是高精度（50 / 60 位）或精确有理数的真值。**参考值都不是 MATLAB 算的**；约定按 MATLAB 的文档定，还没在 MATLAB 里实跑核对（`matlab/` 下有待运行的脚本）。
-- **一致性套件**（`conformance/`，规范 9.4）：只经 MCP 驱动被测实现，容差来自套件，不来自实现自报的值。参考实现目前 2807 通过 / 0 失败。有 Python 第二实现，还有一百多种代理变异，用来证明规则抓得住错误。
+- **参考值**：golden 用例共 2533 个。`golden/python-control/` 的参考值来自 python-control / numpy / scipy / mpmath（`fit.poly.residue` 与 `deconv` 用已知分解 + 60 位高精度和精确有理数；`control.lti.balreal` 用有序 Schur + Lyapunov + Cholesky/SVD，小规模稳定块再用 60 位 mpmath 的 Kronecker Lyapunov 解交叉核对），`golden/mpmath/` 是高精度（50 / 60 位）或精确有理数的真值。**参考值都不是 MATLAB 算的**；约定按 MATLAB 的文档定，还没在 MATLAB 里实跑核对（`matlab/` 下有待运行的脚本）。
+- **一致性套件**（`conformance/`，规范 9.4）：只经 MCP 驱动被测实现，容差来自套件，不来自实现自报的值。参考实现目前 2809 通过 / 0 失败。有 Python 第二实现，还有一百多种代理变异，用来证明规则抓得住错误。
 - **共享内核**：所有算子的数值计算都调用 `aeoi-core::kernels` 里的 39 个共享内核与求解流程（LU / QR / Cholesky、SVD、实 / 复 Schur、广义 Schur（QZ）、FFT、Riccati、自适应积分、Runge–Kutta、BFGS、分支定界（MILP）等）。一个算子用到另一个算子的计算时，调用同一段代码（规范 11.5）。外部数值代码只剩 nalgebra（矩阵容器与乘法）和编入的 Rust `libm`。
 - **CI**：每次推送都检查生成文件与唯一来源一致，并跑全部 Rust 测试、一致性套件、变异测试，以及浏览器版与原生版的逐位比较。
 

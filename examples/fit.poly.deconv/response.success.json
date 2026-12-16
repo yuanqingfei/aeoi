@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.deconv",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -39,7 +39,7 @@
     "residual": {
       "reconstruction_error": 0.0,
       "threshold": 1e-10,
-      "definition": "‖conv(v,q) + r − u‖∞ / max(1, ‖u‖∞, ‖v‖∞‖q‖∞)；u、v 按 manifest 去掉前导 0 后的 f64 系数"
+      "definition": "‖conv(v,q) + r − u‖∞ / max(1, ‖u‖∞, ‖v‖∞‖q‖∞)；u 为原始系数（含前导 0），v 去掉前导 0 后的 f64 系数"
     },
     "condition": {
       "applicable": false
@@ -66,7 +66,7 @@
     "method": {
       "id": "aeoi:deconv:polynomial-long-division",
       "routine": "poly::deconv",
-      "provenance": "aeoi://operators/fit.poly.deconv/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.deconv/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -113,14 +113,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:24a84a585999228e722af4c63ee51e73445a1e9b642f078ddf6defa6a31c1b5d",
-      "result": "sha256:d949a0182d6a0c2358817a3998f2cf898807fe8dadfb44b4712daae6abd0a320",
+      "request": "sha256:3d0d99c89f7ef968df00832b1fdbdd59d1491b55cf3494c4b9711835d2e65eac",
+      "result": "sha256:c3b78eef8879d7a9891187f5dbb37a79c5da706adefc5cf0cd13809fda6183c7",
       "output_hash": "sha256:771757b0caa72ae4682c2a9dbbaf287494b090a0e16f8a5c62ff39cecc5295b9",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.deconv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.deconv@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -9,7 +9,7 @@ Truth:
            The expansion is verified at sample points at 60 digits. NOT MATLAB output.
 
 The reference environment is the same series used for the other golden stores (Python 3.10, mpmath 60
-digits); scipy.signal.residue is used as a cross-check only for unflagged distinct-pole cases.
+digits); scipy.signal.residue is used as a cross-check only for distinct-pole cases.
 """
 import hashlib
 import json
@@ -92,9 +92,10 @@ def strip_frac(p):
     return p[k:], k
 
 
-def poly_div_exact(b, a):
+def poly_div_exact(b, a, strip_b=True):
     """Exact descending long division; returns (q, remainder padded to len(b))."""
-    b, _ = strip_frac(b)
+    if strip_b:
+        b, _ = strip_frac(b)
     a, _ = strip_frac(a)
     m, n = len(b), len(a)
     if m < n:
@@ -245,11 +246,12 @@ def scipy_cross_check(b, specs, scale, truth):
 
 
 def truth_deconv(u, v):
+    # MATLAB lengths (author 2026-12-16, v0.4.63): u keeps its leading zeros; only v is stripped.
     b = [F(x) for x in u]
     a = [F(x) for x in v]
-    b_s, _ = strip_frac(b)
+    b_s = b
     a_s, _ = strip_frac(a)
-    q, r = poly_div_exact(b_s, a_s)
+    q, r = poly_div_exact(b_s, a_s, strip_b=False)
     # exact reconstruction over the rationals
     m, n = len(b_s), len(a_s)
     if m < n:
@@ -277,19 +279,13 @@ def residue_request(b, specs, scale=1, lead_b=0, lead_a=0):
 def residue_case(saver, family, b, specs, scale=1, lead_b=0, lead_a=0, flagged=False, warnings=None):
     request = residue_request(b, specs, scale, lead_b, lead_a)
     truth = truth_residue(b, specs, scale)
-    if not flagged:
-        scipy_cross_check(b, specs, scale, truth)
+    scipy_cross_check(b, specs, scale, truth)
     if lead_b:
         truth["leading_zeros_removed_b"] = lead_b
     if lead_a:
         truth["leading_zeros_removed_a"] = lead_a
-    if flagged:
-        truth["residues_resolved"] = False
-        saver.save(family, request, truth, expected_warnings=(warnings or []) + ["W.ACCURACY.CLUSTERED_ROOTS"],
-                   expect_postcondition_failed=["residues_resolved"])
-    else:
-        truth["residues_resolved"] = True
-        saver.save(family, request, truth, expected_warnings=warnings)
+    # v0.4.63 (author 2026-12-16): repeated poles are grouped like MATLAB mpoles and compared numerically.
+    saver.save(family, request, truth, expected_warnings=warnings)
     return request
 
 
@@ -310,8 +306,8 @@ deconv_case("proper_lt", [3.0, 6.0], [1.0, 2.0, 3.0])
 deconv_case("equal_length", [2.0, 5.0], [1.0, 2.0])
 deconv_case("constant_divisor", [2.0, 4.0, 6.0], [2.0])
 deconv_case("trailing_zero_divisor", [1.0, 2.0, 3.0], [1.0, 0.0])
-deconv_case("zero_dividend", [0.0, 0.0, 0.0], [1.0, 2.0, 3.0], warnings=["W.VALIDATION.LEADING_ZEROS_STRIPPED"])
-deconv_case("leading_zeros_u", [0.0, 0.0, 3.0, 6.0, 9.0, 9.0], [1.0, 2.0, 3.0], warnings=["W.VALIDATION.LEADING_ZEROS_STRIPPED"])
+deconv_case("zero_dividend", [0.0, 0.0, 0.0], [1.0, 2.0, 3.0])
+deconv_case("leading_zeros_u", [0.0, 0.0, 3.0, 6.0, 9.0, 9.0], [1.0, 2.0, 3.0])
 deconv_case("leading_zeros_v", [1.0, 2.0, 3.0], [0.0, 0.0, 1.0, 1.0], warnings=["W.VALIDATION.LEADING_ZEROS_STRIPPED"])
 deconv_case("leading_zeros_both", [0.0, 1.0, 2.0, 3.0], [0.0, 1.0, 1.0], warnings=["W.VALIDATION.LEADING_ZEROS_STRIPPED"])
 deconv_case("decimal_coefficients", [1.5, -2.25, 0.75, 4.0], [0.5, 1.25, -0.25])
@@ -375,7 +371,7 @@ def truth_residue_coeffs(b, a):
     r_out = [mp.polyval(bm, z) / mp.polyval(da, z) for z in p_out]
     return {"p_ref": [[float(z.real), float(z.imag)] for z in p_out],
             "r_ref": [[float(z.real), float(z.imag)] for z in r_out],
-            "k_ref": [], "multiplicity": [1] * len(p_out), "residues_resolved": True}
+            "k_ref": [], "multiplicity": [1] * len(p_out)}
 
 
 def residue_coeff_case(saver, family, b, a):
@@ -388,15 +384,23 @@ def residue_coeff_case(saver, family, b, a):
 # well-separated simple poles of a degree-15 denominator while its reconstruction residual stayed small
 # (claim "verified"). Truth: 60-digit roots of the stored coefficients and r = b(p)/a'(p).
 _rng = np.random.default_rng(3)
+# v0.4.63: two distinct poles 5e-4 apart are merged by MATLAB's grouping (relative 1e-3) into one double
+# pole at their mean; the model denominator (s+1.00025)^2 differs from A by 6e-8 relative, so the
+# reconstruction check must fail and the claim must be unverified (MATLAB returns the same grouping silently).
+_a_near = [1.0, 2.0005, 1.0005]
+RES.save("near_repeated_grouped", {"b": enc([1.0]), "a": enc(_a_near)},
+         {"p_ref": [[-1.00025, 0.0], [-1.00025, 0.0]], "r_ref": [[0.0, 0.0], [1.0, 0.0]], "k_ref": [],
+          "multiplicity": [2, 2], "note": "MATLAB-style grouped model; values not compared"},
+         expect_postcondition_failed=["reconstruction_small"])
 res_rand15 = residue_coeff_case(RES, "random_coeffs_deg15", [1.0], np.real(np.poly(_rng.standard_normal(15))))
 res_rand15b = residue_coeff_case(RES, "random_coeffs_deg15_numerator", [1.0, -2.0, 3.0, 1.0],
                                  np.real(np.poly(np.random.default_rng(11).standard_normal(15))))
 
-res_repeat = residue_case(RES, "repeated_real", [1.0, 2.0, 3.0], [(-2, 0, 1), (-1, 0, 2)], flagged=True)
-res_repeat3 = residue_case(RES, "repeated_real_three", [1.0], [(-1, 0, 3)], flagged=True)
-res_repeat_c = residue_case(RES, "repeated_complex", [1.0], [(-1, 2, 2)], flagged=True)
+res_repeat = residue_case(RES, "repeated_real", [1.0, 2.0, 3.0], [(-2, 0, 1), (-1, 0, 2)])
+res_repeat3 = residue_case(RES, "repeated_real_three", [1.0], [(-1, 0, 3)])
+res_repeat_c = residue_case(RES, "repeated_complex", [1.0], [(-1, 2, 2)])
 res_repeat_lead = residue_case(RES, "repeated_real_with_leading_zeros", [0.0, 1.0, 2.0, 3.0], [(-2, 0, 1), (-1, 0, 2)],
-                               lead_b=1, lead_a=1, flagged=True,
+                               lead_b=1, lead_a=1,
                                warnings=["W.VALIDATION.LEADING_ZEROS_STRIPPED"])
 
 for fam, req, code in [
@@ -435,8 +439,9 @@ write_examples(OP_DEC, {
 }, {
     "note": "exact rational long division of the stored f64 coefficients, rounded to f64; NOT MATLAB output",
     "request.json": {"q_ref": [3.0, 0.0], "r_ref": [0.0, 0.0, 0.0, 9.0]},
-    "request.leading_zeros.json": {"q_ref": [3.0, 0.0], "r_ref": [0.0, 0.0, 0.0, 9.0],
-                                   "warnings": ["W.VALIDATION.LEADING_ZEROS_STRIPPED"]},
+    "request.leading_zeros.json": {"q_ref": [0.0, 0.0, 3.0, 0.0], "r_ref": [0.0, 0.0, 0.0, 0.0, 0.0, 9.0],
+                                   "warnings": ["W.VALIDATION.LEADING_ZEROS_STRIPPED"],
+                                   "note": "MATLAB lengths: u keeps its two leading zeros; only v's leading zero is stripped"},
     "request.proper.json": {"q_ref": [0.0], "r_ref": [3.0, 6.0]},
     "request.error.json": {"expected_error": "E.VALIDATION.ZERO_DENOMINATOR"},
 })
@@ -451,8 +456,7 @@ write_examples(OP_RES, {
     "request.json": {"p_ref": [[-2.0, 0.0], [-1.0, 0.0]], "r_ref": [[2.0, 0.0], [-1.0, 0.0]], "k_ref": [], "multiplicity": [1, 1]},
     "request.improper.json": {"p_ref": [[-1.0, 0.0]], "r_ref": [[0.0, 0.0]], "k_ref": [2.0, 1.0], "multiplicity": [1]},
     "request.repeated.json": {"p_ref": [[-2.0, 0.0], [-1.0, 0.0], [-1.0, 0.0]], "r_ref": [[3.0, 0.0], [-2.0, 0.0], [2.0, 0.0]],
-                             "k_ref": [], "multiplicity": [1, 2, 2], "residues_resolved": False,
-                             "warnings": ["W.ACCURACY.CLUSTERED_ROOTS"]},
+                             "k_ref": [], "multiplicity": [1, 2, 2]},
     "request.error.json": {"expected_error": "E.VALIDATION.ZERO_DENOMINATOR"},
 })
 

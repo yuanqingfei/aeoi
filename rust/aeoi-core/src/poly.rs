@@ -303,46 +303,79 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         p: C64,
         m: usize,
         cluster: bool,
+        exact_zero: bool,
     }
     let mut groups: Vec<Group> = Vec::new();
     if nz > 0 {
-        groups.push(Group { p: C64::new(0.0, 0.0), m: nz, cluster: false });
+        groups.push(Group { p: C64::new(0.0, 0.0), m: nz, cluster: false, exact_zero: true });
     }
     if mq > 0 {
         let zq = roots(q);
         if zq.len() != mq || zq.iter().any(|z| !(z.re.is_finite() && z.im.is_finite())) {
             return Err(ResidueError::NonFinite);
         }
-        let (radii, _eta) = inclusion_radii(q, &zq);
-        let comp = disc_components(&zq, &radii);
+        // MATLAB `residue` / `mpoles` grouping (author 2026-12-16, v0.4.63): roots taken in order of
+        // decreasing modulus; every unassigned root within MPOLES_TOL·|z0| of the first unassigned
+        // root z0 (within MPOLES_TOL when z0 = 0) joins its group; the group's pole is the mean.
         let mut order: Vec<usize> = (0..zq.len()).collect();
-        order.sort_by(|&i, &j| {
-            zq[i].re.partial_cmp(&zq[j].re).unwrap_or(std::cmp::Ordering::Equal).then(zq[j].im.partial_cmp(&zq[i].im).unwrap_or(std::cmp::Ordering::Equal))
-        });
-        let nc = comp.iter().copied().max().map(|x| x + 1).unwrap_or(0);
-        let mut members: Vec<Vec<usize>> = vec![Vec::new(); nc];
-        for &i in &order {
-            members[comp[i]].push(i);
-        }
-        for mem in members {
-            if mem.is_empty() {
+        order.sort_by(|&i, &j| zq[j].norm().partial_cmp(&zq[i].norm()).unwrap_or(std::cmp::Ordering::Equal).then(i.cmp(&j)));
+        let mut assigned = vec![false; zq.len()];
+        for oi in 0..order.len() {
+            let i0 = order[oi];
+            if assigned[i0] {
                 continue;
+            }
+            let z0 = zq[i0];
+            let tol = if z0.norm() > 0.0 { MPOLES_TOL * z0.norm() } else { MPOLES_TOL };
+            let mut mem = Vec::new();
+            for &j in &order[oi..] {
+                if !assigned[j] && (zq[j] - z0).norm() <= tol {
+                    assigned[j] = true;
+                    mem.push(j);
+                }
             }
             let m = mem.len();
             let mut c = C64::new(0.0, 0.0);
+            let mut im_abs = 0.0f64;
             for &i in &mem {
                 c += zq[i];
+                im_abs += zq[i].im.abs();
             }
-            let p = c / m as f64;
+            let mut p = c / m as f64;
+            // A group that holds a conjugate-closed set of roots (a real multiple root that the
+            // root finder split into a complex pair) has a real mean.
+            if p.im.abs() <= 8.0 * f64::EPSILON * im_abs {
+                p.im = 0.0;
+            }
+            // A merged group's mean inherits the O(u^(1/m)) spread of the computed roots only partly
+            // ((s+1)^3 gave −1.0000027); refine it as the simple root of A^(m−1) by Newton steps that
+            // reduce |A^(m−1)| and stay inside the group's tolerance disc.
+            if m > 1 {
+                let real_group = p.im == 0.0;
+                p = refine_multiple_root(q, m, p, tol);
+                if real_group {
+                    p.im = 0.0;
+                }
+            }
             if !(p.re.is_finite() && p.im.is_finite()) {
                 return Err(ResidueError::NonFinite);
             }
-            groups.push(Group { p, m, cluster: m > 1 });
+            groups.push(Group { p, m, cluster: m > 1, exact_zero: false });
+        }
+        // Exactly conjugate groups: the negative-imaginary group takes the conjugate of its partner.
+        for gi in 0..groups.len() {
+            if groups[gi].p.im < 0.0 {
+                let (pg, mg) = (groups[gi].p, groups[gi].m);
+                if let Some(h) = groups.iter().position(|h| h.m == mg && h.p.im > 0.0 && (h.p.conj() - pg).norm() <= MPOLES_TOL * pg.norm()) {
+                    groups[gi].p = groups[h].p.conj();
+                }
+            }
         }
     }
     groups.sort_by(|a, b| {
         a.p.re.partial_cmp(&b.p.re).unwrap_or(std::cmp::Ordering::Equal).then(b.p.im.partial_cmp(&a.p.im).unwrap_or(std::cmp::Ordering::Equal)).then(b.m.cmp(&a.m))
     });
+    // Groups that merged more than one computed root (MATLAB treats them as one repeated pole).
     let clusters = groups.iter().filter(|g| g.cluster).count();
     let total: usize = groups.iter().map(|g| g.m).sum();
     if total != n {
@@ -425,32 +458,29 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         }
     }
 
-    // Review of v0.4.60: the confluent system above is solved in coefficient space and is badly
-    // conditioned even for well-separated simple poles (random real poles of degree 15: residues wrong
-    // by 6e-5 while the coefficient reconstruction stayed small, so the claim was "verified"). Simple
-    // poles are therefore evaluated directly, r = N(p) / Π_{g≠j} (p − p_g)^{m_g} (N the proper numerator
-    // of the monic-normalized fraction), and the exact zero-root group from the Laurent series of
-    // N/Q at 0. The system's values are kept only for inexact clusters, which RE-4 already flags as
-    // unverified, or where a direct value is not finite.
+    // Review of v0.4.60 / v0.4.63: the confluent system above is solved in coefficient space and is
+    // badly conditioned for small residues even when the poles are well separated. Every group is
+    // therefore evaluated from its Laurent expansion: for a pole p of multiplicity m,
+    // N(s)/A(s) = F(s)/(s−p)^m with F = N / Π_{h≠g}(s−p_h)^{m_h}, and the coefficient of (s−p)^-k is
+    // the Taylor coefficient F_{m−k}(p) (this is MATLAB's resi2 for repeated poles; m = 1 gives
+    // N(p)/Π(p−p_h)^{m_h}). The exact zero-root group uses the exact coefficients of Q = A/s^m.
+    // The system's values remain only where a Laurent value is not finite.
     if !residuals_zero {
         let num_asc = asc_pad(&proper_src, n);
+        let poles: Vec<(C64, usize)> = groups.iter().map(|h| (h.p, h.m)).collect();
         let col_of = |gi: usize, r: usize| mcols.iter().position(|(g, rr, _)| *g == gi && *rr == r);
         let mut direct: Vec<Option<C64>> = vec![None; n];
-        for (gi, g) in groups.iter().enumerate() {
-            if g.cluster {
-                continue;
+        let fill = |gi: usize, vals: &[C64], direct: &mut Vec<Option<C64>>| {
+            for (k, v) in vals.iter().enumerate() {
+                if let Some(c) = col_of(gi, k + 1) {
+                    direct[c] = Some(*v);
+                }
             }
-            if g.m == 1 && !(g.p.re == 0.0 && g.p.im == 0.0 && nz > 0) {
-                if g.p.im < 0.0 {
-                    continue; // filled from its conjugate partner below when that partner exists
-                }
-                let v = direct_simple_residue(&num_asc, &groups.iter().map(|h| (h.p, h.m)).collect::<Vec<_>>(), gi);
-                if let (Some(c), Some(v)) = (col_of(gi, 1), v) {
-                    direct[c] = Some(v);
-                }
-            } else if nz > 0 && g.p.re == 0.0 && g.p.im == 0.0 {
-                // Exact zero root of multiplicity m = nz: N(s)/(s^m Q(s)), Q = a/s^m with Q(0) ≠ 0.
-                // The coefficient of s^-r is c_{m-r} of the power series N/Q.
+        };
+        for (gi, g) in groups.iter().enumerate() {
+            if g.exact_zero {
+                // Exact zero root of multiplicity m = nz: N(s)/(s^m Q(s)), Q(0) ≠ 0; the coefficient of
+                // s^-r is c_{m-r} of the power series N/Q.
                 let q_asc: Vec<f64> = q.iter().rev().copied().collect();
                 let m = g.m;
                 let mut c = vec![0.0f64; m];
@@ -464,26 +494,27 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
                     c[i] = t / q_asc[0];
                 }
                 if c.iter().all(|x| x.is_finite()) {
-                    for r in 1..=m {
-                        if let Some(col) = col_of(gi, r) {
-                            direct[col] = Some(C64::new(c[m - r], 0.0));
-                        }
-                    }
+                    let vals: Vec<C64> = (1..=m).map(|r| C64::new(c[m - r], 0.0)).collect();
+                    fill(gi, &vals, &mut direct);
+                }
+            } else if g.p.im >= 0.0 {
+                if let Some(vals) = laurent_residues(&num_asc, &poles, gi) {
+                    fill(gi, &vals, &mut direct);
                 }
             }
         }
-        // Conjugate partners: an exactly conjugate simple pole gets the exact conjugate residue.
+        // Conjugate groups get exactly conjugate residues.
         for (gi, g) in groups.iter().enumerate() {
-            if g.cluster || g.m != 1 || g.p.im >= 0.0 {
+            if g.p.im >= 0.0 {
                 continue;
             }
-            let partner = groups.iter().position(|h| !h.cluster && h.m == 1 && h.p == g.p.conj());
-            let v = match partner.and_then(|pi| col_of(pi, 1)).and_then(|c| direct[c]) {
-                Some(v) => Some(v.conj()),
-                None => direct_simple_residue(&num_asc, &groups.iter().map(|h| (h.p, h.m)).collect::<Vec<_>>(), gi),
+            let partner = groups.iter().position(|h| h.m == g.m && h.p == g.p.conj());
+            let vals: Option<Vec<C64>> = match partner {
+                Some(h) => (1..=g.m).map(|r| col_of(h, r).and_then(|c| direct[c]).map(|v| v.conj())).collect(),
+                None => laurent_residues(&num_asc, &poles, gi),
             };
-            if let (Some(c), Some(v)) = (col_of(gi, 1), v) {
-                direct[c] = Some(v);
+            if let Some(vals) = vals {
+                fill(gi, &vals, &mut direct);
             }
         }
         for j in 0..n {
@@ -493,35 +524,64 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         }
     }
 
-    // Reconstruct B from the terms and compare with the normalized input numerator.
+    // Reconstruct the expansion with the model denominator Ã = Π (s − p_g)^{m_g} (v0.4.63): MATLAB-style
+    // grouping replaces nearby roots by their mean, so the check has two parts: Ã must match the
+    // normalized input denominator, and Σ r·Ã/(s−p)^k + Ã·k must match the numerator. Both are judged
+    // relative to the size of what is summed (scale-invariant). The quotients Ã/(s−p)^k are exact up to
+    // rounding because p is a root of Ã.
+    let one = C64::new(1.0, 0.0);
+    let mut at = vec![one];
+    let mut at_mag = vec![1.0f64];
+    for g in groups.iter() {
+        for _ in 0..g.m {
+            let mut nx = vec![C64::new(0.0, 0.0); at.len() + 1];
+            let mut nm = vec![0.0f64; at_mag.len() + 1];
+            for (i, &c) in at.iter().enumerate() {
+                nx[i] -= c * g.p;
+                nx[i + 1] += c;
+            }
+            for (i, &c) in at_mag.iter().enumerate() {
+                nm[i] += c * g.p.norm();
+                nm[i + 1] += c;
+            }
+            at = nx;
+            at_mag = nm;
+        }
+    }
+    let mut den_err = 0.0f64;
+    for (i, &c) in at.iter().enumerate() {
+        let want = if i < a_asc.len() { a_asc[i] } else { 0.0 };
+        den_err = den_err.max((c - C64::new(want, 0.0)).norm());
+    }
+    let den_scale = at_mag.iter().copied().fold(0.0, f64::max);
+    let den_rel = if den_scale > 0.0 { den_err / den_scale } else { den_err };
+
     let cmp_len = bn.len().max(an.len());
     let mut bhat = vec![C64::new(0.0, 0.0); cmp_len];
-    // mag[deg] = Σ |term coefficients|: the size of what is summed, so that the residual is judged
-    // relative to the cancellation in the sum (scale-invariant; review of v0.4.60).
+    // mag[deg] = Σ |term coefficients|: the size of what is summed.
     let mut mag = vec![0.0f64; cmp_len];
-    for (j, (gi, _r, basis)) in mcols.iter().enumerate() {
-        let _ = gi;
-        for (deg, &v) in basis.iter().enumerate() {
-            if deg < cmp_len {
-                bhat[deg] += residues[j] * v;
-                mag[deg] += residues[j].norm() * v.norm();
+    for (gi, g) in groups.iter().enumerate() {
+        let mut basis = at.clone();
+        for r in 1..=g.m {
+            basis = div_linear_asc(&basis, g.p);
+            if let Some(j) = mcols.iter().position(|(gg, rr, _)| *gg == gi && *rr == r) {
+                for (deg, &v) in basis.iter().enumerate() {
+                    if deg < cmp_len {
+                        bhat[deg] += residues[j] * v;
+                        mag[deg] += residues[j].norm() * v.norm();
+                    }
+                }
             }
         }
     }
     if !k.is_empty() {
         let k_asc: Vec<f64> = k.iter().rev().copied().collect();
-        let mut prod = vec![0.0; a_asc.len() + k_asc.len() - 1];
-        for (i, &av) in a_asc.iter().enumerate() {
+        for (i, &av) in at.iter().enumerate() {
             for (j, &kv) in k_asc.iter().enumerate() {
-                prod[i + j] += av * kv;
                 if i + j < cmp_len {
-                    mag[i + j] += (av * kv).abs();
+                    bhat[i + j] += av * kv;
+                    mag[i + j] += av.norm() * kv.abs();
                 }
-            }
-        }
-        for (deg, &v) in prod.iter().enumerate() {
-            if deg < cmp_len {
-                bhat[deg] += C64::new(v, 0.0);
             }
         }
     }
@@ -534,7 +594,8 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
         err = err.max(d);
     }
     let scale_ref = bmax.max(mag.iter().copied().fold(0.0, f64::max));
-    let reconstruction_error = if scale_ref > 0.0 { err / scale_ref } else { err };
+    let num_rel = if scale_ref > 0.0 { err / scale_ref } else { err };
+    let reconstruction_error = num_rel.max(den_rel);
     if !reconstruction_error.is_finite() {
         return Err(ResidueError::NonFinite);
     }
@@ -551,23 +612,86 @@ pub fn residue(b: &[f64], a: &[f64]) -> Result<ResidueResult, ResidueError> {
     Ok(ResidueResult { r, p, k, multiplicity, clusters, reconstruction_error })
 }
 
-/// r_j = N(p_j) / Π_{g≠j} (p_j − p_g)^{m_g} for a simple pole of a monic denominator, with the product
-/// kept as mantissa × 2^e so that it neither overflows nor underflows for high degree; None if the
-/// value is not finite.
-fn direct_simple_residue(num_asc: &[f64], poles: &[(C64, usize)], j: usize) -> Option<C64> {
-    let p = poles[j].0;
-    let mut h = C64::new(0.0, 0.0);
-    for &c in num_asc.iter().rev() {
-        h = h * p + C64::new(c, 0.0);
+/// Newton refinement of the centre p of a group of m computed roots of q (descending, q[0] ≠ 0) as a
+/// simple root of the (m−1)-th derivative of q. A step is accepted only when it reduces |q^(m−1)| and
+/// keeps p within `tol` of the starting mean.
+fn refine_multiple_root(q: &[f64], m: usize, p0: C64, tol: f64) -> C64 {
+    let deg = q.len() - 1;
+    if m == 0 || m > deg {
+        return p0;
     }
+    // d = q^(m−1), descending; dd = d'.
+    let mut d: Vec<f64> = q.to_vec();
+    for _ in 0..(m - 1) {
+        let n = d.len() - 1;
+        d = d[..n].iter().enumerate().map(|(i, &c)| c * (n - i) as f64).collect();
+    }
+    let n = d.len() - 1;
+    if n == 0 {
+        return p0;
+    }
+    let dd: Vec<f64> = d[..n].iter().enumerate().map(|(i, &c)| c * (n - i) as f64).collect();
+    let ev = |c: &[f64], z: C64| c.iter().fold(C64::new(0.0, 0.0), |acc, &a| acc * z + C64::new(a, 0.0));
+    let mut p = p0;
+    let mut fp = ev(&d, p).norm();
+    for _ in 0..6 {
+        let g = ev(&dd, p);
+        if !(g.norm() > 0.0) {
+            break;
+        }
+        let cand = p - ev(&d, p) / g;
+        let fc = ev(&d, cand).norm();
+        if !(cand.re.is_finite() && cand.im.is_finite()) || (cand - p0).norm() > tol || !(fc < fp) {
+            break;
+        }
+        p = cand;
+        fp = fc;
+    }
+    p
+}
+
+/// MATLAB's relative tolerance for treating computed roots as one repeated pole (`mpoles`, 1e-3).
+pub const MPOLES_TOL: f64 = 1e-3;
+
+/// Laurent coefficients r_1..r_m of N(s)/A(s) at the pole p = poles[j].0 of multiplicity m, for a
+/// monic A = Π (s − p_h)^{m_h}: r_k = [t^{m−k}] N(p+t) / Π_{h≠j}(p − p_h + t)^{m_h}. The constant
+/// Π (p − p_h)^{m_h} is kept as mantissa × 2^e (no overflow or underflow at high degree); the
+/// remaining factor Π (1 + t/(p − p_h))^{m_h} is a truncated power series. None if not finite.
+fn laurent_residues(num_asc: &[f64], poles: &[(C64, usize)], j: usize) -> Option<Vec<C64>> {
+    let (p, m) = poles[j];
+    // Taylor coefficients of N at p (repeated synthetic division), orders 0..m−1.
+    let mut coef: Vec<C64> = num_asc.iter().rev().map(|&c| C64::new(c, 0.0)).collect(); // descending
+    let mut nt = vec![C64::new(0.0, 0.0); m];
+    for k in 0..m {
+        if coef.is_empty() {
+            break;
+        }
+        let mut h = C64::new(0.0, 0.0);
+        let mut quot = Vec::with_capacity(coef.len().saturating_sub(1));
+        for (i, &c) in coef.iter().enumerate() {
+            h = h * p + c;
+            if i + 1 < coef.len() {
+                quot.push(h);
+            }
+        }
+        nt[k] = h;
+        coef = quot;
+    }
+    // Constant and series of Π_{h≠j} (d_h + t)^{m_h}, d_h = p − p_h.
     let mut mant = C64::new(1.0, 0.0);
     let mut e: i32 = 0;
-    for (g, &(pg, mg)) in poles.iter().enumerate() {
-        if g == j {
+    let mut ser = vec![C64::new(0.0, 0.0); m];
+    ser[0] = C64::new(1.0, 0.0);
+    for (h, &(ph, mh)) in poles.iter().enumerate() {
+        if h == j {
             continue;
         }
-        let d = p - pg;
-        for _ in 0..mg {
+        let d = p - ph;
+        if !(d.norm() > 0.0) {
+            return None;
+        }
+        let inv = C64::new(1.0, 0.0) / d;
+        for _ in 0..mh {
             mant *= d;
             let mx = mant.re.abs().max(mant.im.abs());
             if !(mx.is_finite() && mx > 0.0) {
@@ -579,22 +703,38 @@ fn direct_simple_residue(num_asc: &[f64], poles: &[(C64, usize)], j: usize) -> O
                 mant = C64::new(mant.re * f, mant.im * f);
                 e += k;
             }
+            // ser ← ser · (1 + t·inv), truncated to m terms.
+            for i in (1..m).rev() {
+                let prev = ser[i - 1];
+                ser[i] += prev * inv;
+            }
         }
     }
-    let mut v = h / mant;
-    // v · 2^-e, applied in steps so that the factor itself stays representable.
-    let mut rem = -e;
-    while rem != 0 {
-        let step = rem.clamp(-1000, 1000);
-        let f = f64::from_bits(((step + 1023) as u64) << 52);
-        v = C64::new(v.re * f, v.im * f);
-        rem -= step;
+    // F = N / series, then divide by the constant.
+    let mut f = vec![C64::new(0.0, 0.0); m];
+    for i in 0..m {
+        let mut t = nt[i];
+        for k in 1..=i {
+            t -= ser[k] * f[i - k];
+        }
+        f[i] = t; // ser[0] = 1
     }
-    if v.re.is_finite() && v.im.is_finite() {
-        Some(v)
-    } else {
-        None
+    let mut out = Vec::with_capacity(m);
+    for k in 1..=m {
+        let mut v = f[m - k] / mant;
+        let mut rem = -e;
+        while rem != 0 {
+            let step = rem.clamp(-1000, 1000);
+            let fct = f64::from_bits(((step + 1023) as u64) << 52);
+            v = C64::new(v.re * fct, v.im * fct);
+            rem -= step;
+        }
+        if !(v.re.is_finite() && v.im.is_finite()) {
+            return None;
+        }
+        out.push(v);
     }
+    Some(out)
 }
 
 /// γ_k = k·u/(1 − k·u) (Higham 2002 §3.1).

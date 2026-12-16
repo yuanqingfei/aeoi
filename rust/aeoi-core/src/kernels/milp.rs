@@ -326,10 +326,9 @@ pub fn solve(
     opts: &MilpOptions,
     time_exceeded: &dyn Fn() -> bool,
 ) -> Result<MilpSolution, MilpError> {
-    if p.intcon.is_empty() {
-        // The operator requires a non-empty intcon; linprog handles the continuous problem.
-        return Err(MilpError::Overflow);
-    }
+    // An empty intcon is a plain LP (MATLAB intlinprog accepts it; author 2026-12-16): the root
+    // relaxation is then integral and solves the problem, and an unbounded root goes through the
+    // zero-objective feasibility search, which succeeds at once.
     if time_exceeded() {
         return Err(MilpError::TimeLimitNoIncumbent { nodes: 0, lp_iterations: 0 });
     }

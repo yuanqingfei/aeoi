@@ -4,17 +4,19 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.deconv",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
     "q": {
       "dtype": "f64",
       "shape": [
-        2
+        4
       ],
       "data": [
+        0.0,
+        0.0,
         3.0,
         0.0
       ]
@@ -22,9 +24,11 @@
     "r": {
       "dtype": "f64",
       "shape": [
-        4
+        6
       ],
       "data": [
+        0.0,
+        0.0,
         0.0,
         0.0,
         0.0,
@@ -39,7 +43,7 @@
     "residual": {
       "reconstruction_error": 0.0,
       "threshold": 1e-10,
-      "definition": "‖conv(v,q) + r − u‖∞ / max(1, ‖u‖∞, ‖v‖∞‖q‖∞)；u、v 按 manifest 去掉前导 0 后的 f64 系数"
+      "definition": "‖conv(v,q) + r − u‖∞ / max(1, ‖u‖∞, ‖v‖∞‖q‖∞)；u 为原始系数（含前导 0），v 去掉前导 0 后的 f64 系数"
     },
     "condition": {
       "applicable": false
@@ -66,7 +70,7 @@
     "method": {
       "id": "aeoi:deconv:polynomial-long-division",
       "routine": "poly::deconv",
-      "provenance": "aeoi://operators/fit.poly.deconv/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.deconv/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -113,14 +117,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:0811ac9cdf1983e431467a37c598111863fa1cb5fbcde7b85307fc86943d2c68",
-      "result": "sha256:de444a983f91cfb77fee437d68c105cee992134f380622334e30250ccbb5c2f1",
-      "output_hash": "sha256:771757b0caa72ae4682c2a9dbbaf287494b090a0e16f8a5c62ff39cecc5295b9",
+      "request": "sha256:bf092a572f8ebf542fdf09280b4b7f803b6b1740047a2a2c87f104cdf22705fb",
+      "result": "sha256:bee2902ec68114435d9e3a13462f727cc0f78b771d9192c695418b49a016b0df",
+      "output_hash": "sha256:362b42722ba2c9a9e8fc1d3068107360831411a2373b8126a88c8b7773cffb31",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.deconv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.deconv@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -131,14 +135,6 @@
     }
   },
   "warnings": [
-    {
-      "code": "W.VALIDATION.LEADING_ZEROS_STRIPPED",
-      "message": "u 去掉了 2 个为 0 的最高次系数；次数按去掉后计。",
-      "path": "/u",
-      "details": {
-        "removed": 2
-      }
-    },
     {
       "code": "W.VALIDATION.LEADING_ZEROS_STRIPPED",
       "message": "v 去掉了 1 个为 0 的最高次系数；次数按去掉后计。",
@@ -153,7 +149,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T1",
     "input_hash": "sha256:5c45a95562e8c4b13f7a9c7a314bf00f34297196e83833e662f76955c9127997",
-    "output_hash": "sha256:771757b0caa72ae4682c2a9dbbaf287494b090a0e16f8a5c62ff39cecc5295b9",
+    "output_hash": "sha256:362b42722ba2c9a9e8fc1d3068107360831411a2373b8126a88c8b7773cffb31",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -167,6 +163,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 30.749471
+    "wall_ms": 0.218361
   }
 }

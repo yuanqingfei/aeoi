@@ -2,14 +2,18 @@
  "spec": "aeoi/0.4",
  "operator": "fit.poly.residue",
  "operator_version": "0.4.0",
- "case_family": "repeated_complex",
+ "case_family": "two_complex_pairs",
  "request": {
   "b": {
    "dtype": "f64",
    "shape": [
-    1
+    5
    ],
    "data": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
     1.0
    ]
   },
@@ -20,10 +24,10 @@
    ],
    "data": [
     1.0,
-    4.0,
-    14.0,
-    20.0,
-    25.0
+    8.0,
+    27.0,
+    50.0,
+    50.0
    ]
   }
  },
@@ -38,16 +42,16 @@
  "expected": {
   "p_ref": [
    [
-    -1.0,
-    2.0
+    -3.0,
+    1.0
+   ],
+   [
+    -3.0,
+    -1.0
    ],
    [
     -1.0,
     2.0
-   ],
-   [
-    -1.0,
-    -2.0
    ],
    [
     -1.0,
@@ -56,35 +60,30 @@
   ],
   "r_ref": [
    [
-    0.0,
-    -0.03125
+    -4.276923076923077,
+    -4.515384615384615
    ],
    [
-    -0.0625,
-    0.0
+    -4.276923076923077,
+    4.515384615384615
    ],
    [
-    0.0,
-    0.03125
+    0.27692307692307694,
+    -0.7153846153846154
    ],
    [
-    -0.0625,
-    0.0
+    0.27692307692307694,
+    0.7153846153846154
    ]
   ],
-  "k_ref": [],
-  "multiplicity": [
-   2,
-   2,
-   2,
-   2
+  "k_ref": [
+   1.0
   ],
-  "residues_resolved": false
- },
- "expected_warnings": [
-  "W.ACCURACY.CLUSTERED_ROOTS"
- ],
- "expect_postcondition_failed": [
-  "residues_resolved"
- ]
+  "multiplicity": [
+   1,
+   1,
+   1,
+   1
+  ]
+ }
 }

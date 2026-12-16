@@ -2,7 +2,7 @@
  "spec": "aeoi/0.4",
  "operator": "optim.linear.intlinprog",
  "operator_version": "0.4.0",
- "case_family": "intcon_empty",
+ "case_family": "intcon_empty_unbounded",
  "request": {
   "f": {
    "dtype": "f64",
@@ -28,5 +28,5 @@
   "python": "3.10.13",
   "note": "NOT MATLAB output"
  },
- "expected_error": "E.VALIDATION.SHAPE"
+ "expected_error": "E.DOMAIN.UNBOUNDED"
 }

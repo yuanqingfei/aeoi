@@ -1,10 +1,10 @@
 {
   "spec": "aeoi/0.4",
-  "status": "ok_with_warnings",
+  "status": "ok",
   "dry_run": false,
   "operator": {
     "id": "fit.poly.residue",
-    "version": "0.5.1",
+    "version": "0.6.0",
     "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
@@ -20,12 +20,12 @@
           0.0
         ],
         [
-          -2.0000000000000013,
+          -1.9999999999999987,
           0.0
         ],
         [
-          2.0000000000000013,
-          -0.0
+          1.9999999999999996,
+          0.0
         ]
       ]
     },
@@ -62,9 +62,9 @@
       "applicable": false
     },
     "residual": {
-      "reconstruction_error": 3.4892723631076343e-16,
+      "reconstruction_error": 3.552713678800502e-16,
       "threshold": 1e-08,
-      "definition": "‖B − (Σ rᵢ·A/(s−pᵢ) + A·k)‖∞ / max(1, ‖B‖∞)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
+      "definition": "‖B − (Σ rᵢ·A/(s−pᵢ)^j + A·k)‖∞ / max(‖B‖∞, 各次系数上被求和项的模之和)，B、A 同除分母首项系数；r 按输出顺序（同一重极点低次到高次）"
     },
     "condition": {
       "applicable": false
@@ -72,19 +72,18 @@
     "error_estimate": {
       "applicable": true,
       "basis": "a_posteriori",
-      "reconstruction_error": 3.4892723631076343e-16,
+      "reconstruction_error": 3.552713678800502e-16,
       "note": "部分分式展开是病态问题（MATLAB residue 文档也如此说明）；系数重构残差是后验指标，不保证极点 / 留数对输入的敏感性"
     },
     "checks": {
       "reconstruction_small": true,
-      "residues_resolved": false,
       "all_finite": true
     },
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
-      "algorithm": "roots (balanced companion + Newton) + confluent Vandermonde, real 2n×2n LU with refined solve",
-      "clusters": 1,
+      "algorithm": "roots (balanced companion + Newton) + MATLAB mpoles grouping (relative 1e-3, mean) + Laurent expansion per pole (resi2); confluent Vandermonde only as fallback",
+      "merged_root_groups": 1,
       "leading_zeros_removed": {
         "b": 0,
         "a": 0
@@ -94,9 +93,9 @@
   "receipt": {
     "format": "aeoi-receipt/1",
     "method": {
-      "id": "aeoi:residue:roots-confluent-vandermonde",
+      "id": "aeoi:residue:roots-mpoles-laurent",
       "routine": "poly::residue + kernels::dense",
-      "provenance": "aeoi://operators/fit.poly.residue/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.residue/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -123,47 +122,43 @@
         "id": "ill_posed",
         "statement": "部分分式展开对近重根 / 系数扰动敏感；系数重构残差只是后验指标，不保证极点 / 留数对输入的敏感性",
         "enforced_by": "caller"
+      },
+      {
+        "id": "mpoles",
+        "statement": "相对距离 1e-3 以内的根按 MATLAB 当作一个重极点；真正分开的近重根被当作重根时，重构残差如实变大",
+        "enforced_by": "caller"
       }
     ],
     "exactness": {
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic",
       "bound": {
-        "reconstruction_error": 3.4892723631076343e-16
+        "reconstruction_error": 3.552713678800502e-16
       },
       "basis": "a_posteriori"
     },
     "evidence": {
-      "claim": "unverified",
+      "claim": "verified",
       "postconditions": {
         "reconstruction_small": true,
-        "residues_resolved": false,
         "all_finite": true
       },
-      "failed": [
-        "residues_resolved"
-      ],
+      "failed": [],
       "convergence": null,
       "accuracy_grade": "B",
       "tolerance_class": "T2",
       "credentials": null,
       "coverage": {
         "reconstruction_small": "full",
-        "residues_resolved": "full",
         "all_finite": "full"
-      },
-      "unreliable": [
-        "/r",
-        "/p",
-        "/k"
-      ]
+      }
     },
     "fingerprint": {
-      "request": "sha256:d9cec195b7e8855abc65f00b231d486d9d2499b4575835c469cef29aa1703cb8",
-      "result": "sha256:381a3f74b48a22ba4776b4de0450a2c5d755da84a929eccd7f9ae515d52908fe",
-      "output_hash": "sha256:e95164dd38c28932098a9a0e40a98974b890d7eca13793cdef4b16541235bba0",
+      "request": "sha256:2ec0b65c0df121cc5fd39c2ed23258674be9f1f81341392a84cc210582bbcffa",
+      "result": "sha256:6ad87572ffdd5174459cdcaa0e878e37e467ff41d2cf5f16cc789599d8e78528",
+      "output_hash": "sha256:e9e9cdb3bd183ebf683053dda84a66d8fc7939cfdef1b2db3e423a2c1e574eb5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.residue@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.residue@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
@@ -176,41 +171,13 @@
       }
     }
   },
-  "warnings": [
-    {
-      "code": "W.ACCURACY.CLUSTERED_ROOTS",
-      "message": "分母有 1 个重极点簇；同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列。重根处的留数通常比孤立极点更不可靠。",
-      "path": "/a",
-      "details": {
-        "clusters": 1
-      }
-    },
-    {
-      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
-      "message": "后置条件未满足或未给出：residues_resolved；结果不能视为已验证；不可依赖的结果字段：/r, /p, /k",
-      "details": {
-        "failed": [
-          "residues_resolved"
-        ],
-        "postconditions": {
-          "reconstruction_small": true,
-          "residues_resolved": false,
-          "all_finite": true
-        },
-        "unreliable": [
-          "/r",
-          "/p",
-          "/k"
-        ]
-      }
-    }
-  ],
+  "warnings": [],
   "error": null,
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:f8d687a0ef8ddcd9bab9fcc1eaa7f786f82d53cf4559e21af24afe3bb121397d",
-    "output_hash": "sha256:e95164dd38c28932098a9a0e40a98974b890d7eca13793cdef4b16541235bba0",
+    "output_hash": "sha256:e9e9cdb3bd183ebf683053dda84a66d8fc7939cfdef1b2db3e423a2c1e574eb5",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -224,6 +191,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.28182100000000004
+    "wall_ms": 0.248832
   }
 }

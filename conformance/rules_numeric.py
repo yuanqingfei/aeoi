@@ -730,7 +730,8 @@ def rule_deconv(case, env, manifest, req=None, expected=None):
     r = env["result"]
     u = arr(req["u"]).astype(float).ravel()
     v = arr(req["v"]).astype(float).ravel()
-    us, ku = _strip_leading(u)
+    # MATLAB lengths (author 2026-12-16, v0.4.63): u keeps its leading zeros; only v is stripped.
+    us = u
     vs, kv = _strip_leading(v)
     q = arr(r["q"]).astype(float).ravel()
     rem = arr(r["r"]).astype(float).ravel()
@@ -738,16 +739,16 @@ def rule_deconv(case, env, manifest, req=None, expected=None):
     q_len = 1 if m < n else m - n + 1
     codes = [w.get("code") for w in (env.get("warnings") or [])]
     claims = (env.get("trust") or {}).get("checks") or {}
-    want_warn = ku > 0 or kv > 0
+    want_warn = kv > 0
     out = [
-        ("q length = max(1, len(stripped u) − len(stripped v) + 1)  [10.89 DC-2]", len(q) == q_len, None, None, f"got {len(q)}, want {q_len}"),
-        ("r length = len(stripped u) (remainder padded to u)  [10.89 DC-2]", len(rem) == m, None, None, f"got {len(rem)}, want {m}"),
-        ("q and r finite  [10.89 DC-5]", bool(np.all(np.isfinite(q)) and np.all(np.isfinite(rem))), None, None, "non-finite coefficient"),
-        ("leading-zero warning exactly when a leading exact 0 was removed  [10.89 DC-1, T-6]", (("W.VALIDATION.LEADING_ZEROS_STRIPPED" in codes) == want_warn), None, None, f"removed u={ku}, v={kv}; warnings={codes}"),
+        ("q length = max(1, len(u) − len(stripped v) + 1), MATLAB  [10.89 DV-2]", len(q) == q_len, None, None, f"got {len(q)}, want {q_len}"),
+        ("r length = len(u) (MATLAB; u keeps its leading zeros)  [10.89 DV-2]", len(rem) == m, None, None, f"got {len(rem)}, want {m}"),
+        ("q and r finite  [10.89 DV-5]", bool(np.all(np.isfinite(q)) and np.all(np.isfinite(rem))), None, None, "non-finite coefficient"),
+        ("leading-zero warning exactly when a leading exact 0 of v was removed  [10.89 DV-1, T-6]", (("W.VALIDATION.LEADING_ZEROS_STRIPPED" in codes) == want_warn), None, None, f"removed v={kv}; warnings={codes}"),
     ]
     if m < n:
         rec = max([0.0] + [abs(rem[i] - us[i]) for i in range(min(m, len(rem)))])
-        if len(q) and abs(q[0]) != 0.0:
+        if len(q) and np.any(q != 0.0):
             rec = float("inf")
         scale = max(1.0, float(np.max(np.abs(us))) if m else 0.0)
     else:
@@ -774,7 +775,7 @@ def rule_deconv(case, env, manifest, req=None, expected=None):
 
 
 def rule_residue(case, env, manifest, req=None, expected=None):
-    """fit.poly.residue: ordering/grouping, truth, reconstruction identity, cluster flags."""
+    """fit.poly.residue: ordering/grouping (MATLAB mpoles), componentwise truth, reconstruction identity."""
     req = req or case["request"]
     e = expected or case["expected"]
     r = env["result"]
@@ -803,29 +804,33 @@ def rule_residue(case, env, manifest, req=None, expected=None):
     if len(rr) != len(pp) or len(pp) != len(pref) or len(kk) != len(kref) or out_groups != ref_groups:
         return out
     if flagged:
+        # v0.4.63: nearby distinct poles that MATLAB's grouping (relative 1e-3) merges into one repeated
+        # pole; the model denominator no longer matches A, so the reconstruction check must fail honestly.
         out += [
-            ("flagged residue case: residues_resolved = false  [10.88 RS-6]", claims.get("residues_resolved") is False, None, None, f"got {claims.get('residues_resolved')}"),
-            ("flagged residue case: claim unverified  [10.88 RS-6]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "unverified", None, None, "claim is not unverified"),
-            ("flagged residue case: CLUSTERED_ROOTS warning present  [10.88 RS-6]", "W.ACCURACY.CLUSTERED_ROOTS" in codes, None, None, f"warnings={codes}"),
-            ("flagged residue case: r/p/k still returned  [10.88 RS-6]", len(rr) > 0 and len(pp) > 0, None, None, "no result returned"),
+            ("grouped near-repeated case: reconstruction_small = false  [10.88 RE-4]", claims.get("reconstruction_small") is False, None, None, f"got {claims.get('reconstruction_small')}"),
+            ("grouped near-repeated case: claim unverified  [10.88 RE-4]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "unverified", None, None, "claim is not unverified"),
+            ("grouped near-repeated case: r/p/k still returned  [10.88 RE-4]", len(rr) > 0 and len(pp) > 0, None, None, "no result returned"),
         ]
         return out
     out += [
-        ("residues_resolved = true on a non-cluster case  [10.88 RS-6]", claims.get("residues_resolved") is True, None, None, f"got {claims.get('residues_resolved')}"),
-        ("reconstruction_small = true  [10.88 RS-5]", claims.get("reconstruction_small") is True, None, None, f"got {claims.get('reconstruction_small')}"),
-        ("all_finite = true  [10.88 RS-5]", claims.get("all_finite") is True, None, None, f"got {claims.get('all_finite')}"),
-        ("claim verified  [10.88 RS-5]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "verified", None, None, "claim is not verified"),
+        ("reconstruction_small = true  [10.88 RE-4]", claims.get("reconstruction_small") is True, None, None, f"got {claims.get('reconstruction_small')}"),
+        ("all_finite = true  [10.88 RE-4]", claims.get("all_finite") is True, None, None, f"got {claims.get('all_finite')}"),
+        ("claim verified  [10.88 RE-4]", ((env.get("receipt") or {}).get("evidence") or {}).get("claim") == "verified", None, None, "claim is not verified"),
     ]
-    # p / r / k against the known-root mpmath truth.
+    # p / r / k against the mpmath truth, componentwise (author 2026-12-16, v0.4.63): every residue is used
+    # on its own (one mode of the response), so each must be accurate relative to itself; the floor
+    # 1e-12·max|ref| only keeps exact zeros comparable.
     def cmp(actual, ref):
         if len(actual) == 0:
             return 0.0
-        denom = np.maximum(1.0, np.abs(ref))
-        return float(np.max(np.abs(actual - ref) / denom))
+        ref = np.asarray(ref)
+        floor = 1e-12 * float(np.max(np.abs(ref))) if len(ref) else 0.0
+        denom = np.maximum(np.abs(ref), max(floor, 1e-300))
+        return float(np.max(np.abs(np.asarray(actual) - ref) / denom))
     out += [
-        check("p vs golden truth  [10.88 RS-4]", cmp(pp, pref), 1e-8),
-        check("r vs golden truth  [10.88 RS-4]", cmp(rr, rref), 1e-8),
-        check("k vs golden truth  [10.88 RS-4]", (0.0 if len(kk) == 0 else float(np.max(np.abs(kk - kref)) / max(1.0, float(np.max(np.abs(kref)))))), 1e-8),
+        check("p vs golden truth (componentwise)  [10.88 RE-4]", cmp(pp, pref), 1e-8),
+        check("r vs golden truth (componentwise)  [10.88 RE-4]", cmp(rr, rref), 1e-8),
+        check("k vs golden truth (componentwise)  [10.88 RE-4]", cmp(kk, kref), 1e-8),
     ]
     # Independent re-evaluation of B/A = Σ r_i/(s−p_i)^k + k(s) at generic points.
     worst = 0.0
