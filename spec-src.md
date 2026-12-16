@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.4.56-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.4.57-draft
 
-> 状态：Draft v0.4.56 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：Draft v0.4.57 · 2026-12-15 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -876,6 +876,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.82 | `stats.multivariate.pca`：主成分分析（MATLAB pca：coeff、score、latent、tsquared、explained、mu） | [`profiles/10.82-pca.md`](profiles/10.82-pca.md) |
 | 10.83 | `linalg.func.sqrtm`：矩阵平方根（MATLAB sqrtm：主平方根、residual；负实轴上侧分支） | [`profiles/10.83-sqrtm.md`](profiles/10.83-sqrtm.md) |
 | 10.84 | `linalg.func.logm`：矩阵对数（MATLAB logm：主对数、exitflag；逆缩放平方与 Padé 部分分式） | [`profiles/10.84-logm.md`](profiles/10.84-logm.md) |
+| 10.85 | `linalg.decomp.geig`：广义特征值与右特征向量（MATLAB eig(A,B)；QZ 对角对 alpha/beta，奇异 B 的无穷/不定值） | [`profiles/10.85-geig.md`](profiles/10.85-geig.md) |
+| 10.86 | `stats.regression.fitlm`：线性回归模型摘要（MATLAB fitlm；自动截距、无截距约定、NaN 行、系数推断与 F 检验） | [`profiles/10.86-fitlm.md`](profiles/10.86-fitlm.md) |
 
 ## 11. 参考实现
 
@@ -916,7 +918,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了第 4 层的 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；下一批建议 `linalg.decomp.geig`（新内核 qz）与 `stats.regression.fitlm`（复用 regress），随后是 `intlinprog`（新内核 milp）。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
+1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）。下一批建议 `optim.linear.intlinprog`（新内核 milp），随后是第 5 层的 `fit.poly.residue`、`fit.poly.deconv`、`control.lti.balreal`。大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
 4. 发布：v0.5 的 111 个目标函数全部完成后发布 v0.5（作者决定 2026-11-25；目标数 2026-12-13 由 102 改为 115；2026-12-15 把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标数改为 111）；在此之前不打 tag。v0.5 之后的次序：先做这四个大项还是先做剂量-反应 / BMD（12.3 末尾），由作者当时决定；作者 2026-12-15 的意向是 v0.5 发布后先做 BMD。
@@ -925,7 +927,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.3 目标算子清单与依赖
 
-本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。2026-12-13 复查清单时发现漏了 pca 等常用函数：作者决定加入 13 个，目标由 102 个变为 115 个。其中 8 个是新算子（pca、分布函数、ttest、广义特征值 eig(A, B)、sqrtm / logm、residue、intlinprog、ellip），5 个是已有算子的选项（TG-1：skewness / kurtosis / mode、periodogram、initial、makima、fft2）。另有 10 个中等常用的函数（kmeans、anova1、movmean、medfilt1、sgolayfilt、tfestimate、lsqnonneg、H2 / H∞ 范数、interpn、integral3）留到 v0.5 之后再评估。随机算法（ga、particleswarm）、系统辨识、大规模稀疏方法与符号计算不收。v0.5 在 115 个全部完成后发布。
+本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。2026-12-13 复查清单时发现漏了 pca 等常用函数：作者决定加入 13 个，目标由 102 个变为 115 个；2026-12-15 又把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标变为 111 个。其中 8 个是新算子（pca、分布函数、ttest、广义特征值 eig(A, B)、sqrtm / logm、residue、intlinprog、ellip），5 个是已有算子的选项（TG-1：skewness / kurtosis / mode、periodogram、initial、makima、fft2）。另有 10 个中等常用的函数（kmeans、anova1、movmean、medfilt1、sgolayfilt、tfestimate、lsqnonneg、H2 / H∞ 范数、interpn、integral3）留到 v0.5 之后再评估。随机算法（ga、particleswarm）、系统辨识、大规模稀疏方法与符号计算不收。v0.5 在 111 个全部完成后发布。
 
 完整清单在 [`roadmap/layers.md`](roadmap/layers.md)（由唯一来源 `roadmap/targets.py` 生成）：每个 MATLAB 函数对应的 AEOI 算子、状态、依赖的共享内核（11.5）与依赖层，以及依赖图：[`roadmap/deps.md`](roadmap/deps.md) 按类别分成 7 张图，每张画出该类已完成的算子调用了哪些内核与算子（算子与内核用不同形状和颜色区分），`roadmap/deps.mmd` 只画内核之间的依赖。实现按依赖层自底向上。
 
@@ -957,7 +959,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
     - 各模型的 lack-of-fit 检验要统一口径。
     - 把 BMR 的定义（对照均值 ± k·SD、模型值、分位数）回显在结果里（O-1）。
   - **前置条件：给 `optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 加边界约束 `lb` / `ub`**（MATLAB 本来就有，现在两个算子都没有，manifest 里写明了）。fastbmdR 的 Exp3、Exp4、Exp5、Power、Hill 都靠带边界的 nls（port 算法）拟合，例如 Power 的指数限定在 [0.999, 18]、Exp4 的 c ≥ 1。这一步按已有算子加选项处理（MINOR 升级，同 EXTRA_BUMP），内核（`kernels::lsq`）要支持边界（信赖域反射法，或在现有 Levenberg–Marquardt 上加投影），并给出边界处的活动集与一阶最优性的后置条件。它本身对其他拟合也有用，所以可以单独拎出来先做，不必等 BMD。
-  - 其他内核都已具备：F / t / χ² 分布（`kernels::dist`）、求根（`bracket`）、线性回归（`kernels::linreg`）、表达式语言。BMD 与 v0.5 里剩下的 ode15s、pdepe、bvp4c、griddata 没有共用的内核，它们带不带进 v0.5 不影响 BMD。
+  - 其他内核都已具备：F / t / χ² 分布（`kernels::dist`）、求根（`bracket`）、线性回归（`kernels::linreg`）、表达式语言。BMD 与推迟的 ode15s、pdepe、bvp4c、griddata 没有共用的内核，它们带不带进 v0.5 不影响 BMD。
   - 开工前要查：EPA BMDS 3.x 能不能在这里装起来跑；装不了，就只能对照 R 的 drc / bmd 包，此时 golden 的参考不是 BMDS，要在 profile 里照实写。
 
 ## 13. Changelog

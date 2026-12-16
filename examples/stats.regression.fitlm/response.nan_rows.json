@@ -1,0 +1,227 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.regression.fitlm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "b": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.8616071428571429,
+        1.3330357142857143,
+        0.08660714285714287
+      ]
+    },
+    "std_errors": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.21683768924026256,
+        0.11083782470056748,
+        0.1053609260821959
+      ]
+    },
+    "t": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        3.9735119197957176,
+        12.026902529772306,
+        0.82200438129765
+      ]
+    },
+    "p_values": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.028499358556215274,
+        0.0012368151997986573,
+        0.4713176733206704
+      ]
+    },
+    "terms": [
+      "(Intercept)",
+      "x1",
+      "x2"
+    ],
+    "has_intercept": true,
+    "r_squared": 0.9973677992533434,
+    "adjusted_r_squared": 0.9956129987555724,
+    "rmse": 0.25750635683323186,
+    "sse": 0.1989285714285712,
+    "sst": 75.575,
+    "ssr": 75.37607142857144,
+    "dof": 3,
+    "n_parameters": 3,
+    "f_statistic": 568.3653500897673,
+    "f_p_value": 0.00013504500086204915,
+    "rows_used": 6,
+    "skipped_rows": 2
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 3.087190856733905e-17,
+      "threshold": 6.661338147750939e-15,
+      "residual_norm": 0.4460140933071187,
+      "rounding_level": 5.147356181579664e-14,
+      "resolved_factor": 10000.0,
+      "definition": "‖Vsᵀ(y − V·b)‖₂ / (‖Vs‖_F·(‖r‖₂ + ‖Vs‖_F‖D·b‖₂))，Vs = V·D⁻¹，D = V 的列 2-范数（与 regress/polyfit 同一内核）"
+    },
+    "condition": {
+      "kappa1_estimate": 15.773102302635612,
+      "of": "R·D⁻¹（V = QR，只含有效行）",
+      "estimator": "Hager–Higham 1-范数估计，下界"
+    },
+    "error_estimate": {
+      "Db_rel_forward_2": 1.0903914663990593e-15,
+      "basis": "‖D·(b̂ − b)‖₂/‖D·b‖₂ 的一阶界（Golub–Van Loan 5.3.8）；统计量的抽样误差见 std_errors"
+    },
+    "checks": {
+      "backward_stable": true,
+      "all_finite": true,
+      "statistics_resolved": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement_steps": 2,
+      "n_parameters": 3,
+      "terms": [
+        "(Intercept)",
+        "x1",
+        "x2"
+      ],
+      "model": "y = β0 + X·β + ε，ε 独立同分布 N(0, σ²)；σ̂² = SSE/(n − p − 1)",
+      "skipped_rows": 2,
+      "r_squared_definition": "1 − SSE/Σ(y − ȳ)²",
+      "f_test": "H0: 所有斜率 = 0（对比含截距的常数模型）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:fitlm:scaled-qr-refined",
+      "routine": "fitlm::fit (linreg kernel + dist kernel)",
+      "provenance": "aeoi://operators/stats.regression.fitlm/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "y、X 的数值有限或为 NaN（缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "shape",
+        "statement": "X 为 [n, p] 且 p ≥ 1",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "full_rank",
+        "statement": "设计矩阵 V = [1, X] 或 X 的有效行列满秩",
+        "enforced_by": "error:E.VALIDATION.RANK_DEFICIENT"
+      },
+      {
+        "id": "enough_rows",
+        "statement": "有效行数 > p_est",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "noise_model",
+        "statement": "标准误、t、p 与 F 假设误差独立、同方差、正态",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "intercept_convention",
+        "statement": "缺省加截距；intercept=false 时 R² 用 Σy²（MATLAB 无截距约定），F 对比零模型",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "unresolved_exact_fit",
+        "statement": "残差只含舍入噪声时推断统计量不可靠",
+        "enforced_by": "check:statistics_resolved"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori",
+      "bound": {
+        "Db_rel_forward_2": 1.0903914663990593e-15
+      },
+      "basis": "‖D·(b̂ − b)‖₂/‖D·b‖₂ 的一阶界（Golub–Van Loan 5.3.8）；统计量的抽样误差见 std_errors"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "backward_stable": true,
+        "statistics_resolved": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "backward_stable": "full",
+        "statistics_resolved": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:6712624e7488b04e81f0915beb552fc7541ef24cf6ad5d1215207b8aac9569cb",
+      "result": "sha256:380bd36c2e518ec7b492bdf6e9138ac78d454dbe0852eb90fb6992204198bde9",
+      "output_hash": "sha256:ba3dfbc19701c584c0884a8f51455659e7c53573fd851fa9e0bfeecad226bfdd",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.regression.fitlm@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:c4aaeadbe833308dbdf9bdfa85c541e919f89e1ebd062797dca8d7a555d4ab47",
+    "output_hash": "sha256:ba3dfbc19701c584c0884a8f51455659e7c53573fd851fa9e0bfeecad226bfdd",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 17.065426000000002
+  }
+}

@@ -1,0 +1,58 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.decomp.geig",
+ "operator_version": "0.4.0",
+ "case_family": "singular_B_diagonal",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    1.0,
+    0.0,
+    0.0,
+    2.0
+   ]
+  },
+  "B": {
+   "dtype": "f64",
+   "shape": [
+    2,
+    2
+   ],
+   "data": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (B^-1 A / shift-invert) with scipy.linalg.eigvals cross-check",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "mpmath": "1.3.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values_true": [
+   [
+    1.0,
+    0.0
+   ],
+   [
+    "Inf",
+    0.0
+   ]
+  ],
+  "value_rel_tol": 1e-09,
+  "value_abs_tol": 1e-300,
+  "residual_small": true
+ }
+}

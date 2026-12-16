@@ -463,7 +463,9 @@ const DIST = {
 const FN = {
   inv: { tool: "linalg_matrix_inv", build: (a) => ({ A: toAeoi(a[0]) }), out: (r) => [fromAeoi(r.X)] },
   det: { tool: "linalg_matrix_det", build: (a) => ({ A: toAeoi(a[0]) }), out: (r) => [M.scalar(numv(r.det))] },
-  eig: { tool: "linalg_decomp_eig", build: (a, n) => ({ A: toAeoi(a[0]), vectors: n > 1 }), out: (r, n) => (n > 1 ? [fromAeoi(r.vectors), diagM(fromAeoi(r.values, "col"))] : [fromAeoi(r.values, "col")]) },
+  eig: { tool: (a) => (a.length >= 2 ? "linalg_decomp_geig" : "linalg_decomp_eig"),
+    build: (a, n) => (a.length >= 2 ? { A: toAeoi(a[0]), B: toAeoi(a[1]), vectors: n > 1 } : { A: toAeoi(a[0]), vectors: n > 1 }),
+    out: (r, n) => (n > 1 ? [fromAeoi(r.vectors), diagM(fromAeoi(r.values, "col"))] : [fromAeoi(r.values, "col")]) },
   svd: { tool: "linalg_decomp_svd", build: (a, n) => ({ A: toAeoi(a[0]), mode: n > 1 ? (strArg(a[1]) === "econ" || strArg(a[1]) === "0" ? "thin" : "full") : "values" }),
     out: (r, n) => { const s = fromAeoi(r.s, "col"); if (n < 2) return [s]; const U = fromAeoi(r.U), V = fromAeoi(r.V); const S = M.of(U.c, V.c, new Array(U.c * V.c).fill(0)); for (let i = 0; i < Math.min(U.c, V.c, s.re.length); i++) S.re[i * V.c + i] = s.re[i]; return [U, S, V]; } },
   rank: { tool: "linalg_subspace_rank", build: (a) => ({ A: toAeoi(a[0]), ...(a[1] ? { tol: sval(a[1], "tol") } : {}) }), out: (r) => [M.scalar(r.rank)] },
@@ -650,9 +652,10 @@ async function mCall(name, args, nargout, ctx) {
   const toolArgs = f.build(args, nargout);
   if (!B.call) throw new MErr("这个后端不支持直接调用");
   const t0 = performance.now();
-  const r = await B.call(f.tool, toolArgs);
+  const tool = typeof f.tool === "function" ? f.tool(args, nargout) : f.tool;
+  const r = await B.call(tool, toolArgs);
   const env = r.response || {};
-  const step = { direct: true, tool: f.tool, operator_id: (toolIndex.get(f.tool) || {}).operator_id || "", request: toolArgs, response: env,
+  const step = { direct: true, tool, operator_id: (toolIndex.get(tool) || {}).operator_id || "", request: toolArgs, response: env,
     latency_ms: r.latency_ms ?? performance.now() - t0, is_error: env.status === "error" };
   renderTool(step);
   ctx.calls.push(step);

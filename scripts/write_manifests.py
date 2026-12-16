@@ -1918,6 +1918,73 @@ B3.update({"linalg.func.sqrtm":(sq_,sq_in,sq_out),"linalg.func.logm":(lg_,lg_in,
 DESC.update({"linalg.func.sqrtm":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"},
  "linalg.func.logm":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"}})
 
+# ---- v0.4.57 (batch 23): linalg.decomp.geig (10.85) and stats.regression.fitlm (10.86)
+V457="0.4.0"
+R_QZ={"type":"paper","cite":"C. B. Moler, G. W. Stewart, An algorithm for generalized matrix eigenvalue problems, SIAM J. Numer. Anal. 10 (1973) 241–256","doi":"10.1137/0710031"}
+R_EISPACK={"type":"textbook","cite":"B. T. Smith et al., Matrix Eigensystem Routines — EISPACK Guide, Lecture Notes in Computer Science 6, Springer 1976"}
+# A c128 vector whose two components may individually be "NaN"/"Inf"/"-Inf" (values of a singular pencil).
+MAT_NF_C={"type":"object","additionalProperties":False,"required":["dtype","shape","data"],
+ "properties":{"dtype":{"const":"c128"},
+  "shape":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"integer","minimum":0}},
+  "data":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,
+   "prefixItems":[{"anyOf":[{"type":"number"},{"$ref":C+"NonFinite"}]},{"anyOf":[{"type":"number"},{"$ref":C+"NonFinite"}]}]}}}}
+geig=man("linalg.decomp.geig","Generalized eigenvalues and eigenvectors","广义特征值问题 A·v = λ·B·v（= MATLAB 的 eig(A,B) 与 [V,D] = eig(A,B)）。A、B 为同阶实方阵；用 EISPACK 的 QZ 算法（Moler–Stewart 1973）：把 B 化为上三角、A 化为 Hessenberg，再用单/双位移 QZ 迭代把 A 化为拟上三角，qzval 给出 (α,β) 对角对，qzvec 求右特征向量。支持奇异 B：β = 0 且 α ≠ 0 对应无穷特征值，α = β = 0 对应不定特征值；values 中分别以 Inf / NaN 表示，同时回显有限的 alpha、beta（均为 f64 复数/实数）以便区分。values 是 c128 且可含非有限分量；vectors 为 [n,n]（第 k 列对应 values[k]），可用 vectors = false 关闭。排序同 eig：有限值按实部升序、共轭对相邻且虚部为正的在前，然后 Inf，最后 NaN。可对 A、B 的极端整体量级按 2 的偶数次幂缩放（不改变特征值与特征向量）；不估计广义特征值的条件数，也不返回 QZ 因子 Q、S、T、Z。","analysis",["linalg","eigenvalues","generalized","qz","matrix-pencil"],
+ ["A、B 为同阶非空实方阵 [n, n]","A、B 的所有元素有限","vectors 缺省 true（返回向量）"],
+ ["复数矩阵对","左特征向量","QZ 因子 Q、S、T、Z 的直接输出","广义特征值条件数、向后误差界或 MATLAB 的 balance / ordqz 选项"],
+ "EISPACK QZ（public domain，netlib）：qzhes 用 Householder 把 B 化为上三角、A 化为 Hessenberg；qzit 用单/双位移（Wilkinson 位移，30n 次预算）把 A 化为拟上三角并保持 B 上三角；qzval 对 2×2 块做复特征值标准化，输出 α = alfr + i·alfi 与 β ≥ 0；qzvec 在拟上三角对上回代右特征向量并用 Z 变换回原坐标。内部数组 1-based，逐行对照 Fortran。整体缩放：当 max(|A|,|B|) 不在 [2^−450, 2^450] 时按 2 的偶数次幂整体缩放，算完把 alpha、beta 还原；特征值和特征向量不变。β 不超过 n·epsb（epsb 为 qzit 的 B 缩减尺度）时按 0 处理，以复现 LAPACK/MATLAB 对奇异 B 的无穷/不定判定。vectors 的每列 2-范数为 1，最大模分量为正实数；复共轭对的两列互为共轭。若 qzit 超过 30n 次迭代则报 E.NUMERICAL.NO_CONVERGENCE；若 alpha/beta 出现非有限值则报 E.NUMERICAL.OVERFLOW。后置条件 residual_small：有限 λ 用 ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|)，无穷 λ 用 ‖B·v‖₂/‖B‖_F；不定特征值（α=β=0）没有确定的特征向量，故该情形 residual_small 为 false。",
+ [R_QZ,R_EISPACK,{"type":"textbook","cite":"G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（§7.7 广义 Schur 分解）"}],
+ "geig::qz (kernels::qz: EISPACK qzhes/qzit/qzval/qzvec)","T2",{"max_dimension":200},
+ MAT_ERR[:4]+["E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN","E.NUMERICAL.OVERFLOW","E.NUMERICAL.NO_CONVERGENCE"]+TAIL_ERR,
+ ["W.PERFORMANCE.SPARSE_DENSIFIED"],sparse={"/A":{"policy":"densify","max_dense_elements":40000},"/B":{"policy":"densify","max_dense_elements":40000}},ver=V457,det="bitwise",backend=BACK_NUM("geig::qz (kernels::qz: EISPACK qzhes/qzit/qzval/qzvec)"))
+geig_in=ins("linalg.decomp.geig",{"A":M,"B":M,"vectors":{"type":"boolean","default":True,"x-aeoi-provenance":"convention","description":"是否返回右特征向量（缺省 true）"}},["A","B"],{"x-aeoi-shape-constraints":["A: [n, n]","B: [n, n]，与 A 同阶"]},ver=V457)
+geig_out=outs("linalg.decomp.geig",{
+ "values":dict(MAT_NF_C,description="广义特征值 [n]，c128；λ = α/β。β=0 且 α≠0 为 \"Inf\"，α=β=0 为 \"NaN\"（不定）；components 可为 number 或 NonFinite 字符串"),
+ "vectors":{"anyOf":[dict(M,description="右特征向量 [n, n]，第 k 列对应 values[k]；c128，每列 2-范数为 1，最大模分量为正实数；vectors=false 时为 null"),{"type":"null"}],"description":"右特征向量 [n, n] 或 null"},
+ "alpha":dict(M,description="QZ 对角对的 α = alfr + i·alfi，[n]，c128，有限"),
+ "beta":dict(M,description="QZ 对角对的 β ≥ 0，[n]，f64，有限；β=0 表示无穷或不定特征值"),
+ "structure":{"const":"qz","description":"所用算法（广义 Schur / QZ）"},
+ "ordering":{"type":"string","description":"排序规则（回显）"}},["values","vectors","alpha","beta","structure","ordering"],ver=V457)
+B3.update({"linalg.decomp.geig":(geig,geig_in,geig_out)})
+
+R_FIT=[{"type":"textbook","cite":"N. R. Draper, H. Smith, Applied Regression Analysis, 3rd ed., Wiley 1998, Ch. 2–5"},
+ {"type":"textbook","cite":"Å. Björck, Numerical Methods for Least Squares Problems, SIAM 1996, §2.4（校正的半正规方程）"},
+ {"type":"textbook","cite":"W. H. Press et al., Numerical Recipes, 3rd ed., CUP 2007, §6.4（不完全 Beta 函数）"}]
+fitlm=man("stats.regression.fitlm","Linear regression model summary","线性回归模型（= MATLAB mdl = fitlm(X, y) 与 fitlm(X, y, 'Intercept', false)）：缺省自动加截距（设计矩阵 [1, X]），intercept = false 时用 X；给出系数估计、标准误、t 值、双侧 p 值、R²、调整 R²、RMSE、SSE、SST、SSR、残差自由度、F 统计量与 p 值。含 NaN 的观测行被跳过（同 MATLAB）；±Inf 报错。最小二乘与 regress / polyfit 同一内核（列缩放 QR、秩检验、迭代精化），t、F 尾概率用正则化不完全 Beta 函数。R² = 1 − SSE/SST；有截距时 SST = Σ(y − ȳ)²，intercept = false 时用 MATLAB 的无截距约定 SST = Σy²；调整 R² = 1 − ((n − 1)/(n − p_est))·SSE/SST（p_est 含截距）。F 检验在两种情形下都以自变量个数 p 为分子自由度：有截距时检验所有斜率 = 0（对比常数模型），无截距时检验所有系数 = 0（对比零模型）。精确拟合时推断统计量只是舍入噪声，后置条件 statistics_resolved 会如实失败。系数名从 (Intercept)、x1 … 排列。","analysis",["regression","least-squares","statistics","fitlm","model","r-squared","f-test"],
+ ["y 为 [n]；X 为 [n, p]（p = 1 时也可写 [n]），p ≥ 1","y、X 的所有元素有限或为 NaN（NaN 行跳过）","有效行数 > p + (intercept ? 1 : 0)","误差独立、同方差、正态（标准误、t、p 与 F 的前提）"],
+ ["预测区间与置信区间（predict）","稳健回归（RobustOpts）","权重、偏移量、类别变量编码与公式接口","变量选择 / 逐步回归（stepwiselm）","只含截距、没有自变量的模型"],
+ "V = [1, X]（intercept 缺省 true）或 V = X（false）。b：V·D⁻¹ 的 Householder QR（D = 列 2-范数），秩检验 |r_jj|/‖V_j‖ ≤ max(m, c)·u·max（不满秩报 E.VALIDATION.RANK_DEFICIENT），校正的半正规方程精化至多 3 步。m = 有效行数，p_est = p + intercept，ν = m − p_est，SSE = ‖r‖²，σ̂² = SSE/ν，RMSE = √σ̂²；se_j = RMSE·‖R⁻¹ 的第 j 行‖；t_j = b_j/se_j，p_j = P(|T_ν| ≥ |t_j|)。TSS：intercept 时 Σ(y_i − ȳ)²，否则 Σy_i²；SSR：intercept 时 Σ(ŷ_i − ȳ)²，否则 Σŷ_i²；R² = 1 − SSE/TSS，调整 R² = 1 − ((m − 1)/(m − p_est))·(SSE/TSS)。F = (SSR/p)/σ̂²，p_F = P(F_{p,ν} ≥ F)（无截距时这是对零模型的检验）。TSS/SSR/均值用 Neumaier 补偿求和；t、F 尾概率用 I_x(a,b) 连分式（Lentz），ln B 对大自由度用 Stirling 差分。NaN 行整行跳过；±Inf 报 E.VALIDATION.NON_FINITE。精确拟合时 statistics_resolved 为 false。",
+ R_FIT,"fitlm::fit (linreg kernel: column-scaled Householder QR + refinement; dist kernel: incomplete beta; sum kernel: Neumaier)","T1",{"max_columns":500,"max_rows":1000000},
+ MAT_ERR[:4]+["E.VALIDATION.RANK_DEFICIENT","E.VALIDATION.DIGEST_MISMATCH","E.VALIDATION.REF_UNSUPPORTED","E.VALIDATION.REF_FORBIDDEN"]+TAIL_ERR,
+ ["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V457,det="bitwise",backend=BACK_NUM("fitlm::fit (linreg kernel + dist kernel)"))
+fitlm_in=ins("stats.regression.fitlm",{"y":M,"X":M,"intercept":{"type":"boolean","default":True,"x-aeoi-provenance":"convention","description":"是否自动加截距列（缺省 true，同 MATLAB fitlm）；false 时设计矩阵就是 X，R² 用 Σy² 作 SST"}},["y","X"],{"x-aeoi-shape-constraints":["y: [n]","X: [n, p]（p = 1 时也可写 [n]）","有效行数 > p + (intercept ? 1 : 0)"]},ver=V457)
+fitlm_out=outs("stats.regression.fitlm",{
+ "b":dict(M,description="系数估计 [p_est]：顺序同 terms（有截距时 (Intercept) 在前）"),
+ "std_errors":dict(M,description="系数标准误 [p_est]：RMSE·sqrt(diag((VᵀV)⁻¹))"),
+ "t":dict(M,description="系数 t 值 [p_est]：b/se；精确拟合时可能为 ±Inf 或 NaN"),
+ "p_values":dict(M,description="双侧 p 值 [p_est]：P(|T_ν| ≥ |t|)；精确拟合时可能为 NaN"),
+ "terms":{"type":"array","items":{"type":"string"},"description":"系数名 [p_est]：(Intercept)（有截距时）、x1 … xp"},
+ "has_intercept":{"type":"boolean","description":"是否加了截距（回显）"},
+ "r_squared":{"type":["number","string"],"description":"R² = 1 − SSE/SST；SST 在无截距时为 Σy²；SST = 0 时为 NaN"},
+ "adjusted_r_squared":{"type":["number","string"],"description":"调整 R² = 1 − ((m−1)/(m−p_est))·SSE/SST；SST = 0 时为 NaN"},
+ "rmse":{"type":"number","description":"√(SSE/ν)"},
+ "sse":{"type":"number","description":"残差平方和 SSE = ‖y − V·b‖²"},
+ "sst":{"type":"number","description":"总平方和：有截距时 Σ(y−ȳ)²，无截距时 Σy²"},
+ "ssr":{"type":"number","description":"回归平方和：有截距时 Σ(ŷ−ȳ)²，无截距时 Σŷ²"},
+ "dof":{"type":"integer","description":"残差自由度 ν = m − p_est"},
+ "n_parameters":{"type":"integer","description":"系数个数 p_est = p + (intercept ? 1 : 0)"},
+ "f_statistic":{"type":["number","string"],"description":"F = (SSR/p)/σ̂²；无截距时对比零模型；σ̂² = 0 且 SSR > 0 时为 Inf"},
+ "f_p_value":{"type":["number","string"],"description":"P(F_{p,ν} ≥ F)；F 为 NaN 或 Inf 时相应为 NaN / 0"},
+ "rows_used":{"type":"integer","description":"有效观测数 m"},
+ "skipped_rows":{"type":"integer","description":"因 y 或 X 含 NaN 而跳过的行数"}},
+ ["b","std_errors","t","p_values","terms","has_intercept","r_squared","adjusted_r_squared","rmse","sse","sst","ssr","dof","n_parameters","f_statistic","f_p_value","rows_used","skipped_rows"],ver=V457)
+B3.update({"stats.regression.fitlm":(fitlm,fitlm_in,fitlm_out)})
+DESC.update({
+ "linalg.decomp.geig":{"A":"实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）",
+  "B":"与 A 同阶的实方阵 [n, n]，row-major；可以奇异（奇异时按 alpha/beta 给出无穷或不定特征值）"},
+ "stats.regression.fitlm":{"y":"响应 [n]；NaN 表示缺失，该行被跳过",
+  "X":"自变量矩阵 [n, p]（p = 1 时也可写 [n]）；不要自己放常数列，intercept = true 时会自动加"},
+})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2067,6 +2134,8 @@ RECEIPT["optim.local.fmincon"]={"method_id":"aeoi:fmincon:sqp-bfgs-ad","assumpti
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["kkt","all_finite"]}
 RECEIPT["stats.regression.regress"]={"method_id":"aeoi:regress:scaled-qr-refined","assumptions":[A("finite","y、X 的数值有限或为 NaN（缺失）","error:E.VALIDATION.NON_FINITE"),A("full_rank","X 的有效行列满秩","error:E.VALIDATION.RANK_DEFICIENT"),A("enough_rows","有效行数 > p","error:E.VALIDATION.SHAPE"),A("constant","R²、F 按含截距的定义计算","warning:W.DOMAIN.NO_CONSTANT"),A("conditioning","κ₁(X·D⁻¹) ≤ 1e10","warning:W.NUMERICAL.ILL_CONDITIONED"),A("noise_model","区间与 p 值假设误差独立、同方差、正态","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["backward_stable","statistics_resolved","all_finite"]}
+RECEIPT["stats.regression.fitlm"]={"method_id":"aeoi:fitlm:scaled-qr-refined","assumptions":[A("finite","y、X 的数值有限或为 NaN（缺失）","error:E.VALIDATION.NON_FINITE"),A("shape","X 为 [n, p] 且 p ≥ 1","error:E.VALIDATION.SHAPE"),A("full_rank","设计矩阵 V = [1, X] 或 X 的有效行列满秩","error:E.VALIDATION.RANK_DEFICIENT"),A("enough_rows","有效行数 > p_est","error:E.VALIDATION.SHAPE"),A("noise_model","标准误、t、p 与 F 假设误差独立、同方差、正态","caller"),A("intercept_convention","缺省加截距；intercept=false 时 R² 用 Σy²（MATLAB 无截距约定），F 对比零模型","validation"),A("unresolved_exact_fit","残差只含舍入噪声时推断统计量不可靠","check:statistics_resolved")],
+   "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["backward_stable","statistics_resolved","all_finite"]}
 RECEIPT["stats.distribution.eval"]={"method_id":"aeoi:dist:ibeta-igamma-erfc-loader","assumptions":[A("params","参数在取值范围内","error:E.VALIDATION.RANGE"),A("probability","inv 的 p ∈ [0, 1]","error:E.VALIDATION.RANGE"),A("convention","参数约定同 MATLAB（exponential 的 mu 为均值，gamma 的 b 为尺度）","caller")],
    "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["all_finite","complement_consistent","inverse_consistent"]}
 RECEIPT["stats.test.ttest"]={"method_id":"aeoi:ttest:student-welch","assumptions":[A("enough","每组至少能估计方差","error:E.VALIDATION.SHAPE"),A("variance","样本方差不为 0","warning:W.DOMAIN.ZERO_VARIANCE"),A("normal","样本独立、来自正态总体","caller")],
@@ -2090,6 +2159,8 @@ RECEIPT["fit.poly.polyfit"]={"method_id":"aeoi:polyfit:vandermonde-householder-q
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["backward_stable","all_finite"]}
 RECEIPT["linalg.decomp.eig"]={"method_id":"aeoi:eig:symmetric-jacobi-or-schur-backsubstitution","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("square","A 为方阵","error:E.VALIDATION.SHAPE"),A("converged","Jacobi 扫描或 Schur 的 QR 迭代在上限内收敛","error:E.NUMERICAL.NO_CONVERGENCE"),A("nondefective","特征值条件数 ≤ 1e8，否则可能亏损：特征值只有约一半有效数字，特征向量接近平行","warning:W.NUMERICAL.ILL_CONDITIONED"),A("row_major","A 按 row-major 录入","caller"),A("uniqueness","特征向量只确定到规范规定的规一化；重特征值对应的特征向量只确定到子空间","validation")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","orthonormal","all_finite"]}
+RECEIPT["linalg.decomp.geig"]={"method_id":"aeoi:geig:qz-eispack","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("square","A、B 为同阶方阵","error:E.VALIDATION.SHAPE"),A("converged","QZ 的 30n 次迭代预算内收敛","error:E.NUMERICAL.NO_CONVERGENCE"),A("singular_pencil","B 奇异时无穷/不定特征值按 α、β 表示；奇异铅笔（存在 α=β=0）的特征向量不确定","caller"),A("row_major","A、B 按 row-major 录入","caller"),A("uniqueness","特征向量只确定到规范规定的规一化；重特征值只确定到子空间","validation"),A("ordering","有限值按实部升序、共轭对相邻（虚部为正的在前），然后 Inf、NaN","validation")],
+   "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small"]}
 RECEIPT["linalg.decomp.svd"]={"method_id":"aeoi:svd:one-sided-jacobi","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("converged","Jacobi 扫描在上限内收敛","error:E.NUMERICAL.NO_CONVERGENCE"),A("row_major","A 按 row-major 录入","caller"),A("uniqueness","奇异向量只确定到规范规定的符号；重奇异值对应的奇异向量只确定到子空间","validation"),A("absolute_accuracy","小奇异值只有绝对精度（≈ u·s_max），没有相对精度","validation")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["reconstructs","orthonormal_u","orthonormal_v","all_finite"]}
 RECEIPT["interp.grid.interp1"]={"method_id":"aeoi:interp1:piecewise","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("strictly_increasing","x 严格递增","error:E.VALIDATION.GRID"),A("in_range","查询点在数据范围内，或调用方显式选择了范围外的处理","error:E.DOMAIN.EXTRAPOLATION_REQUIRED"),A("model","插值反映的是数据之间的一种约定曲线（方法决定），不是真实函数；与真实函数的误差算子无法估计","caller"),A("channels","y 每行一个通道","caller")],
@@ -2174,6 +2245,7 @@ GUARDS["optim.linear.linprog"]={"kkt":["/x","/fval","/lambda"]}
 GUARDS["optim.local.fmincon"]={"kkt":["/x","/solution","/fval","/lambda"]}
 GUARDS["optim.local.fminsearch"]={"probe_local_minimum":["/x","/solution","/fval"]}
 GUARDS["stats.regression.regress"]={"backward_stable":["/b","/bint","/std_errors","/t","/p_values"],"statistics_resolved":["/bint","/std_errors","/t","/p_values","/rint","/outliers","/stats","/stats_vector"]}
+GUARDS["stats.regression.fitlm"]={"backward_stable":["/b","/std_errors","/t","/p_values"],"statistics_resolved":["/std_errors","/t","/p_values","/rmse","/r_squared","/adjusted_r_squared","/f_statistic","/f_p_value"]}
 GUARDS["stats.distribution.eval"]={"complement_consistent":["/values"],"inverse_consistent":["/values"]}
 GUARDS["stats.test.ttest"]={"decision_consistent":["/h","/p","/ci"]}
 GUARDS["optim.local.fminunc"]={"first_order_optimal":["/x","/solution","/fval"],"not_saddle":["/x","/solution","/fval"]}
@@ -2212,6 +2284,7 @@ COVERAGE["stats.describe.histcounts"]={"counts_conserved":"full"}
 COVERAGE["interp.grid.spline"]={"pieces_interpolate":"full","spline_c2":"full","local_bounds":"full"}
 COVERAGE["interp.grid.interp2"]={"local_bounds":"full","pieces_interpolate":"full"}
 COVERAGE["stats.regression.regress"]={"backward_stable":"full","statistics_resolved":"full"}
+COVERAGE["stats.regression.fitlm"]={"backward_stable":"full","statistics_resolved":"full"}
 COVERAGE["optim.local.fminunc"]={"first_order_optimal":"full","not_saddle":"full"}
 COVERAGE["stats.distribution.eval"]={"complement_consistent":"full","inverse_consistent":"full"}
 COVERAGE["stats.test.ttest"]={"decision_consistent":"full"}
@@ -2242,8 +2315,10 @@ RECEIPT["linalg.func.logm"]={"method_id":"aeoi:logm:schur-inverse-scaling-squari
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["inverse_consistent","all_finite"]}
 GUARDS["linalg.func.sqrtm"]={"residual_small":["/X","/residual"],"all_finite":["/X","/residual"]}
 GUARDS["linalg.func.logm"]={"inverse_consistent":["/L","/residual"],"all_finite":["/L","/residual"]}
+GUARDS["linalg.decomp.geig"]={"residual_small":["/values","/vectors"]}
 COVERAGE["linalg.func.sqrtm"]={"residual_small":"full","all_finite":"full"}
 COVERAGE["linalg.func.logm"]={"inverse_consistent":"full","all_finite":"full"}
+COVERAGE["linalg.decomp.geig"]={"residual_small":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2286,6 +2361,7 @@ NONFINITE_ALLOWED={
  "interp.grid.spline":["/yq","/dyq","/d2yq"],
  "interp.grid.interp2":["/vq"],
  "linalg.decomp.svd":["/cond2"],                          # singular → Inf
+ "linalg.decomp.geig":["/values"],                        # β=0 → Inf / NaN (singular B or pencil)
  "linalg.matrix.cond":["/cond","/relative_error_estimate"],
  "linalg.matrix.det":["/det","/log_abs_det","/relative_error_estimate"],
  "optim.linear.linprog":["/bounds_used"],                 # echoed infinite bounds
@@ -2297,6 +2373,7 @@ NONFINITE_ALLOWED={
  "stats.describe.moments":["/mean","/std","/var","/skewness","/kurtosis","/mode"],  # includenan / empty after omitnan; 0/0 for constant data
  "stats.describe.quantile":["/median","/quantiles"],
  "stats.regression.regress":["/r","/rint","/stats","/stats_vector","/t","/p_values"],  # skipped rows; p = 1; exact fit
+ "stats.regression.fitlm":["/t","/p_values","/r_squared","/adjusted_r_squared","/f_statistic","/f_p_value"],  # exact fit / constant response
  "stats.distribution.eval":["/values","/support"],    # inv at p = 0, 1; infinite x; NaN in, NaN out; unbounded support
  "stats.test.ttest":["/ci","/p","/tstat"],
  "stats.multivariate.pca":["/score","/tsquared","/explained"],      # NaN rows reinserted; all-zero data               # one-sided intervals; zero variance

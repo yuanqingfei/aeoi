@@ -132,7 +132,7 @@ graph BT
 
 ## 2. 线性代数
 
-18 个算子（覆盖本类 16 / 17 个目标函数），用到 8 个内核。单独的文件：[`deps/2-linalg.mmd`](deps/2-linalg.mmd)
+19 个算子（覆盖本类 17 / 17 个目标函数），用到 9 个内核。单独的文件：[`deps/2-linalg.mmd`](deps/2-linalg.mmd)
 
 ```mermaid
 graph BT
@@ -152,6 +152,7 @@ graph BT
   o_linalg_matrix_pinv(["pinv"]):::op
   o_linalg_system_lstsq(["lsqminnorm"]):::op
   o_linalg_func_expm(["expm"]):::op
+  o_linalg_decomp_geig(["eig(A,B)"]):::op
   o_linalg_func_sqrtm(["sqrtm/logm"]):::op
   o_linalg_func_logm(["sqrtm/logm"]):::op
   sum["sum"]:::done
@@ -162,6 +163,7 @@ graph BT
   eig["eig"]:::done
   expm["expm"]:::done
   logm["logm"]:::done
+  qz["qz"]:::done
   o_linalg_system_solve --> dense
   o_linalg_decomp_eig --> eig
   o_linalg_decomp_svd --> svd
@@ -181,6 +183,7 @@ graph BT
   o_linalg_system_lstsq --> dense
   o_linalg_system_lstsq --> svd
   o_linalg_func_expm --> expm
+  o_linalg_decomp_geig --> qz
   o_linalg_func_sqrtm --> logm
   o_linalg_func_logm --> logm
   dense --> sum
@@ -192,6 +195,8 @@ graph BT
   expm --> dense
   logm --> schur
   logm --> expm
+  qz --> dense
+  qz --> schur
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32
@@ -437,7 +442,7 @@ graph BT
 
 ## 7. 统计
 
-8 个算子（覆盖本类 11 / 12 个目标函数），用到 10 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
+9 个算子（覆盖本类 12 / 12 个目标函数），用到 10 个内核。单独的文件：[`deps/7-stats.mmd`](deps/7-stats.mmd)
 
 ```mermaid
 graph BT
@@ -449,6 +454,7 @@ graph BT
   o_stats_multivariate_pca(["pca"]):::op
   o_stats_distribution_eval(["normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf"]):::op
   o_stats_test_ttest(["ttest/ttest2"]):::op
+  o_stats_regression_fitlm(["fitlm"]):::op
   sum["sum"]:::done
   dense["dense"]:::done
   cdense["cdense"]:::done
@@ -472,6 +478,9 @@ graph BT
   o_stats_distribution_eval --> dist
   o_stats_test_ttest --> dist
   o_stats_test_ttest --> stats
+  o_stats_regression_fitlm --> dist
+  o_stats_regression_fitlm --> linreg
+  o_stats_regression_fitlm --> sum
   dense --> sum
   cdense --> dense
   svd --> dense

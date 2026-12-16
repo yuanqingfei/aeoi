@@ -941,6 +941,46 @@ def m_logm_branch_conjugate(r):          # −iπ (lower side) instead of +iπ o
             z[1] = -z[1]
 
 
+def m_geig_value_wrong(r):               # first finite generalized eigenvalue off by 1e-6 relative
+    for z in r["values"]["data"]:
+        if isinstance(z[0], (int, float)) and isinstance(z[1], (int, float)):
+            z[0] = z[0] * (1 + 1e-6) + 1e-9
+            break
+
+
+def m_geig_vectors_swapped(r):           # eigenvector columns 0 and 1 exchanged (labels no longer match)
+    v = r.get("vectors")
+    if v and v["shape"][0] > 1:
+        n = v["shape"][0]; d = v["data"]
+        for i in range(n):
+            d[i * n], d[i * n + 1] = d[i * n + 1], d[i * n]
+
+
+def m_geig_beta_negative(r):             # the first positive beta is negated (alpha/beta no longer a probability ratio)
+    b = r["beta"]["data"]
+    for k, v in enumerate(b):
+        if isinstance(v, (int, float)) and v > 0:
+            b[k] = -v
+            break
+
+
+def m_fitlm_b_wrong(r):                  # first coefficient off by 1e-6 relative
+    d = r["b"]["data"]
+    if d:
+        d[0] = d[0] * (1 + 1e-6) + 1e-9
+
+
+def m_fitlm_se_wrong(r):                 # first standard error scaled by 0.9
+    d = r["std_errors"]["data"]
+    if d:
+        d[0] = d[0] * 0.9
+
+
+def m_fitlm_r2_wrong(r):                 # R² shifted by 1e-5 (should fail the R² comparison)
+    if isinstance(r.get("r_squared"), (int, float)):
+        r["r_squared"] = r["r_squared"] * (1 + 1e-5) + 1e-9
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1090,6 +1130,12 @@ MUTANTS = {
     "sqrtm_branch_conjugate": ("linalg.func.sqrtm", m_sqrtm_branch_conjugate),
     "logm_L_scaled": ("linalg.func.logm", m_logm_L_scaled),
     "logm_branch_conjugate": ("linalg.func.logm", m_logm_branch_conjugate),
+    "geig_value_wrong": ("linalg.decomp.geig", m_geig_value_wrong),
+    "geig_vectors_swapped": ("linalg.decomp.geig", m_geig_vectors_swapped),
+    "geig_beta_negative": ("linalg.decomp.geig", m_geig_beta_negative),
+    "fitlm_b_wrong": ("stats.regression.fitlm", m_fitlm_b_wrong),
+    "fitlm_se_wrong": ("stats.regression.fitlm", m_fitlm_se_wrong),
+    "fitlm_r2_wrong": ("stats.regression.fitlm", m_fitlm_r2_wrong),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

@@ -392,6 +392,97 @@ def rule_eig(case, env, manifest, req=None, expected=None):
     return out
 
 
+# ---------------------------------------------------------------- linalg.decomp.geig (parity.yaml: T2)
+def _geig_key(z):
+    if np.isnan(z.real) or np.isnan(z.imag):
+        return (2, 0.0, 0.0, False)
+    if not np.isfinite(z.real) or not np.isfinite(z.imag):
+        return (1, z.real, abs(z.imag), z.imag < 0)
+    return (0, z.real, abs(z.imag), z.imag < 0)
+
+
+def rule_geig(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    A = arr(req["A"]).astype(float); B = arr(req["B"]).astype(float)
+    n = A.shape[0]
+    lam = arr(r["values"]).astype(complex).ravel()
+    if lam.shape != (n,):
+        return [fail("values: n generalized eigenvalues", f"got {lam.shape}")]
+    truth = np.array([complex(num(a), num(b)) for a, b in e["values_true"]], dtype=complex)
+    if truth.shape != (n,):
+        return [fail("reference values_true: n entries", f"got {truth.shape}")]
+    ordered = all(_geig_key(lam[k - 1]) <= _geig_key(lam[k]) for k in range(1, n))
+    finite_g = lam[np.isfinite(lam.real) & np.isfinite(lam.imag)]
+    finite_w = truth[np.isfinite(truth.real) & np.isfinite(truth.imag)]
+    inf_g = sum(1 for z in lam if not np.isnan(z.real) and not np.isnan(z.imag) and (np.isinf(z.real) or np.isinf(z.imag)))
+    inf_w = sum(1 for z in truth if not np.isnan(z.real) and not np.isnan(z.imag) and (np.isinf(z.real) or np.isinf(z.imag)))
+    nan_g = sum(1 for z in lam if np.isnan(z.real) or np.isnan(z.imag))
+    nan_w = sum(1 for z in truth if np.isnan(z.real) or np.isnan(z.imag))
+    out = [("values: n finite, Inf and NaN counts vs the reference", len(finite_g) == len(finite_w) and inf_g == inf_w and nan_g == nan_w, None, None,
+            f"finite {len(finite_g)}/{len(finite_w)}, Inf {inf_g}/{inf_w}, NaN {nan_g}/{nan_w}"),
+           ("ordering: finite (Re, |Im|) ascending, conjugate pairs positive Im first, then Inf, then NaN  [10.85 GG-3]", ordered, None, None, str(lam))]
+    rel_tol = float(e["value_rel_tol"]); abs_tol = float(e["value_abs_tol"])
+    used = set(); worst = 0.0
+    for g in finite_g:
+        j = min((j for j in range(len(finite_w)) if j not in used), key=lambda j: abs(g - finite_w[j]), default=None)
+        if j is None:
+            return out + [fail("finite generalized eigenvalues: matching", "no unused truth value")]
+        used.add(j)
+        tol = max(rel_tol * abs(finite_w[j]), abs_tol)
+        worst = max(worst, abs(g - finite_w[j]) / tol)
+    out.append(check("finite generalized eigenvalues: |Δλ| ≤ max(value_rel_tol·|λ_true|, value_abs_tol)  [10.85 GG-2, T2]", worst, 1.0))
+    # alpha / beta consistency (alpha and beta are the QZ diagonal pair, beta >= 0)
+    al = arr(r["alpha"]).astype(complex).ravel()
+    be = arr(r["beta"]).astype(float).ravel()
+    alpha_beta_ok = al.shape == (n,) and be.shape == (n,) and bool(np.all(np.isfinite(al.real)) and np.all(np.isfinite(al.imag)) and np.all(np.isfinite(be)) and np.all(be >= 0))
+    if alpha_beta_ok:
+        for k in range(n):
+            z = lam[k]
+            if np.isnan(z.real) or np.isnan(z.imag):
+                alpha_beta_ok &= (al[k] == 0 and be[k] == 0)
+            elif np.isinf(z.real) or np.isinf(z.imag):
+                alpha_beta_ok &= (be[k] == 0 and al[k] != 0)
+            else:
+                alpha_beta_ok &= (be[k] > 0 and abs(al[k] / be[k] - z) <= 1e-12 * max(abs(z), 1e-300))
+    out.append(("alpha, beta: finite; beta >= 0; values = alpha/beta (Inf: alpha != 0, beta = 0; NaN: alpha = beta = 0)  [10.85 GG-4]", bool(alpha_beta_ok), None, None, ""))
+    out.append(("structure = qz and ordering rule echoed  [10.85 GG-1, GG-3]", r.get("structure") == "qz" and r.get("ordering") == "real_ascending_then_abs_imag_conjugate_pairs_positive_first_nonfinite_last", None, None,
+                f"structure={r.get('structure')}, ordering={r.get('ordering')}"))
+    out.append(("residual_small equals the reference expectation  [10.85 GG-5]", (env.get("trust", {}).get("checks", {}).get("residual_small") is e["residual_small"]), None, None,
+                f"got {env.get('trust', {}).get('checks', {}).get('residual_small')}, want {e['residual_small']}"))
+    vectors_requested = req.get("vectors", True) is not False
+    if not vectors_requested:
+        out.append(("vectors = false → vectors is null", r.get("vectors") is None, None, None, ""))
+        return out
+    if r.get("vectors") is None:
+        return out + [fail("vectors: expected when vectors is not false", "got null")]
+    Vm = arr(r["vectors"]).astype(complex).reshape(n, n)
+    afro = max(float(np.linalg.norm(A)), np.finfo(float).tiny)
+    bfro = max(float(np.linalg.norm(B)), np.finfo(float).tiny)
+    res = 0.0; norm_ok = True; skipped_nan = 0
+    for k in range(n):
+        v = Vm[:, k]
+        z = lam[k]
+        if np.isnan(z.real) or np.isnan(z.imag):
+            skipped_nan += 1
+            continue
+        nrm = float(np.linalg.norm(v))
+        norm_ok &= abs(nrm - 1) < 1e-14
+        big = int(np.argmax(np.abs(v)))
+        norm_ok &= (v[big].imag == 0 and v[big].real > 0)
+        if np.isinf(z.real) or np.isinf(z.imag):
+            if float(np.linalg.norm(B)) == 0.0:
+                rk = 0.0
+            else:
+                rk = float(np.linalg.norm(B @ v)) / bfro
+        else:
+            rk = float(np.linalg.norm(A @ v - z * (B @ v))) / max(afro + abs(z) * bfro, np.finfo(float).tiny)
+        res = max(res, rk)
+    out.append(check("vectors: projective residual ≤ 100·n·u (finite λ: ‖A·v − λB·v‖/(‖A‖_F+|λ|‖B‖_F); infinite: ‖B·v‖/‖B‖_F), recomputed  [10.85 GG-5]",
+                     res, 100 * n * U, f"{skipped_nan} indeterminate columns skipped"))
+    out.append(("vectors: ‖v‖₂ = 1 and largest-modulus entry real positive (non-indeterminate columns)  [10.85 GG-4]", bool(norm_ok), None, None, ""))
+    return out
+
+
 # ---------------------------------------------------------------- linalg.decomp.svd (parity.yaml: T1)
 def rule_svd(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
@@ -648,6 +739,76 @@ def rule_regress(case, env, manifest, req=None, expected=None):
     r2 = 1 - float(np.sum(ru ** 2) / np.sum((yu - yu.mean()) ** 2))
     out += [check("bint = b ± t_{1−α/2,ν}·se, t quantile from scipy (recomputed)  [RG-3]", eb2, 1e-9),
             check("R² = 1 − Σr²/Σ(y − ȳ)² from the returned residuals (recomputed)  [RG-5]", abs(r2 - _f(st_["r_squared"])), 1e-10)]
+    return out
+
+
+def _fitlm_rel(g, w, floor=1e-300):
+    g = np.asarray(g, dtype=float).ravel(); w = np.asarray(w, dtype=float).ravel()
+    if g.shape != w.shape:
+        return float("inf")
+    if not np.array_equal(np.isnan(g), np.isnan(w)):
+        return float("inf")
+    fin = np.isfinite(w)
+    if not np.array_equal(g[~fin & ~np.isnan(w)], w[~fin & ~np.isnan(w)]):
+        return float("inf")
+    if not fin.any():
+        return 0.0
+    return float(np.max(np.abs(g[fin] - w[fin]) / np.maximum(np.abs(w[fin]), floor)))
+
+
+def rule_fitlm(case, env, manifest, req=None, expected=None):
+    """stats.regression.fitlm: b against the 60-digit truth with the suite's perturbation bound,
+    inference/summary fields against the 60-digit truth, and echoes; exact-fit cases only check the
+    flagged postcondition and b."""
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    y = arr(req["y"]).ravel()
+    X = arr(req["X"])
+    if X.ndim == 1:
+        X = X.reshape(-1, 1)
+    intercept = req.get("intercept", True)
+    rows = [i for i in range(len(y)) if np.isfinite(y[i]) and np.all(np.isfinite(X[i]))]
+    yu, Xu = y[rows], X[rows]
+    V = np.column_stack([np.ones(len(rows)), Xu]) if intercept else Xu
+    p_est = V.shape[1]
+    D = np.sqrt((V ** 2).sum(axis=0))
+    b = arr(r["b"]).ravel()
+    bw = np.array([_f(v) for v in e["b"]])
+    bden = float(np.linalg.norm(D * bw))
+    rnw = float(np.linalg.norm(V @ bw - yu))
+    sv = np.linalg.svd(V / D, compute_uv=False)
+    kap = float(sv[0] / sv[-1]) if sv[-1] > 0 else float("inf")
+    tol_b = max(1e-12, 10 * U * (kap + kap * kap * rnw / max(np.sqrt(p_est) * bden, np.finfo(float).tiny)))
+    eb = float(np.linalg.norm(D * (b - bw)) / max(bden, np.finfo(float).tiny))
+    out = [check("b vs the 60-digit truth: ‖D(b − b*)‖/‖D·b*‖ ≤ max(1e-12, 10u(κ + κ²‖r*‖/(√p‖D·b*‖)))  [10.86 FL-2, T1]", eb, tol_b)]
+    echo = r.get("terms") == e["terms"] and r.get("has_intercept") == e["has_intercept"] and r.get("dof") == e["dof"] \
+        and r.get("n_parameters") == e["n_parameters"] and r.get("rows_used") == e["rows_used"] and r.get("skipped_rows") == e["skipped_rows"]
+    out.append(("terms, has_intercept, dof, n_parameters, rows_used, skipped_rows echo the reference  [10.86 FL-6]", bool(echo), None, None, ""))
+    unresolved = "expect_postcondition_failed" in case
+    if unresolved:
+        out.append(("statistics_resolved = false on an exact/ill-conditioned fit  [10.86 FL-7]", env["trust"]["checks"].get("statistics_resolved") is False, None, None, ""))
+        if case.get("expect_warning"):
+            codes = [w["code"] for w in env.get("warnings", [])]
+            out.append((f"expected warning {case['expect_warning']}  [10.86 FL-7]", case["expect_warning"] in codes, None, None, f"warnings: {codes}"))
+        return out
+    stol = float(e.get("stat_tolerance", 1e-9))
+    checks = [
+        ("std_errors", arr(r["std_errors"]), np.array([_f(v) for v in e["std_errors"]]), stol, 1e-300),
+        ("t", arr(r["t"]), np.array([_f(v) for v in e["t"]]), stol, 1e-300),
+        ("p_values", arr(r["p_values"]), np.array([_f(v) for v in e["p_values"]]), max(stol, 1e-8), 1e-300),
+        ("r_squared", [_f(r["r_squared"])], [_f(e["r_squared"])], max(stol, 1e-9), 1.0),
+        ("adjusted_r_squared", [_f(r["adjusted_r_squared"])], [_f(e["adjusted_r_squared"])], max(stol, 1e-9), 1.0),
+        ("rmse", [_f(r["rmse"])], [_f(e["rmse"])], max(stol, 1e-9), 1e-300),
+        ("sse", [_f(r["sse"])], [_f(e["sse"])], max(stol, 1e-9), 1e-300),
+        ("sst", [_f(r["sst"])], [_f(e["sst"])], max(stol, 1e-9), 1e-300),
+        ("ssr", [_f(r["ssr"])], [_f(e["ssr"])], max(stol, 1e-9), 1e-300),
+        ("f_statistic", [_f(r["f_statistic"])], [_f(e["f_statistic"])], max(stol, 1e-9), 1e-300),
+        ("f_p_value", [_f(r["f_p_value"])], [_f(e["f_p_value"])], max(stol, 1e-8), 1e-300),
+    ]
+    for name, g, w, tol, floor in checks:
+        out.append(check(f"{name} vs the 60-digit truth: relative ≤ {tol:g}  [10.86 FL-3, FL-4, FL-5]", _fitlm_rel(g, w, floor), tol))
+    if case.get("expect_warning"):
+        codes = [w["code"] for w in env.get("warnings", [])]
+        out.append((f"expected warning {case['expect_warning']}  [10.86 FL-6]", case["expect_warning"] in codes, None, None, f"warnings: {codes}"))
     return out
 
 
@@ -2516,4 +2677,5 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots,
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
-         "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm}
+         "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
+         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm}

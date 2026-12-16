@@ -1,26 +1,26 @@
 # AEOI 交接文档（HANDOFF）
 
-> 2026-12-15，v0.4.56 之后（v0.5 的目标已改为 111 个，见下）。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
+> 2026-12-15，v0.4.57 之后（v0.5 的 111 个目标，见下）。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
 
 
-仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新 `2ee1760`（v0.4.56-draft：复核 v0.4.55 后修 Schur 内核，本会话）。**最新 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02 作者当次同意后发布：GitHub Release + `aeoi.mcpb` + 官方 MCP 注册表）**。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
+仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新版本 `v0.4.57-draft`（本批：`eig(A,B)` + `fitlm`；v0.4.56 的提交仍是 `2ee1760`）。**最新 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02 作者当次同意后发布：GitHub Release + `aeoi.mcpb` + 官方 MCP 注册表）**。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
 
-**注意：可能有两个 agent 同时往 main 推送。** 下文的“本会话”指 Claude 会话 0112VEKm，“另一会话 / 另一个 AI”指其他实现者。另一会话做了 v0.4.27–v0.4.31、v0.4.34、v0.4.36–v0.4.42，以及 v0.4.53（fft2 / ifft2 + makima）、v0.4.55（sqrtm / logm）（2026-12-15）。本会话做 v0.4.32/33/35、v0.4.43–v0.4.52、v0.4.54、v0.4.56、CI `check` 工作流与按类别的依赖图。**提交前先 `git fetch` 看远端最新的版本号、profile 编号（现到 10.84）、开放问题编号（现到 37）；以仓库 CHANGELOG 为准，本文档可能落后。** 开工前在 `roadmap/targets.py` 对应行加注释“进行中：会话 …”并推送，作为认领。
+**注意：可能有两个 agent 同时往 main 推送。** 下文的“本会话”指 Claude 会话 0112VEKm，“另一会话 / 另一个 AI”指其他实现者。另一会话做了 v0.4.27–v0.4.31、v0.4.34、v0.4.36–v0.4.42，以及 v0.4.53（fft2 / ifft2 + makima）、v0.4.55（sqrtm / logm）、v0.4.57（eig(A,B) / fitlm，DeepSeek Harness）（2026-12-15）。本会话做 v0.4.32/33/35、v0.4.43–v0.4.52、v0.4.54、v0.4.56、CI `check` 工作流与按类别的依赖图。**提交前先 `git fetch` 看远端最新的版本号、profile 编号（现到 10.86）、开放问题编号（现到 37）；以仓库 CHANGELOG 为准，本文档可能落后。** 开工前在 `roadmap/targets.py` 对应行加注释“进行中：会话 …”并推送，作为认领。
 
 ## 作者的规则与决定
 - **分工（作者 2026-12-15）：以后由别的 AI 做实现，Claude 会话负责检查。** 实现者完成一批后在本文件“最近完成”里写一条（做了什么、作者做了哪些选择、自测了哪些边界输入），供检查者核对。 检查清单：构建并跑全套验证；自己构造边界输入实测（极小 / 极大量级、奇异 / 近奇异、退化、分支割线附近）并与独立实现对比；核对规范里的每条断言；看共用内核的改动对其他算子的影响；按 G-3 检查版本号。正确性问题修掉或退回，约定类问题列给作者定。
 - 提交、推送不必等作者确认；不留未推送的提交。作者说“暂停”时立即停下（停掉后台验证），说明状态，等“继续”。
 - 发布：**v0.5 的 111 个目标**完成后发 v0.5（2026-12-13 由 102 改为 115；**2026-12-15 作者决定把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标改为 111，状态在 targets.py 里是 `later`**；v0.5 发布后先做剂量-反应 / BMD）；作者 2026-12-02 例外地让发了 v0.4.41。打 tag 仍要作者当次同意。本会话的 git 代理不允许推 tag、不允许删远端分支（403），要作者自己做。
 - 开放问题先放着。一次 1–2 个算子。顺序：按依赖层自底向上，同层按使用频率；大项（griddata、ode15s、bvp4c、pdepe）原定放最后，2026-12-15 改为推迟到 v0.5 之后。
-- 目标清单 `roadmap/targets.py`：v0.5 的 111 个（另 4 个 later），已覆盖 98（88%），89 个算子，43 个内核。2026-12-13 复查清单加入 A 类 8 个新算子、B 类 5 个已有算子的选项（见 CHANGELOG“目标清单调整”与规范 12.3）。
-- v0.5 还剩 13 个（按层）：
-  - 4 层：eig(A, B)（新内核 qz，第 23 批进行中）、fitlm（第 23 批进行中）、intlinprog（新内核 milp）
+- 目标清单 `roadmap/targets.py`：v0.5 的 111 个（另 4 个 later），已覆盖 100（90%），91 个算子，43 个内核（38 已有、2 待新写、3 推迟）。2026-12-13 复查清单加入 A 类 8 个新算子、B 类 5 个已有算子的选项（见 CHANGELOG“目标清单调整”与规范 12.3）。
+- v0.5 还剩 11 个（按层）：
+  - 4 层：intlinprog（新内核 milp）
   - 5 层：residue、deconv、balreal；6 层：ellip（新内核 ellipfn）、decimate、rlocus、d2c、minreal；7 层：initial（lsim 选项）、nichols
-- 下一批建议：第 23 批（eig(A, B) + fitlm）之后做 intlinprog，再按层做 5、6、7 层的小项。推迟的 4 个大项（griddata、ode15s、bvp4c、pdepe）不在 v0.5 里。
-- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 v0.5 的目标内；v0.5 发布后先做它（作者 2026-12-15 决定），再做推迟的 4 个大项。前置条件：先给 lsqnonlin / lsqcurvefit 加 `lb` / `ub`（现在没有；fastbmdR 的模型靠带边界的 nls）；其余内核都已具备，与 v0.5 剩下的 4 个大项无关。
-- 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；每加约 10 个算子发一个 v0.4.x；工具数量（87 个）对客户端上下文的影响。
+- 下一批建议：做 `optim.linear.intlinprog`（新内核 milp），再按层做 5、6、7 层的小项。推迟的 4 个大项（griddata、ode15s、bvp4c、pdepe）不在 v0.5 里。
+- v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 v0.5 的目标内；v0.5 发布后先做它（作者 2026-12-15 决定），再做推迟的 4 个大项。前置条件：先给 lsqnonlin / lsqcurvefit 加 `lb` / `ub`（现在没有；fastbmdR 的模型靠带边界的 nls）；其余内核都已具备，与推迟的 4 个大项无关。
+- 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；每加约 10 个算子发一个 v0.4.x；工具数量（91 个）对客户端上下文的影响。
 - 每批开始前，真正的设计选择用 AskUserQuestion 问作者（给推荐项）；作者至今都选推荐项。
-- 用户技能 `.claude/skills/aeoi-engineering-compute`（算子目录，87 个）：每加一个算子就更新它，并用 propose_skills 提给作者。propose 失败时报错会给出账户现行内容，按它重写 edits。
+- 用户技能 `.claude/skills/aeoi-engineering-compute`（算子目录，91 个）：每加一个算子就更新它，并用 propose_skills 提给作者。propose 失败时报错会给出账户现行内容，按它重写 edits。v0.4.57 的本地 SKILL.md 已更新；DeepSeek Harness 环境没有 propose_skills 工具，待有该工具时再提给作者。
 - 依赖图：`roadmap/deps.md` 按 7 个类别各一张 mermaid 图，`roadmap/deps/*.mmd` 是单独文件，`deps.mmd` 只画内核；都由 targets.py 生成。
 
 ## CI（v0.4.44 起）
@@ -28,6 +28,7 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+- v0.4.57（DeepSeek Harness，2026-12-15；待检查者复核）：第 23 批，第 4 层 A 类目标 `eig(A,B)` 与统计目标 `fitlm`。作者的决定（2026-12-15）：`geig` 按 MATLAB 语义接受奇异 B，无穷 / 不定特征值用 `Inf` / `NaN` 放进 `values`，另回显有限的 `alpha`、`beta`，默认返回右特征向量；`fitlm` 默认自动加截距，`intercept = false` 时按 MATLAB 的无截距约定（`SST = Σy²`、F 对比零模型、分子自由度 `p`），NaN 行整行跳过，输出系数 / 标准误 / t / p / R² / 调整 R² / RMSE / SSE / SST / SSR / df / F 与 p。实现：新增 `kernels::qz`（EISPACK `qzhes`/`qzit`/`qzval`/`qzvec` 的 1-based Rust 移植，极端整体量级按 2 的偶数次幂缩放；`beta ≤ n·epsb` 按 0 分类）；`fitlm` 直接复用 `linreg::ls_fit`、`dist` 的 t/F 尾概率与 `sum::neumaier`，不调用 `regress` 算子，roadmap 依赖由 `op:regress` 改为 `linreg`、`dist`、`sum`（层从 4 变为 3）。golden 新增 36 + 23 例（geig 26 成功 / 10 错误，fitlm 13 成功 / 10 错误），真值用 mpmath 60 位；奇异铅笔的有限部分用正则子铅笔求，因为 scipy 对整对奇异铅笔的有限值不可靠；`alpha` / `beta` 的数值只约定比值与零性。自测了奇异 B（对角、随机、`B = 0`、上三角）、奇异铅笔、`1e-200`/`1e200` 整体缩放与 `1e-100`/`1e100` 相对量级、精确拟合 / 常数响应 / 病态设计。`cargo test --workspace --release` 退出码 0；`validate_examples.py` 退出码 0（2072 个 golden 请求与全部示例）；全量一致性 2665 通过 / 0 失败 / 203 跳过（2868 例），新增 6 个代理变异均按预期失败。网页直接计算 `FN` 的 `eig` 支持 `eig(A,B)`；`fitlm` 返回模型对象，直接计算器没有模型变量类型，未加入 `FN`。用户技能本地已更新到 91 个；DeepSeek Harness 环境没有 `propose_skills` 工具，待有该工具时再提给作者。待复核点：`qz` 内核依赖表仍按计划登记 `dense` / `schur`（层 3，geig 仍在层 4），但实现是 EISPACK 自包含移植；检查者需确认这是否可接受，或改为实际依赖 `[]`。
 - 2026-12-15（本会话）：README 重写为精简的入口页（发布版是 v0.4.41 / 70 个算子；浏览器版含全部算子）；测试台的完整说明移到 `docs/testbench.md`。**README 里的进度表、算子列表、golden 数、一致性数字要随每批更新。**
 - v0.4.56（本会话）：按作者决定修了复核 v0.4.55 发现的三处。Schur 内核的收缩判据改为 LAPACK dlahqr 的两步判据（经典判据 + Ahues–Tisseur）；max|a_ij| 在 [2^−450, 2^450] 之外时先按 2 的偶数次幂缩放；logm 的负实轴判定改为精确判定；LG-7 更正。经过 Schur 内核的 28 个算子各升 PATCH（G-3，作者选择；名单靠临时埋点跑全部请求得到，记在 `EXTRA_BUMP_56`）。golden 加了 8 例，是用原环境（py 3.10.13、numpy 1.26.3、scipy 1.12.0，`uv python install`）生成的，所以旧文件名不变；scipy 1.18.1 的 sqrtm 对 `mixed_negative_and_rotation` 给出错误结果。e2e 测试里写死了 lqr 的 manifest URI，升版本时要同步。一致性 2598/0/203（2801 例）。遗留：eig 的特征向量和 schur 的重构后置条件在极端量级下仍会如实标为未验证。
 - v0.4.55（另一个 AI）：sqrtm（10.83，SQ-）、logm（10.84，LG-），`kernels::logm`，复 Schur 移到 `kernels::schur`。本会话复核：常规与边界输入对 scipy 约 1e-15，正确。发现的问题（已在 v0.4.56 修掉）：① **既有缺陷**：`kernels::schur::real_schur` 的 Householder 范数用 Σv² 开方，‖A‖ ≲ 1e-155 时下溢，eig 对 1e-200·[[2,0],[1,3]] 静默给出错误特征值，sqrtm / logm 报 NO_CONVERGENCE；建议在 schur_robust 里对超出范围的输入按 2 的幂缩放（正常输入逐位不变）。② LG-7 说正常输入平方根最多约 13 次、exitflag 恒为 0，不对：[[1,1e30],[0,1]] 用满 100 次、exitflag = 1（结果仍精确）。③ 实矩阵用容差把近负实轴的共轭对（如 −1 ± 1e-17i）判成负实轴，sqrtm 给 c128 的 i·I、logm 给非主对数，MATLAB 给实的主根 / 主对数；实输入可按实 Schur 的 1×1 块精确判定。

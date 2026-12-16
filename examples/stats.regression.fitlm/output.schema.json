@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.regression.fitlm/0.4.0/output",
+  "type": "object",
+  "required": [
+    "b",
+    "std_errors",
+    "t",
+    "p_values",
+    "terms",
+    "has_intercept",
+    "r_squared",
+    "adjusted_r_squared",
+    "rmse",
+    "sse",
+    "sst",
+    "ssr",
+    "dof",
+    "n_parameters",
+    "f_statistic",
+    "f_p_value",
+    "rows_used",
+    "skipped_rows"
+  ],
+  "properties": {
+    "b": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数估计 [p_est]：顺序同 terms（有截距时 (Intercept) 在前）"
+    },
+    "std_errors": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数标准误 [p_est]：RMSE·sqrt(diag((VᵀV)⁻¹))"
+    },
+    "t": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "系数 t 值 [p_est]：b/se；精确拟合时可能为 ±Inf 或 NaN"
+    },
+    "p_values": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "双侧 p 值 [p_est]：P(|T_ν| ≥ |t|)；精确拟合时可能为 NaN"
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "系数名 [p_est]：(Intercept)（有截距时）、x1 … xp"
+    },
+    "has_intercept": {
+      "type": "boolean",
+      "description": "是否加了截距（回显）"
+    },
+    "r_squared": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "R² = 1 − SSE/SST；SST 在无截距时为 Σy²；SST = 0 时为 NaN"
+    },
+    "adjusted_r_squared": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "调整 R² = 1 − ((m−1)/(m−p_est))·SSE/SST；SST = 0 时为 NaN"
+    },
+    "rmse": {
+      "type": "number",
+      "description": "√(SSE/ν)"
+    },
+    "sse": {
+      "type": "number",
+      "description": "残差平方和 SSE = ‖y − V·b‖²"
+    },
+    "sst": {
+      "type": "number",
+      "description": "总平方和：有截距时 Σ(y−ȳ)²，无截距时 Σy²"
+    },
+    "ssr": {
+      "type": "number",
+      "description": "回归平方和：有截距时 Σ(ŷ−ȳ)²，无截距时 Σŷ²"
+    },
+    "dof": {
+      "type": "integer",
+      "description": "残差自由度 ν = m − p_est"
+    },
+    "n_parameters": {
+      "type": "integer",
+      "description": "系数个数 p_est = p + (intercept ? 1 : 0)"
+    },
+    "f_statistic": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "F = (SSR/p)/σ̂²；无截距时对比零模型；σ̂² = 0 且 SSR > 0 时为 Inf"
+    },
+    "f_p_value": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "description": "P(F_{p,ν} ≥ F)；F 为 NaN 或 Inf 时相应为 NaN / 0"
+    },
+    "rows_used": {
+      "type": "integer",
+      "description": "有效观测数 m"
+    },
+    "skipped_rows": {
+      "type": "integer",
+      "description": "因 y 或 X 含 NaN 而跳过的行数"
+    }
+  }
+}

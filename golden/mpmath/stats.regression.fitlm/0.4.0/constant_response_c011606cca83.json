@@ -1,0 +1,101 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.regression.fitlm",
+ "operator_version": "0.4.0",
+ "case_family": "constant_response",
+ "request": {
+  "y": {
+   "dtype": "f64",
+   "shape": [
+    8
+   ],
+   "data": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "X": {
+   "dtype": "f64",
+   "shape": [
+    8,
+    2
+   ],
+   "data": [
+    0.11916321982964367,
+    -2.7163402770102416,
+    -1.3914614312747418,
+    -1.5707405715422378,
+    -3.1728776060962067,
+    -1.3619431727844382,
+    -1.6784181625677772,
+    1.6694331002769836,
+    -0.5760864570394524,
+    -1.1173828934300796,
+    0.24109783274946103,
+    -1.0788762855586593,
+    -0.6300608606400374,
+    0.9708498475067454,
+    -0.91245581016475,
+    1.9150064253147232
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (normal equations, t/F via regularized incomplete beta) with numpy/scipy cross-check",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "mpmath": "1.3.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "b": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "std_errors": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "t": [
+   "Inf",
+   "NaN",
+   "NaN"
+  ],
+  "p_values": [
+   0.0,
+   "NaN",
+   "NaN"
+  ],
+  "r_squared": "NaN",
+  "adjusted_r_squared": "NaN",
+  "rmse": 0.0,
+  "sse": 0.0,
+  "sst": 0.0,
+  "ssr": 0.0,
+  "dof": 5,
+  "n_parameters": 3,
+  "f_statistic": "NaN",
+  "f_p_value": "NaN",
+  "rows_used": 8,
+  "skipped_rows": 0,
+  "terms": [
+   "(Intercept)",
+   "x1",
+   "x2"
+  ],
+  "has_intercept": true
+ },
+ "expect_postcondition_failed": [
+  "statistics_resolved"
+ ]
+}

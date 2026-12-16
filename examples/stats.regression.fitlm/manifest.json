@@ -1,0 +1,198 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.regression.fitlm",
+  "version": "0.5.0",
+  "title": "Linear regression model summary",
+  "description": "线性回归模型（= MATLAB mdl = fitlm(X, y) 与 fitlm(X, y, 'Intercept', false)）：缺省自动加截距（设计矩阵 [1, X]），intercept = false 时用 X；给出系数估计、标准误、t 值、双侧 p 值、R²、调整 R²、RMSE、SSE、SST、SSR、残差自由度、F 统计量与 p 值。含 NaN 的观测行被跳过（同 MATLAB）；±Inf 报错。最小二乘与 regress / polyfit 同一内核（列缩放 QR、秩检验、迭代精化），t、F 尾概率用正则化不完全 Beta 函数。R² = 1 − SSE/SST；有截距时 SST = Σ(y − ȳ)²，intercept = false 时用 MATLAB 的无截距约定 SST = Σy²；调整 R² = 1 − ((n − 1)/(n − p_est))·SSE/SST（p_est 含截距）。F 检验在两种情形下都以自变量个数 p 为分子自由度：有截距时检验所有斜率 = 0（对比常数模型），无截距时检验所有系数 = 0（对比零模型）。精确拟合时推断统计量只是舍入噪声，后置条件 statistics_resolved 会如实失败。系数名从 (Intercept)、x1 … 排列。",
+  "category": "analysis",
+  "tags": [
+    "regression",
+    "least-squares",
+    "statistics",
+    "fitlm",
+    "model",
+    "r-squared",
+    "f-test"
+  ],
+  "applicability": {
+    "preconditions": [
+      "y 为 [n]；X 为 [n, p]（p = 1 时也可写 [n]），p ≥ 1",
+      "y、X 的所有元素有限或为 NaN（NaN 行跳过）",
+      "有效行数 > p + (intercept ? 1 : 0)",
+      "误差独立、同方差、正态（标准误、t、p 与 F 的前提）"
+    ],
+    "not_for": [
+      "预测区间与置信区间（predict）",
+      "稳健回归（RobustOpts）",
+      "权重、偏移量、类别变量编码与公式接口",
+      "变量选择 / 逐步回归（stepwiselm）",
+      "只含截距、没有自变量的模型"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "V = [1, X]（intercept 缺省 true）或 V = X（false）。b：V·D⁻¹ 的 Householder QR（D = 列 2-范数），秩检验 |r_jj|/‖V_j‖ ≤ max(m, c)·u·max（不满秩报 E.VALIDATION.RANK_DEFICIENT），校正的半正规方程精化至多 3 步。m = 有效行数，p_est = p + intercept，ν = m − p_est，SSE = ‖r‖²，σ̂² = SSE/ν，RMSE = √σ̂²；se_j = RMSE·‖R⁻¹ 的第 j 行‖；t_j = b_j/se_j，p_j = P(|T_ν| ≥ |t_j|)。TSS：intercept 时 Σ(y_i − ȳ)²，否则 Σy_i²；SSR：intercept 时 Σ(ŷ_i − ȳ)²，否则 Σŷ_i²；R² = 1 − SSE/TSS，调整 R² = 1 − ((m − 1)/(m − p_est))·(SSE/TSS)。F = (SSR/p)/σ̂²，p_F = P(F_{p,ν} ≥ F)（无截距时这是对零模型的检验）。TSS/SSR/均值用 Neumaier 补偿求和；t、F 尾概率用 I_x(a,b) 连分式（Lentz），ln B 对大自由度用 Stirling 差分。NaN 行整行跳过；±Inf 报 E.VALIDATION.NON_FINITE。精确拟合时 statistics_resolved 为 false。",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "N. R. Draper, H. Smith, Applied Regression Analysis, 3rd ed., Wiley 1998, Ch. 2–5"
+      },
+      {
+        "type": "textbook",
+        "cite": "Å. Björck, Numerical Methods for Least Squares Problems, SIAM 1996, §2.4（校正的半正规方程）"
+      },
+      {
+        "type": "textbook",
+        "cite": "W. H. Press et al., Numerical Recipes, 3rd ed., CUP 2007, §6.4（不完全 Beta 函数）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "fitlm::fit (linreg kernel + dist kernel)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_columns": 500,
+    "max_rows": 1000000
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.regression.fitlm/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.RANK_DEFICIENT",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
+  "mcp": {
+    "tool_name": "stats_regression_fitlm",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:fitlm:scaled-qr-refined",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "y、X 的数值有限或为 NaN（缺失）",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "shape",
+        "statement": "X 为 [n, p] 且 p ≥ 1",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "full_rank",
+        "statement": "设计矩阵 V = [1, X] 或 X 的有效行列满秩",
+        "enforced_by": "error:E.VALIDATION.RANK_DEFICIENT"
+      },
+      {
+        "id": "enough_rows",
+        "statement": "有效行数 > p_est",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "noise_model",
+        "statement": "标准误、t、p 与 F 假设误差独立、同方差、正态",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "intercept_convention",
+        "statement": "缺省加截距；intercept=false 时 R² 用 Σy²（MATLAB 无截距约定），F 对比零模型",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "unresolved_exact_fit",
+        "statement": "残差只含舍入噪声时推断统计量不可靠",
+        "enforced_by": "check:statistics_resolved"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "backward_stable",
+      "statistics_resolved",
+      "all_finite"
+    ],
+    "coverage": {
+      "backward_stable": "full",
+      "statistics_resolved": "full"
+    },
+    "guards": {
+      "backward_stable": [
+        "/b",
+        "/std_errors",
+        "/t",
+        "/p_values"
+      ],
+      "statistics_resolved": [
+        "/std_errors",
+        "/t",
+        "/p_values",
+        "/rmse",
+        "/r_squared",
+        "/adjusted_r_squared",
+        "/f_statistic",
+        "/f_p_value"
+      ]
+    },
+    "nonfinite_allowed": [
+      "/t",
+      "/p_values",
+      "/r_squared",
+      "/adjusted_r_squared",
+      "/f_statistic",
+      "/f_p_value"
+    ]
+  }
+}

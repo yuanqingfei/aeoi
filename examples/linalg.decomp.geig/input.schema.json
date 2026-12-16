@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.decomp.geig/0.4.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "A",
+    "B"
+  ],
+  "properties": {
+    "A": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+    },
+    "B": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "与 A 同阶的实方阵 [n, n]，row-major；可以奇异（奇异时按 alpha/beta 给出无穷或不定特征值）"
+    },
+    "vectors": {
+      "type": "boolean",
+      "default": true,
+      "x-aeoi-provenance": "convention",
+      "description": "是否返回右特征向量（缺省 true）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "x-aeoi-shape-constraints": [
+    "A: [n, n]",
+    "B: [n, n]，与 A 同阶"
+  ]
+}

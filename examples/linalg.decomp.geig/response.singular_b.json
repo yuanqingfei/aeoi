@@ -1,0 +1,214 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.decomp.geig",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "values": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          "Inf",
+          0.0
+        ]
+      ]
+    },
+    "vectors": {
+      "dtype": "c128",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "alpha": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    },
+    "beta": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        1.0,
+        0.0
+      ]
+    },
+    "structure": "qz",
+    "ordering": "real_ascending_then_abs_imag_conjugate_pairs_positive_first_nonfinite_last"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "worst": 0.0,
+      "threshold": 2.220446049250313e-14,
+      "definition": "finite λ: ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|); infinite λ: ‖B·v‖₂/‖B‖_F; indeterminate: not applicable"
+    },
+    "condition": {
+      "note": "generalized eigenvalue condition numbers are not estimated in this version"
+    },
+    "error_estimate": {
+      "residual": 0.0,
+      "basis": "the returned residual is a backward error of the eigenpair; it is not a forward bound on λ"
+    },
+    "checks": {
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "indeterminate": false,
+      "values_nonfinite": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:geig:qz-eispack",
+      "routine": "geig::qz (kernels::qz: EISPACK qzhes/qzit/qzval/qzvec)",
+      "provenance": "aeoi://operators/linalg.decomp.geig/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A、B 为同阶方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converged",
+        "statement": "QZ 的 30n 次迭代预算内收敛",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "singular_pencil",
+        "statement": "B 奇异时无穷/不定特征值按 α、β 表示；奇异铅笔（存在 α=β=0）的特征向量不确定",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "row_major",
+        "statement": "A、B 按 row-major 录入",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "uniqueness",
+        "statement": "特征向量只确定到规范规定的规一化；重特征值只确定到子空间",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "ordering",
+        "statement": "有限值按实部升序、共轭对相邻（虚部为正的在前），然后 Inf、NaN",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "residual": 0.0
+      },
+      "basis": "the returned residual is a backward error of the eigenpair; it is not a forward bound on λ"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:8f3df94656dcc73d04e73e3eb296d3d085b9c224b1551896f7a79df53d37c47d",
+      "result": "sha256:749b6f6054c01b214e9dce012274996375e85ab7a1de0bc4f85d32a52a7a6c89",
+      "output_hash": "sha256:0be77047ad8f7b99617bbd4212bd3f8a40745251633915e37640f11b3223677e",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.decomp.geig@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:2c2df398c3996e9eae9c1817de8c1cff230ee898179806e38f402f339056a124",
+    "output_hash": "sha256:0be77047ad8f7b99617bbd4212bd3f8a40745251633915e37640f11b3223677e",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 21.508546
+  }
+}

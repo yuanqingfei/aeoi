@@ -1,0 +1,243 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.decomp.geig",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "values": {
+      "dtype": "c128",
+      "shape": [
+        3
+      ],
+      "data": [
+        [
+          0.19526214587563498,
+          0.0
+        ],
+        [
+          0.6666666666666669,
+          0.0
+        ],
+        [
+          1.1380711874576983,
+          0.0
+        ]
+      ]
+    },
+    "vectors": {
+      "dtype": "c128",
+      "shape": [
+        3,
+        3
+      ],
+      "data": [
+        [
+          0.49999999999999994,
+          0.0
+        ],
+        [
+          -0.707106781186547,
+          -0.0
+        ],
+        [
+          -0.49999999999999983,
+          0.0
+        ],
+        [
+          0.7071067811865475,
+          0.0
+        ],
+        [
+          -2.2204460492503116e-16,
+          -0.0
+        ],
+        [
+          0.7071067811865475,
+          0.0
+        ],
+        [
+          0.49999999999999994,
+          0.0
+        ],
+        [
+          0.7071067811865479,
+          0.0
+        ],
+        [
+          -0.5000000000000003,
+          0.0
+        ]
+      ]
+    },
+    "alpha": {
+      "dtype": "c128",
+      "shape": [
+        3
+      ],
+      "data": [
+        [
+          0.5857864376269051,
+          0.0
+        ],
+        [
+          2.000000000000001,
+          0.0
+        ],
+        [
+          3.4142135623730945,
+          0.0
+        ]
+      ]
+    },
+    "beta": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        3.000000000000001,
+        3.0000000000000004,
+        2.9999999999999996
+      ]
+    },
+    "structure": "qz",
+    "ordering": "real_ascending_then_abs_imag_conjugate_pairs_positive_first_nonfinite_last"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "worst": 1.4841077628169662e-16,
+      "threshold": 3.3306690738754696e-14,
+      "definition": "finite λ: ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|); infinite λ: ‖B·v‖₂/‖B‖_F; indeterminate: not applicable"
+    },
+    "condition": {
+      "note": "generalized eigenvalue condition numbers are not estimated in this version"
+    },
+    "error_estimate": {
+      "residual": 1.4841077628169662e-16,
+      "basis": "the returned residual is a backward error of the eigenpair; it is not a forward bound on λ"
+    },
+    "checks": {
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "indeterminate": false,
+      "values_nonfinite": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:geig:qz-eispack",
+      "routine": "geig::qz (kernels::qz: EISPACK qzhes/qzit/qzval/qzvec)",
+      "provenance": "aeoi://operators/linalg.decomp.geig/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A、B 为同阶方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converged",
+        "statement": "QZ 的 30n 次迭代预算内收敛",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "singular_pencil",
+        "statement": "B 奇异时无穷/不定特征值按 α、β 表示；奇异铅笔（存在 α=β=0）的特征向量不确定",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "row_major",
+        "statement": "A、B 按 row-major 录入",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "uniqueness",
+        "statement": "特征向量只确定到规范规定的规一化；重特征值只确定到子空间",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "ordering",
+        "statement": "有限值按实部升序、共轭对相邻（虚部为正的在前），然后 Inf、NaN",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "residual": 1.4841077628169662e-16
+      },
+      "basis": "the returned residual is a backward error of the eigenpair; it is not a forward bound on λ"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:ad32cb35eb797b3df506a8bc4774e2adde39d36ae18dff1181f42186d196f2e0",
+      "result": "sha256:e27259e9e9275e8c186133da5fbdb63b2d373ac05374a17895fa29380750c368",
+      "output_hash": "sha256:82759cf91f05a29bdde546e08791d445ac300ee86c6d3ebaf084702f2fdabc87",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.decomp.geig@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:7e9b4c83c01e66b57a4b1131b2d30ff1dc6a37302ac7bb7ed82e15eec1763061",
+    "output_hash": "sha256:82759cf91f05a29bdde546e08791d445ac300ee86c6d3ebaf084702f2fdabc87",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 21.932827
+  }
+}

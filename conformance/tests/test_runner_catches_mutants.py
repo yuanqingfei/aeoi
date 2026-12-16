@@ -174,6 +174,12 @@ PROXY_EXPECT = {
     "fft2_1d_scale": ("signal.spectral.fft", "Parseval, recomputed by the runner"),
     "interp1_makima_as_pchip": ("interp.grid.interp1", "O-1"),
     "spline_makima_slopes_perturbed": ("interp.grid.spline", "makima slopes recomputed"),
+    "geig_value_wrong": ("linalg.decomp.geig", "finite generalized eigenvalues"),
+    "geig_vectors_swapped": ("linalg.decomp.geig", "vectors: projective residual"),
+    "geig_beta_negative": ("linalg.decomp.geig", "alpha, beta"),
+    "fitlm_b_wrong": ("stats.regression.fitlm", "b vs the 60-digit truth"),
+    "fitlm_se_wrong": ("stats.regression.fitlm", "std_errors vs the 60-digit truth"),
+    "fitlm_r2_wrong": ("stats.regression.fitlm", "r_squared vs the 60-digit truth"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

@@ -1,0 +1,184 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "linalg.decomp.geig",
+  "version": "0.5.0",
+  "title": "Generalized eigenvalues and eigenvectors",
+  "description": "广义特征值问题 A·v = λ·B·v（= MATLAB 的 eig(A,B) 与 [V,D] = eig(A,B)）。A、B 为同阶实方阵；用 EISPACK 的 QZ 算法（Moler–Stewart 1973）：把 B 化为上三角、A 化为 Hessenberg，再用单/双位移 QZ 迭代把 A 化为拟上三角，qzval 给出 (α,β) 对角对，qzvec 求右特征向量。支持奇异 B：β = 0 且 α ≠ 0 对应无穷特征值，α = β = 0 对应不定特征值；values 中分别以 Inf / NaN 表示，同时回显有限的 alpha、beta（均为 f64 复数/实数）以便区分。values 是 c128 且可含非有限分量；vectors 为 [n,n]（第 k 列对应 values[k]），可用 vectors = false 关闭。排序同 eig：有限值按实部升序、共轭对相邻且虚部为正的在前，然后 Inf，最后 NaN。可对 A、B 的极端整体量级按 2 的偶数次幂缩放（不改变特征值与特征向量）；不估计广义特征值的条件数，也不返回 QZ 因子 Q、S、T、Z。",
+  "category": "analysis",
+  "tags": [
+    "linalg",
+    "eigenvalues",
+    "generalized",
+    "qz",
+    "matrix-pencil"
+  ],
+  "applicability": {
+    "preconditions": [
+      "A、B 为同阶非空实方阵 [n, n]",
+      "A、B 的所有元素有限",
+      "vectors 缺省 true（返回向量）"
+    ],
+    "not_for": [
+      "复数矩阵对",
+      "左特征向量",
+      "QZ 因子 Q、S、T、Z 的直接输出",
+      "广义特征值条件数、向后误差界或 MATLAB 的 balance / ordqz 选项"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "EISPACK QZ（public domain，netlib）：qzhes 用 Householder 把 B 化为上三角、A 化为 Hessenberg；qzit 用单/双位移（Wilkinson 位移，30n 次预算）把 A 化为拟上三角并保持 B 上三角；qzval 对 2×2 块做复特征值标准化，输出 α = alfr + i·alfi 与 β ≥ 0；qzvec 在拟上三角对上回代右特征向量并用 Z 变换回原坐标。内部数组 1-based，逐行对照 Fortran。整体缩放：当 max(|A|,|B|) 不在 [2^−450, 2^450] 时按 2 的偶数次幂整体缩放，算完把 alpha、beta 还原；特征值和特征向量不变。β 不超过 n·epsb（epsb 为 qzit 的 B 缩减尺度）时按 0 处理，以复现 LAPACK/MATLAB 对奇异 B 的无穷/不定判定。vectors 的每列 2-范数为 1，最大模分量为正实数；复共轭对的两列互为共轭。若 qzit 超过 30n 次迭代则报 E.NUMERICAL.NO_CONVERGENCE；若 alpha/beta 出现非有限值则报 E.NUMERICAL.OVERFLOW。后置条件 residual_small：有限 λ 用 ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|)，无穷 λ 用 ‖B·v‖₂/‖B‖_F；不定特征值（α=β=0）没有确定的特征向量，故该情形 residual_small 为 false。",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "C. B. Moler, G. W. Stewart, An algorithm for generalized matrix eigenvalue problems, SIAM J. Numer. Anal. 10 (1973) 241–256",
+        "doi": "10.1137/0710031"
+      },
+      {
+        "type": "textbook",
+        "cite": "B. T. Smith et al., Matrix Eigensystem Routines — EISPACK Guide, Lecture Notes in Computer Science 6, Springer 1976"
+      },
+      {
+        "type": "textbook",
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（§7.7 广义 Schur 分解）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "geig::qz (kernels::qz: EISPACK qzhes/qzit/qzval/qzvec)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {
+    "/A": {
+      "policy": "densify",
+      "max_dense_elements": 40000
+    },
+    "/B": {
+      "policy": "densify",
+      "max_dense_elements": 40000
+    }
+  },
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_dimension": 200
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/linalg.decomp.geig/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.DTYPE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.DIGEST_MISMATCH",
+    "E.VALIDATION.REF_UNSUPPORTED",
+    "E.VALIDATION.REF_FORBIDDEN",
+    "E.NUMERICAL.OVERFLOW",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.PERFORMANCE.SPARSE_DENSIFIED"
+  ],
+  "mcp": {
+    "tool_name": "linalg_decomp_geig",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:geig:qz-eispack",
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A、B 为同阶方阵",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converged",
+        "statement": "QZ 的 30n 次迭代预算内收敛",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "singular_pencil",
+        "statement": "B 奇异时无穷/不定特征值按 α、β 表示；奇异铅笔（存在 α=β=0）的特征向量不确定",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "row_major",
+        "statement": "A、B 按 row-major 录入",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "uniqueness",
+        "statement": "特征向量只确定到规范规定的规一化；重特征值只确定到子空间",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "ordering",
+        "statement": "有限值按实部升序、共轭对相邻（虚部为正的在前），然后 Inf、NaN",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "residual_small"
+    ],
+    "coverage": {
+      "residual_small": "full"
+    },
+    "guards": {
+      "residual_small": [
+        "/values",
+        "/vectors"
+      ]
+    },
+    "nonfinite_allowed": [
+      "/values"
+    ]
+  }
+}

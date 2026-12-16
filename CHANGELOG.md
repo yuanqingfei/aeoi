@@ -2,6 +2,52 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.57-draft（2026-12-15）
+
+起因：第 23 批的两个目标：第 4 层的广义特征值 `linalg.decomp.geig`（`eig(A, B)`，新内核 `qz`）与线性回归模型摘要 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`；依赖由 `op:regress` 改为这三个内核后位于层 3）。作者的决定（2026-12-15）：`geig` 取 MATLAB 语义（接受奇异 B；无穷/不定特征值用 `Inf` / `NaN`，另回显有限的 `alpha`、`beta`；默认返回右特征向量）；`fitlm` 默认自动加截距，支持 `intercept = false`，NaN 行整行跳过，输出系数、标准误、t、p、R²、调整 R²、RMSE、SSE、SST、SSR、残差自由度、F 与 p，并给出系数名。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.85（新） | GG-1 … GG-6：实方阵 `1 ≤ n ≤ 200`；EISPACK QZ（`qzhes` / `qzit` / `qzval` / `qzvec`）；整体按 2 的偶数次幂缩放；`beta ≤ n·epsb` 按 0 分类；`values = alpha/beta`，无穷为 `Inf`、不定为 `NaN`；排序为有限值 `(Re, |Im|)` 升序、共轭对正虚部在前，然后 Inf、NaN；`residual_small` 为后置条件（不定特征值存在时为 false） |
+| 2 | 10.86（新） | FL-1 … FL-8：设计矩阵 `[1, X]` 或 `X`；NaN 行跳过；秩亏报 `E.VALIDATION.RANK_DEFICIENT`（`column` 从 0 起、`term`）；`SSE`、`SST`、`SSR`、`R²`、调整 R²、RMSE、t、F 与 p；无截距时 MATLAB 约定 `SST = Σy²`、F 对比零模型、分子自由度 `p`；`statistics_resolved`、`backward_stable`、`all_finite` 后置条件 |
+| 3 | 12.2、12.3 | 下一步与 roadmap：100 / 111（90%），91 个算子，43 个内核（38 已有、2 待新写、3 推迟）；4 个大项仍在 v0.5 之后；`qz` 完成；`fitlm` 的依赖由 `op:regress` 改为 `linreg`、`dist`、`sum`（层从 4 变为 3） |
+| 4 | 文件头、第 10 章索引 | v0.4.57-draft；10.85、10.86 两个新 profile。没有新增错误码或警告码 |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::qz`（新） | EISPACK `qzhes` / `qzit` / `qzval` / `qzvec` 的 Rust 移植，内部数组 1-based；`max(|A|,|B|)` 超出 `[2^−450, 2^450]` 时按精确的 2 的偶数次幂整体缩放（指数从位模式取，不经数学库，同 v0.4.56 的 Schur 缩放）；`qzval` 后 `beta ≤ n·epsb` 按 0；返回 `alpha`、`beta` 与右特征向量。含旋转 / 奇异 B / 奇异铅笔单元测试 |
+| `aeoi-numeric::geig`（新） | `linalg.decomp.geig`：校验、输出排序、`values` 的非有限编码（自定义 schema）、`alpha` / `beta`、结构 / 排序回显、`residual_small` 与 trust / guards |
+| `aeoi-numeric::fitlm`（新） | `stats.regression.fitlm`：复用 `linreg::ls_fit`、`dist` 的 t / F 尾概率、`sum::neumaier`；设计矩阵与秩错误、无截距统计、`statistics_resolved`、trust / guards；`max_columns = 500`、`max_rows = 1 000 000` |
+| `scripts/write_manifests.py` | 两个 manifest、输入输出 schema、`MAT_NF_C`（c128 分量的 NonFinite）、DESC、RECEIPT、GUARDS、COVERAGE、`nonfinite_allowed`（geig `/values`；fitlm `/t`、`/p_values`、`/r_squared`、`/adjusted_r_squared`、`/f_statistic`、`/f_p_value`）、错误 / 警告列表 |
+| golden | `gen_golden_geig.py`：36 例（26 成功、10 错误）；`gen_golden_fitlm.py`：23 例（13 成功、10 错误）。真值用 mpmath 60 位：geig 用 `B⁻¹A` 或移位反演，奇异铅笔用正则子铅笔；fitlm 用正规方程与不完全 Beta。scipy / numpy 交叉核对；同时写示例请求与 reference |
+| parity | `parity_geig.rs`、`parity_fitlm.rs`；报告 `reports/parity-geig.json`、`reports/parity-fitlm.json` |
+| 一致性规则与变异 | `rule_geig`（值、排序、alpha/beta、从请求重算投影残差、非有限分类）；`rule_fitlm`（列缩放 `b` 扰动界、统计量、回显、flagged 情形）；6 个代理变异：`geig_value_wrong`、`geig_vectors_swapped`、`geig_beta_negative`、`fitlm_b_wrong`、`fitlm_se_wrong`、`fitlm_r2_wrong` |
+| 示例与文档 | `examples/linalg.decomp.geig`（对称对、奇异 B、错误）；`examples/stats.regression.fitlm`（基本、无截距、NaN 行、错误）；两个 `parity.yaml`；`profiles/10.85-geig.md`、`profiles/10.86-fitlm.md`；`spec-src.md`、`README.md`、`conformance/README.md`、`docs/reference-impl.md`、用户技能目录；roadmap 重新生成 |
+| 测试台与网页 | `aeoi-bridge::select` 的统计关键词加入 `fitlm`；网页直接计算 `FN` 的 `eig` 支持第二个参数 `B`（动态选择 `linalg_decomp_geig`）；`fitlm` 返回模型对象，直接计算器没有对应变量类型，因此没有加入 `FN` |
+
+**开发中发现的问题**
+
+- **EISPACK 对奇异 B 的 beta 分类比 LAPACK 宽松。** 对一个随机奇异 B（最后一行全 0），EISPACK 的 `beta` 可能是 `10·ε` 量级而不是精确 0，于是把无穷特征值算成很大的有限数；LAPACK（scipy）给出 `Inf`。按 `n·epsb`（`epsb` 为 `qzit` 的 B 缩减尺度）把这种 `beta` 归零后，随机奇异 B 与 LAPACK 一致，同时对角奇异 B、`B = 0`、上三角奇异 B 仍给出正确的 Inf / NaN。该阈值已写进 10.85 GG-2 和生成的 manifest。
+- **奇异铅笔上 scipy 的整对结果不可靠。** 对带公共零向量的奇异铅笔，`scipy.linalg.eigvals` 给出的部分有限值与它的正则子铅笔不一致；本实现的 QZ 有限值与正则子铅笔一致，不定特征值给 `NaN`。golden 因此用正则子铅笔计算真值，并明确不把 scipy 的整对结果当真值；singular pencil 的 `residual_small` 为 false，claim 为 unverified。
+- **`values` 里的非有限分量需要独立 schema。** 公共 `Complex` 定义只允许两个数，而 `values` 在 β = 0 时需要 `["Inf", 0]` / `["NaN", 0]`；新增 `MAT_NF_C` 并在 `nonfinite_allowed` 登记 `/values`。`vectors` 仍按有限值输出（测试到的奇异铅笔中，不定列是公共零空间的一列代表）。
+- **`alpha` / `beta` 不是跨实现不变量。** 它们由 EISPACK 的 QZ 路径固定，只有 `beta ≥ 0`、`values = alpha/beta` 和零性（Inf / NaN）是约定的；profile 明确不要求其他实现给出相同的数值。
+- **`fitlm` 的无截距约定。** 采用 MATLAB 2020b 之后的约定：`intercept = false` 时 `SST = Σy²`（不是中心化 SST），F 对比零模型且分子自由度为 `p`。这与 `regress`（要求 X 自带常数列）不同，因此 `fitlm` 不复用 `regress` 算子的流程，而直接调用三个内核；roadmap 的依赖也与之一致。
+- **精确拟合与病态设计。** `exact_fit`、`constant_response` 与 `ill_conditioned_warns` 用例的 `statistics_resolved` 为 false（残差只剩舍入噪声，或 κ₁ 大到使统计量的舍入噪声超过残差）；这些用例只核对 flag、claim、b 与回显，不比较推断统计量。`fitlm` 的 `all_finite` 只检查系数和标准误；与 `regress` 一样，推断统计量的非有限值由 manifest 允许。
+- **manifest 的 reference 类型。** 本轮一度把 EISPACK Guide 写成 `type = "book"`，manifest schema 只接受 `paper` / `textbook` / `standard` / `software`；定向一致性抓到后改为 `textbook`。这只是元数据错误，不影响数值。
+
+**结果**
+
+- 新增 59 个 golden 用例全部通过：geig 36 例（26 成功、10 错误），fitlm 23 例（13 成功、10 错误）。
+- geig parity：有限值最大误差只用了各自容差的 `3.75e-6`；右特征向量投影残差最大 `2.96e-16`。fitlm parity：列缩放系数的最大误差约 `2.54e-11`（在扰动界内），标准误 / t / p / R² / F 的最大相对误差约 `1.1e-14`。
+- 10.85 的奇异 B / 奇异铅笔、极端量级 `1e-300` 到 `1e300` 的定向测试通过；不依赖 MATLAB 运行结果。
+- `cargo test --workspace --release` 退出码 0；`scripts/validate_examples.py` 退出码 0（2072 个 golden 请求与全部示例）。
+- 参考实现一致性：2665 通过 / 0 失败 / 203 跳过（2868 例）；其中 1421 个来自 `golden/python-control`、981 个来自 `golden/mpmath`、466 个由运行器派生（375 个默认值、91 个方法选择）。新增 6 个代理变异均按预期失败（见 `conformance/README.md`）。
+- roadmap：100 / 111（90%），91 个算子，43 个内核（38 已有、2 待新写、3 推迟）；4 个大项（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后。
+
 ## v0.5 的范围调整（2026-12-15，不改规范版本）
 
 作者决定（2026-12-15）：griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后；v0.5 的目标由 115 个改为 **111 个**，剩下的做完就发布 v0.5；v0.5 发布后先做剂量-反应 / BMD（见下一节），再回头做这四个。

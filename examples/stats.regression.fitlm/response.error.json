@@ -1,0 +1,41 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.regression.fitlm",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.RANK_DEFICIENT",
+    "category": "validation",
+    "retryable": true,
+    "message": "设计矩阵的列线性相关（列缩放后的数值秩 2 < 3；第 3 列 x2 可由前面的列表示）：系数不唯一，回归统计量没有意义。",
+    "agent_hint": "删除与前面列共线的自变量；如果 X 已含常数列，也可以把 intercept 设为 false。",
+    "details": {
+      "path": "/X",
+      "rank": 2,
+      "column": 2,
+      "term": "x2"
+    },
+    "remediation": [
+      {
+        "id": "fitlm_drop_column",
+        "kind": "ask_user",
+        "description": "设计矩阵第 3 列（x2）与前面的列共线：要删除哪个自变量，或是否把 intercept 设为 false？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 13.109812
+  }
+}

@@ -8,6 +8,7 @@ pub mod filter;
 pub mod lp;
 pub mod logm;
 pub mod qp;
+pub mod qz;
 pub mod schur;
 pub mod nalg;
 pub mod svd;

@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 89 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 91 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -70,6 +70,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - fminsearch、fminbnd 的缺省容差与 MATLAB 相同（1e-4），结果只在这个分辨率下准确。
   - fminunc 的缺省梯度阈值是相对的（1e-6·max(1, ‖∇f(x0)‖∞)），x 通常只准到 1e-6 左右；要更准，同时收紧 optimality_tolerance 和 step_tolerance。
   - regress 不自动加截距：X 要自己带一列全 1（同 MATLAB）；精确拟合时统计量会被标为不可依赖。
+  - fitlm 默认自动加截距（`intercept = false` 可关闭），X 不要自带常数列；含 NaN 的行整行跳过。`intercept = false` 时 R² 的 SST 用 `Σy²`、F 对比零模型（MATLAB 的无截距约定）；精确拟合或极端病态时 `statistics_resolved = false`，标准误、t、p、R²、F 不可依赖。不返回残差、预测区间或模型对象。
   - 分布函数的尾概率用 `tail = upper` 直接算，不要用 1 − cdf（远尾会变成 0）；指数分布参数是均值 mu、Gamma 是尺度 b（同 MATLAB，不是速率）。
   - ttest 只给 y 时是成对检验（同 MATLAB ttest(x, y)）；独立两样本要写 `test = two_sample`，方差不等再加 `vartype = unequal`。报告时给 p 和区间，不要只说 h。
 - 线性代数：
@@ -77,6 +78,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - 判断矩阵是否奇异要看条件数或 rcond，不要看 det 的大小。
   - qr 的 R 对角元规定为非负，符号可能与 MATLAB 不同。
   - eig、svd 的特征向量 / 奇异向量有符号约定，schur 分解不唯一。比较时比较不变量。
+  - 广义特征值用 `linalg_decomp_geig`（MATLAB `eig(A,B)`）：B 可以奇异，`values` 可能出现 `"Inf"` / `"NaN"`（分别表示无穷 / 不定特征值），同时用有限的 `alpha`、`beta` 区分；不定特征值或奇异铅笔会使 `residual_small = false`，整个结果不可依赖。`alpha`、`beta` 的数值随算法约定，跨实现只比较比值和零性。
   - sqrtm 取主平方根：A 有负实轴上的特征值时返回 c128（上侧分支 +i√|λ|）；奇异但零特征值半单时发 `W.DOMAIN.MATRIX_SINGULAR`，没有主平方根（如 `[0 1; 0 0]`）报 `E.DOMAIN.NO_SQUARE_ROOT`。
   - logm 有负实轴特征值时返回非主对数（ln|λ| + iπ，`principal = false`，警告 `W.DOMAIN.NON_PRINCIPAL_BRANCH`）；**奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`**（与 MATLAB 的“警告 + 不可靠非主值”不同，因为不存在有限对数）；`exitflag` 对 f64 非奇异输入恒为 0。
 - 控制：
@@ -93,7 +95,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（89 个）
+## 算子目录（91 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -145,7 +147,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
 | signal_rate_resample | resample | x, p, q | 滤波器同 MATLAB（firls × Kaiser，n = 10、β = 5），输出长度 ⌈n·p/q⌉；x 每行一个通道；两端有边缘效应 |
 
-### 线性代数（18）
+### 线性代数（19）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | linalg_system_solve | A\b / linsolve | A, b | 方阵用 LU 加迭代精化，超定用 QR；给出后向误差和条件数 |
@@ -161,6 +163,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | linalg_decomp_qr | qr | A | 缺省经济型；R 对角元非负 |
 | linalg_decomp_chol | chol | A | 缺省返回上三角 R；会检查对称性 |
 | linalg_decomp_eig | eig | A | 对称矩阵特征值升序；一般矩阵按实部升序 |
+| linalg_decomp_geig | eig(A,B) | A, B | 广义特征值与右特征向量；B 可奇异；`values` 可含 Inf / NaN；另回显 alpha、beta；默认返回向量 |
 | linalg_decomp_svd | svd | A | mode 可选 values、thin（缺省）、full |
 | linalg_decomp_schur | schur | A | form 可选 real 或 complex |
 | linalg_func_expm | expm | A | 用 Padé 13 阶缩放平方 |
@@ -178,7 +181,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | interp_grid_spline | spline / pchip / makima | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；spline 可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
 | interp_grid_interp2 | interp2 | x, y, v, xq, yq | v 为 [len(y), len(x)]；方法 linear / nearest / cubic（要求等距）/ spline；query = grid 时结果为 [len(yq), len(xq)] |
 
-### 方程求解、积分与 ODE（6）
+### 方程求解、积分与 ODE（7）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | nonlinear_root_fzero | fzero | expression | 最好给出变号区间 bracket，也可以只给初值 x0 |
@@ -201,7 +204,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | optim_local_fminunc | fminunc | unknowns, objective, x0 | BFGS，梯度由自动微分；收敛后检查不是鞍点；目标低于 −1e20 报无下界 |
 | optim_scalar_fminbnd | fminbnd | expression, interval | 求得极小后在 101 个点上探测更低的值 |
 
-### 统计（8）
+### 统计（9）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | stats_describe_moments | mean / std / var / skewness / kurtosis / mode | x | 缺省 includenan，样本方差除以 n−1；偏度、峰度同 MATLAB（缺省有偏，峰度不减 3，bias_correction = true 为无偏）；众数忽略 NaN、并列取最小 |
@@ -209,6 +212,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | stats_describe_cov | cov / corrcoef | x（[n, p] 行是观测；或两个等长向量 x、y） | kind = correlation 即 corrcoef；nanflag includenan / omitrows；[1, p] 有歧义会报错；不给 p 值 |
 | stats_describe_histcounts | histcounts | x + (nbins 或 edges) | 没有 auto 分箱；最后一箱右闭；normalization count / probability / pdf / cdf / countdensity / cumcount；bin 从 0 起算，−1 = 未计入 |
 | stats_regression_regress | regress | y, X | 同 MATLAB 的 b、bint、r、rint、stats，另给标准误、t、p 值；X 自带常数列；含 NaN 的行跳过；列共线报 RANK_DEFICIENT |
+| stats_regression_fitlm | fitlm | y, X | 缺省自动加截距（intercept = false 关闭）；NaN 行跳过；给系数、标准误、t、p、R²、调整 R²、RMSE、SSE、SST、SSR、df、F 与 p；精确拟合/极端病态时推断统计量不可依赖 |
 | stats_distribution_eval | normpdf / normcdf / norminv、tcdf / tinv、chi2cdf、fcdf、expcdf、gamcdf、betacdf、binocdf、poisscdf 及其 pdf / inv | distribution, function, x（inv 用 p） | 九种分布；tail = upper 直接算上尾，保持相对精度；参数约定同 MATLAB；离散分位数是满足 F(k) ≥ p 的最小整数 |
 | stats_test_ttest | ttest / ttest2 | x（成对或两样本另给 y） | 只给 x 为单样本，给 y 为成对，test = two_sample 为 ttest2（vartype = unequal 即 Welch）；返回 h、p、ci、tstat、df、sd；NaN 忽略 |
 | stats_multivariate_pca | pca | X（行是观测） | 同 MATLAB 的 coeff、score、latent、tsquared、explained、mu；每列 coeff 绝对值最大的分量为正；含 NaN 的行剔除；变量量纲不同时先标准化 |

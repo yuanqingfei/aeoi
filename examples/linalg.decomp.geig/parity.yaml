@@ -1,0 +1,28 @@
+# Parity test spec — linalg.decomp.geig 0.4.0 (AEOI v0.4.57-draft)
+operator: linalg.decomp.geig
+references:
+  - {engine: mpmath, version: "mpmath 60 digits", role: high_precision_reference, status: active,
+     generator: scripts/golden/gen_golden_geig.py, golden_store: "golden/mpmath/linalg.decomp.geig/0.4.0/*.json",
+     note: "generalized eigenvalues of the stored f64 pencil: B^-1 A when B is invertible, shift-invert when B is singular but the pencil is regular; singular pencils use the regular subpencil plus NaN. NOT MATLAB output"}
+  - {engine: scipy, version: "scipy.linalg.eigvals", role: cross_check, status: active,
+     note: "LAPACK generalized eigenvalues; not used as truth for singular pencils, where the full-pencil result is unreliable"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "eig(A, B) / [V, D] = eig(A, B)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_geig"
+tolerance_class: T2
+compare:
+  values: "finite values nearest-matched: |Δλ| ≤ max(value_rel_tol·|λ_true|, value_abs_tol); default value_rel_tol = 1e-9, zero eigenvalues 1e-12; Inf / NaN counts exact"
+  ordering: "finite (Re, |Im|) ascending with conjugate pairs adjacent and positive Im first, then Inf, then NaN; exact rule"
+  vectors: "non-indeterminate columns: ‖v‖₂ = 1, largest-modulus entry real positive, conjugate pairs exactly conjugate; projective residual ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|) ≤ 100·n·u for finite λ, ‖B·v‖₂/‖B‖_F ≤ 100·n·u for infinite λ"
+  alpha_beta: "alpha and beta finite; beta ≥ 0; values = alpha/beta; Inf ⇔ beta = 0 and alpha ≠ 0; NaN ⇔ alpha = beta = 0"
+  postconditions: "residual_small false on singular pencils (indeterminate eigenvalues; claim unverified), true on regular pencils and singular B with only infinite eigenvalues"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_geig)
+  values: "as above, against the 60-digit reference values in the golden case"
+  recomputed: "the runner recomputes the projective residual from the request A, B and the returned values / vectors; alpha/beta consistency and nonfinite classification are checked without using the implementation's self-reported checks"
+  ordering: "exact rule above"
+case_families:
+  - {name: "scalar_ratio / real_pair / complex_pair / complex_pair_shifted / random_invertible_3 / random_invertible_5 / repeated_diagonal / repeated_distinct_scales / defective_jordan / zero_eigenvalue / zero_matrix_A / near_singular_B / symmetric_pair", n: 13}
+  - {name: "both_tiny / both_huge / mismatch_A_small_B_large / mismatch_A_large_B_small", n: 4, note: "overall scale by powers of two and relative scale mismatch"}
+  - {name: "singular_B_diagonal / zero_B_rotation / singular_B_upper_triangular / infinite_plus_complex / singular_B_random", n: 5, note: "singular B; infinite eigenvalues (values Inf, beta = 0)"}
+  - {name: "singular_pencil_diagonal / singular_pencil_random / all_zero_pair", n: 3, note: "indeterminate eigenvalues (values NaN); residual_small = false"}
+  - {name: "values_only", n: 1, note: "vectors = false"}
+  - {name: errors, n: 10, expect: "E.VALIDATION.SHAPE ×4, DTYPE ×2, NON_FINITE ×2, SCHEMA ×2"}

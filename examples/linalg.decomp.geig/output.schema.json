@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/linalg.decomp.geig/0.4.0/output",
+  "type": "object",
+  "required": [
+    "values",
+    "vectors",
+    "alpha",
+    "beta",
+    "structure",
+    "ordering"
+  ],
+  "properties": {
+    "values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dtype",
+        "shape",
+        "data"
+      ],
+      "properties": {
+        "dtype": {
+          "const": "c128"
+        },
+        "shape": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "description": "广义特征值 [n]，c128；λ = α/β。β=0 且 α≠0 为 \"Inf\"，α=β=0 为 \"NaN\"（不定）；components 可为 number 或 NonFinite 字符串"
+    },
+    "vectors": {
+      "anyOf": [
+        {
+          "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+          "description": "右特征向量 [n, n]，第 k 列对应 values[k]；c128，每列 2-范数为 1，最大模分量为正实数；vectors=false 时为 null"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "右特征向量 [n, n] 或 null"
+    },
+    "alpha": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "QZ 对角对的 α = alfr + i·alfi，[n]，c128，有限"
+    },
+    "beta": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "QZ 对角对的 β ≥ 0，[n]，f64，有限；β=0 表示无穷或不定特征值"
+    },
+    "structure": {
+      "const": "qz",
+      "description": "所用算法（广义 Schur / QZ）"
+    },
+    "ordering": {
+      "type": "string",
+      "description": "排序规则（回显）"
+    }
+  }
+}

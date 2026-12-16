@@ -1,0 +1,31 @@
+{
+ "note": "mpmath 60 digits for the stored f64 pair, AEOI ordering; NOT MATLAB output",
+ "request.json": {
+  "values_true": [
+   [
+    0.19526214587563498,
+    0.0
+   ],
+   [
+    0.6666666666666666,
+    0.0
+   ],
+   [
+    1.1380711874576983,
+    0.0
+   ]
+  ]
+ },
+ "request.singular_b.json": {
+  "values_true": [
+   [
+    1.0,
+    0.0
+   ],
+   [
+    "Inf",
+    0.0
+   ]
+  ]
+ }
+}

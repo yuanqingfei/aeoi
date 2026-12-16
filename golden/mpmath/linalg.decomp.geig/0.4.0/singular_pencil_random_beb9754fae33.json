@@ -1,0 +1,75 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.decomp.geig",
+ "operator_version": "0.4.0",
+ "case_family": "singular_pencil_random",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    3
+   ],
+   "data": [
+    0.0,
+    0.4056710790593745,
+    1.5761226413689262,
+    0.0,
+    0.7753747698941406,
+    -0.03307023844520989,
+    0.0,
+    0.45668039534702276,
+    -0.8017823070572309
+   ]
+  },
+  "B": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    3
+   ],
+   "data": [
+    0.0,
+    0.18884861943040457,
+    -0.9787871735662562,
+    0.0,
+    -0.8073707164104402,
+    -0.5542849422976313,
+    0.0,
+    1.3383778912884299,
+    -1.064705480925902
+   ]
+  }
+ },
+ "reference_env": {
+  "engine": "mpmath 60 digits (B^-1 A / shift-invert) with scipy.linalg.eigvals cross-check",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "mpmath": "1.3.0",
+  "python": "3.10.13",
+  "seed": 20261215,
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "values_true": [
+   [
+    -0.5793545494329131,
+    0.0
+   ],
+   [
+    0.6537752171176383,
+    0.0
+   ],
+   [
+    "NaN",
+    0.0
+   ]
+  ],
+  "value_rel_tol": 1e-09,
+  "value_abs_tol": 1e-300,
+  "residual_small": false
+ },
+ "expect_postcondition_failed": [
+  "residual_small"
+ ]
+}

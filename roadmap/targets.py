@@ -62,7 +62,7 @@ KERNELS = [
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）；sinc、Bessel I0、Kaiser 窗（v0.4.54）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
     ("delaunay", "later",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
-    ("qz",       "new",     ["dense", "schur"],       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（2026-12-13 加入）"),
+    ("qz",       "done",    ["dense", "schur"],       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57）"),
     ("milp",     "new",     ["lp"],                   "混合整数线性规划：在单纯形上分支定界（intlinprog，2026-12-13 加入）"),
     ("ellipfn",  "new",     ["libm"],                 "Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入）"),
     ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
@@ -139,7 +139,7 @@ add("线性代数", [
     ("pinv",      "linalg.matrix.pinv",        "done", ["svd"]),
     ("lsqminnorm","linalg.system.lstsq",       "done", ["dense", "svd"]),
     ("expm",      "linalg.func.expm",          "done", ["expm"]),
-    ("eig(A,B)",  "linalg.decomp.geig",        "todo", ["qz"]),  # A 类（作者 2026-12-13）；进行中：DeepSeek Harness 会话（2026-12-15，batch 23）
+    ("eig(A,B)",  "linalg.decomp.geig",        "done", ["qz"]),  # A 类（作者 2026-12-13；v0.4.57）
     ("sqrtm/logm","linalg.func.sqrtm / linalg.func.logm", "done", ["logm"]),  # A 类（v0.4.55）
 ])
 add("信号", [
@@ -212,7 +212,7 @@ add("统计", [
     ("normpdf/normcdf/norminv/tcdf/tinv/chi2cdf/fcdf", "stats.distribution.eval", "done", ["dist"]),  # A 类
     ("ttest/ttest2","stats.test.ttest",        "done", ["dist", "stats"]),  # A 类
     ("skewness/kurtosis/mode","stats.describe.moments（skewness、kurtosis、mode）", "done", ["stats"]),  # B 类
-    ("fitlm",     "stats.regression.fitlm",    "todo", ["op:regress"]),  # 进行中：DeepSeek Harness 会话（2026-12-15，batch 23）
+    ("fitlm",     "stats.regression.fitlm",    "done", ["linreg", "dist", "sum"]),  # v0.4.57（复用 linreg/dist/sum，不调用 regress 算子）
 ])
 
 

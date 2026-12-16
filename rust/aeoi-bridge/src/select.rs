@@ -1,6 +1,6 @@
 //! Tool selection: give the model only the tool groups a question needs.
 //!
-//! With every operator declared (85 tools, ≈ 90 k input tokens on Gemini), each model step re-sends
+//! With every operator declared (91 tools, ≈ 94 k input tokens on Gemini), each model step re-sends
 //! all declarations; small models also misformat calls more often when the list is long. Here the
 //! question is matched against keyword lists of seven groups (the categories of `roadmap/targets.py`):
 //! Chinese terms, English terms and MATLAB function names. The groups whose tools already appear in
@@ -74,7 +74,7 @@ pub const GROUPS: &[Group] = &[
         title: "统计（均值 / 标准差 / 方差 / 偏度 / 峰度 / 众数、分位数、协方差与相关、直方图、回归、概率分布、t 检验、主成分分析）",
         prefixes: &["stats."],
         phrases: &["统计", "均值", "平均", "标准差", "方差", "偏度", "峰度", "众数", "中位数", "分位数", "百分位", "协方差", "相关系数", "直方图", "回归", "分布", "正态", "概率", "检验", "显著", "p 值", "p值", "置信区间", "卡方", "泊松", "二项", "样本", "主成分", "降维"],
-        words: &["mean", "std", "var", "skewness", "kurtosis", "mode", "median", "quantile", "prctile", "cov", "corrcoef", "histcounts", "histogram", "regress", "normcdf", "normpdf", "norminv", "tcdf", "tinv", "chi2cdf", "chi2inv", "fcdf", "finv", "expcdf", "gamcdf", "betacdf", "binocdf", "binopdf", "poisscdf", "poisspdf", "cdf", "pdf", "ttest", "ttest2", "pca", "statistics"],
+        words: &["mean", "std", "var", "skewness", "kurtosis", "mode", "median", "quantile", "prctile", "cov", "corrcoef", "histcounts", "histogram", "regress", "fitlm", "normcdf", "normpdf", "norminv", "tcdf", "tinv", "chi2cdf", "chi2inv", "fcdf", "finv", "expcdf", "gamcdf", "betacdf", "binocdf", "binopdf", "poisscdf", "poisspdf", "cdf", "pdf", "ttest", "ttest2", "pca", "statistics"],
     },
 ];
 

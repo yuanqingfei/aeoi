@@ -1,0 +1,26 @@
+# Parity test spec — stats.regression.fitlm 0.4.0 (AEOI v0.4.57-draft)
+operator: stats.regression.fitlm
+references:
+  - {engine: mpmath, version: "mpmath 60 digits", role: high_precision_reference, status: active,
+     generator: scripts/golden/gen_golden_fitlm.py, golden_store: "golden/mpmath/stats.regression.fitlm/0.4.0/*.json",
+     note: "normal equations solved at 60 digits for the stored f64 observations; all statistics from that solution; t / F via regularized incomplete beta; NaN rows skipped. NOT MATLAB output"}
+  - {engine: numpy / scipy, role: cross_check, status: active,
+     note: "column-scaled numpy lstsq for b and scipy.stats for t / F probabilities; exact-fit and ill-conditioned cases are not compared numerically"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "mdl = fitlm(X, y) and fitlm(X, y, 'Intercept', false)"}
+runner: "cargo test --release -p aeoi-numeric --test parity_fitlm"
+tolerance_class: T1
+compare:
+  b: "‖D(b̂ − b*)‖₂/‖D·b*‖₂ ≤ max(1e-12, 10u(κ + κ²‖r*‖/(√p_est‖D·b*‖))); D = column norms of the used design matrix V"
+  statistics: "standard errors and t relative 1e-9, p values relative 1e-8, R² / adjusted R² / RMSE / SSE / SST / SSR / F / p_F relative 1e-9 (absolute 1e-11 for R²-like quantities); the ill-conditioned golden case is flagged unresolved and its statistics are not compared"
+  exact_fit_and_degenerate: "statistics_resolved = false is predicted from the exact residual (or from the ill-conditioned design); those cases check the flag, the claim and b, not the inferential statistics"
+  rows: "NaN rows are skipped; rows_used, skipped_rows, dof, n_parameters, terms, has_intercept are exact echoes"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_fitlm)
+  b: "same perturbation bound, computed by the runner from the request and the golden b* (numpy SVD); no self-reported trust values are used"
+  statistics: "as above, against the 60-digit golden values"
+  echoes: "terms, has_intercept, dof, n_parameters, rows_used, skipped_rows"
+  flags: "statistics_resolved false and the declared warning are checked on the flagged cases"
+case_families:
+  - {name: "basic / no_intercept / nan_rows / one_predictor_vector / one_predictor_column / graded_columns / large_scale", n: 7}
+  - {name: "exact_fit / exact_fit_no_intercept / constant_response / ill_conditioned_warns", n: 4, note: "statistics_resolved = false; ill_conditioned_warns also emits W.NUMERICAL.ILL_CONDITIONED"}
+  - {name: "constant_response_no_intercept / constant_column_without_intercept", n: 2, note: "MATLAB no-intercept convention: SST = Σy²"}
+  - {name: errors, n: 10, expect: "SCHEMA ×2, SHAPE ×4, RANK_DEFICIENT ×2, NON_FINITE ×1, DTYPE ×1"}
