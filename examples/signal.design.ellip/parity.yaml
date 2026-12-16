@@ -1,0 +1,24 @@
+# Parity test spec — signal.design.ellip 0.4.0 (AEOI v0.4.66-draft)
+operator: signal.design.ellip
+references:
+  - {engine: scipy, version: "1.12.0", role: dev_reference, status: active,
+     generator: scripts/golden/gen_golden_ellip.py, golden_store: "golden/python-control/signal.design.ellip/0.4.0/*.json",
+     note: "z/p/k via scipy.signal.ellip(..., output='zpk'); passband edge = Wp; stopband edges via prototype ratio 1/sqrt(m); NOT MATLAB output"}
+  - {engine: MATLAB, role: ground_truth, status: planned, note: "ellip(n,Rp,Rs,Wp) uses Wp as the passband edge; MATLAB defaults and edge semantics should be confirmed by a MATLAB run"}
+runner: "python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators signal.design.ellip; cargo test --release -p aeoi-numeric --test examples_numeric"
+tolerance_class: T1
+compare:
+  z / p / k: "zero and pole sets matched to the scipy golden with 1e-10 relative tolerance (1e-12 for moderate orders; order 30 elliptic roots are ill-conditioned); k relative 1e-10"
+  passband edges: "|H(edge)|^2 · (1 + eps^2) = 1 at every passband edge, recomputed from the returned sos (digital) or zpk (analog); eps^2 = 10^(Rp/10) - 1"
+  stopband edges: "returned stopband_edge equals the golden derived edge (1e-9) and |H(stopband_edge)|^2 ≈ 10^(-Rs/10) (relative 1e-8, recomputed by the runner)"
+  transition_ratio: "elementwise stopband_edge / passband_edge (scalar for low/high, two values for bandpass/bandstop)"
+  descriptor: "order, type, domain, passband_ripple_db, stopband_attenuation_db, edge_meaning=passband_edge"
+  warnings: "W.NUMERICAL.ILL_CONDITIONED exactly when the b/a response deviates > 1e-8 from zpk (runner recomputes)"
+conformance_compare:
+  recomputed: "runner checks z/p/k against the scipy golden, evaluates the returned sos/zpk at the passband and derived stopband edges, recomputes the b/a deviation and the warning; no self-reported value is used"
+  equivalence: "zero/pole order is irrelevant; b/a is compared through its response; sos pairing may differ"
+case_families:
+  - {name: "digital successes", n: 12, note: "low/high/bandpass/bandstop, order 1/2/3/4/5/6/8/10/20/30, cutoff_normalized or cutoff_hz+fs; includes high-order b/a warning"}
+  - {name: "analog successes", n: 4, note: "low via cutoff_rad_s/cutoff_hz, bandpass/bandstop; sos = null, analog zpk + derived stopband edges"}
+  - {name: errors, n: 9, expect: "RANGE ×2 (Rs <= Rp, order 31), SCHEMA ×2 (Rp = 0, Rs = 0), OPTION_CONFLICT ×3 (missing cutoff, normalized + fs, cutoff_hz without fs), SHAPE (bandpass with one edge), ABOVE_NYQUIST"}
+pass_rule: "all cases within tolerance; expected-error cases return the same code; expected warnings present; every emitted code declared in the manifest; outputs validate against envelope+output schema"

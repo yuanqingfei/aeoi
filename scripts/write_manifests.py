@@ -2174,6 +2174,33 @@ B3.update({"control.analysis.rlocus":(rl,rl_in,rl_out),"signal.rate.decimate":(d
 DESC.update({"control.analysis.rlocus":{"system":"SISO、proper 的 LTI（ss/tf/zpk；连续 ts=0 或离散 ts>0）；MIMO 报 E.DOMAIN.MIMO_NOT_SUPPORTED","k":"非负反馈增益向量（k ≥ 0，有限，1…5000 个）；省略时用 0 + 200 个系统尺度自适应的对数增益"},
  "signal.rate.decimate":{"x":"输入信号 [n] 或 [k, n]（每行一个通道），有限实数；n 必须大于零相位延拓长度 24","r":"整数抽取因子（2…100000）；输出长度 ceil(n/r)"}})
 
+# ---- v0.4.66 (batch 29): signal.design.ellip (10.95, new kernel ellipfn)
+V466="0.4.0"
+ELL_REF=CHEB_REF+[{"type":"textbook","cite":"S. J. Orfanidis, Lecture Notes on Elliptic Filter Design, Rutgers University（椭圆原型与阶数方程）"},
+  {"type":"software","cite":"scipy.signal.ellip / ellipap 的公开文档（零极点与 k 的构造；阶数、Rp、Rs 与通带边缘约定）"}]
+ell=man("signal.design.ellip","Elliptic (Cauer) filter design","设计椭圆（Cauer）滤波器（= MATLAB ellip）：通带和阻带都等波纹。低通、高通、带通、带阻；数字（缺省）或模拟。`cutoff` 是通带边缘（同 MATLAB 的 Wp）：增益在这里首次降到 −Rp dB；阻带边缘由阶数、`passband_ripple_db`（Rp）与 `stopband_attenuation_db`（Rs）决定，输出另给出导出的 `stopband_edge`（与 `cutoff` 同单位 / 同域）和 `transition_ratio`（逐边缘的 stopband/passband 比）。结果同时给出 z/p/k、sos、b/a、system，以及 `edge_meaning = passband_edge`。数字 / 模拟、截止频率写法、带型、b/a 精度警告与 signal.design.cheby1 完全一致；要求 0 < Rp < Rs（Rs 必须大于 Rp）。","design",["signal","filter","elliptic","cauer","iir","ellip"],
+ ["order、passband_ripple_db、stopband_attenuation_db 与截止频率（通带边缘）由调用方给出","数字：0 < 截止频率 < Nyquist；模拟：> 0 rad/s","带通/带阻：[下限, 上限]，下限 < 上限","0 < Rp < Rs（dB）；order 1…30"],
+ ["切比雪夫 / 巴特沃斯设计（用信号滤波器设计算子）","按指标自动选阶（ellipord）","椭圆积分 / Jacobi 椭圆函数的独立算子","FIR 设计"],
+ "模拟椭圆原型（scipy.signal.ellipap 的构造）：ε² = 10^(Rp/10) − 1，ε₁² = ε²/(10^(Rs/10) − 1)，m₁ = ε₁²，由阶数方程 n·K(m)/K'(m) = K(m₁)/K'(m₁) 求 m（ellipdeg，q 展开）；零点 i/(√m·sn(j·K(m)/n, m))，极点由 Jacobi 函数在 v₀ = K(m)·arc_jac_sc1(1/ε, m₁)/(n·K(m₁)) 处的值给出；k = Re(Π(−p)/Π(−z))，偶数阶再除以 √(1 + ε²)。频率变换 lp2lp / lp2hp / lp2bp / lp2bs 与双线性变换（fs = 2、预畸变 4·tan(π·Wn/2)）与 butter / cheby1 同一内核和流程；b/a 由零极点展开；sos 配对同 butter。阻带边缘：原型比值 1/√m 经同一频率变换映射回请求域；数字域再经逆双线性 W = (2/π)·atan(w/4)。`transition_ratio` 为逐边缘的 stopband/passband 比（低通/高通一个数，带通/带阻两个数）。",
+ ELL_REF,"filter::ellip (ellipfn + prototype + zpk transforms + bilinear)","T1",{"max_order":30},CHEB_ERR,["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver=V466,backend=BACK_NUM("iir::ellipap + design (ellipfn)"))
+ell_in_props=dict(bw_in["properties"])
+ell_in_props["passband_ripple_db"]={"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"supplied","x-aeoi-unit":"dB"}
+ell_in_props["stopband_attenuation_db"]={"type":"number","exclusiveMinimum":0,"x-aeoi-provenance":"supplied","x-aeoi-unit":"dB"}
+ell_in=ins("signal.design.ellip",ell_in_props,["order","passband_ripple_db","stopband_attenuation_db"],ver=V466)
+ell_out_props=dict(bw_out["properties"])
+ell_out_props["passband_ripple_db"]={"type":"number","description":"通带波纹 Rp（dB）"}
+ell_out_props["stopband_attenuation_db"]={"type":"number","description":"阻带衰减 Rs（dB）"}
+ell_out_props["edge_meaning"]={"enum":["passband_edge"],"description":"cutoff 的含义：通带边缘（|H| 首次降到 −Rp dB）"}
+ell_out_props["stopband_edge"]={"type":"object","description":"导出的阻带边缘，结构与 cutoff 相同：数字为 normalized 与 hz（给了采样率时），模拟为 rad_s"}
+ell_out_props["transition_ratio"]={"oneOf":[{"type":"number"},{"type":"array","items":{"type":"number"}}],"description":"逐边缘的 stopband/passband 比（低通/高通一个数，带通/带阻两个数）"}
+ell_out=outs("signal.design.ellip",ell_out_props,bw_out["required"]+["passband_ripple_db","stopband_attenuation_db","edge_meaning","stopband_edge","transition_ratio"],ver=V466)
+B3.update({"signal.design.ellip":(ell,ell_in,ell_out)})
+DESC.update({"signal.design.ellip":{"order":_bd["order"],"type":_bd["type"],"domain":_bd["domain"],
+  "cutoff_hz":"通带边缘（Hz，= MATLAB ellip 的 Wp）：|H| 在这里首次降到 −Rp dB；一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz",
+  "cutoff_normalized":"数字滤波器的归一化通带边缘（= MATLAB 的 Wp）：0 < Wn < 1，1 = Nyquist","cutoff_rad_s":"模拟滤波器的通带边缘（rad/s）",
+  "sample_rate_hz":_bd["sample_rate_hz"],"passband_ripple_db":"通带波纹 Rp（dB，= MATLAB ellip 的 Rp）：通带内 |H| 在 0 与 −Rp dB 之间起伏；必须来自用户或题目",
+  "stopband_attenuation_db":"阻带衰减 Rs（dB，= MATLAB ellip 的 Rs）：阻带内 |H| ≤ −Rs dB；必须大于 Rp"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2559,6 +2586,12 @@ RECEIPT["signal.rate.decimate"]={"method_id":"aeoi:decimate:cheby1-sos-filtfilt"
  "postconditions":["all_finite","length_consistent"]}
 GUARDS["signal.rate.decimate"]={"all_finite":["/y"],"length_consistent":["/y","/r","/input_length","/output_length","/channels"]}
 COVERAGE["signal.rate.decimate"]={"all_finite":"full","length_consistent":"full"}
+# v0.4.66: ellip (10.95)
+RECEIPT["signal.design.ellip"]={"method_id":"aeoi:ellip:prototype-zpk-bilinear",
+ "assumptions":[A("spec_from_user","阶数、类型、Rp、Rs 与截止频率（通带边缘，含单位）来自用户","validation"),A("below_nyquist","数字：截止频率低于 Nyquist","error:E.DOMAIN.ABOVE_NYQUIST"),A("rs_gt_rp","0 < Rp < Rs（椭圆滤波器要求）","error:E.VALIDATION.RANGE"),A("ba_accuracy","b/a 多项式形式未失去精度（否则用 sos 或 zpk）","warning:W.NUMERICAL.ILL_CONDITIONED")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["stable","edge_gain","sos_consistent","all_finite"]}
+GUARDS["signal.design.ellip"]=GUARDS["signal.design.butter"]
+COVERAGE["signal.design.ellip"]={"stable":"full","edge_gain":"full","sos_consistent":"test_points","all_finite":"full"}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2572,6 +2605,7 @@ NA_ALLOWED={
  "signal.design.butter":["sos_consistent"],
  "signal.design.cheby1":["sos_consistent"],
  "signal.design.cheby2":["sos_consistent"],
+ "signal.design.ellip":["sos_consistent"],
  "control.math.care":["X_psd"],      # v0.4.31 AR-5: X ⪰ 0 is a theorem only for a PSD joint weight
  "control.math.dare":["X_psd"],
  "control.lti.nyquist":["winding_consistent"],   # v0.4.36 NQ-6: MIMO, or the curve passes through −1

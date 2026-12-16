@@ -25,6 +25,7 @@ pub mod riccati;
 pub mod freqresp;
 pub mod timeresp;
 pub mod iir;
+pub mod ellipfn;
 pub mod window;
 pub mod diff;
 pub mod peaks;

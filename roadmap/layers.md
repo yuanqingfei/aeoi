@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 108 个（97%），由 99 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 39，待从算子中抽出 0，待新写 1，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 109 个（98%），由 100 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 40，待从算子中抽出 0，待新写 0，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -16,7 +16,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 108 个（97%），由 99 �
 | 1 | `conv` | 已有 | `sum` | kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44） |
 | 1 | `dense` | 已有 | `sum` | kernels::dense：LU、QR、Cholesky、范数、1-范数逆估计、双倍精度残差 |
 | 1 | `dist` | 已有 | `bracket` | kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50） |
-| 1 | `ellipfn` | 待新写 | `libm` | Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入） |
+| 1 | `ellipfn` | 已有 | `libm` | kernels::ellipfn：AGM 完全椭圆积分 K(m)/K'(m)、theta 级数 Jacobi sn/cn/dn、阶数方程与逆 sc（ellip 原型，v0.4.66） |
 | 1 | `expr` | 已有 | `libm` | aeoi-numeric::expr：表达式求值与自动微分 |
 | 1 | `fft` | 已有 | `libm` | kernels::fft：基 2 / 混合基 / Bluestein |
 | 1 | `quad` | 已有 | `sum` | kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换 |
@@ -40,7 +40,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 108 个（97%），由 99 �
 | 3 | `stiff` | v0.5 之后 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径；长除法与部分分式（residue、deconv，v0.4.60） |
-| 5 | `iir` | 已有 | `poly` | kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
+| 5 | `iir` | 已有 | `poly`, `ellipfn` | kernels::iir：Butterworth、切比雪夫 I/II 与椭圆原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |
 | 5 | `lti` | 已有 | `poly`, `eig`, `dense` | aeoi-core lti/sysalg：tf/ss/zpk 表示与互转、不变零点 |
 | 5 | `riccati` | 已有 | `schur`, `svd`, `lyap`, `eig`, `sum` | kernels::riccati：CARE 符号函数 + Newton–Kleinman（Dot2 补偿残差），DARE 的 SDA + Newton–Hewer（每步一个 Stein 方程，用 lyap） |
 | 6 | `arepipe` | 已有 | `riccati`, `eig`, `cdense`, `dense` | aeoi-control::riccati_pipeline：LQ/Riccati 输入校验、消去交叉项、存在性检验（PBH、虚轴/单位圆）、调用 riccati、残差判定（E-11b）与 trust；lqr、dlqr、care、dare、kalman 共用（v0.4.34 从 lqr.rs / dlqr.rs 抽出） |
@@ -132,6 +132,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 108 个（97%），由 99 �
 | 5 | 控制 | dlyap | `control.math.lyap（type=discrete）` | 已有 | `lyap` |
 | 6 | 信号 | butter | `signal.design.butter` | 已有 | `iir` |
 | 6 | 信号 | cheby1/cheby2 | `signal.design.cheby1 / signal.design.cheby2` | 已有 | `iir` |
+| 6 | 信号 | ellip | `signal.design.ellip` | 已有 | `iir`, `ellipfn` |
 | 6 | 信号 | decimate | `signal.rate.decimate` | 已有 | `iir`, **filtfilt** |
 | 6 | 控制 | tf | `control.lti.convert` | 已有 | `lti` |
 | 6 | 控制 | ss | `control.lti.convert` | 已有 | `lti` |
@@ -146,7 +147,6 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 108 个（97%），由 99 �
 | 6 | 控制 | pade | `control.lti.pade` | 已有 | `lti`, `dense` |
 | 6 | 控制 | minreal | `control.lti.minreal` | 已有 | `lti`, `svd`, `poly`, **ctrb/obsv** |
 | 6 | 控制 | pid | `control.design.pid` | 已有 | `lti` |
-| 6 | 信号 | ellip | `signal.design.ellip` | 待做 | `iir`, `ellipfn` |
 | 7 | 信号 | freqz | `signal.design.freqz` | 已有 | `poly`, `freqresp` |
 | 7 | 信号 | hilbert | `signal.spectral.hilbert` | 已有 | `fft`, `freqresp` |
 | 7 | 控制 | step | `control.lti.step` | 已有 | `timeresp`, `freqresp` |
@@ -172,9 +172,9 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 108 个（97%），由 99 �
 |---|---|---|
 | 控制 | 36 | 34 |
 | 线性代数 | 17 | 17 |
-| 信号 | 18 | 17 |
+| 信号 | 18 | 18 |
 | 多项式、插值、拟合 | 10 | 10 |
 | 微积分与 ODE | 7 | 7 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 111 | 108（97%） |
+| 合计 | 111 | 109（98%） |

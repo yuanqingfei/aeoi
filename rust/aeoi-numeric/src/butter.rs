@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 operator_struct!(Butter, "signal.design.butter");
 operator_struct!(Cheby1, "signal.design.cheby1");
 operator_struct!(Cheby2, "signal.design.cheby2");
+operator_struct!(Ellip, "signal.design.ellip");
 
 /// Analog prototype of a design: Butterworth, or Chebyshev I / II with the ripple / attenuation in dB.
 #[derive(Clone, Copy, PartialEq)]
@@ -25,6 +26,7 @@ pub enum Proto {
     Butter,
     Cheby1(f64),
     Cheby2(f64),
+    Ellip(f64, f64),
 }
 
 /// Relative deviation of the b/a response from the zpk response above which b/a is reported as unreliable.
@@ -63,6 +65,17 @@ fn cjson(v: &[C64]) -> Value {
 
 /// Order, band type, domain and cutoff rules shared by butter, cheby1 and cheby2 (BW-1, BW-2).
 fn validate_iir(meta: &aeoi_core::OperatorMeta, args: &Value, proto: Proto) -> Result<(In, Vec<Warning>), OpError> {
+        if let Proto::Ellip(rp, rs) = proto {
+            if !(rp.is_finite() && rp > 0.0) {
+                return Err(OpError::new("E.VALIDATION.RANGE", format!("passband_ripple_db = {rp} 必须为正的有限数（dB）。"), "椭圆滤波器需要 0 < Rp < Rs；常用 Rp = 0.1…3 dB。").path("/passband_ripple_db"));
+            }
+            if !(rs.is_finite() && rs > 0.0) {
+                return Err(OpError::new("E.VALIDATION.RANGE", format!("stopband_attenuation_db = {rs} 必须为正的有限数（dB）。"), "给出阻带衰减（dB），例如 40 或 60。").path("/stopband_attenuation_db"));
+            }
+            if !(rs > rp) {
+                return Err(OpError::new("E.VALIDATION.RANGE", format!("椭圆滤波器要求 stopband_attenuation_db ({rs}) > passband_ripple_db ({rp})；否则通带 / 阻带边缘重合或倒置。"), "让 Rs 大于 Rp（例如 Rp = 1 dB、Rs = 40 dB）。").path("/stopband_attenuation_db"));
+            }
+        }
         let n = args["order"].as_u64().unwrap() as usize;
         let lim = meta.manifest["limits"]["max_order"].as_u64().unwrap() as usize;
         if n > lim {
@@ -142,6 +155,7 @@ macro_rules! iir_operator {
 iir_operator!(Butter, |_| Proto::Butter);
 iir_operator!(Cheby1, |a| Proto::Cheby1(a["passband_ripple_db"].as_f64().unwrap()));
 iir_operator!(Cheby2, |a| Proto::Cheby2(a["stopband_attenuation_db"].as_f64().unwrap()));
+iir_operator!(Ellip, |a| Proto::Ellip(a["passband_ripple_db"].as_f64().unwrap(), a["stopband_attenuation_db"].as_f64().unwrap()));
 
 /// Prototype → transforms → (bilinear) and the checks of BW-4, BW-5 (and CH-*, C2-* for Chebyshev).
 fn execute_iir(i: In) -> Result<Output, OpError> {
@@ -149,6 +163,7 @@ fn execute_iir(i: In) -> Result<Output, OpError> {
             Proto::Butter => buttap(i.n),
             Proto::Cheby1(rp) => cheb1ap(i.n, rp),
             Proto::Cheby2(rs) => cheb2ap(i.n, rs),
+            Proto::Ellip(rp, rs) => ellipap(i.n, rp, rs),
         };
         // digital: prewarp with fs = 2 (normalised frequency, 1 = Nyquist), like scipy
         let band = match i.kind {
@@ -182,6 +197,10 @@ fn execute_iir(i: In) -> Result<Output, OpError> {
                 let t = 1.0 / (1.0 + ripple_eps2(r));
                 edge_gain.iter().map(|g| (g / t - 1.0).abs()).fold(0.0, f64::max)
             }
+            Proto::Ellip(rp, _) => {
+                let t = 1.0 / (1.0 + ripple_eps2(rp));
+                edge_gain.iter().map(|g| (g / t - 1.0).abs()).fold(0.0, f64::max)
+            }
         };
         let stable = f.p.iter().all(|p| if i.analog { p.re < 0.0 } else { p.norm() < 1.0 });
         let max_radius = f.p.iter().map(|p| if i.analog { p.re } else { p.norm() }).fold(f64::NEG_INFINITY, f64::max);
@@ -203,6 +222,35 @@ fn execute_iir(i: In) -> Result<Output, OpError> {
         } else {
             Value::Null
         };
+        let mut stopband_edge = Value::Null;
+        let mut transition_ratio = Value::Null;
+        if let Proto::Ellip(rp, rs) = i.proto {
+            let ratio = aeoi_core::kernels::iir::ellip_stop_ratio(i.n, rp, rs);
+            let warped: Vec<f64> = if i.analog { i.edges.clone() } else { i.edges.iter().map(|w| 4.0 * libm::tan(std::f64::consts::PI * w / 2.0)).collect() };
+            let ws: Vec<f64> = match i.kind {
+                Kind::Low => vec![warped[0] * ratio],
+                Kind::High => vec![warped[0] / ratio],
+                Kind::BandPass => {
+                    let (w0, bw) = (libm::sqrt(warped[0] * warped[1]), warped[1] - warped[0]);
+                    let disc = libm::sqrt(ratio * ratio * bw * bw + 4.0 * w0 * w0);
+                    vec![(disc - ratio * bw) / 2.0, (disc + ratio * bw) / 2.0]
+                }
+                Kind::BandStop => {
+                    let (w0, bw) = (libm::sqrt(warped[0] * warped[1]), warped[1] - warped[0]);
+                    let disc = libm::sqrt(bw * bw + 4.0 * ratio * ratio * w0 * w0);
+                    vec![(disc - bw) / (2.0 * ratio), (disc + bw) / (2.0 * ratio)]
+                }
+            };
+            let ws_norm: Vec<f64> = if i.analog { ws.clone() } else { ws.iter().map(|w| 2.0 / std::f64::consts::PI * libm::atan(w / 4.0)).collect() };
+            stopband_edge = if i.analog {
+                json!({"rad_s": ws.iter().map(|v| num(*v)).collect::<Vec<_>>()})
+            } else {
+                json!({"normalized": ws_norm.iter().map(|v| num(*v)).collect::<Vec<_>>(), "hz": match i.fs { Some(fs) => json!(ws_norm.iter().map(|v| num(v * fs / 2.0)).collect::<Vec<_>>()), None => Value::Null }})
+            };
+            let pass_ref: &[f64] = if i.analog { &warped } else { &i.edges };
+            let ratios: Vec<f64> = if i.analog { ws.iter().zip(pass_ref).map(|(a, b)| a / b).collect() } else { ws_norm.iter().zip(pass_ref).map(|(a, b)| a / b).collect() };
+            transition_ratio = if ratios.len() == 1 { json!(num(ratios[0])) } else { json!(ratios.iter().map(|v| num(*v)).collect::<Vec<_>>()) };
+        }
         let result = json!({
             "z": cjson(&f.z), "p": cjson(&f.p), "k": num(f.k),
             "sos": match &sos { Some(s) => json!({"dtype": "f64", "shape": [s.len(), 6], "data": s.iter().flatten().map(|v| num(*v)).collect::<Vec<_>>()}), None => Value::Null },
@@ -227,6 +275,14 @@ fn execute_iir(i: In) -> Result<Output, OpError> {
                 result["stopband_attenuation_db"] = num(r);
                 result["edge_meaning"] = json!("stopband_edge");
                 edge_def = "edge_gain_error = max |‖H(阻带边缘)‖²·(1 + ε²) − 1|，ε² = 10^(Rs/10) − 1；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|";
+            }
+            Proto::Ellip(rp, rs) => {
+                result["passband_ripple_db"] = num(rp);
+                result["stopband_attenuation_db"] = num(rs);
+                result["edge_meaning"] = json!("passband_edge");
+                result["stopband_edge"] = stopband_edge;
+                result["transition_ratio"] = transition_ratio;
+                edge_def = "edge_gain_error = max |‖H(通带边缘)‖²·(1 + ε²) − 1|，ε² = 10^(Rp/10) − 1；stopband_edge 由 1/sqrt(m) 经同一频率变换导出；*_relative_deviation = 64 个频点上与零极点形式响应之差的最大值 / max|H|";
             }
         }
         let trust = json!({

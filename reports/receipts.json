@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2066,
-  "golden_errors": 568,
+  "golden_successes": 2082,
+  "golden_errors": 577,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -247,6 +247,9 @@
     },
     "signal.design.cheby2": {
       "verified": 17
+    },
+    "signal.design.ellip": {
+      "verified": 16
     },
     "signal.design.fir1": {
       "verified": 15

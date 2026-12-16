@@ -52,7 +52,7 @@ KERNELS = [
     ("quad",     "done",    ["sum"],                  "kernels::quad：GK(7,15)、全局自适应二分、MATLAB integral 的变量替换"),
     ("rk",       "done",    [],                       "kernels::rk：通用显式 Runge–Kutta 驱动（Butcher 表参数化）；Dormand–Prince 5(4)（同 scipy RK45）与 Bogacki–Shampine 3(2)（同 scipy RK23，v0.4.47）、稠密输出、刚性检测"),
     ("spline",   "done",    ["dense"],                "kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48）"),
-    ("iir",      "done",    ["poly"],                 "kernels::iir：Butterworth 与切比雪夫 I、II 型原型、频率变换、双线性变换、zpk→tf/sos、设计流程"),
+    ("iir",      "done",    ["poly", "ellipfn"],      "kernels::iir：Butterworth、切比雪夫 I/II 与椭圆原型、频率变换、双线性变换、zpk→tf/sos、设计流程"),
     ("lsq",      "done",    ["dense", "svd"], "kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供"),
     ("quasi",    "done",    ["dense"],        "kernels::quasi：BFGS（逆 Hessian）+ 强 Wolfe 线搜索（v0.4.50）"),
     ("linreg",   "done",    ["dense"],        "kernels::linreg：列缩放 QR 最小二乘、秩检验、精化、hat 对角（polyfit 与 regress 共用，v0.4.50）"),
@@ -64,7 +64,7 @@ KERNELS = [
     ("delaunay", "later",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("qz",       "done",    [],                       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57）；自包含移植：与 schur 同属 Francis 型迭代，但变换须同时作用于 A、B，不能复用（v0.4.58 复核改依赖）"),
     ("milp",     "done",    ["lp"],                   "kernels::milp：分支定界（复用 kernels::lp；根 LP 无界时用目标 0 的可行性分支定界区分无界/不可行，v0.4.59）"),
-    ("ellipfn",  "new",     ["libm"],                 "Jacobi 椭圆函数与完全椭圆积分（ellip 原型，2026-12-13 加入）"),
+    ("ellipfn",  "done",    ["libm"],                 "kernels::ellipfn：AGM 完全椭圆积分 K(m)/K'(m)、theta 级数 Jacobi sn/cn/dn、阶数方程与逆 sc（ellip 原型，v0.4.66）"),
     ("diff",     "done",    [],                       "kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43）"),
     ("peaks",    "done",    [],                       "kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43）"),
     ("conv",     "done",    ["sum"],                  "kernels::conv：直接卷积与互相关，每个元素一次 Dot2 点积、规定求和次序，带 Ogita–Rump–Oishi 误差界（v0.4.44）"),
@@ -154,7 +154,7 @@ add("信号", [
     ("xcorr",     "signal.spectral.xcorr",     "done", ["conv", "sum"]),
     ("pwelch",    "signal.spectral.pwelch",    "done", ["window", "fft"]),
     ("periodogram","signal.spectral.pwelch（periodogram）", "done", ["window", "fft"]),  # B 类
-    ("ellip",     "signal.design.ellip",       "todo", ["iir", "ellipfn"]),  # 进行中：DeepSeek Harness 会话（2026-12-16，batch 29）
+    ("ellip",     "signal.design.ellip",       "done", ["iir", "ellipfn"]),  # v0.4.66 (batch 29)
     ("spectrogram","signal.spectral.spectrogram","done", ["window", "fft"]),
     ("hilbert",   "signal.spectral.hilbert",   "done", ["fft", "freqresp"]),
     ("fir1",      "signal.design.fir1",        "done", ["window"]),

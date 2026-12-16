@@ -2,6 +2,45 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.66-draft（2026-12-16）
+
+起因：第 29 批，`signal.design.ellip`（MATLAB `ellip` 的椭圆 / Cauer 滤波器）与新内核 `ellipfn`（原计划唯一待新写的内核）。作者的决定（2026-12-16，一轮 AskUserQuestion）：与 `butter` / `cheby1` 完全对齐——四种带型、数字 / 模拟、三种截止写法、order 1…30、Rp / Rs、z/p/k + sos + b/a + system + type/order/domain/cutoff；`cutoff` = 通带边缘（MATLAB 的 Wp），另返回导出的 `stopband_edge`（与 cutoff 同结构）和逐边缘 `transition_ratio`（stopband/passband；低通 / 高通一个数，带通 / 带阻两个数）；`edge_meaning = passband_edge`；要求 `0 < Rp < Rs`。
+
+**规范改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.95（新） | EL-1 … EL-5：输入与 `0 < Rp < Rs`、椭圆原型与频率变换（`ellipfn`）、输出（含 `stopband_edge` / `transition_ratio`）、后置条件与可信度、错误 / 警告 / 限制 |
+| 2 | 文件头、第 10 章索引、12.2 | v0.4.66-draft；10.95；`ellip` 完成、`ellipfn` 转为已有；下一批 `initial` 与 `nichols` |
+| 3 | 12.3、roadmap | 109 / 111（98%），100 个算子，43 个内核（40 已有、0 待新写、3 推迟）；`iir` 依赖增加 `ellipfn`；`ellipfn`、`ellip` 完成；v0.5 还剩 2 个（`initial`、`nichols`） |
+
+**已做的改动**
+
+| 位置 | 改动 |
+|---|---|
+| `aeoi-core::kernels::ellipfn`（新） | AGM 完全椭圆积分 `ellipk` / `ellipkm1`；theta 级数 Jacobi `ellipj`（sn/cn/dn）；阶数方程 `ellipdeg`（q 展开，7 项）；逆 `sc`（Landen + 复 asin）；单元测试 K 值、四分之一周期、阶数方程与逆 |
+| `aeoi-core::kernels::iir` | 新增 `ellipap`（与 scipy `ellipap` 同构造的零极点 / k；偶数阶 k/√(1+ε²)；N=1 特例）与 `ellip_stop_ratio`（1/√m）；`iir` 依赖 `ellipfn` |
+| `aeoi-numeric::butter` | 新增 `Ellip` 算子与 `Proto::Ellip`：复用 `validate_iir` / `design` / 边沿检查 / b/a 警告 / sos；校验 0 < Rp < Rs；`stopband_edge` 由原型比值经同一预畸变 / 频率变换 / 逆双线性导出，`transition_ratio` 逐边缘；`edge_meaning`、`passband_ripple_db`、`stopband_attenuation_db` 回显 |
+| `scripts/write_manifests.py` | `ellip` 的 manifest / schema（输入 Rp/Rs、输出 stopband_edge / transition_ratio 等）；`RECEIPT`、`GUARDS`、`COVERAGE`、`NA_ALLOWED`（模拟域 `sos_consistent` 为 null）、`DESC`；`iir` / `ellipfn` 的 kernel 依赖在 roadmap |
+| golden | `gen_golden_ellip.py`：16 成功 + 9 错误（数字低 / 高 / 带通 / 带阻、模拟、cutoff_hz + fs、单阶 / 二阶 / 8 / 10 / 20 / 30 阶；错误：Rs ≤ Rp、Rp/Rs = 0、order 31、缺截止、超 Nyquist、带通单边、normalized + fs、cutoff_hz 无 fs） |
+| parity 与示例 | `examples/signal.design.ellip` 的请求 / 响应 / reference / `parity.yaml`；`examples_numeric.rs` 的 `ellip_example` |
+| 一致性规则与变异 | `rule_ellip`：z/p/k 集合、通带边缘增益、cutoff / stopband_edge / transition_ratio 回显、导出阻带边缘处的 `|H|² = 10^(−Rs/10)`、b/a 偏差与警告；4 个代理变异 `ellip_z_wrong`、`ellip_k_wrong`、`ellip_stopband_wrong`、`ellip_transition_wrong` |
+| 文档 | `profiles/10.95-ellip.md`；README（109 / 111、100 个算子、2659 个 golden、2952 通过）；`conformance/README.md`（89 / 100 个算子有规则，191 种代理改写）；`docs/reference-impl.md`、`docs/testbench.md`；用户技能 100 个；`aeoi-bridge::select` 的 100 工具注释；`spec-src.md`；roadmap 重新生成；`reports/receipts.json` 随测试更新 |
+
+**开发中发现的问题**
+
+- **theta 级数的 n = 0 项。** 第一版 θ3 / θ4 的 `1 + 2Σ_{n≥1}` 写成了 `1 + 2Σ_{n≥0}`，`dn(K)` 不对；改为 n ≥ 1 后 `ellipfn` 单元测试与 scipy `ellipap` 对照通过（z/p/k 相对差 ~1e-15）。
+- **`arc_jac_sc1` 的实现。** 用 Landen 下降 + 复 `asin` 直接移植 Orfanidis / scipy 的逆 `sn`；`_ellipdeg` 的 q 展开取 7 项，与 scipy 相同。
+- **模拟域的 `sos_consistent`。** 椭圆设计输出 `sos = null`（模拟）；第一版没把 `signal.design.ellip` 加入 `NA_ALLOWED`，模拟用例误报 `W.EVIDENCE.POSTCONDITION_FAILED`。加入后与 butter / cheby1 / cheby2 一致。
+- **高阶椭圆极点的病态。** order 30 的 z/p/k 与 scipy 的相对差约 1.1e-12，超过 1e-12 的规则容差；规则对椭圆把 z/p/k 容差定为 1e-10（与 T1 的其余项一致），中等阶仍 ~1e-15。
+- **示例文件名。** 第一版生成器给 `request.bandpass.json` 又加了一层 `.json`（`request.bandpass.json.json`）；改为直接使用键名，并重新生成 manifest / 示例（删除 examples 目录后必须重跑 `write_manifests.py`，否则 schema / manifest 缺失，默认值用例也会消失）。
+- **`ellip` 的停止边缘定义。** 原型阻带边缘 `1/√m` 要经过与设计相同的预畸变、频率变换与逆双线性映射，不能直接用 `Wp/√m`；规则在导出的 `stopband_edge` 处重算 `|H|²` 并核对 `10^(−Rs/10)`。
+
+**结果**
+
+- 定向一致性 29 / 29（25 golden + 3 默认值 + 1 方法选择）；全量一致性 2952 通过 / 0 失败 / 203 跳过（3155 例）；全量 191 种代理变异（含 4 个新变异）在本地通过，CI 再运行。
+- `cargo test --workspace --release` 退出码 0（含 `ellipfn` 单元测试、`ellip_example`）；`validate_examples.py` 退出码 0（2312 个 golden 请求）；roadmap 109 / 111（98%），100 个算子，43 个内核（40 已有、0 待新写、3 推迟），v0.5 还剩 2 个。
+
 ## v0.4.65-draft（2026-12-16）
 
 起因：第 28 批，第 6 层的 `control.analysis.rlocus`（MATLAB `rlocus` 的 `[r,k]` 数据形式）与第 6 层的 `signal.rate.decimate`（MATLAB `decimate` 的缺省 IIR 形式）。作者的决定（2026-12-16，一轮 AskUserQuestion）：`rlocus` 只做 SISO、只返回 `gains` / `roots`（不做 breakaway / asymptotes、不接受 MIMO / 负增益）；`k` 可选，缺省为 `0` + 200 个系统尺度自适应的对数增益（`1e-3κ … 1e3κ`，`κ = ‖den‖₁ / max(‖num‖₁, tiny)`，`G = 0` 时 `κ = 1`）；`roots` 为 c128 `[n, m]`，每列对应一个增益，按 `(实部, 虚部)` 升序。`decimate` 只做 MATLAB 缺省 IIR：Chebyshev I 型 8 阶、0.05 dB、归一化截止 `0.8/r`，零相位 `filtfilt`（MATLAB 奇对称延拓），再每 `r` 点取一；`x` 为 `[n]` 或 `[k, n]`（每行一个通道）；`r` 为整数 `≥ 2`；输出 `y`、`r`、输入/输出长度、通道数与滤波器描述（order = 8、ripple = 0.05、cutoff = 0.8/r、form = sos）；不实现 FIR / `r = 1` / 自定义阶数 / 复数信号。

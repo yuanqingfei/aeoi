@@ -1260,3 +1260,39 @@ fn decimate_example() {
     assert_eq!(er["error"]["code"], "E.VALIDATION.SCHEMA");
     assert_eq!(er["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
 }
+
+#[test]
+fn ellip_example() {
+    let op = "signal.design.ellip";
+    let dir = format!("examples/{op}");
+    for (rq, resp) in [("request.json", "response.success.json"), ("request.bandpass.json", "response.bandpass.json"), ("request.analog.json", "response.analog.json")] {
+        let e = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(e["status"], "ok", "{rq}: {}", e["error"]);
+        assert_hash_on_same_platform(&e, &read(&format!("{dir}/{resp}")), &format!("{op} {rq}: bitwise example"));
+        let rf = read(&format!("{dir}/reference.python-control.json"))[rq].clone();
+        assert_eq!(e["result"]["order"], rf["order"]);
+        assert_eq!(e["result"]["type"], rf["type"]);
+        assert_eq!(e["result"]["edge_meaning"], "passband_edge");
+        assert_eq!(e["result"]["passband_ripple_db"].as_f64(), rf["rp"].as_f64());
+        assert_eq!(e["result"]["stopband_attenuation_db"].as_f64(), rf["rs"].as_f64());
+        assert_eq!(e["trust"]["checks"]["edge_gain"], true);
+        assert_eq!(e["trust"]["checks"]["stable"], true);
+        // zero / pole sets vs the scipy reference
+        for (key, refkey) in [("z", "z_true"), ("p", "p_true")] {
+            let got: Vec<[f64; 2]> = e["result"][key].as_array().unwrap().iter().map(|x| [x[0].as_f64().unwrap(), x[1].as_f64().unwrap()]).collect();
+            let want: Vec<[f64; 2]> = rf[refkey].as_array().unwrap().iter().map(|x| [x[0].as_f64().unwrap(), x[1].as_f64().unwrap()]).collect();
+            assert_eq!(got.len(), want.len());
+            let worst = got.iter().map(|g| want.iter().map(|w| ((g[0] - w[0]).powi(2) + (g[1] - w[1]).powi(2)).sqrt()).fold(f64::MAX, f64::min)).fold(0.0, f64::max);
+            assert!(worst <= 1e-10, "{rq} {key}: {worst}");
+        }
+        let tr = &e["result"]["transition_ratio"];
+        let want_tr = rf["transition_ratio"].as_array().unwrap();
+        assert_eq!(tr.as_array().map(|a| a.len()).unwrap_or(1), want_tr.len());
+        let se = &e["result"]["stopband_edge"][if rf["analog"].as_bool().unwrap() { "rad_s" } else { "normalized" }];
+        assert_eq!(se.as_array().unwrap().len(), want_tr.len());
+    }
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["status"], "error");
+    assert_eq!(er["error"]["code"], "E.VALIDATION.RANGE");
+    assert_eq!(er["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+}

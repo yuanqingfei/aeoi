@@ -1179,6 +1179,33 @@ def m_decimate_filter_order_wrong(r):    # wrong Chebyshev order in the descript
         r["filter_order"] = 7
 
 
+def m_ellip_z_wrong(r):                  # perturb the first zero
+    z = r.get("z")
+    if isinstance(z, list) and z and isinstance(z[0], list):
+        z[0][0] = z[0][0] + 1e-3
+
+
+def m_ellip_k_wrong(r):                  # perturb the gain
+    if isinstance(r.get("k"), (int, float)):
+        r["k"] = r["k"] * 1.001
+
+
+def m_ellip_stopband_wrong(r):           # perturb the derived stopband edge
+    so = r.get("stopband_edge")
+    if isinstance(so, dict):
+        key = "normalized" if isinstance(so.get("normalized"), list) else "rad_s"
+        if isinstance(so.get(key), list) and so[key]:
+            so[key][0] = so[key][0] * 1.001
+
+
+def m_ellip_transition_wrong(r):         # perturb the transition ratio
+    tr = r.get("transition_ratio")
+    if isinstance(tr, list) and tr:
+        tr[0] = tr[0] * 1.001
+    elif isinstance(tr, (int, float)):
+        r["transition_ratio"] = tr * 1.001
+
+
 MUTANTS = {
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
@@ -1359,6 +1386,10 @@ MUTANTS = {
     "decimate_y_wrong": ("signal.rate.decimate", m_decimate_y_wrong),
     "decimate_r_wrong": ("signal.rate.decimate", m_decimate_r_wrong),
     "decimate_filter_order_wrong": ("signal.rate.decimate", m_decimate_filter_order_wrong),
+    "ellip_z_wrong": ("signal.design.ellip", m_ellip_z_wrong),
+    "ellip_k_wrong": ("signal.design.ellip", m_ellip_k_wrong),
+    "ellip_stopband_wrong": ("signal.design.ellip", m_ellip_stopband_wrong),
+    "ellip_transition_wrong": ("signal.design.ellip", m_ellip_transition_wrong),
     "moments_kurtosis_excess": ("stats.describe.moments", m_moments_kurtosis_excess),
     "moments_skew_always_corrected": ("stats.describe.moments", m_moments_skew_always_corrected),
     "moments_mode_count_off": ("stats.describe.moments", m_moments_mode_count_off),

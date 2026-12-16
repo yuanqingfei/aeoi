@@ -4,6 +4,7 @@
 //! decimate (spec 11.5 RI-1). Polynomial expansion uses crate::poly.
 use crate::lti::C64;
 use crate::poly::poly_real;
+use crate::kernels::ellipfn::{arc_jac_sc1, ellipdeg, ellipj, ellipk};
 use aeoi_libm::libm;
 
 // Every transcendental call below goes to the bundled `libm` by name, and powers / complex square roots are
@@ -107,6 +108,71 @@ pub fn cheb2ap(n: usize, rs: f64) -> Zpk {
     let nz: Vec<C64> = z.iter().map(|x| -x).collect();
     let k = (prod(&np) / prod(&nz)).re;
     Zpk { z, p, k }
+}
+
+/// Analog elliptic (Cauer) prototype (scipy.signal.ellipap): passband edge 1 rad/s with ripple rp dB,
+/// stopband attenuation rs dB at the stopband edge 1/sqrt(m); zeros i/(sqrt(m)·sn), poles from the
+/// Jacobi functions, k = Re Π(−p)/Π(−z) (divided by sqrt(1+ε²) for even n).
+pub fn ellipap(n: usize, rp: f64, rs: f64) -> Zpk {
+    if n <= 1 {
+        let e2 = ripple_eps2(rp);
+        let p = -libm::sqrt(1.0 / e2);
+        return Zpk { z: vec![], p: vec![C64::new(p, 0.0)], k: -p };
+    }
+    let e2 = ripple_eps2(rp);
+    let eps = libm::sqrt(e2);
+    let ck1_sq = e2 / (libm::pow(10.0, 0.1 * rs) - 1.0);
+    let k1 = ellipk(ck1_sq);
+    let m = ellipdeg(n, ck1_sq);
+    let capk = ellipk(m);
+    let js: Vec<f64> = (1 - n % 2..n).step_by(2).map(|j| j as f64).collect();
+    let mut z: Vec<C64> = Vec::new();
+    let sm = libm::sqrt(m);
+    for &j in &js {
+        let (s, _c, _d) = ellipj(j * capk / n as f64, m);
+        if s.abs() > 2e-16 {
+            let zz = C64::new(0.0, 1.0 / (sm * s));
+            z.push(zz);
+            z.push(zz.conj());
+        }
+    }
+    let r = arc_jac_sc1(1.0 / eps, ck1_sq);
+    let v0 = capk * r / (n as f64 * k1);
+    let (sv, cv, dv) = ellipj(v0, 1.0 - m);
+    let mut pv: Vec<C64> = Vec::new();
+    for &j in &js {
+        let (s, c, d) = ellipj(j * capk / n as f64, m);
+        let num = C64::new(-(c * d * sv * cv), -(s * dv));
+        let den = 1.0 - (d * sv) * (d * sv);
+        pv.push(num / den);
+    }
+    let p: Vec<C64> = if n % 2 == 1 {
+        let norm = libm::sqrt(pv.iter().map(|z| z.norm_sqr()).sum::<f64>());
+        let newp: Vec<C64> = pv.iter().filter(|z| z.im.abs() > 2e-16 * norm).map(|z| z.conj()).collect();
+        let mut out = pv.clone();
+        out.extend(newp);
+        out
+    } else {
+        let mut out = pv.clone();
+        out.extend(pv.iter().map(|z| z.conj()));
+        out
+    };
+    let np: Vec<C64> = p.iter().map(|x| -x).collect();
+    let nz: Vec<C64> = z.iter().map(|x| -x).collect();
+    let mut k = (prod(&np) / prod(&nz)).re;
+    if n % 2 == 0 {
+        k /= libm::sqrt(1.0 + e2);
+    }
+    Zpk { z, p, k }
+}
+
+/// Stopband edge ratio ws/wp of the elliptic prototype (1/sqrt(m)); used for the derived
+/// `stopband_edge` / `transition_ratio` outputs of signal.design.ellip.
+pub fn ellip_stop_ratio(n: usize, rp: f64, rs: f64) -> f64 {
+    let e2 = ripple_eps2(rp);
+    let ck1_sq = e2 / (libm::pow(10.0, 0.1 * rs) - 1.0);
+    let m = ellipdeg(n, ck1_sq);
+    1.0 / libm::sqrt(m)
 }
 
 pub fn lp2lp(f: &Zpk, wo: f64) -> Zpk {

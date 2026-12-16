@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 99 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 100 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -102,7 +102,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（99 个）
+## 算子目录（100 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -139,7 +139,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_lti_d2c | d2c | system | 离散→连续；zoh（缺省）/foh/tustin + 可选 prewarp；连续输入报 `E.DOMAIN.NOT_DISCRETE`；zoh/foh 的负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT` |
 | control_analysis_rlocus | rlocus | system, k（可选） | SISO 根轨迹；roots 为 c128 [n,m]（每列一个增益），缺省 0 + 200 个自适应对数增益；不做 breakaway，MIMO / 负增益不支持 |
 
-### 信号处理（16）
+### 信号处理（17）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | signal_spectral_fft | fft / ifft / fft2 / ifft2 | x | 缺省 backward 归一化，给出频率轴；dimension = 1（缺省，可选单边谱）或 2（二维 fft2/ifft2，可选 n2 = [m, n]，另给行向频率轴 frequency_row） |
@@ -158,6 +158,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | signal_measure_findpeaks | findpeaks | y | 峰定义同 MATLAB（平顶取第一个样点，首尾不算峰）；每个峰带 prominence 与宽度；indices 从 0 起算；给 x 或 sample_rate_hz 时报告位置 |
 | signal_rate_resample | resample | x, p, q | 滤波器同 MATLAB（firls × Kaiser，n = 10、β = 5），输出长度 ⌈n·p/q⌉；x 每行一个通道；两端有边缘效应 |
 | signal_rate_decimate | decimate | x, r | MATLAB 缺省 Chebyshev I 8 阶、0.05 dB、0.8/r + 零相位 filtfilt + 每 r 点取一；r ≥ 2；n > 24；输出长度 ⌈n/r⌉；不做 FIR / r=1 / 自定义阶数 / 复数 |
+| signal_design_ellip | ellip | order, passband_ripple_db, stopband_attenuation_db, cutoff... | 椭圆（Cauer）滤波器；四带型 + 数字/模拟；cutoff 是通带边缘（Wp）；另返回导出的 stopband_edge / transition_ratio；要求 0 < Rp < Rs；不做 ellipord |
 
 ### 线性代数（19）
 | 工具 | MATLAB | 必填 | 要点 |

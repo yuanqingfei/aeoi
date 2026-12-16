@@ -1776,6 +1776,57 @@ def rule_cheby(case, env, manifest, req=None, expected=None):
 
 
 
+# ---------------------------------------------------------------- signal.design.ellip (profile 10.95, parity.yaml: T1)
+def rule_ellip(case, env, manifest, req=None, expected=None):
+    req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
+    z, p = _cl(r["z"]), _cl(r["p"]); k = float(num(r["k"]))
+    if len(z) != len(e["z_true"]) or len(p) != len(e["p_true"]):
+        return [fail("z, p counts", f"got {len(z)}, {len(p)}")]
+    zt = np.array([complex(a, b) for a, b in e["z_true"]]); pt = np.array([complex(a, b) for a, b in e["p_true"]])
+    err = max(_set_err(z, zt) if len(zt) else 0.0, _set_err(p, pt), abs(k - e["k_true"]) / abs(e["k_true"]))
+    analog = e["analog"]; edges = np.array(e["edges"], float); t = e["edge_gain_target"]
+    if analog:
+        H = lambda x: k * np.prod(x - z) / np.prod(x - p)
+        at = lambda w: 1j * w
+    else:
+        S = arr(r["sos"]).reshape(-1, 6)
+        H = lambda x: np.prod([np.polyval(s[2::-1], 1 / x) / np.polyval(s[:2:-1], 1 / x) for s in S])
+        at = lambda w: np.exp(1j * np.pi * w)
+    gain = max(abs(abs(H(at(w))) ** 2 / t - 1) for w in edges)
+    out = [check("z, p, k vs the exact construction (sets, relative; 1e-10 for high-order ill-conditioned elliptic roots)  [T1]", err, 1e-10),
+           ("type, order, domain echo  [O-1]", r.get("type") == e["type"] and r.get("order") == req["order"] and r.get("domain") == ("analog" if analog else "digital"), None, None, f"got {r.get('type')}, {r.get('order')}, {r.get('domain')}"),
+           ("passband_ripple_db, stopband_attenuation_db, edge_meaning = passband_edge echoed  [EL-1]", num(r.get("passband_ripple_db")) == e["rp"] and num(r.get("stopband_attenuation_db")) == e["rs"] and r.get("edge_meaning") == "passband_edge", None, None, f"got {r.get('passband_ripple_db')}, {r.get('stopband_attenuation_db')}, {r.get('edge_meaning')}"),
+           check("|H(passband edge)|² = 1/(1 + ε²) at every passband edge, recomputed from the returned sos / zpk  [EL-2]", gain, 1e-9)]
+    co = r.get("cutoff") or {}
+    ce = np.array(co.get("rad_s" if analog else "normalized", []), float)
+    out.append(check("cutoff echoes the passband edge(s) in the request's unit  [O-1]", float(np.max(np.abs(ce - edges)) / max(1.0, float(np.max(np.abs(edges))))) if ce.size == edges.size else 1.0, 1e-12))
+    so = r.get("stopband_edge") or {}
+    se = np.array(so.get("rad_s" if analog else "normalized", []), float)
+    want_se = np.array(e["stop_edges"], float)
+    serr = float(np.max(np.abs(se - want_se) / np.maximum(1.0, np.abs(want_se)))) if se.size == want_se.size else 1.0
+    out.append(check("derived stopband_edge matches the golden edge from 1/sqrt(m)  [EL-3]", serr, 1e-9))
+    if not analog and req.get("cutoff_hz") is not None:
+        hz = np.array(so.get("hz", []), float)
+        want_hz = want_se * req["sample_rate_hz"] / 2.0
+        herr = float(np.max(np.abs(hz - want_hz) / np.maximum(1.0, np.abs(want_hz)))) if hz.size == want_hz.size else 1.0
+        out.append(check("stopband_edge.hz = normalized · fs/2 when sample_rate_hz is given  [EL-3]", herr, 1e-12))
+    trg = np.atleast_1d(arr(r["transition_ratio"]) if isinstance(r.get("transition_ratio"), list) else np.array([num(r.get("transition_ratio"))]))
+    want_tr = np.array(e["transition_ratio"], float)
+    trerr = float(np.max(np.abs(trg - want_tr) / np.maximum(1.0, np.abs(want_tr)))) if trg.size == want_tr.size else 1.0
+    out.append(check("transition_ratio = stopband_edge / passband_edge per edge  [EL-3]", trerr, 1e-9))
+    stop_target = 10 ** (-e["rs"] / 10)
+    sgain = max(abs(abs(H(at(w))) ** 2 / stop_target - 1) for w in se) if se.size else 0.0
+    out.append(check("|H(stopband_edge)|² = 10^(−Rs/10) at every derived stopband edge, recomputed from the returned sos / zpk  [EL-4]", sgain, 1e-8))
+    b = np.array([num(v) for v in r["b"]]); a = np.array([num(v) for v in r["a"]])
+    grid = (1j * np.prod(edges) ** (1 / len(edges)) * 10 ** np.linspace(-2, 2, 64)) if analog else np.exp(1j * np.pi * (np.arange(64) + 0.5) / 64)
+    Hz = np.array([k * np.prod(x - z) / np.prod(x - p) for x in grid])
+    Hb = np.array([np.polyval(b, x) / np.polyval(a, x) if analog else np.polyval(b[::-1], 1 / x) / np.polyval(a[::-1], 1 / x) for x in grid])
+    dev = float(np.max(np.abs(Hb - Hz)) / np.max(np.abs(Hz)))
+    warned = any(w.get("code") == "W.NUMERICAL.ILL_CONDITIONED" for w in env.get("warnings") or [])
+    out.append(("W.NUMERICAL.ILL_CONDITIONED exactly when the b/a response deviates > 1e-8 (recomputed by the runner)  [EL-5]", warned == (dev > 1e-8), None, None, f"deviation {dev:.2e}, warned {warned}"))
+    return out
+
+
 # ---------------------------------------------------------------- v0.4.38: expm, schur, lstsq (profiles 10.56 – 10.58)
 def _flat_or_mat(obj, shape):
     a = np.array(obj["data"] if isinstance(obj, dict) and "data" in obj else obj, dtype=float).reshape(shape)
@@ -2989,4 +3040,4 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots, "fit.poly.deconv": rule_deconv, "fit.poly.residue": rule_residue,
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
          "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
-         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate}
+         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate, "signal.design.ellip": rule_ellip}

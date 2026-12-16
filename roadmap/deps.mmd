@@ -71,6 +71,7 @@ graph BT
   spline --> dense
   iir["iir"]:::done
   iir --> poly
+  iir --> ellipfn
   lsq["lsq"]:::done
   lsq --> dense
   lsq --> svd
@@ -94,7 +95,7 @@ graph BT
   qz["qz"]:::done
   milp["milp"]:::done
   milp --> lp
-  ellipfn["ellipfn"]:::new
+  ellipfn["ellipfn"]:::done
   ellipfn --> libm
   diff["diff"]:::done
   peaks["peaks"]:::done

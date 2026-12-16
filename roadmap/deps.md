@@ -227,7 +227,7 @@ graph BT
 
 ## 3. 信号
 
-16 个算子（覆盖本类 17 / 18 个目标函数），用到 15 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
+17 个算子（覆盖本类 18 / 18 个目标函数），用到 16 个内核。单独的文件：[`deps/3-signal.mmd`](deps/3-signal.mmd)
 
 ```mermaid
 graph BT
@@ -241,6 +241,7 @@ graph BT
   o_signal_filter_conv(["conv"]):::op
   o_signal_spectral_xcorr(["xcorr"]):::op
   o_signal_spectral_pwelch(["pwelch / periodogram"]):::op
+  o_signal_design_ellip(["ellip"]):::op
   o_signal_spectral_spectrogram(["spectrogram"]):::op
   o_signal_spectral_hilbert(["hilbert"]):::op
   o_signal_design_fir1(["fir1"]):::op
@@ -260,6 +261,7 @@ graph BT
   freqresp["freqresp"]:::done
   iir["iir"]:::done
   window["window"]:::done
+  ellipfn["ellipfn"]:::done
   peaks["peaks"]:::done
   conv["conv"]:::done
   o_signal_spectral_fft --> fft
@@ -276,6 +278,8 @@ graph BT
   o_signal_spectral_xcorr --> sum
   o_signal_spectral_pwelch --> fft
   o_signal_spectral_pwelch --> window
+  o_signal_design_ellip --> ellipfn
+  o_signal_design_ellip --> iir
   o_signal_spectral_spectrogram --> fft
   o_signal_spectral_spectrogram --> window
   o_signal_spectral_hilbert --> fft
@@ -301,7 +305,9 @@ graph BT
   freqresp --> lti
   freqresp --> cdense
   iir --> poly
+  iir --> ellipfn
   window --> libm
+  ellipfn --> libm
   conv --> sum
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b

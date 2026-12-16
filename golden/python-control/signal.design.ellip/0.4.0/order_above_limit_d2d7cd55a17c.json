@@ -1,0 +1,22 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.ellip",
+ "operator_version": "0.4.0",
+ "case_family": "order_above_limit",
+ "request": {
+  "order": 31,
+  "type": "low",
+  "domain": "digital",
+  "passband_ripple_db": 1,
+  "stopband_attenuation_db": 40,
+  "cutoff_normalized": 0.3
+ },
+ "reference_env": {
+  "engine": "scipy.signal.ellip(..., output='zpk') + prototype stopband ratio 1/sqrt(m) from _ellipdeg through the same frequency map",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; cutoff is the passband edge (MATLAB Wp); stopband edges are derived from order/Rp/Rs"
+ },
+ "expected_error": "E.VALIDATION.RANGE"
+}

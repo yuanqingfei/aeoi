@@ -205,6 +205,10 @@ PROXY_EXPECT = {
     "decimate_y_wrong": ("signal.rate.decimate", "y vs scipy reference"),
     "decimate_r_wrong": ("signal.rate.decimate", "r echo"),
     "decimate_filter_order_wrong": ("signal.rate.decimate", "filter descriptor"),
+    "ellip_z_wrong": ("signal.design.ellip", "z, p, k vs the exact construction"),
+    "ellip_k_wrong": ("signal.design.ellip", "z, p, k vs the exact construction"),
+    "ellip_stopband_wrong": ("signal.design.ellip", "derived stopband_edge"),
+    "ellip_transition_wrong": ("signal.design.ellip", "transition_ratio"),
 }
 
 # mutant -> substring that must appear among the names of the failed checks

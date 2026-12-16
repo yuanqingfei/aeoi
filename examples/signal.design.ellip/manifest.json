@@ -1,0 +1,187 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "signal.design.ellip",
+  "version": "0.5.0",
+  "title": "Elliptic (Cauer) filter design",
+  "description": "设计椭圆（Cauer）滤波器（= MATLAB ellip）：通带和阻带都等波纹。低通、高通、带通、带阻；数字（缺省）或模拟。`cutoff` 是通带边缘（同 MATLAB 的 Wp）：增益在这里首次降到 −Rp dB；阻带边缘由阶数、`passband_ripple_db`（Rp）与 `stopband_attenuation_db`（Rs）决定，输出另给出导出的 `stopband_edge`（与 `cutoff` 同单位 / 同域）和 `transition_ratio`（逐边缘的 stopband/passband 比）。结果同时给出 z/p/k、sos、b/a、system，以及 `edge_meaning = passband_edge`。数字 / 模拟、截止频率写法、带型、b/a 精度警告与 signal.design.cheby1 完全一致；要求 0 < Rp < Rs（Rs 必须大于 Rp）。",
+  "category": "design",
+  "tags": [
+    "signal",
+    "filter",
+    "elliptic",
+    "cauer",
+    "iir",
+    "ellip"
+  ],
+  "applicability": {
+    "preconditions": [
+      "order、passband_ripple_db、stopband_attenuation_db 与截止频率（通带边缘）由调用方给出",
+      "数字：0 < 截止频率 < Nyquist；模拟：> 0 rad/s",
+      "带通/带阻：[下限, 上限]，下限 < 上限",
+      "0 < Rp < Rs（dB）；order 1…30"
+    ],
+    "not_for": [
+      "切比雪夫 / 巴特沃斯设计（用信号滤波器设计算子）",
+      "按指标自动选阶（ellipord）",
+      "椭圆积分 / Jacobi 椭圆函数的独立算子",
+      "FIR 设计"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "模拟椭圆原型（scipy.signal.ellipap 的构造）：ε² = 10^(Rp/10) − 1，ε₁² = ε²/(10^(Rs/10) − 1)，m₁ = ε₁²，由阶数方程 n·K(m)/K'(m) = K(m₁)/K'(m₁) 求 m（ellipdeg，q 展开）；零点 i/(√m·sn(j·K(m)/n, m))，极点由 Jacobi 函数在 v₀ = K(m)·arc_jac_sc1(1/ε, m₁)/(n·K(m₁)) 处的值给出；k = Re(Π(−p)/Π(−z))，偶数阶再除以 √(1 + ε²)。频率变换 lp2lp / lp2hp / lp2bp / lp2bs 与双线性变换（fs = 2、预畸变 4·tan(π·Wn/2)）与 butter / cheby1 同一内核和流程；b/a 由零极点展开；sos 配对同 butter。阻带边缘：原型比值 1/√m 经同一频率变换映射回请求域；数字域再经逆双线性 W = (2/π)·atan(w/4)。`transition_ratio` 为逐边缘的 stopband/passband 比（低通/高通一个数，带通/带阻两个数）。",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "A. V. Oppenheim, R. W. Schafer, Discrete-Time Signal Processing, 3rd ed., Pearson 2010, §7.2"
+      },
+      {
+        "type": "textbook",
+        "cite": "T. W. Parks, C. S. Burrus, Digital Filter Design, Wiley 1987, Ch. 7"
+      },
+      {
+        "type": "textbook",
+        "cite": "L. B. Jackson, Digital Filters and Signal Processing, 3rd ed., Kluwer 1996, §8.3（切比雪夫原型）"
+      },
+      {
+        "type": "textbook",
+        "cite": "S. J. Orfanidis, Lecture Notes on Elliptic Filter Design, Rutgers University（椭圆原型与阶数方程）"
+      },
+      {
+        "type": "software",
+        "cite": "scipy.signal.ellip / ellipap 的公开文档（零极点与 k 的构造；阶数、Rp、Rs 与通带边缘约定）"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "iir::ellipap + design (ellipfn)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.4.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_order": 30
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/signal.design.ellip/0.5.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.DOMAIN.ABOVE_NYQUIST",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
+  "mcp": {
+    "tool_name": "signal_design_ellip",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:ellip:prototype-zpk-bilinear",
+    "assumptions": [
+      {
+        "id": "spec_from_user",
+        "statement": "阶数、类型、Rp、Rs 与截止频率（通带边缘，含单位）来自用户",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "below_nyquist",
+        "statement": "数字：截止频率低于 Nyquist",
+        "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
+      },
+      {
+        "id": "rs_gt_rp",
+        "statement": "0 < Rp < Rs（椭圆滤波器要求）",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "ba_accuracy",
+        "statement": "b/a 多项式形式未失去精度（否则用 sos 或 zpk）",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "stable",
+      "edge_gain",
+      "sos_consistent",
+      "all_finite"
+    ],
+    "coverage": {
+      "stable": "full",
+      "edge_gain": "full",
+      "sos_consistent": "test_points",
+      "all_finite": "full"
+    },
+    "guards": {
+      "stable": [
+        "/z",
+        "/p",
+        "/k",
+        "/sos",
+        "/b",
+        "/a",
+        "/system"
+      ],
+      "edge_gain": [
+        "/z",
+        "/p",
+        "/k",
+        "/sos",
+        "/b",
+        "/a",
+        "/system"
+      ],
+      "sos_consistent": [
+        "/sos"
+      ]
+    },
+    "na_allowed": [
+      "sos_consistent"
+    ]
+  }
+}

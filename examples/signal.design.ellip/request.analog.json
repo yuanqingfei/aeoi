@@ -1,0 +1,8 @@
+{
+  "order": 5,
+  "type": "low",
+  "domain": "analog",
+  "passband_ripple_db": 1,
+  "stopband_attenuation_db": 40,
+  "cutoff_rad_s": 2.0
+}

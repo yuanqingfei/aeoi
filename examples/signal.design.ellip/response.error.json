@@ -1,0 +1,38 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "signal.design.ellip",
+    "version": "0.5.0",
+    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.RANGE",
+    "category": "validation",
+    "retryable": true,
+    "message": "椭圆滤波器要求 stopband_attenuation_db (1) > passband_ripple_db (2)；否则通带 / 阻带边缘重合或倒置。",
+    "agent_hint": "让 Rs 大于 Rp（例如 Rp = 1 dB、Rs = 40 dB）。",
+    "details": {
+      "path": "/stopband_attenuation_db"
+    },
+    "remediation": [
+      {
+        "id": "ask",
+        "kind": "ask_user",
+        "description": "向用户确认输入与建模假设",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 11.285454
+  }
+}

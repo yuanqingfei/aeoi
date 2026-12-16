@@ -1,0 +1,79 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "signal.design.ellip",
+ "operator_version": "0.4.0",
+ "case_family": "low_analog_o5",
+ "request": {
+  "order": 5,
+  "type": "low",
+  "domain": "analog",
+  "passband_ripple_db": 1,
+  "stopband_attenuation_db": 40,
+  "cutoff_rad_s": 2.0
+ },
+ "reference_env": {
+  "engine": "scipy.signal.ellip(..., output='zpk') + prototype stopband ratio 1/sqrt(m) from _ellipdeg through the same frequency map",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "note": "NOT MATLAB output; cutoff is the passband edge (MATLAB Wp); stopband edges are derived from order/Rp/Rs"
+ },
+ "expected": {
+  "z_true": [
+   [
+    0.0,
+    3.528576881817178
+   ],
+   [
+    0.0,
+    2.5076151379591685
+   ],
+   [
+    0.0,
+    -3.528576881817178
+   ],
+   [
+    0.0,
+    -2.5076151379591685
+   ]
+  ],
+  "p_true": [
+   [
+    -0.7706886805512179,
+    0.0
+   ],
+   [
+    -0.4382134586924226,
+    -1.4820679223012707
+   ],
+   [
+    -0.09984141777432061,
+    -1.9963961011562916
+   ],
+   [
+    -0.4382134586924226,
+    1.4820679223012707
+   ],
+   [
+    -0.09984141777432061,
+    1.9963961011562916
+   ]
+  ],
+  "k_true": 0.09394459871501365,
+  "analog": true,
+  "edges": [
+   2.0
+  ],
+  "type": "low",
+  "order": 5,
+  "rp": 1,
+  "rs": 40,
+  "edge_gain_target": 0.7943282347242815,
+  "stop_edges": [
+   2.437363082922032
+  ],
+  "transition_ratio": [
+   1.218681541461016
+  ]
+ }
+}
