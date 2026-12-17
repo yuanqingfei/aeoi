@@ -7,7 +7,7 @@ use crate::linsolve::real_rows;
 use crate::optim::{bounds, infeasible, linear};
 use aeoi_core::error::{ask_user, OpError, Warning};
 use aeoi_core::kernels::dense::cholesky_detail;
-use aeoi_core::kernels::lsq::{self, cond2, frobenius, jt_times, n2, ninf, stationarity};
+use aeoi_core::kernels::lsq::{self, cond2, frobenius, n2, ninf, stationarity};
 use aeoi_core::kernels::qp;
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Value};
@@ -62,11 +62,16 @@ fn finish_lm(
     names: &[String],
     extra: serde_json::Map<String, Value>,
     method: &str,
+    lb: &[f64],
+    ub: &[f64],
 ) -> Result<Output, OpError> {
-    let g = jt_times(j, r, m, n);
-    let eta = stationarity(j, r, m, n);
+    let bounded = lb.iter().zip(ub).any(|(l, u)| l.is_finite() || u.is_finite());
+    let g = lsq::projected_gradient(j, r, x, lb, ub, m, n);
+    let eta = if bounded { lsq::projected_stationarity(j, r, x, lb, ub, m, n) } else { stationarity(j, r, m, n) };
     let rn = n2(r);
     let resnorm = rn * rn;
+    let feasible = x.iter().zip(lb).zip(ub).all(|((&v, &l), &u)| v >= l && v <= u);
+    let (lo, up, fixed) = lsq::active_bounds(x, lb, ub);
     let best = json!({
         "x": x.iter().map(|v| num(*v)).collect::<Vec<_>>(),
         "residual_2": num(rn),
@@ -105,16 +110,18 @@ fn finish_lm(
         "evaluations": 1 + s.evals,
         "damping": num(s.damping),
         "jacobian": "automatic_differentiation",
+        "bounds_used": {"lb": vj(lb), "ub": vj(ub)},
+        "active_bounds": {"lower": lo, "upper": up, "fixed": fixed},
     });
     if let Value::Object(map) = &mut result {
         map.extend(extra);
     }
     let trust = json!({
-        "convergence": {"applicable": true, "converged": true, "iterations": s.iters, "criterion": "‖Jᵀr‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η ≤ 1e-8，或完整一步 ‖δ‖∞ ≤ 1e-8·max(1, ‖x‖∞) 且同时 η ≤ 1e-8，或 r = 0"},
-        "residual": {"residual_2": num(rn), "resnorm": num(resnorm), "stationarity": num(eta), "grad_inf": num(ninf(&g)), "definition": "η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)"},
+        "convergence": {"applicable": true, "converged": true, "iterations": s.iters, "criterion": "投影梯度 ‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η），或 r = 0"},
+        "residual": {"residual_2": num(rn), "resnorm": num(resnorm), "stationarity": num(eta), "grad_inf": num(ninf(&g)), "definition": "η = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)；g^P 为投影梯度（活动边界上向外的分量清零；无界时即 Jᵀr），见 e-11b"},
         "condition": {"jacobian_kappa2": cond2(&s.singular_values).map(num).unwrap_or(Value::Null), "jacobian_frobenius": num(frobenius(j))},
         "error_estimate": {"applicable": false, "note": "成功是 ½‖r‖² 的驻点，不是 r = 0；驻定残差见 residual.stationarity"},
-        "checks": {"residual_small": small, "all_finite": finite},
+        "checks": {"residual_small": small, "feasible": feasible, "all_finite": finite},
         "accuracy_grade": "B",
         "credentials": Value::Null,
         "derived": {"method": method}
@@ -127,6 +134,8 @@ pub struct InLn {
     unknowns: Vec<String>,
     eqs: Vec<Node>,
     vars0: Vec<f64>,
+    lb: Vec<f64>,
+    ub: Vec<f64>,
     max_iter: usize,
 }
 
@@ -159,6 +168,12 @@ impl Operator for Lsqnonlin {
             return Err(OpError::new("E.VALIDATION.SHAPE", format!("x0 有 {} 个值、{n} 个未知量。", x0.len()), "x0 按 unknowns 的顺序给出每个未知量的初值。").path("/x0").detail("expected_length", json!(n)));
         }
         let (pn, pv) = parse_params(&args["params"], &unknowns)?;
+        let (lb, ub) = bounds(args, n)?;
+        if let Some(j) = (0..n).find(|&j| x0[j] < lb[j] || x0[j] > ub[j]) {
+            return Err(OpError::new("E.VALIDATION.RANGE", format!("x0[{j}] = {} 不在边界 [{}, {}] 内。", x0[j], lb[j], ub[j]), "给一个满足 lb ≤ x0 ≤ ub 的初值（initial 解必须在可行域内，不会静默投影）。")
+                .path("/x0").detail("index", json!(j)).detail("lb", num(lb[j])).detail("ub", num(ub[j]))
+                .remedy(ask_user("feasible_x0", "初值不在上下界内：请给一个可行初值（或把初值夹到边界）？")));
+        }
         let mut names = unknowns.clone();
         names.extend(pn);
         let mut eqs = Vec::with_capacity(srcs.len());
@@ -168,7 +183,7 @@ impl Operator for Lsqnonlin {
         let mut vars0 = x0;
         vars0.extend(pv);
         let max_iter = self.meta.manifest["limits"]["max_iterations"].as_u64().unwrap() as usize;
-        Ok((InLn { unknowns, eqs, vars0, max_iter }, Vec::new()))
+        Ok((InLn { unknowns, eqs, vars0, lb, ub, max_iter }, Vec::new()))
     }
     fn execute(&self, i: InLn, ctx: &ExecCtx) -> Result<Output, OpError> {
         let n = i.unknowns.len();
@@ -181,7 +196,7 @@ impl Operator for Lsqnonlin {
         }
         let params = vars[n..].to_vec();
         let eqs = &i.eqs;
-        let s = lsq::levenberg_marquardt(
+        let s = lsq::levenberg_marquardt_bounded(
             &mut |x: &[f64]| {
                 let mut v = x.to_vec();
                 v.extend_from_slice(&params);
@@ -190,11 +205,14 @@ impl Operator for Lsqnonlin {
             vars[..n].to_vec(),
             r,
             j,
+            &i.lb,
+            &i.ub,
             i.max_iter,
             &|| ctx.check(),
         )?;
         vars[..n].copy_from_slice(&s.x);
-        finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.unknowns, serde_json::Map::new(), "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）")
+        let method = if i.lb.iter().zip(&i.ub).any(|(l, u)| l.is_finite() || u.is_finite()) { "投影 Levenberg–Marquardt + 活动集 + 自动微分雅可比 + 薄 SVD（共享内核）" } else { "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）" };
+        finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.unknowns, serde_json::Map::new(), method, &i.lb, &i.ub)
     }
 }
 
@@ -206,6 +224,8 @@ pub struct InLc {
     xdata: Vec<f64>,
     ydata: Vec<f64>,
     vars0: Vec<f64>, // [parameters…, variable, extra params…]
+    lb: Vec<f64>,
+    ub: Vec<f64>,
     max_iter: usize,
 }
 
@@ -263,6 +283,12 @@ impl Operator for Lsqcurvefit {
         let mut reserved = parameters.clone();
         reserved.push(variable.clone());
         let (pn, pv) = parse_params(&args["params"], &reserved)?;
+        let (lb, ub) = bounds(args, n)?;
+        if let Some(j) = (0..n).find(|&j| p0[j] < lb[j] || p0[j] > ub[j]) {
+            return Err(OpError::new("E.VALIDATION.RANGE", format!("p0[{j}] = {} 不在边界 [{}, {}] 内。", p0[j], lb[j], ub[j]), "给一个满足 lb ≤ p0 ≤ ub 的初值（不会静默投影）。")
+                .path("/p0").detail("index", json!(j)).detail("lb", num(lb[j])).detail("ub", num(ub[j]))
+                .remedy(ask_user("feasible_p0", "初值不在上下界内：请给一个可行初值（或把初值夹到边界）？")));
+        }
         let mut names = reserved;
         names.extend(pn);
         let src = args["expression"].as_str().unwrap();
@@ -272,7 +298,7 @@ impl Operator for Lsqcurvefit {
         vars0.extend(pv);
         let var_index = n;
         let max_iter = self.meta.manifest["limits"]["max_iterations"].as_u64().unwrap() as usize;
-        Ok((InLc { parameters, expr, var_index, xdata, ydata, vars0, max_iter }, Vec::new()))
+        Ok((InLc { parameters, expr, var_index, xdata, ydata, vars0, lb, ub, max_iter }, Vec::new()))
     }
     fn execute(&self, i: InLc, ctx: &ExecCtx) -> Result<Output, OpError> {
         let n = i.parameters.len();
@@ -289,7 +315,7 @@ impl Operator for Lsqcurvefit {
         let var_index = i.var_index;
         let xdata = i.xdata.clone();
         let ydata = i.ydata.clone();
-        let s = lsq::levenberg_marquardt(
+        let s = lsq::levenberg_marquardt_bounded(
             &mut |p: &[f64]| {
                 let mut v = frozen.clone();
                 v[..n].copy_from_slice(p);
@@ -298,13 +324,16 @@ impl Operator for Lsqcurvefit {
             vars[..n].to_vec(),
             r,
             j,
+            &i.lb,
+            &i.ub,
             i.max_iter,
             &|| ctx.check(),
         )?;
         let yfit: Vec<f64> = s.residual.iter().zip(&i.ydata).map(|(ri, yi)| ri + yi).collect();
         let mut extra = serde_json::Map::new();
         extra.insert("yfit".into(), vj(&yfit));
-        finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.parameters, extra, "Levenberg–Marquardt 曲线拟合 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）")
+        let method = if i.lb.iter().zip(&i.ub).any(|(l, u)| l.is_finite() || u.is_finite()) { "投影 Levenberg–Marquardt 曲线拟合 + 活动集 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）" } else { "Levenberg–Marquardt 曲线拟合 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）" };
+        finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.parameters, extra, method, &i.lb, &i.ub)
     }
 }
 

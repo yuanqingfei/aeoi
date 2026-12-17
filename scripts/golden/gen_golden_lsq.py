@@ -74,11 +74,17 @@ def mat(shape, data):
     return {"dtype": "f64", "shape": list(shape), "data": [nf(v) for v in data]}
 
 
-def scipy_nlls(fun, x0, jac=None):
+def scipy_nlls(fun, x0, jac=None, lb=None, ub=None):
     if least_squares is None:
         return None
     try:
-        res = least_squares(fun, np.asarray(x0, float), jac=jac if jac is not None else "2-point", method="lm")
+        if lb is None and ub is None:
+            res = least_squares(fun, np.asarray(x0, float), jac=jac if jac is not None else "2-point", method="lm")
+        else:
+            n = len(x0)
+            lo = np.array([-np.inf if v is None else float(v) for v in (lb or [None] * n)], float)
+            hi = np.array([np.inf if v is None else float(v) for v in (ub or [None] * n)], float)
+            res = least_squares(fun, np.asarray(x0, float), jac=jac if jac is not None else "2-point", method="trf", bounds=(lo, hi))
         return {"x": [float(v) for v in res.x], "cost": float(res.cost), "success": bool(res.success)}
     except Exception as ex:
         return {"error": str(ex)}
@@ -88,10 +94,14 @@ def scipy_nlls(fun, x0, jac=None):
 LN = Saver("optim.lsq.lsqnonlin")
 
 
-def add_ln(family, unknowns, residuals, x0, x_true, params=None, expected_error=None, manifold=None):
+def add_ln(family, unknowns, residuals, x0, x_true, params=None, expected_error=None, manifold=None, lb=None, ub=None):
     req = {"unknowns": unknowns, "residuals": residuals, "x0": [float(v) for v in x0]}
     if params:
         req["params"] = params
+    if lb is not None:
+        req["lb"] = [nf(v) for v in lb]
+    if ub is not None:
+        req["ub"] = [nf(v) for v in ub]
     if expected_error:
         LN.save(family, req, expected_error=expected_error)
         return
@@ -107,7 +117,7 @@ def add_ln(family, unknowns, residuals, x0, x_true, params=None, expected_error=
     expected = {"x_true": xt, "residual_true": r_true, "resnorm_true": resnorm_true, "n": len(unknowns), "m": len(residuals)}
     if manifold:
         expected["manifold"] = manifold
-    cc = scipy_nlls(lambda z: np.array(ev(z)), x0)
+    cc = scipy_nlls(lambda z: np.array(ev(z)), x0, lb=lb, ub=ub)
     if cc is not None:
         expected["scipy_least_squares"] = cc
     LN.save(family, req, expected=expected, extra=env)
@@ -129,6 +139,16 @@ add_ln("exp_decay_residual", ["a", "b"],
        [1.0, 0.2], [2.0, 0.5])
 add_ln("nonfinite_x0", ["x"], ["1/x"], [0.0], [0.0], expected_error="E.NUMERICAL.NON_FINITE_EVALUATION")
 add_ln("x0_length", ["x", "y"], ["x - 1", "y - 1"], [0.0], [1.0, 1.0], expected_error="E.VALIDATION.SHAPE")
+# ---- v0.5.1: box constraints (projected LM + active set)
+add_ln("bounded_upper_active", ["x"], ["x - 1"], [0.2], [0.25], lb=[0.0], ub=[0.25])
+add_ln("bounded_lower_active", ["x"], ["x + 1"], [0.5], [0.0], lb=[0.0], ub=[10.0])
+add_ln("bounded_two_sided", ["x", "y"], ["x - 3", "y + 2"], [1.5, 1.5], [2.0, 1.0], lb=[1.0, 1.0], ub=[2.0, 2.0])
+add_ln("bounded_fixed", ["x", "y"], ["x - 1", "y - 2"], [2.0, 1.0], [2.0, 2.0], lb=[2.0, 0.0], ub=[2.0, 10.0])
+add_ln("bounded_interior", ["x", "y"], ["x - 1", "y - 1"], [0.0, 0.0], [1.0, 1.0], lb=[-2.0, -2.0], ub=[3.0, 3.0])
+add_ln("bounded_rosenbrock", ["x", "y"], ["10*(y - x^2)", "1 - x"], [0.2, 0.2], [1.0, 1.0], lb=[0.1, 0.1], ub=[2.0, 2.0])
+add_ln("bounded_x0_outside", ["x"], ["x - 1"], [-1.0], [0.0], expected_error="E.VALIDATION.RANGE", lb=[0.0], ub=[1.0])
+add_ln("bounded_lb_gt_ub", ["x"], ["x - 1"], [0.5], [0.0], expected_error="E.DOMAIN.INFEASIBLE", lb=[2.0], ub=[1.0])
+add_ln("bounded_lb_length", ["x"], ["x - 1"], [0.5], [0.0], expected_error="E.VALIDATION.SHAPE", lb=[0.0, 0.0], ub=[1.0])
 print(f"lsqnonlin: {LN.count} ({LN.ok} ok, {LN.err} err)")
 
 
@@ -136,12 +156,16 @@ print(f"lsqnonlin: {LN.count} ({LN.ok} ok, {LN.err} err)")
 LC = Saver("fit.nonlinear.lsqcurvefit")
 
 
-def add_lc(family, parameters, expression, xdata, ydata, p0, p_true, variable="x", params=None, expected_error=None):
+def add_lc(family, parameters, expression, xdata, ydata, p0, p_true, variable="x", params=None, expected_error=None, lb=None, ub=None):
     req = {"parameters": parameters, "expression": expression, "variable": variable,
            "xdata": [float(v) for v in xdata], "ydata": [float(v) for v in ydata],
            "p0": [float(v) for v in p0]}
     if params:
         req["params"] = params
+    if lb is not None:
+        req["lb"] = [nf(v) for v in lb]
+    if ub is not None:
+        req["ub"] = [nf(v) for v in ub]
     if expected_error:
         LC.save(family, req, expected_error=expected_error)
         return
@@ -156,7 +180,7 @@ def add_lc(family, parameters, expression, xdata, ydata, p0, p_true, variable="x
                 "n": len(parameters), "m": len(xdata)}
     def fun(z):
         return np.array([model(z, t) - y for t, y in zip(xdata, ydata)])
-    cc = scipy_nlls(fun, p0)
+    cc = scipy_nlls(fun, p0, lb=lb, ub=ub)
     if cc is not None:
         expected["scipy_least_squares"] = cc
     LC.save(family, req, expected=expected)
@@ -183,6 +207,16 @@ add_lc("nonfinite_p0", ["a"], "log(a)*x", [1.0, 2.0], [0.0, 0.0], [-1.0], [1.0],
        expected_error="E.NUMERICAL.NON_FINITE_EVALUATION")
 add_lc("p0_length", ["a", "b"], "a*x + b", [0.0, 1.0], [1.0, 2.0], [0.0], [1.0, 1.0],
        expected_error="E.VALIDATION.SHAPE")
+# ---- v0.5.1: box constraints
+add_lc("bounded_curve_upper", ["a"], "a*x", [1.0, 2.0, 3.0], [4.0, 8.0, 12.0], [1.0], [2.0], lb=[0.0], ub=[2.0])
+add_lc("bounded_curve_fixed", ["m", "c"], "m*x + c", [0.0, 1.0, 2.0, 3.0], [1.0, 4.0, 7.0, 10.0],
+       [1.0, 1.0], [3.0, 1.0], lb=[0.0, 1.0], ub=[10.0, 1.0])
+add_lc("bounded_curve_lower", ["m", "c"], "m*x + c", [0.0, 1.0, 2.0, 3.0], [1.0, 4.0, 7.0, 10.0],
+       [1.0, 2.0], [18.0 / 7.0, 2.0], lb=[-10.0, 2.0], ub=[10.0, 10.0])
+add_lc("bounded_curve_p0_outside", ["a"], "a*x", [1.0, 2.0], [1.0, 2.0], [-1.0], [1.0],
+       expected_error="E.VALIDATION.RANGE", lb=[0.0], ub=[2.0])
+add_lc("bounded_curve_lb_gt_ub", ["a"], "a*x", [1.0, 2.0], [1.0, 2.0], [1.0], [1.0],
+       expected_error="E.DOMAIN.INFEASIBLE", lb=[2.0], ub=[1.0])
 print(f"lsqcurvefit: {LC.count} ({LC.ok} ok, {LC.err} err)")
 
 

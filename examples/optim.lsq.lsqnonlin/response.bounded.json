@@ -1,0 +1,183 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.lsq.lsqnonlin",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "x": [
+      2.0,
+      1.0
+    ],
+    "solution": {
+      "x": 2.0,
+      "y": 1.0
+    },
+    "residual": [
+      -1.0,
+      3.0
+    ],
+    "resnorm": 10.000000000000002,
+    "iterations": 1,
+    "evaluations": 2,
+    "damping": 0.001,
+    "jacobian": "automatic_differentiation",
+    "bounds_used": {
+      "lb": [
+        1.0,
+        1.0
+      ],
+      "ub": [
+        2.0,
+        2.0
+      ]
+    },
+    "active_bounds": {
+      "lower": [
+        1
+      ],
+      "upper": [
+        0
+      ],
+      "fixed": []
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 1,
+      "criterion": "投影梯度 ‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η），或 r = 0"
+    },
+    "residual": {
+      "residual_2": 3.1622776601683795,
+      "resnorm": 10.000000000000002,
+      "stationarity": 0.0,
+      "grad_inf": 0.0,
+      "definition": "η = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)；g^P 为投影梯度（活动边界上向外的分量清零；无界时即 Jᵀr），见 e-11b"
+    },
+    "condition": {
+      "jacobian_kappa2": 1.0,
+      "jacobian_frobenius": 1.4142135623730951
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "成功是 ½‖r‖² 的驻点，不是 r = 0；驻定残差见 residual.stationarity"
+    },
+    "checks": {
+      "residual_small": true,
+      "feasible": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "method": "投影 Levenberg–Marquardt + 活动集 + 自动微分雅可比 + 薄 SVD（共享内核）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
+      "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "残差是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "feasible_x0",
+        "statement": "x0 在 [lb, ub] 内；lb ≤ ub（允许固定变量）；无界时缺省 ±Inf",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
+        "id": "converges",
+        "statement": "从 x0 出发收敛到驻点（有界时为投影驻点）",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "stationary",
+        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
+        "enforced_by": "check:residual_small"
+      },
+      {
+        "id": "which_min",
+        "statement": "x0 附近的那个驻点是用户要的（残差平方和可能有多个局部极小）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "feasible": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 1
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "feasible": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:a080e1091af5442b6ff5c6d3e1efab64ab5c314030d9e5cd91e40972287bc420",
+      "result": "sha256:aad852f18ff2161d2f2da688cb70c70dd437e69b35c5e954cc5dcd9cb6489691",
+      "output_hash": "sha256:a9811f25c2029e06022507b81ab86dd4bb0b7871eeb93d790abd68d98d908f70",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:a96009d014ce85cf56a0a06722f5dd1f5bfcbd4ff79ba50eec3d212d88a7cb20",
+    "output_hash": "sha256:a9811f25c2029e06022507b81ab86dd4bb0b7871eeb93d790abd68d98d908f70",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 27.954459
+  }
+}

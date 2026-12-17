@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "optim.lsq.lsqnonlin",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lsqnonlin-001",
   "result": {
@@ -25,21 +25,36 @@
     "iterations": 17,
     "evaluations": 18,
     "damping": 0.0005863467063511893,
-    "jacobian": "automatic_differentiation"
+    "jacobian": "automatic_differentiation",
+    "bounds_used": {
+      "lb": [
+        "-Inf",
+        "-Inf"
+      ],
+      "ub": [
+        "Inf",
+        "Inf"
+      ]
+    },
+    "active_bounds": {
+      "lower": [],
+      "upper": [],
+      "fixed": []
+    }
   },
   "trust": {
     "convergence": {
       "applicable": true,
       "converged": true,
       "iterations": 17,
-      "criterion": "‖Jᵀr‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η ≤ 1e-8，或完整一步 ‖δ‖∞ ≤ 1e-8·max(1, ‖x‖∞) 且同时 η ≤ 1e-8，或 r = 0"
+      "criterion": "投影梯度 ‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η），或 r = 0"
     },
     "residual": {
       "residual_2": 2.1397477488669296e-10,
       "resnorm": 4.578520428781093e-20,
       "stationarity": 9.562332961857142e-11,
       "grad_inf": 8.608669332943464e-11,
-      "definition": "η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)"
+      "definition": "η = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)；g^P 为投影梯度（活动边界上向外的分量清零；无界时即 Jᵀr），见 e-11b"
     },
     "condition": {
       "jacobian_kappa2": 50.080031944514666,
@@ -51,6 +66,7 @@
     },
     "checks": {
       "residual_small": true,
+      "feasible": true,
       "all_finite": true
     },
     "accuracy_grade": "B",
@@ -64,7 +80,7 @@
     "method": {
       "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -73,13 +89,18 @@
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
+        "id": "feasible_x0",
+        "statement": "x0 在 [lb, ub] 内；lb ≤ ub（允许固定变量）；无界时缺省 ±Inf",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
         "id": "converges",
-        "statement": "从 x0 出发收敛到驻点",
+        "statement": "从 x0 出发收敛到驻点（有界时为投影驻点）",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "stationary",
-        "statement": "驻定残差 η ≤ 1e-8（E-11b）",
+        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
         "enforced_by": "check:residual_small"
       },
       {
@@ -98,6 +119,7 @@
       "claim": "verified",
       "postconditions": {
         "residual_small": true,
+        "feasible": true,
         "all_finite": true
       },
       "failed": [],
@@ -110,18 +132,19 @@
       "credentials": null,
       "coverage": {
         "residual_small": "full",
+        "feasible": "full",
         "all_finite": "full"
       }
     },
     "fingerprint": {
-      "request": "sha256:deb5a9fa355a20f6da2fcab3c8756b7c7ceac1334c9d3b78bbd38fdb65f4bad5",
-      "result": "sha256:59cce4d9c7be6726ce887d94c96500182a3f74b72ca3be2e1b7187c890ec06ff",
-      "output_hash": "sha256:fa4a1e702a831f6d65fdb03bd9120adde8e116c7d86c872c8d014772785d575c",
+      "request": "sha256:cf92b8c2a4031349288f5544ea74987e8d5603a4c0b69050bb7bcf39e7f2b41c",
+      "result": "sha256:ce21488a27f8b7b99bd44f4136f9f0aef4068b5feb6337ef70545327240dd8a2",
+      "output_hash": "sha256:6c7635b43979225d63dd44c201dbaa14b038575d199369bd7d1c8bccd6e3e84a",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -137,7 +160,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:06213fdb9ca8131263245e51f77441e2033f7c1da7ed7c1a5e00b589f0700bd6",
-    "output_hash": "sha256:fa4a1e702a831f6d65fdb03bd9120adde8e116c7d86c872c8d014772785d575c",
+    "output_hash": "sha256:6c7635b43979225d63dd44c201dbaa14b038575d199369bd7d1c8bccd6e3e84a",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -151,6 +174,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.202039
+    "wall_ms": 30.321588
   }
 }

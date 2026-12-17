@@ -1,15 +1,17 @@
-# Parity test spec — fit.nonlinear.lsqcurvefit 0.4.0 (AEOI v0.4.40-draft)
+# Parity test spec — fit.nonlinear.lsqcurvefit 0.6.0 (AEOI v0.5.1-draft)
 operator: fit.nonlinear.lsqcurvefit
 references:
   - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_lsq.py,
      golden_store: "golden/mpmath/fit.nonlinear.lsqcurvefit/0.4.0/*.json", note: "constructed exact samples of a known model; NOT MATLAB output"}
-  - {engine: scipy, version: "scipy.optimize.least_squares (method=lm)", role: dev_reference, status: active, note: "V-11 cross-check only"}
+  - {engine: scipy, version: "scipy.optimize.least_squares (method=lm unbounded, method=trf with bounds)", role: dev_reference, status: active, note: "V-11 cross-check only"}
   - {engine: MATLAB, role: ground_truth, status: planned}
 runner: "cargo test --release -p aeoi-numeric --test parity_lsq"
 tolerance_class: T2
 compare:
   x: {against: known parameters, bound: "max|Δx|/max(1, |x*|) ≤ 1e-8"}
   yfit: "F(x, xdata) recomputed by the runner"
+  bounds: "p within lb ≤ p ≤ ub (1e-9 relative); bounds_used echoes effective lb/ub; active_bounds = lower/upper/fixed (0-based)"
+  stationarity: "projected η^P = ‖g^P‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1) ≤ 1e-8 (E-11b); unbounded reduces to η"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_lsqcurvefit)
   x: "as above"
-  recomputed: "the runner evaluates F(p, xdata) − ydata at the returned parameters and checks stationarity (same η as 10.61, X-4c)"
+  recomputed: "the runner evaluates F(p, xdata) − ydata at the returned parameters, checks feasibility, active set and bounds echo, and checks the projected stationarity (same η as 10.61, X-4c)"

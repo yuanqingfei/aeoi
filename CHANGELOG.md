@@ -2,6 +2,35 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.5.1-draft（2026-12-17）
+
+起因：v0.5.0 发布后的第一项工作——BMD（剂量-反应 / 基准剂量）的前置条件：`optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 原来没有边界，而 fastbmdR 的 Exp3、Exp4、Exp5、Power、Hill 都靠带边界的非线性最小二乘拟合（例如 Power 的指数限定在 [0.999, 18]、Exp4 的 c ≥ 1）。本次按作者 2026-12-16 已经写进规范 12.3 的方向：按已有算子加选项（MINOR），内核 `kernels::lsq` 支持边界，并给出活动集与一阶最优性的后置条件。
+
+**规范与实现改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | 10.61 LN-1…LN-7、`aeoi-core::kernels::lsq` | 新增可选 `lb` / `ub`（缺省 ±Inf；允许 `lb = ub` 固定变量；`lb > ub` 报 `E.DOMAIN.INFEASIBLE`）；`x0` / `p0` 必须在 `[lb, ub]` 内（`E.VALIDATION.RANGE`，不静默投影）；有界算法：投影 Levenberg–Marquardt + 活动集（冻结在有限边界上且梯度向外的变量与固定变量，只对自由列 `J_F` 做薄 SVD，试探点夹到界内，以 `−gᵀd − ½‖Jd‖²` 为模型下降）；无界时仍调用原 `levenberg_marquardt`，结果逐位不变。后置条件 `residual_small` 改用投影驻定残差 η^P = ‖g^P‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)（无界时退化为原 η），新增 `feasible`（`lb ≤ x ≤ ub`）；输出 `bounds_used` 与 `active_bounds`（0-based lower / upper / fixed） |
+| 2 | 10.62 LC-1、LC-3、LC-4 | 与 10.61 同一套 `lb` / `ub`、活动集、投影 KKT 与输出；`p0` 必须在界内；版本 0.6.0 |
+| 3 | `scripts/write_manifests.py` | 两个算子的输入 `lb` / `ub`（`BND`）、输出 `bounds_used` / `active_bounds`、错误码 `E.VALIDATION.RANGE` 与 `E.DOMAIN.INFEASIBLE`、`NONFINITE_ALLOWED`（`bounds_used` 的 ±Inf）、`feasible` 后置条件与 guards、`EXTRA_BUMP_70`（0.5.0 → 0.6.0） |
+| 4 | golden / 示例 / 规则 / 变异 | `gen_golden_lsq.py` 增加有界用例（lsqnonlin 6 成功 + 3 错误；lsqcurvefit 3 成功 + 2 错误；含上界 / 下界 / 双侧 / 固定变量 / 内部 / Rosenbrock / 边界外 x0 / lb > ub / 长度）；两个算子的示例加 `request.bounded.json`，旧响应按新字段重生成；`rule_lsqnonlin` / `rule_lsqcurvefit` 独立复算投影 η^P、可行性与活动集；4 个新变异 `lsqnonlin_active_wrong`、`lsqnonlin_bounds_wrong`、`lsqcurvefit_active_wrong`、`lsqcurvefit_bounds_wrong` |
+| 5 | 规范头、12.2、12.3、文档 | 规范头 v0.5.1-draft；12.2 记 BMD 前置条件完成；12.3 的 BMD 前置条件改为“v0.5.1 已完成”；README / AGENTS / HANDOFF / conformance README / docs/reference-impl / 用户技能同步 |
+
+**开发中发现的问题**
+
+- **有界 LM 的验收判据。** 投影 / 夹紧后的步 `d_eff = clip(x + d) − x` 不再是精确 LM 步；模型下降改用 `−gᵀd_eff − ½‖Jd_eff‖²`（对精确 LM 步等于 `½‖Jd‖² + λ‖d‖²`），避免用过时的 `pred` 误接受。活动集按「在有限边界上且梯度向外」判定；固定变量只列在 `fixed`；投影梯度把向外分量清零。
+- **初值不可行。** 不静默投影：`x0` / `p0` 越界报 `E.VALIDATION.RANGE`（path `/x0` / `/p0`，带 index / lb / ub，附 ask_user）；`lb > ub` 复用 `optim::bounds` 的 `E.DOMAIN.INFEASIBLE`；界长度不对报 `E.VALIDATION.SHAPE`。
+- **版本号。** `EXTRA_BUMP_70` 用 `_bump_minor_reset`：基础 0.5.0 → 0.6.0（避免 `_reset_patch` 把 0.5.0 复位成 0.5.0 的同类错误）。
+- **golden 的初值。** 两个曲线拟合有界用例第一版把 `p0` 写在界外（固定参数 c = 1 而 p0 = 0；下界 c = 2 而 p0 = 0），被新校验拒绝；改成界内初值。
+- **unbounded 逐位不变。** 无界请求仍调用原 LM；`residual_small` 用原 η；`finish_lm` 只在 `bounded` 时改用投影 η^P；现有 unbounded golden 的数值与 claim 不变，只是多了 `bounds_used` / `active_bounds`（±Inf 与空集）和 `feasible` 后置条件，示例响应按新字段重生成。
+
+**结果**
+
+- 定向一致性：lsqnonlin 22 golden + 1 方法 + 3 默认值；lsqcurvefit 14 golden + 1 方法 + 3 默认值；全部通过。全量一致性 3008 通过 / 0 失败 / 204 跳过（3212 例）；全量 199 种代理变异本地通过，CI 再运行。
+- `cargo test --workspace --release` 退出码 0（含 `parity_lsq`、`lsq_bounded_example`）；`validate_examples.py` 退出码 0（2367 个请求）；golden 2715。
+- 版本：`optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 0.5.0 → **0.6.0**；无新算子、无新内核（`kernels::lsq` 扩展），算子仍 101 个、内核仍 43 个。
+- 下一步：按 12.3 末尾做 `stats.doseresponse.bmd`（Exp2/Exp3/Exp4/Exp5/Poly2/Lin/Power/Hill、lack-of-fit、AIC 选模型、BMR 与 profile likelihood 的 BMD/BMDL/BMDU）；初值与约束、失败情况的错误 / 警告码在开工前按作者决定。
+
 ## v0.5.0（2026-12-16，发布版）
 
 作者同意发布（2026-12-16）。v0.5 的目标清单（规范 12.3，`roadmap/targets.py`）的 111 个 MATLAB 函数全部覆盖，由 101 个 AEOI 算子提供；griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后。上一个正式发布是 v0.4.41（70 个算子）。发布前复核与修正见 v0.4.68。

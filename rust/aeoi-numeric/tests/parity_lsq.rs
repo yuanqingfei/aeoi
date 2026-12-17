@@ -90,6 +90,8 @@ fn parity_lsq() {
             if kind == "nlls" || kind == "curve" {
                 assert_eq!(r["jacobian"], "automatic_differentiation", "{fam}");
                 assert_eq!(env["trust"]["checks"]["residual_small"], true, "{fam}");
+                assert_eq!(env["trust"]["checks"]["feasible"], true, "{fam}");
+                assert!(r["bounds_used"]["lb"].is_array() && r["active_bounds"]["lower"].is_array(), "{fam}: bounds echo");
             }
             if kind == "lin" {
                 assert_eq!(env["trust"]["checks"]["kkt"], true, "{fam}");

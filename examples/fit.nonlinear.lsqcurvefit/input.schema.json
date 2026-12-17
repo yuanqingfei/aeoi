@@ -74,7 +74,43 @@
       "minItems": 1,
       "maxItems": 200,
       "x-aeoi-provenance": "supplied",
-      "description": "参数初值，按 parameters 的顺序"
+      "description": "参数初值，按 parameters 的顺序；必须在 [lb, ub] 内"
+    },
+    "lb": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              "Inf",
+              "-Inf"
+            ]
+          }
+        ]
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界"
+    },
+    "ub": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              "Inf",
+              "-Inf"
+            ]
+          }
+        ]
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "上界 [n]，无界写 \"Inf\""
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

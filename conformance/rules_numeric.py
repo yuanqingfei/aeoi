@@ -2275,6 +2275,47 @@ def _stationarity(J, r):
     return gn / (jf * rn + rn + 1.0)
 
 
+def _bounds_arrays(req, n):
+    lb = req.get("lb")
+    ub = req.get("ub")
+    lv = [num(x) for x in lb] if lb is not None else [-float("inf")] * n
+    uv = [num(x) for x in ub] if ub is not None else [float("inf")] * n
+    return lv, uv
+
+
+def _active_arrays(x, lb, ub):
+    lo, up, fx = [], [], []
+    for i in range(len(x)):
+        if lb[i] == ub[i]:
+            fx.append(i)
+        elif lb[i] > -float("inf") and x[i] <= lb[i]:
+            lo.append(i)
+        elif ub[i] < float("inf") and x[i] >= ub[i]:
+            up.append(i)
+    return lo, up, fx
+
+
+def _projected_eta(J, r, x, lb, ub):
+    """Projected stationarity g^P (outward components on active bounds zeroed)."""
+    m = len(r)
+    n = len(x)
+    g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
+    gp = []
+    for j in range(n):
+        if lb[j] == ub[j]:
+            gp.append(0.0)
+        elif lb[j] > -float("inf") and x[j] <= lb[j] and g[j] > 0.0:
+            gp.append(0.0)
+        elif ub[j] < float("inf") and x[j] >= ub[j] and g[j] < 0.0:
+            gp.append(0.0)
+        else:
+            gp.append(g[j])
+    gn = math.sqrt(sum(v * v for v in gp))
+    rn = math.sqrt(sum(v * v for v in r))
+    jf = math.sqrt(sum(J[i][j] * J[i][j] for i in range(m) for j in range(n)))
+    return gn / (jf * rn + rn + 1.0)
+
+
 def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
     x = [float(num(v)) for v in r["x"]]
@@ -2293,13 +2334,27 @@ def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
         xchk = check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.61 LN-7 T2]", err, 1e-8)
     rerr = max((abs(a - b) for a, b in zip(F, fr)), default=0.0)
     _, J = _fd_jacobian(funs, x)
-    eta = _stationarity(J, F)
+    lb, ub = _bounds_arrays(req, len(x))
+    bounded = any(v > -float("inf") for v in lb) or any(v < float("inf") for v in ub)
+    eta = _projected_eta(J, F, x, lb, ub) if bounded else _stationarity(J, F)
+    lo, up, fx = _active_arrays(x, lb, ub)
+    feas_tol = [1e-9 * max(1.0, abs(v)) for v in lb + ub]
+    feasible = all(lb[j] - feas_tol[j] <= x[j] <= ub[j] + feas_tol[len(x) + j] for j in range(len(x)))
+    ab = r.get("active_bounds") or {}
+    ab_ok = list(ab.get("lower", [])) == lo and list(ab.get("upper", [])) == up and list(ab.get("fixed", [])) == fx
+    bu = r.get("bounds_used") or {}
+    bu_lb = [num(v) for v in bu.get("lb", [])]
+    bu_ub = [num(v) for v in bu.get("ub", [])]
+    bu_ok = len(bu_lb) == len(lb) and len(bu_ub) == len(ub) and all(a == b for a, b in zip(bu_lb, lb)) and all(a == b for a, b in zip(bu_ub, ub))
     out = [xchk,
            ("solution names echo unknowns  [O-1]", list(r.get("solution", {}).keys()) == req["unknowns"], None, None, ""),
            ("jacobian is automatic_differentiation  [10.61 LN-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
            check("returned residual equals the expressions evaluated at x, recomputed by the runner  [10.61 LN-6]", rerr, 1e-10),
            check("resnorm equals ‖r‖₂² of the returned residual  [10.61 LN-6]", abs(resnorm - sum(v * v for v in fr)) / max(1.0, abs(resnorm)), 1e-14),
-           check("stationarity η = ‖Jᵀr‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1) recomputed by the runner ≤ 1e-6  [10.61 LN-5 E-11b]", eta, 1e-6)]
+           check("projected stationarity η^P = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1) recomputed by the runner ≤ 1e-6  [10.61 LN-5 E-11b]", eta, 1e-6),
+           ("x within [lb, ub]  [10.61 LN-1]", feasible, None, None, f"x={x} lb={lb} ub={ub}"),
+           ("active_bounds = lower / upper / fixed computed by the runner  [10.61 LN-1]", ab_ok, None, None, f"got {ab}, computed lower={lo} upper={up} fixed={fx}"),
+           ("bounds_used echoes the effective lb / ub  [O-1]", bu_ok, None, None, f"got {bu}, effective lb={lb} ub={ub}")]
     return out
 
 
@@ -2320,14 +2375,28 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
         return lambda *p: model(*list(p) + [tt]) - yy
     funs = [make(t, y) for t, y in zip(xdata, ydata)]
     _, J = _fd_jacobian(funs, x)
-    eta = _stationarity(J, F)
+    lb, ub = _bounds_arrays(req, len(x))
+    bounded = any(v > -float("inf") for v in lb) or any(v < float("inf") for v in ub)
+    eta = _projected_eta(J, F, x, lb, ub) if bounded else _stationarity(J, F)
+    lo, up, fx = _active_arrays(x, lb, ub)
+    feas_tol = [1e-9 * max(1.0, abs(v)) for v in lb + ub]
+    feasible = all(lb[j] - feas_tol[j] <= x[j] <= ub[j] + feas_tol[len(x) + j] for j in range(len(x)))
+    ab = r.get("active_bounds") or {}
+    ab_ok = list(ab.get("lower", [])) == lo and list(ab.get("upper", [])) == up and list(ab.get("fixed", [])) == fx
+    bu = r.get("bounds_used") or {}
+    bu_lb = [num(v) for v in bu.get("lb", [])]
+    bu_ub = [num(v) for v in bu.get("ub", [])]
+    bu_ok = len(bu_lb) == len(lb) and len(bu_ub) == len(ub) and all(a == b for a, b in zip(bu_lb, lb)) and all(a == b for a, b in zip(bu_ub, ub))
     yfit_err = max(abs((model(*list(x) + [t])) - yf) for t, yf in zip(xdata, yfit)) if xdata else 0.0
     return [check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.62 LC-5 T2]", err, 1e-8),
             ("solution names echo parameters  [O-1]", list(r.get("solution", {}).keys()) == req["parameters"], None, None, ""),
             ("jacobian is automatic_differentiation  [10.62 LC-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
             check("returned residual equals F(p, xdata) − ydata, recomputed by the runner  [10.62 LC-4]", max((abs(a - b) for a, b in zip(F, fr)), default=0.0), 1e-10),
             check("yfit equals F(p, xdata), recomputed by the runner  [10.62 LC-4]", yfit_err, 1e-10),
-            check("stationarity η recomputed by the runner ≤ 1e-6  [10.62 LC-3 / LN-5 E-11b]", eta, 1e-6)]
+            check("projected stationarity η^P recomputed by the runner ≤ 1e-6  [10.62 LC-3 / LN-5 E-11b]", eta, 1e-6),
+            ("x within [lb, ub]  [10.62 LC-1]", feasible, None, None, f"x={x} lb={lb} ub={ub}"),
+            ("active_bounds = lower / upper / fixed computed by the runner  [10.62 LC-1]", ab_ok, None, None, f"got {ab}, computed lower={lo} upper={up} fixed={fx}"),
+            ("bounds_used echoes the effective lb / ub  [O-1]", bu_ok, None, None, f"got {bu}, effective lb={lb} ub={ub}")]
 
 
 def rule_lsqlin(case, env, manifest, req=None, expected=None):

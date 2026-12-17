@@ -1,11 +1,35 @@
 {
   "optim.lsq.lsqnonlin": {
-    "cases": 13,
-    "error_cases": 2,
+    "cases": 22,
+    "error_cases": 5,
     "worst_error_over_tolerance": 0.20425162672310648,
     "cases_detail": [
       {
         "family": "already_zero",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "bounded_fixed",
+        "error_over_tolerance": 0.0018491763675854145
+      },
+      {
+        "family": "bounded_interior",
+        "error_over_tolerance": 0.003698363837401075
+      },
+      {
+        "family": "bounded_lower_active",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "bounded_rosenbrock",
+        "error_over_tolerance": 0.17467546298277625
+      },
+      {
+        "family": "bounded_two_sided",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "bounded_upper_active",
         "error_over_tolerance": 0.0
       },
       {
@@ -51,12 +75,24 @@
     ]
   },
   "fit.nonlinear.lsqcurvefit": {
-    "cases": 9,
-    "error_cases": 3,
+    "cases": 14,
+    "error_cases": 5,
     "worst_error_over_tolerance": 0.01890712031382691,
     "cases_detail": [
       {
         "family": "already_exact",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "bounded_curve_fixed",
+        "error_over_tolerance": 0.0024655684901138857
+      },
+      {
+        "family": "bounded_curve_lower",
+        "error_over_tolerance": 0.00003847786287123097
+      },
+      {
+        "family": "bounded_curve_upper",
         "error_over_tolerance": 0.0
       },
       {

@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.5.0
+# AI Engineering Operator Interface Spec（AEOI）v0.5.1-draft
 
-> 状态：v0.5.0（发布版）· 2026-12-16 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.5.1-draft（v0.5.0 之后的草案）· 2026-12-17 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -935,7 +935,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）；v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭；v0.4.59 完成了 `optim.linear.intlinprog`（新内核 milp，复用 lp 的两阶段单纯形；纯分支定界，根 LP 无界时先用目标 0 的可行性分支定界区分无界与不可行）；v0.4.60 完成了 `fit.poly.residue`（正向；极点按 roots 顺序、重复极点低次到高次的留数；非精确重极点簇照常返回但 `residues_resolved = false`）与 `fit.poly.deconv`（两输入长除法；前导 0、长度与补零约定）。v0.4.61 按复核修正了 `residue`：单极点的留数直接按 `N(p)/Π(p−p_g)^{m_g}` 求（每个留数都有分量相对精度），重构后置条件改为相对于被求和项的大小。v0.4.62 完成了 `control.lti.balreal`（按 MATLAB 当前文档输出 `[sysb,g,TL,TR]`；稳定 / 不稳定分离、不稳定与边界模态 g = Inf；要求最小实现，非最小报 `E.DOMAIN.NONMINIMAL_REALIZATION`；稳定 / 不稳定子空间放进 `kernels::schur`）。v0.4.63 按作者决定（2026-12-16）改用 MATLAB 约定：`intlinprog` 接受空 `intcon`（按 LP 求解）；`deconv` 保留 `u` 的前导 0，q、r 的长度同 MATLAB；`residue` 按 MATLAB `mpoles`（相对 1e-3）分组重极点并用 Laurent 展开求留数，删去 `residues_resolved`；一致性规则对留数按分量相对误差比较。v0.4.64 完成了 `control.lti.minreal`（保持 ss→ss、SISO tf/zpk→同类型、MIMO tf→ss；SVD Kalman 分解与零极点对消；输出 `U`/`removed`/`tolerance`；`tol` 缺省 sqrt(eps)、相对）与 `control.lti.d2c`（zoh/foh/tustin、预畸变、负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`；连续输入报 `E.DOMAIN.NOT_DISCRETE`）。v0.4.65 完成了 `control.analysis.rlocus`（SISO 根轨迹；`roots` 为 c128 `[n,m]`，列对应增益；缺省 0 + 200 个系统尺度自适应对数增益，可选 `k`；不做 breakaway / asymptotes）与 `signal.rate.decimate`（MATLAB 缺省 Chebyshev I 8 阶、0.05 dB、0.8/r + 零相位 filtfilt + 每 r 点取一；r≥2；回显滤波器描述）。v0.4.66 完成了 `signal.design.ellip`（新内核 `ellipfn`：AGM 完全椭圆积分、theta 级数 Jacobi 椭圆函数、阶数方程与逆 sc；`ellipap` 原型 + 共用频率变换；`cutoff` = 通带边缘；导出 `stopband_edge` / `transition_ratio`；四种带型、数字 / 模拟，与 `cheby1` 对齐）。v0.4.67 完成了 `control.lti.lsim` 的 `initial` 形式（省略 `u` + `x0` = 零输入；`time.n` / `time.t_final` 给出网格；`lsim` 升 0.6.0）与 `control.lti.nichols`（SISO Nichols 数据；频点 / 求值 / 相位约定同 bode；`w` / `magnitude_db` / `phase_deg` / `h` / `critical_point`）。**v0.5 的 111 个目标已全部覆盖（111 / 111）。** v0.4.68 按发布前的复核修正了 `balreal` / `minreal` 的最小性判定（改用与尺度无关的可控性阶梯形）、`logm` 对接近 I 的实矩阵返回复数（`d2c` 因而在小采样周期下误报）、增广矩阵指数在 B 块主导时丢失 A（c2d / lsim / step 等共用）以及 `ctrb_obsv` 溢出时 panic。 大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
-4. 发布：**v0.5.0 已发布（2026-12-16，作者同意）**：111 / 111 个目标、101 个算子，发布前复核见 v0.4.68。之后的版本号继续按 v0.5.x 草案递增；下一步先做剂量-反应 / BMD（12.3 末尾；前置条件是给 lsqnonlin / lsqcurvefit 加 `lb` / `ub`），再做推迟的 4 个大项。
+4. 发布：**v0.5.0 已发布（2026-12-16，作者同意）**：111 / 111 个目标、101 个算子，发布前复核见 v0.4.68。之后的版本号继续按 v0.5.x 草案递增；**v0.5.1 已给 `lsqnonlin` / `lsqcurvefit` 加上 `lb` / `ub`、活动集与投影 KKT 后置条件**（BMD 的前置条件，见 12.3 末尾）。下一步做剂量-反应 / BMD（`stats.doseresponse.bmd`），再做推迟的 4 个大项。
 5. 在有授权的机器上运行 `matlab/` 下的 golden 脚本；PyO3 与 C ABI 绑定（8.3）。
 6. 根据以上反馈修订，冻结 v1.0。
 
@@ -983,7 +983,7 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 111 个（100%），由 101 
     - 不要把 AIC 先舍入再比较。
     - 各模型的 lack-of-fit 检验要统一口径。
     - 把 BMR 的定义（对照均值 ± k·SD、模型值、分位数）回显在结果里（O-1）。
-  - **前置条件：给 `optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 加边界约束 `lb` / `ub`**（MATLAB 本来就有，现在两个算子都没有，manifest 里写明了）。fastbmdR 的 Exp3、Exp4、Exp5、Power、Hill 都靠带边界的 nls（port 算法）拟合，例如 Power 的指数限定在 [0.999, 18]、Exp4 的 c ≥ 1。这一步按已有算子加选项处理（MINOR 升级，同 EXTRA_BUMP），内核（`kernels::lsq`）要支持边界（信赖域反射法，或在现有 Levenberg–Marquardt 上加投影），并给出边界处的活动集与一阶最优性的后置条件。它本身对其他拟合也有用，所以可以单独拎出来先做，不必等 BMD。
+  - **前置条件（v0.5.1 已完成）：给 `optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 加边界约束 `lb` / `ub`。** fastbmdR 的 Exp3、Exp4、Exp5、Power、Hill 都靠带边界的 nls（port 算法）拟合，例如 Power 的指数限定在 [0.999, 18]、Exp4 的 c ≥ 1。v0.5.1 按已有算子加选项处理（MINOR 升级，同 EXTRA_BUMP）：内核 `kernels::lsq` 加投影 Levenberg–Marquardt + 活动集（无界时仍走原 LM，逐位不变），输出 `bounds_used` / `active_bounds`，后置条件 `residual_small` 改为投影 KKT 残差 η^P、新增 `feasible`。BMD 现在可以直接用带边界的 `lsqcurvefit` / `lsqnonlin`。
   - 其他内核都已具备：F / t / χ² 分布（`kernels::dist`）、求根（`bracket`）、线性回归（`kernels::linreg`）、表达式语言。BMD 与推迟的 ode15s、pdepe、bvp4c、griddata 没有共用的内核，它们带不带进 v0.5 不影响 BMD。
   - 开工前要查：EPA BMDS 3.x 能不能在这里装起来跑；装不了，就只能对照 R 的 drc / bmd 包，此时 golden 的参考不是 BMDS，要在 profile 里照实写。
 

@@ -1,15 +1,17 @@
-# Parity test spec — optim.lsq.lsqnonlin 0.4.0 (AEOI v0.4.40-draft)
+# Parity test spec — optim.lsq.lsqnonlin 0.6.0 (AEOI v0.5.1-draft)
 operator: optim.lsq.lsqnonlin
 references:
   - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_lsq.py,
      golden_store: "golden/mpmath/optim.lsq.lsqnonlin/0.4.0/*.json", note: "constructed problems with a known minimiser; NOT MATLAB output"}
-  - {engine: scipy, version: "scipy.optimize.least_squares (method=lm)", role: dev_reference, status: active, note: "V-11 cross-check only"}
+  - {engine: scipy, version: "scipy.optimize.least_squares (method=lm unbounded, method=trf with bounds)", role: dev_reference, status: active, note: "V-11 cross-check only"}
   - {engine: MATLAB, role: ground_truth, status: planned}
 runner: "cargo test --release -p aeoi-numeric --test parity_lsq"
 tolerance_class: T2
 compare:
   x: {against: known minimiser, bound: "max|Δx|/max(1, |x*|) ≤ 1e-8"}
   residual: "recomputed from the expressions at the returned x"
+  bounds: "x within lb ≤ x ≤ ub (1e-9 relative); bounds_used echoes the effective lb/ub; active_bounds = lower/upper/fixed (0-based) recomputed from x"
+  stationarity: "projected η^P = ‖g^P‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1) ≤ 1e-8 (E-11b); unbounded reduces to η"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_lsqnonlin)
   x: "as above"
-  recomputed: "the runner evaluates the residuals at the returned x, matches the returned residual, and checks the stationarity residual η ≤ 1e-6 (E-11b)"
+  recomputed: "the runner evaluates the residuals at the returned x, matches the returned residual, checks feasibility, active set and bounds echo, and checks the projected stationarity residual η^P ≤ 1e-6 (E-11b) with a finite-difference Jacobian"

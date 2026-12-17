@@ -1,4 +1,5 @@
-//! Unconstrained nonlinear least squares by Levenberg–Marquardt (spec 10.61 LN-3).
+//! Nonlinear least squares by Levenberg–Marquardt (spec 10.61 LN-3): the unconstrained
+//! solver and a box-constrained projected variant sharing the same thin-SVD step.
 //! Each damped step uses the shared thin SVD kernel (`svd_thin`, RI-1). The Jacobian is supplied by
 //! the caller (lsqnonlin / lsqcurvefit: forward-mode automatic differentiation, same rule as fsolve FS-2).
 //! Matrices are row-major m×n. This kernel does not handle bounds (trust-region-reflective is later).
@@ -57,6 +58,54 @@ pub fn stationarity(j: &[f64], r: &[f64], m: usize, n: usize) -> f64 {
     let g = jt_times(j, r, m, n);
     let rn = n2(r);
     n2(&g) / (frobenius(j) * rn + rn + 1.0)
+}
+
+/// KKT active set at a feasible x: variables fixed by lb == ub, variables at a finite lower
+/// bound, and variables at a finite upper bound (0-based, ascending; a fixed variable is only
+/// listed under `fixed`). "At bound" is exact; the projected LM clips accepted steps exactly to
+/// the bounds.
+pub fn active_bounds(x: &[f64], lb: &[f64], ub: &[f64]) -> (Vec<usize>, Vec<usize>, Vec<usize>) {
+    let mut lo = Vec::new();
+    let mut up = Vec::new();
+    let mut fx = Vec::new();
+    for i in 0..x.len() {
+        if lb[i] == ub[i] {
+            fx.push(i);
+        } else if lb[i].is_finite() && x[i] <= lb[i] {
+            lo.push(i);
+        } else if ub[i].is_finite() && x[i] >= ub[i] {
+            up.push(i);
+        }
+    }
+    (lo, up, fx)
+}
+
+/// Projected gradient g^P = Jᵀr with the outward components on active bounds zeroed:
+/// g_i^P = 0 when x_i = lb_i and g_i > 0, when x_i = ub_i and g_i < 0, or when lb_i = ub_i.
+pub fn projected_gradient(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f64], m: usize, n: usize) -> Vec<f64> {
+    let g = jt_times(j, r, m, n);
+    (0..n)
+        .map(|i| {
+            if lb[i] == ub[i] {
+                0.0
+            } else if lb[i].is_finite() && x[i] <= lb[i] && g[i] > 0.0 {
+                0.0
+            } else if ub[i].is_finite() && x[i] >= ub[i] && g[i] < 0.0 {
+                0.0
+            } else {
+                g[i]
+            }
+        })
+        .collect()
+}
+
+/// First-order optimality residual for box constraints (E-11b): the unconstrained η with
+/// Jᵀr replaced by the projected gradient g^P. It reduces exactly to `stationarity` when no
+/// bound is finite.
+pub fn projected_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f64], m: usize, n: usize) -> f64 {
+    let gp = projected_gradient(j, r, x, lb, ub, m, n);
+    let rn = n2(r);
+    n2(&gp) / (frobenius(j) * rn + rn + 1.0)
 }
 
 /// κ₂(J) = σ_max / σ_min over the positive singular values; `None` when the rank is 0.
@@ -212,6 +261,162 @@ pub fn levenberg_marquardt(
     }
     if !converged && !stalled && !svd_failed && iters >= max_iter {
         // hit the iteration cap
+    }
+    Ok(LsqSolution { x, residual: r, jacobian: j, iters, evals, damping, converged, stalled, svd_failed, singular_values })
+}
+
+/// Box-constrained projected Levenberg–Marquardt from a feasible x0.
+///
+/// At each iteration the variables that are at a bound with the negative gradient pointing
+/// outward (plus fixed variables lb == ub) are held; the LM step is computed on the free columns
+/// of J only, the trial point is clipped to [lb, ub], and the step is accepted when it lowers
+/// ½‖r‖² with a positive model-reduction ratio. Convergence uses the projected gradient:
+/// ‖g^P‖_∞ ≤ 1e-8·max(1, ‖r‖_∞) or the projected η ≤ 1e-8 (E-11b); the same thresholds as the
+/// unconstrained solver. The unconstrained `levenberg_marquardt` is used unchanged when every
+/// bound is infinite, so existing results stay bitwise identical.
+pub fn levenberg_marquardt_bounded(
+    fj: &mut dyn FnMut(&[f64]) -> (Vec<f64>, Vec<f64>),
+    x0: Vec<f64>,
+    r0: Vec<f64>,
+    j0: Vec<f64>,
+    lb: &[f64],
+    ub: &[f64],
+    max_iter: usize,
+    check: &dyn Fn() -> Result<(), OpError>,
+) -> Result<LsqSolution, OpError> {
+    if !(0..x0.len()).any(|i| lb[i].is_finite() || ub[i].is_finite()) {
+        return levenberg_marquardt(fj, x0, r0, j0, max_iter, check);
+    }
+    let n = x0.len();
+    let m = r0.len();
+    debug_assert_eq!(j0.len(), m * n);
+    let (mut x, mut r, mut j) = (x0, r0, j0);
+    let mut evals = 0usize;
+    let mut iters = 0usize;
+    let mut phi = half_sq(&r);
+    let mut lambda = 0.0;
+    let mut lambda_init = false;
+    let mut nu = 2.0;
+    let mut damping = 0.0;
+    let mut converged = false;
+    let mut stalled = false;
+    let mut svd_failed = false;
+    let mut singular_values: Vec<f64> = Vec::new();
+
+    while iters < max_iter {
+        check()?;
+        if r.iter().all(|&v| v == 0.0) {
+            converged = true;
+            break;
+        }
+        let g = jt_times(&j, &r, m, n);
+        let gp = projected_gradient(&j, &r, &x, lb, ub, m, n);
+        let rinf = ninf(&r).max(1.0);
+        let eta = projected_stationarity(&j, &r, &x, lb, ub, m, n);
+        if ninf(&gp) <= GTOL * rinf || eta <= 1e-8 {
+            converged = true;
+            break;
+        }
+        iters += 1;
+        // Variables held by an active bound whose gradient pushes outward, plus fixed variables.
+        let blocked: Vec<bool> = (0..n)
+            .map(|i| lb[i] == ub[i] || (lb[i].is_finite() && x[i] <= lb[i] && g[i] > 0.0) || (ub[i].is_finite() && x[i] >= ub[i] && g[i] < 0.0))
+            .collect();
+        let free: Vec<usize> = (0..n).filter(|&i| !blocked[i]).collect();
+        if free.is_empty() {
+            stalled = true;
+            break;
+        }
+        // Reduced Jacobian on the free variables.
+        let nf = free.len();
+        let mut jf = vec![0.0; m * nf];
+        for row in 0..m {
+            for (c, &col) in free.iter().enumerate() {
+                jf[row * nf + c] = j[row * n + col];
+            }
+        }
+        let Some(svd) = svd_thin(&jf, m, nf, check)? else {
+            svd_failed = true;
+            break;
+        };
+        singular_values = svd.s.clone();
+        let smax = svd.s.first().copied().unwrap_or(0.0);
+        if !lambda_init {
+            lambda = LAMBDA0 * (smax * smax).max(1.0);
+            if lambda == 0.0 {
+                lambda = LAMBDA0;
+            }
+            damping = lambda;
+            lambda_init = true;
+        }
+        let df = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, nf);
+        let mut d = vec![0.0; n];
+        for (c, &col) in free.iter().enumerate() {
+            d[col] = df[c];
+        }
+        if !d.iter().all(|v| v.is_finite()) {
+            lambda *= nu;
+            nu *= 2.0;
+            if lambda > LAMBDA_CAP * smax.max(1.0).powi(2) {
+                stalled = true;
+                break;
+            }
+            continue;
+        }
+        let x_try: Vec<f64> = x.iter().enumerate().map(|(i, &v)| (v + d[i]).clamp(lb[i], ub[i])).collect();
+        let d_eff: Vec<f64> = x_try.iter().zip(&x).map(|(a, b)| a - b).collect();
+        let deff_inf = ninf(&d_eff);
+        if deff_inf == 0.0 {
+            stalled = true;
+            break;
+        }
+        // Model reduction for the clipped step: −gᵀd − ½‖Jd‖².
+        let jd = j_times(&j, &d_eff, m, n);
+        let pred = -dot(&g, &d_eff) - 0.5 * dot(&jd, &jd);
+        let cap = LAMBDA_CAP * smax.max(1.0).powi(2);
+        if !pred.is_finite() || pred <= 0.0 || lambda > cap {
+            lambda *= nu;
+            nu *= 2.0;
+            if lambda > cap {
+                stalled = true;
+                break;
+            }
+            continue;
+        }
+        let (r_try, j_try) = fj(&x_try);
+        evals += 1;
+        if r_try.iter().chain(j_try.iter()).any(|v| !v.is_finite()) {
+            lambda *= nu;
+            nu *= 2.0;
+            if lambda > cap {
+                stalled = true;
+                break;
+            }
+            continue;
+        }
+        let phi_try = half_sq(&r_try);
+        let actual = phi - phi_try;
+        let rho = actual / pred;
+        if rho > 0.0 {
+            x = x_try;
+            r = r_try;
+            j = j_try;
+            phi = phi_try;
+            damping = lambda;
+            let t = (2.0 * rho - 1.0).max(-1.0);
+            lambda *= (1.0 / 3.0_f64).max(1.0 - t * t * t);
+            if lambda == 0.0 {
+                lambda = LAMBDA0 * f64::EPSILON;
+            }
+            nu = 2.0;
+        } else {
+            lambda *= nu;
+            nu *= 2.0;
+            if lambda > cap {
+                stalled = true;
+                break;
+            }
+        }
     }
     Ok(LsqSolution { x, residual: r, jacobian: j, iters, evals, damping, converged, stalled, svd_failed, singular_values })
 }

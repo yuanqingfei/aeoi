@@ -1296,3 +1296,17 @@ fn ellip_example() {
     assert_eq!(er["error"]["code"], "E.VALIDATION.RANGE");
     assert_eq!(er["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
 }
+
+#[test]
+fn lsq_bounded_example() {
+    for (op, want_active) in [("optim.lsq.lsqnonlin", "lower"), ("fit.nonlinear.lsqcurvefit", "upper")] {
+        let dir = format!("examples/{op}");
+        let env = call(op, &read(&format!("{dir}/request.bounded.json")));
+        assert_eq!(env["status"], "ok", "{op}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.bounded.json")), &format!("{op} bounded: bitwise example"));
+        assert_eq!(env["trust"]["checks"]["feasible"], true);
+        assert_eq!(env["trust"]["checks"]["residual_small"], true);
+        assert!(!env["result"]["active_bounds"][want_active].as_array().unwrap().is_empty(), "{op}: expected an active {want_active} bound: {}", env["result"]["active_bounds"]);
+        assert!(env["result"]["bounds_used"]["lb"].is_array() && env["result"]["bounds_used"]["ub"].is_array());
+    }
+}

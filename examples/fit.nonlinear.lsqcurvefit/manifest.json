@@ -1,33 +1,34 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.nonlinear.lsqcurvefit",
-  "version": "0.5.0",
-  "title": "Nonlinear curve fitting",
-  "description": "非线性曲线拟合（= MATLAB lsqcurvefit 的无约束、标量、一维自变量情形）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。算法、雅可比、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。本版本同样没有 lb / ub 字段。",
+  "version": "0.6.0",
+  "title": "Nonlinear curve fitting with optional bounds",
+  "description": "非线性曲线拟合（= MATLAB lsqcurvefit 的标量、一维自变量形式）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。可选 lb / ub（与 optim.lsq.lsqnonlin 相同；缺省无界；p0 必须在界内）；算法、雅可比、活动集、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。",
   "category": "analysis",
   "tags": [
     "fitting",
     "nonlinear",
     "lsqcurvefit",
     "curve-fit",
-    "levenberg-marquardt"
+    "levenberg-marquardt",
+    "bounded"
   ],
   "applicability": {
     "preconditions": [
       "模型为标量、自变量为一维",
-      "p0 由调用方给出",
-      "本版本无约束"
+      "p0 由调用方给出且在 [lb, ub] 内",
+      "lb / ub 可分别省略；允许固定参数 lb == ub"
     ],
     "not_for": [
       "多元自变量或向量值模型",
-      "有界问题（同 lsqnonlin）",
       "加权拟合",
-      "用户提供的雅可比或有限差分"
+      "用户提供的雅可比或有限差分",
+      "全局极小的保证"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "把每个数据点上的 r_i = F(p, xdata_i) − ydata_i 交给与 lsqnonlin 同一个 Levenberg–Marquardt 内核（10.61 LN-3、LN-4、LN-5，不得另写一套判据）。对参数做自动微分得到 ∂F/∂p；J 的第 i 行是该点的梯度。输出另给 yfit = F(x, xdata)",
+    "algorithm": "把每个数据点上的 r_i = F(p, xdata_i) − ydata_i 交给与 lsqnonlin 同一个 Levenberg–Marquardt 内核（10.61 LN-3、LN-4、LN-5，不得另写一套判据）；有界时走同一个投影 LM + 活动集，无界时逐位不变。对参数做自动微分得到 ∂F/∂p；J 的第 i 行是该点的梯度。输出另给 yfit = F(x, xdata)、bounds_used 与 active_bounds",
     "references": [
       {
         "type": "paper",
@@ -85,11 +86,13 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.5.0/credentials",
+  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
+    "E.VALIDATION.RANGE",
     "E.VALIDATION.EXPRESSION",
+    "E.DOMAIN.INFEASIBLE",
     "E.NUMERICAL.NON_FINITE_EVALUATION",
     "E.NUMERICAL.NO_CONVERGENCE",
     "E.RESOURCE.INPUT_TOO_LARGE",
@@ -122,13 +125,18 @@
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
+        "id": "feasible_p0",
+        "statement": "p0 在 [lb, ub] 内；lb ≤ ub（允许固定参数）",
+        "enforced_by": "error:E.VALIDATION.RANGE"
+      },
+      {
         "id": "converges",
-        "statement": "从 p0 出发收敛到驻点",
+        "statement": "从 p0 出发收敛到驻点（有界时为投影驻点）",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "stationary",
-        "statement": "驻定残差 η ≤ 1e-8（E-11b）",
+        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
         "enforced_by": "check:residual_small"
       },
       {
@@ -143,10 +151,12 @@
     },
     "postconditions": [
       "residual_small",
+      "feasible",
       "all_finite"
     ],
     "coverage": {
       "residual_small": "full",
+      "feasible": "full",
       "all_finite": "full"
     },
     "guards": {
@@ -155,7 +165,13 @@
         "/solution",
         "/residual",
         "/resnorm",
-        "/yfit"
+        "/yfit",
+        "/active_bounds"
+      ],
+      "feasible": [
+        "/x",
+        "/bounds_used",
+        "/active_bounds"
       ],
       "all_finite": [
         "/x",
@@ -163,6 +179,9 @@
         "/resnorm",
         "/yfit"
       ]
-    }
+    },
+    "nonfinite_allowed": [
+      "/bounds_used"
+    ]
   }
 }

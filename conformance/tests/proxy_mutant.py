@@ -584,6 +584,28 @@ def m_lsqcurvefit_yfit_wrong(r):
     r["yfit"] = [v * (1 + 1e-4) if isinstance(v, (int, float)) else v for v in r["yfit"]]
 
 
+def m_lsqnonlin_active_wrong(r):           # drop one reported active bound
+    ab = r.get("active_bounds") or {}
+    for k in ("lower", "upper", "fixed"):
+        if ab.get(k):
+            ab[k] = ab[k][:-1]
+            return
+
+
+def m_lsqnonlin_bounds_wrong(r):           # mis-echo bounds_used
+    bu = r.get("bounds_used") or {}
+    if isinstance(bu.get("lb"), list) and bu["lb"]:
+        bu["lb"][0] = 123.0
+
+
+def m_lsqcurvefit_active_wrong(r):         # drop one reported active bound
+    m_lsqnonlin_active_wrong(r)
+
+
+def m_lsqcurvefit_bounds_wrong(r):         # mis-echo bounds_used
+    m_lsqnonlin_bounds_wrong(r)
+
+
 def m_lsqlin_x_scaled(r):
     r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
 
@@ -1330,8 +1352,12 @@ MUTANTS = {
     "quantile_type7": ("stats.describe.quantile", m_quantile_type7),
     "lsqnonlin_x_shifted": ("optim.lsq.lsqnonlin", m_lsqnonlin_x_shifted),
     "lsqnonlin_residual_zeroed": ("optim.lsq.lsqnonlin", m_lsqnonlin_residual_zeroed),
+    "lsqnonlin_active_wrong": ("optim.lsq.lsqnonlin", m_lsqnonlin_active_wrong),
+    "lsqnonlin_bounds_wrong": ("optim.lsq.lsqnonlin", m_lsqnonlin_bounds_wrong),
     "lsqcurvefit_x_shifted": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_x_shifted),
     "lsqcurvefit_yfit_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_yfit_wrong),
+    "lsqcurvefit_active_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_active_wrong),
+    "lsqcurvefit_bounds_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_bounds_wrong),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", m_lsqlin_x_scaled),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", m_lsqlin_resnorm_wrong),
     "fir1_b_scaled": ("signal.design.fir1", m_fir1_b_scaled),

@@ -10,7 +10,9 @@
     "iterations",
     "evaluations",
     "damping",
-    "jacobian"
+    "jacobian",
+    "bounds_used",
+    "active_bounds"
   ],
   "properties": {
     "x": {
@@ -41,6 +43,40 @@
     },
     "jacobian": {
       "const": "automatic_differentiation"
+    },
+    "bounds_used": {
+      "type": "object",
+      "description": "实际使用的 lb、ub（缺省为 ±Inf；无界为字符串 \"-Inf\" / \"Inf\"）"
+    },
+    "active_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lower",
+        "upper",
+        "fixed"
+      ],
+      "properties": {
+        "lower": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "upper": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "description": "0-based 活动集：在有限下界 / 上界上的变量、以及 lb = ub 的固定变量（固定变量只列在 fixed）"
     }
   }
 }

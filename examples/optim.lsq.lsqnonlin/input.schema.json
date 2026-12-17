@@ -51,7 +51,43 @@
       "minItems": 1,
       "maxItems": 200,
       "x-aeoi-provenance": "supplied",
-      "description": "初值，按 unknowns 的顺序（由用户给出；不同初值可能收敛到不同的驻点）"
+      "description": "初值，按 unknowns 的顺序（由用户给出；不同初值可能收敛到不同的驻点）；必须在 [lb, ub] 内"
+    },
+    "lb": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              "Inf",
+              "-Inf"
+            ]
+          }
+        ]
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB）"
+    },
+    "ub": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              "Inf",
+              "-Inf"
+            ]
+          }
+        ]
+      },
+      "x-aeoi-provenance": "supplied",
+      "description": "上界 [n]，无界写 \"Inf\""
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
