@@ -20,7 +20,7 @@ print(json.dumps({
     "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     "name": "io.github.yuanqingfei/aeoi",
     "title": "AEOI engineering operators",
-    "description": "Engineering computations with evidence: control, FFT, ODE; checked accuracy, replayable receipts.",
+    "description": "Engineering computation with evidence: 101 MATLAB-style operators, checked accuracy, receipts.",
     "version": version,
     "repository": {"url": "https://github.com/yuanqingfei/aeoi", "source": "github"},
     "packages": [{
@@ -30,4 +30,4 @@ print(json.dumps({
         "transport": {"type": "stdio"},
     }],
 }, indent=2))
-assert len("Engineering computations with evidence: control, FFT, ODE; checked accuracy, replayable receipts.") <= DESC_MAX
+assert len("Engineering computation with evidence: 101 MATLAB-style operators, checked accuracy, receipts.") <= DESC_MAX

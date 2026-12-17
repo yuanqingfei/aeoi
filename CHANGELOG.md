@@ -2,6 +2,19 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.5.0（2026-12-16，发布版）
+
+作者同意发布（2026-12-16）。v0.5 的目标清单（规范 12.3，`roadmap/targets.py`）的 111 个 MATLAB 函数全部覆盖，由 101 个 AEOI 算子提供；griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后。上一个正式发布是 v0.4.41（70 个算子）。发布前复核与修正见 v0.4.68。
+
+| 位置 | 改动 |
+|---|---|
+| 规范文件头、冻结条件、12.2 | 版本 v0.5.0（去掉 draft）；线协议标识仍为 `aeoi/0.4`，规范文件名仍为 `spec-v0.4.md`（协议没有不兼容改动）；12.2 记下一步：剂量-反应 / BMD，再做推迟的大项 |
+| `rust/Cargo.toml` | 工作区版本 0.3.0 → 0.5.0（MCP `serverInfo.version`、`operator.build` 字符串）；各算子自己的版本不变 |
+| `tools/write_mcpb_manifest.py`、`tools/write_server_json.py`、`release/NOTES.md` | 描述从“control、FFT、ODE”改为覆盖的全部领域与算子数 |
+| README、AGENTS、HANDOFF | 最新发布 v0.5.0；不再写“等待发布指令” |
+
+发布由 tag `v0.5.0` 触发 `release` 工作流：五个平台各自构建、跑全部测试与一致性套件，比较全部 golden 请求的 output_hash（M-7a）；通过后发 GitHub Release（压缩包、`aeoi.mcpb`、SHA256SUMS、构建来源证明）并登记官方 MCP 注册表。
+
 ## v0.4.68-draft（2026-12-16）
 
 起因：发布 v0.5 前复核第 26–30 批（balreal；minreal、d2c；rlocus、decimate；ellip；lsim 的 initial、nichols，都由 DeepSeek Harness 实现）。全套验证在复核前通过（一致性 2987/0/204）。rlocus、decimate、ellip、nichols、lsim initial 与 numpy / scipy / python-control 对照无误（ellip 20 阶以上如实标为未验证）。balreal、minreal、d2c 有正确性问题；复核时还发现三处早已存在、经新算子暴露的问题。

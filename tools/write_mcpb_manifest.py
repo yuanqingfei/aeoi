@@ -35,7 +35,7 @@ manifest = {
     "name": "aeoi",
     "display_name": "AEOI engineering operators",
     "version": version,
-    "description": "Engineering computations with evidence: control (bode, step, lqr, margin, pidtune, …), FFT and ODE initial value problems. Every result carries units, accuracy, post-condition checks and a replayable receipt.",
+    "description": "Engineering computations with evidence: 101 operators covering 111 common MATLAB functions — control, signal processing, linear algebra, optimization, fitting, calculus and ODEs, statistics. Every result carries units, accuracy, post-condition checks and a replayable receipt.",
     "long_description": "AEOI (AI Engineering Operator Interface Spec) is a semantic layer on top of MCP for engineering computation. "
                         "Each tool returns an envelope with the result, its tolerance class, which post-conditions were checked, "
                         "which fields are unreliable, structured errors with remediation patches, and a receipt that `aeoi_verify` can replay. "
@@ -47,7 +47,7 @@ manifest = {
     "documentation": "https://github.com/yuanqingfei/aeoi/blob/main/spec-v0.4.md",
     "support": "https://github.com/yuanqingfei/aeoi/issues",
     "license": "MIT OR Apache-2.0",
-    "keywords": ["engineering", "control", "bode", "lqr", "pid", "fft", "ode", "numerical", "reproducible"],
+    "keywords": ["engineering", "matlab", "control", "signal", "linear-algebra", "optimization", "statistics", "ode", "numerical", "reproducible"],
     "server": {
         "type": "binary",
         "entry_point": "server/aeoi-mcp",

@@ -1,4 +1,4 @@
-AEOI reference implementation: an MCP server for engineering computation (control, FFT, ODE) whose results carry accuracy, post-condition checks and replayable receipts. What changed in this version: the Changelog (chapter 13) of [`spec-v0.4.md`](https://github.com/yuanqingfei/aeoi/blob/main/spec-v0.4.md). Reference values come from python-control, numpy, scipy and mpmath, not from MATLAB.
+AEOI reference implementation: an MCP server for engineering computation whose results carry accuracy, post-condition checks and replayable receipts. v0.5.0 has 101 operators covering the 111 most common MATLAB functions of the v0.5 target list (control, signal processing, linear algebra, optimization, fitting, calculus and ODEs, statistics). What changed in this version: the Changelog (chapter 13) of [`spec-v0.4.md`](https://github.com/yuanqingfei/aeoi/blob/main/spec-v0.4.md). Reference values come from python-control, numpy, scipy and mpmath, not from MATLAB.
 
 ## Install
 
