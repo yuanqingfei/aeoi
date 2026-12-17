@@ -553,9 +553,14 @@ mod tests {
     }
 
     #[test]
-    fn lsqnonlin_rejects_bounds_as_schema() {
-        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x - 1"], "x0": [0.0], "lb": [0.0]}), &HostCtx::default());
-        assert_eq!(e["error"]["code"], "E.VALIDATION.SCHEMA", "{e}");
+    fn lsqnonlin_bounds_lb_only_and_infeasible() {
+        // v0.5.1: lb / ub are accepted; a lower bound alone works, lb > ub is a domain error.
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x + 1"], "x0": [0.0], "lb": [0.0]}), &HostCtx::default());
+        assert!(e["status"].as_str().unwrap().starts_with("ok"), "{e}");
+        assert_eq!(e["result"]["x"][0].as_f64().unwrap(), 0.0, "{e}");
+        assert_eq!(e["result"]["active_bounds"]["lower"], json!([0]), "{e}");
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x - 1"], "x0": [0.0], "lb": [1.0], "ub": [0.0]}), &HostCtx::default());
+        assert_eq!(e["error"]["code"], "E.DOMAIN.INFEASIBLE", "{e}");
     }
 
     #[test]
