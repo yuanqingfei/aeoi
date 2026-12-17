@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.balreal",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -157,7 +157,7 @@
     "method": {
       "id": "aeoi:balreal:ordered-schur-lyap-sqrt-balance",
       "routine": "balreal::solve (kernels::schur + sysalg::lyap_refined + kernels::svd + kernels::dense)",
-      "provenance": "aeoi://operators/control.lti.balreal/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.balreal/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -226,14 +226,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:427dafa64144dbd22826d7525514a5a20962bdb0fe6c52a26a622b56c5ddb776",
-      "result": "sha256:a22a47d571e24f10e7c6592a6b647d668b0a975a37e502e992d25f3934357947",
+      "request": "sha256:7fd93b7da0711b2d68a651398f97df4d0260423ddee85c15049d2683659b1994",
+      "result": "sha256:7278388fbd1fe4f30af0db2b10cf9fc556b7c174e8eb9e0d1feb7e1bdc5f4e48",
       "output_hash": "sha256:44a3d3dd982b95334da461918bb3bf09618c80753de4d4bb896f89d3b4794aa8",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.balreal@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.balreal@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

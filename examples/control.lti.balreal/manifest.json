@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.balreal",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Balanced state-space realization",
   "description": "平衡状态空间实现（= MATLAB [sysb, g, TL, TR] = balreal(sys) 的缺省形式）：稳定部分做 Gramian 平衡，TL 与 TR 为全阶互逆状态变换，g 为 Hankel 奇异值。稳定 / 不稳定按严格稳定划分（连续 Re λ < 0，离散 |λ| < 1）；不稳定及边界模态只做稳定 / 不稳定分离、不做平衡，g 对应位置为 Inf，状态排在稳定块之后（g = [稳定 Hankel 奇异值降序…, Inf…]），并发 W.DOMAIN.UNSTABLE_SYSTEM。要求输入实现最小（不可控 / 不可观报 E.DOMAIN.NONMINIMAL_REALIZATION）；tf/zpk 先转成可控标准型（MIMO 为块对角非最小实现，通常会被判非最小）。TL/TR 不是唯一：一致性只验证 TL·TR=I、相似关系与平衡 Gramian，不要求逐元素等于某个参考实现。",
   "category": "analysis",
@@ -114,7 +114,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.balreal/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.lti.balreal/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -2,6 +2,40 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.4.68-draft（2026-12-16）
+
+起因：发布 v0.5 前复核第 26–30 批（balreal；minreal、d2c；rlocus、decimate；ellip；lsim 的 initial、nichols，都由 DeepSeek Harness 实现）。全套验证在复核前通过（一致性 2987/0/204）。rlocus、decimate、ellip、nichols、lsim initial 与 numpy / scipy / python-control 对照无误（ellip 20 阶以上如实标为未验证）。balreal、minreal、d2c 有正确性问题；复核时还发现三处早已存在、经新算子暴露的问题。
+
+**发现的问题**
+
+1. **最小性按 Krylov 矩阵的秩判定，不随时间尺度不变。** `balreal`（BL-4）与 `minreal`（MN-3）都对 `[B, AB, …, A^{n−1}B]` 做 SVD：A 乘 1e8（或 1e-8）时，`balreal` 对最小系统报 `E.DOMAIN.NONMINIMAL_REALIZATION`，`minreal` 把 3 阶最小系统删成 1 阶且 claim 为 verified；40 阶随机最小系统被 `minreal` 删到 4 阶，`balreal` 报非最小；量级跨度大的 5 阶系统同样出错。
+2. **`logm` 对接近 I 的实矩阵返回 c128。** 复特征值对的矩阵 `A_d = e^{A·Ts}`（Ts = 1e-4）的主对数是实矩阵，但“`‖Im L‖ > 10·n·u·‖L‖` 则返回复数”的判据把复 Schur 的舍入（量级 u·‖A‖，而 ‖L‖ ≪ ‖A‖）当成了真实虚部；`d2c` 因而对 Ts ≤ 1e-4 的 zoh / foh 报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`。（早已存在于 `linalg.func.logm`，v0.4.55。）
+3. **增广矩阵指数在 B 块主导时丢失 A。** `kernels::timeresp::hold`（c2d、lsim、step、impulse、stepinfo、d2c 共用）：`‖B·h‖ ≫ max(‖A·h‖, 1)` 时 expm 平方很多次，A 的贡献被舍掉——`A = −1e-100、dt = 1e99` 的 lsim 输出恒为 C·x0（应按 e^{−0.1k}、e^{−0.2k} 衰减），claim 为 verified；`A = −1e-10、dt = 1e9` 相对误差 2.4e-8。（早已存在，v0.4.5 起。）
+4. **`ctrb_obsv` 在 `A^k B` 溢出时 panic。** 4 阶系统的 A 乘 1e150 时数值秩排序遇到 NaN（`partial_cmp().unwrap()`），被框架兜底为 `E.INTERNAL.PANIC`；`balreal` 经同一函数也 panic。（早已存在。）
+5. `minreal` 的 `response_consistent` 测试频率以 1 为下限：A·1e-8 时 9 个测试点都远高于极点，G ≈ C·B/s 只剩相消噪声，正确的约化被判失败。
+
+**规范与实现改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | `aeoi-core::sysalg::ctrb_staircase`（新函数，不新增内核） | 可控性阶梯形（同 MATLAB `ctrbf` / `minreal`）：对 B、再对 A 的次对角块逐块 SVD 与正交变换；B 块的秩阈值相对 ‖B‖_F，A 的块相对 ‖A‖_F，A、B 各自乘任何常数结论不变。单元测试覆盖 A 乘 1e±8、1e±150、B 乘 1e100 |
+| 2 | 10.91 MN-3 / MN-4 / MN-5 / MN-7，`minreal` | Kalman 分解与最小性改用阶梯形；`response_consistent` 的测试频率跟随极点（`sysalg::response_discrepancy_floor`，`convert` 仍用原函数，结果不变） |
+| 3 | 10.90 BL-4，`balreal` | 最小性改用阶梯形（相对阈值 `1e3·n·ε`） |
+| 4 | 10.84 LG-4，`kernels::logm` | 实矩阵没有负实轴特征值时一律返回 f64（主对数是实矩阵，Higham 定理 1.31；同 MATLAB），c128 只在有负实轴特征值时返回 |
+| 5 | 10.08（c2d 的说明，适用于所有调用 `hold` 的算子），`kernels::timeresp::hold` | `‖B·h‖₁ > max(‖A·h‖₁, 1)` 时把 B·h 块除以精确的 2 的幂 σ，结果的 Γ 块乘回 σ（指数的首块行对 B 块线性）；σ = 1 时逐位不变（单元测试核对） |
+| 6 | 10.06，`ctrb_obsv` | Krylov 矩阵非有限时报 `E.NUMERICAL.OVERFLOW`（manifest 增登记）；排序改用 `total_cmp` |
+| 7 | 一致性规则 `rule_minreal` | 最小性改用独立实现的阶梯形维数（Python）；响应比较的测试点跟随极点 |
+| 8 | golden | minreal、balreal 各加 A 乘 1e8 / 1e-8 两例（真值取自未缩放系统，balreal 的 g 用 60 位 mpmath 核对后按 1/s 换算）；d2c 加 Ts = 1e-4 的 zoh / foh；logm 加 `near_identity_rotation`。用原环境（py 3.10.13、numpy 1.26.3、scipy 1.12.0）生成，其余文件不变 |
+| 9 | 版本（G-3，PATCH，`EXTRA_BUMP_68`） | balreal 0.5.1、minreal 0.5.1、d2c 0.5.1、logm 0.5.2、c2d 0.4.2、lsim 0.6.1、step 0.3.2、impulse 0.4.2、stepinfo 0.4.2、ctrb_obsv 0.4.2 |
+
+**复核后的探针**：minreal 对随机非最小系统、A 乘 1e±8 / 1e±100、B·1e100 C·1e-100、量级跨度大的 5 阶、40 阶随机最小系统都给出正确阶数，响应误差 ≤ 1e-15；balreal 的 g 与 60 位 mpmath 相对差 ≤ 8e-10（7 阶随机系统最小 Hankel 奇异值），A 乘 1e±8、1e±20、1e-150、1e150 都正确；d2c 的 Ts = 1e-8 … 10 都返回（Ts = 1e-8 时误差 1.4e-8，与问题本身的条件数相称；Ts = 10 时极点虚部超过 Nyquist，按 MATLAB 取主分支，c2d 往返误差 2e-17）。
+
+**已知限制（如实报错，未改）**：balreal 在 A 乘 1e±100 时稳定 / 不稳定子空间分离报 `E.NUMERICAL.NO_CONVERGENCE`，B 乘 1e100 且 C 乘 1e-100 时 Gramian 残差溢出报同一错误，`control.math.lyap` 在 A 乘 1e±100 时同样不收敛；40 阶随机系统的最小 Hankel 奇异值低于 u·g_max，balreal 报 `E.NUMERICAL.SINGULAR`；d2c 在 A_d 的特征值相对小于 u（例如 Ts = 100 时 e^{−231}）时按奇异处理。
+
+**结果**
+
+- 一致性 2994 通过 / 0 失败 / 204 跳过（3198 例）；变异测试 195 种全部按预期；`cargo test --workspace --release`、`validate_examples.py`、`write_manifests.py` 均退出码 0。
+
 ## v0.4.67-draft（2026-12-16）
 
 起因：第 30 批（最后一批），第 7 层的 `initial`（MATLAB `initial`，roadmap 记为 `control.lti.lsim` 的 B 类选项）与 `control.lti.nichols`（SISO Nichols 图数据）。作者的决定（2026-12-16，一轮 AskUserQuestion）：`initial` 落在 `lsim`——`u` 可省略，省略时必须给 `x0`，按零输入；`time` 仍必填，`time.n` 或 `time.t_final` 给出网格；`x0` 仍只用于 ss；输出不变；`lsim` 升 0.6.0。`nichols`：SISO；`system` + `frequency`（与 bode 相同的 explicit / logspace 对象，rad/s 或 Hz）；`phase` 选项照搬 bode（unwrap 缺省 true、branch_center_deg 缺省 0）；输出 `w`、`magnitude_db`、`phase_deg`、`h`、`critical_point = {phase_deg: −180, magnitude_db: 0}`；不做 MIMO、自动选频或闭环稳定 / 裕度。**作者 2026-12-16 指示：最后一批做完后先不发布——不打 v0.5 tag、不触发 release。**

@@ -1,8 +1,8 @@
 # AEOI 跨实现一致性套件（v0.3）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.67-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.4.68-draft。
 
-**状态（2026-12-16，规范 v0.4.67-draft）**
+**状态（2026-12-16，规范 v0.4.68-draft）**
 
 - 90 / 101 个算子（89.1%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`d2c`、`minreal`、`rlocus`、`lsim`（含 initial）、`nichols`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`、`balreal`
@@ -12,8 +12,8 @@
   - 微积分与 ODE：`ode.ivp.solve`（含 ode23）、`integral`、`integral2`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`intlinprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`fitlm`、`distribution.eval`、`ttest`、`pca`
-- 参考实现（Rust）：2987 通过 / 0 失败 / 204 跳过（3191 例）。
-- 变异测试：第二实现 8 种缺陷；参考实现 195 种改写。全部 195 种在 v0.4.67 已在本地全量运行并按预期抓住或判定为等价（v0.4.63 的 176 种 + v0.4.64 的 6 种 + v0.4.65 的 5 种 + v0.4.66 的 4 种 + v0.4.67 的 4 种）。
+- 参考实现（Rust）：2994 通过 / 0 失败 / 204 跳过（3198 例）。
+- 变异测试：第二实现 8 种缺陷；参考实现 195 种改写。全部 195 种在 v0.4.68 已在本地全量运行并按预期抓住或判定为等价（v0.4.63 的 176 种 + v0.4.64 的 6 种 + v0.4.65 的 5 种 + v0.4.66 的 4 种 + v0.4.67 的 4 种）。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，764 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
@@ -60,10 +60,10 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.67-draft，在 x86_64-linux 上运行。结果是 2987 通过 / 0 失败 / 204 跳过，共 3191 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.4.68-draft，在 x86_64-linux 上运行。结果是 2994 通过 / 0 失败 / 204 跳过，共 3191 个用例：
 
-- 1711 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy / mpmath）；
-- 983 个来自 `golden/mpmath`（高精度或精确有理数真值）；
+- 1717 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy / mpmath）；
+- 984 个来自 `golden/mpmath`（高精度或精确有理数真值）；
 - 494 个由运行器派生，其中 393 个默认值用例、101 个方法选择用例（每个算子 1 个）。
 
 参考实现在 5 个平台上逐位相同（发布流水线比较 `output_hash`），在 wasm 上也与原生版逐位相同，所以这个结果不随平台变化。
@@ -107,13 +107,13 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | `optim.local.fminunc` | 14（mpmath，v0.4.50） | `stats.distribution.eval` | 44（mpmath，v0.4.51） |
 | `stats.test.ttest` | 23（mpmath，v0.4.51） | `signal.rate.resample` | 19（mpmath，v0.4.54） |
 | `stats.multivariate.pca` | 16（mpmath，v0.4.54） | | |
-| `linalg.func.sqrtm` | 28（mpmath，v0.4.55；4 例 v0.4.56） | `linalg.func.logm` | 28（mpmath，v0.4.55；4 例 v0.4.56） |
+| `linalg.func.sqrtm` | 28（mpmath，v0.4.55；4 例 v0.4.56） | `linalg.func.logm` | 29（mpmath，v0.4.55；4 例 v0.4.56；1 例 v0.4.68） |
 | `linalg.decomp.geig` | 38（mpmath，v0.4.57；v0.4.58 +2） | `stats.regression.fitlm` | 23（mpmath，v0.4.57） |
 | `optim.linear.intlinprog` | 44（python-control，v0.4.59；v0.4.63 空 intcon +1） | | |
 | `fit.poly.residue` | 32（python-control，v0.4.60；v0.4.61 +2；v0.4.63 重复极点按数值比较，+1 近重根） | `fit.poly.deconv` | 29（python-control，v0.4.60） |
-| `control.lti.balreal` | 24（python-control，v0.4.62；18 成功 + 6 错误） | | |
-| `control.lti.minreal` | 33（numpy，v0.4.64；28 成功 + 5 错误） | | |
-| `control.lti.d2c` | 32（scipy，v0.4.64；23 成功 + 9 错误） | | |
+| `control.lti.balreal` | 26（python-control，v0.4.62；20 成功 + 6 错误，2 例 v0.4.68） | | |
+| `control.lti.minreal` | 35（numpy，v0.4.64；30 成功 + 5 错误，2 例 v0.4.68） | | |
+| `control.lti.d2c` | 34（scipy，v0.4.64；25 成功 + 9 错误，2 例 v0.4.68） | | |
 | `control.analysis.rlocus` | 19（numpy，v0.4.65；13 成功 + 6 错误） | | |
 | `signal.rate.decimate` | 17（scipy，v0.4.65；11 成功 + 6 错误） | | |
 | `signal.design.ellip` | 25（scipy，v0.4.66；16 成功 + 9 错误） | | |

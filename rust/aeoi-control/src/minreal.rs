@@ -1,16 +1,15 @@
 //! control.lti.minreal — minimal realization / pole-zero cancellation (spec 10.91).
 //!
-//! State-space models: orthogonal Kalman decomposition via the SVD of the controllability matrix
-//! (reachable subspace) and, on the reachable part, the observability matrix. SISO tf/zpk: cancel
+//! State-space models: orthogonal Kalman decomposition by the controllability staircase form
+//! (`sysalg::ctrb_staircase`, as MATLAB ctrbf / minreal; v0.4.68) and, on the reachable part, the
+//! observability staircase. SISO tf/zpk: cancel
 //! pole-zero pairs within the relative tolerance. MIMO tf converts to its block-diagonal ss
 //! realization first and returns the minimal ss (spec 10.91 MN-2).
 use crate::check_states;
-use crate::ctrb_obsv::ctrb;
 use aeoi_core::error::{OpError, Warning};
-use aeoi_core::kernels::nalg::svd_thin;
 use aeoi_core::lti::{parse_lti, Lti, SsData, C64};
 use aeoi_core::matrix::dense_real;
-use aeoi_core::sysalg::{lti_json, response_discrepancy, tf2zpk, tf_normalize, zpk2tf};
+use aeoi_core::sysalg::{ctrb_staircase, lti_json, response_discrepancy_floor, tf2zpk, tf_normalize, zpk2tf};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use nalgebra::DMatrix;
 use serde_json::{json, Value};
@@ -24,30 +23,15 @@ pub struct MinrealInput {
     pub tol: f64,
 }
 
-fn rank_basis(m: &DMatrix<f64>, tol: f64) -> Option<(DMatrix<f64>, usize)> {
-    if m.nrows() == 0 || m.ncols() == 0 {
-        return Some((DMatrix::identity(m.nrows(), m.nrows()), 0));
-    }
-    let (s, u, _v) = svd_thin(m)?;
-    if s.is_empty() || s.iter().any(|x| !x.is_finite()) {
-        return None;
-    }
-    let thr = tol * s[0];
-    let r = s.iter().filter(|x| **x > thr).count();
-    Some((u, r))
-}
-
-fn rank_of(m: &DMatrix<f64>, tol: f64) -> Option<usize> {
-    rank_basis(m, tol).map(|(_, r)| r)
-}
-
 fn minimal_ss(ss: &SsData, tol: f64) -> Result<(SsData, DMatrix<f64>, usize), OpError> {
     let n = ss.a.nrows();
     if n == 0 {
         return Ok((ss.clone(), DMatrix::identity(0, 0), 0));
     }
-    let kc = ctrb(&ss.a, &ss.b);
-    let (uc, rc) = rank_basis(&kc, tol).ok_or_else(|| OpError::new("E.NUMERICAL.NO_CONVERGENCE", "可控性矩阵的 SVD 未收敛，无法做 Kalman 分解。", "检查系统尺度；可先缩放状态后重试。").path("/system/A"))?;
+    // Orthogonal staircase (MATLAB ctrbf / minreal), scale-invariant in A and B separately (v0.4.68:
+    // the SVD of the Krylov matrix [B AB … A^(n−1)B] is not, and reduced A·1e8 or a 40-state random
+    // minimal system to the wrong order).
+    let (uc, rc) = ctrb_staircase(&ss.a, &ss.b, tol).ok_or_else(|| OpError::new("E.NUMERICAL.NO_CONVERGENCE", "可控性矩阵的 SVD 未收敛，无法做 Kalman 分解。", "检查系统尺度；可先缩放状态后重试。").path("/system/A"))?;
     if rc == 0 {
         return Ok((SsData { a: DMatrix::zeros(0, 0), b: DMatrix::zeros(0, ss.b.ncols()), c: DMatrix::zeros(ss.c.nrows(), 0), d: ss.d.clone(), ts: ss.ts }, DMatrix::identity(n, n), n));
     }
@@ -58,8 +42,7 @@ fn minimal_ss(ss: &SsData, tol: f64) -> Result<(SsData, DMatrix<f64>, usize), Op
     let a_r = a1.view((0, 0), (rc, rc)).into_owned();
     let b_r = b1.rows(0, rc).into_owned();
     let c_r = c1.columns(0, rc).into_owned();
-    let ko = ctrb(&a_r.transpose(), &c_r.transpose());
-    let (uo, ro) = rank_basis(&ko, tol).ok_or_else(|| OpError::new("E.NUMERICAL.NO_CONVERGENCE", "可观性矩阵的 SVD 未收敛，无法做 Kalman 分解。", "检查系统尺度；可先缩放状态后重试。").path("/system/A"))?;
+    let (uo, ro) = ctrb_staircase(&a_r.transpose(), &c_r.transpose(), tol).ok_or_else(|| OpError::new("E.NUMERICAL.NO_CONVERGENCE", "可观性矩阵的 SVD 未收敛，无法做 Kalman 分解。", "检查系统尺度；可先缩放状态后重试。").path("/system/A"))?;
     if rc == n && ro == n {
         return Ok((ss.clone(), DMatrix::identity(n, n), 0));
     }
@@ -201,8 +184,8 @@ fn ss_is_minimal(ss: &SsData, tol: f64) -> bool {
     if n == 0 {
         return true;
     }
-    let rc = rank_of(&ctrb(&ss.a, &ss.b), tol);
-    let ro = rank_of(&ctrb(&ss.a.transpose(), &ss.c.transpose()), tol);
+    let rc = ctrb_staircase(&ss.a, &ss.b, tol).map(|(_, r)| r);
+    let ro = ctrb_staircase(&ss.a.transpose(), &ss.c.transpose(), tol).map(|(_, r)| r);
     rc == Some(n) && ro == Some(n)
 }
 
@@ -261,7 +244,7 @@ impl Operator for Minreal {
         };
         let mut out = out;
         tf_normalize(&mut out);
-        let resp = response_discrepancy(&sys, &out).unwrap_or(0.0);
+        let resp = response_discrepancy_floor(&sys, &out, 0.0).unwrap_or(0.0);
         let resp_tol = (10.0 * tol).max(1e-8);
         let minimal = out_is_minimal(&out, tol);
         let finite = lti_finite(&out) && removed <= 1000 && tol.is_finite() && tol > 0.0 && u_opt.as_ref().map(|u| u.iter().all(|x| x.is_finite())).unwrap_or(true);

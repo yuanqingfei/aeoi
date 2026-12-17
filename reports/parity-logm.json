@@ -1,7 +1,7 @@
 {
   "operator": "linalg.func.logm",
   "reference": "mpmath 50-digit Schur + inverse scaling and squaring of the stored f64 data; scipy.linalg.logm cross-check (V-11). Not MATLAB.",
-  "cases": 28,
+  "cases": 29,
   "error_cases": 7,
   "families": {
     "complex_input": 1,
@@ -14,6 +14,7 @@
     "log_of_expm": 4,
     "mixed_negative_and_rotation": 1,
     "near_identity": 1,
+    "near_identity_rotation": 1,
     "near_negative_axis_pair": 1,
     "negative_diagonal": 1,
     "negative_jordan": 1,
@@ -109,6 +110,13 @@
       "ratio": 0.08770278121877752,
       "iterations": 0,
       "residual": 1.7498852983938768e-15
+    },
+    {
+      "family": "near_identity_rotation",
+      "rel": 4.961553874624329e-16,
+      "ratio": 0.0232758876884758,
+      "iterations": 0,
+      "residual": 5.910592329548202e-16
     },
     {
       "family": "near_negative_axis_pair",

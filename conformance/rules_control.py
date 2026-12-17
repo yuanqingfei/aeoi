@@ -932,6 +932,33 @@ def _minreal_cancel_count(z, p, tol):
     return n
 
 
+def _staircase_dim(A, B, rtol):
+    """Controllable dimension from the orthogonal staircase: SVD of B (threshold rtol·‖B‖_F), then of
+    the sub-diagonal blocks of A (threshold rtol·‖A‖_F); independent implementation of MN-3."""
+    A = np.array(A, float); B = np.array(B, float)
+    n = A.shape[0]
+    if n == 0:
+        return 0
+    na, nb = np.linalg.norm(A), np.linalg.norm(B)
+    rc, first, prev = 0, True, (0, B.shape[1])
+    while rc < n:
+        blk = B[rc:, :] if first else A[rc:, prev[0]:prev[0] + prev[1]]
+        if blk.size == 0:
+            break
+        U, sv, _ = np.linalg.svd(blk, full_matrices=True)
+        r = int(np.sum(sv > rtol * (nb if first else na)))
+        if r == 0:
+            break
+        T = np.eye(n)
+        T[rc:, rc:] = U.T
+        A = T @ A @ T.T
+        B = T @ B
+        prev = (rc, r)
+        rc += r
+        first = False
+    return rc
+
+
 def _minreal_out_minimal(g, tol):
     kind = g.get("kind")
     if kind == "ss":
@@ -939,8 +966,9 @@ def _minreal_out_minimal(g, tol):
         n = A.shape[0]
         if n == 0:
             return True
-        return (_minreal_rank(_minreal_ctrb(A, B), tol) == n
-                and _minreal_rank(_minreal_ctrb(A.T, C.T), tol) == n)
+        # v0.4.68: the orthogonal staircase (MATLAB ctrbf), independent of the scaling of A and B; the
+        # Krylov-matrix rank declared A·1e8 of a minimal system reducible.
+        return _staircase_dim(A, B, tol) == n and _staircase_dim(A.T, C.T, tol) == n
     k, d = _lti_any(g)
     if k == "tf":
         # all-zero numerator: minimal only when the denominator is constant
@@ -990,7 +1018,14 @@ def rule_minreal(case, env, manifest, req=None, expected=None):
     k_in, d_in = _lti_any(req["system"])
     k_out, d_out = _lti_any(g)
     ts = num(req["system"].get("ts", 0.0))
-    pts = _convert_points(_lti_poles(k_in, d_in), ts)
+    poles_in = _lti_poles(k_in, d_in)
+    if ts > 0:
+        pts = _convert_points(poles_in, ts)
+    else:
+        # nine points on the imaginary axis spanning 1e-2…1e2 × max|p| (not floored at 1: v0.4.68, A·1e-8)
+        S = max([abs(p) for p in poles_in] + [0.0]) or 1.0
+        pts = [1j * (10.0 ** (-2.0 + k / 2.0)) * S for k in range(9)]
+        pts = [x for x in pts if not any(abs(x - p) < 1e-6 * max(1.0, abs(x)) for p in poles_in)]
     di = _discrepancy(k_in, d_in, k_out, d_out, pts)
     out.append(check("response of the returned system vs the input at runner-chosen points: max|ΔG|/max|G| ≤ max(1e-8, 10·tol)  [MN-1..MN-4]",
                      di, max(1e-8, 10.0 * tol)))

@@ -34,7 +34,7 @@ pub(crate) fn num_rank(m: &DMatrix<f64>, rtol: Option<f64>) -> (usize, Vec<f64>,
         return (0, vec![], 0.0, None);
     }
     let mut sv: Vec<f64> = aeoi_core::kernels::nalg::singular_values(&m);
-    sv.sort_by(|a, b| b.partial_cmp(a).unwrap());
+    sv.sort_by(|a, b| b.total_cmp(a));
     let rt = rtol.unwrap_or(m.nrows().max(m.ncols()) as f64 * f64::EPSILON);
     let tol = sv[0] * rt;
     let r = sv.iter().filter(|s| **s > tol).count();
@@ -42,18 +42,23 @@ pub(crate) fn num_rank(m: &DMatrix<f64>, rtol: Option<f64>) -> (usize, Vec<f64>,
     (r, sv, tol, gap)
 }
 
-/// Minimality of a state-space realization: controllability and observability matrices both full
-/// rank (same Krylov matrices and SVD rank rule as this operator; used by `control.lti.balreal`,
-/// which requires a minimal realization, spec 10.90 BL-4).
+/// Minimality of a state-space realization, for `control.lti.balreal` (spec 10.90 BL-4): the
+/// controllability and observability staircase forms (`sysalg::ctrb_staircase`) both have full
+/// dimension. v0.4.68: the Krylov-matrix rank used by this operator's own report is not scale
+/// invariant (A·1e8 was declared non-minimal), so minimality no longer uses it.
 pub(crate) fn minimal(a: &DMatrix<f64>, b: &DMatrix<f64>, c: &DMatrix<f64>) -> bool {
     let n = a.nrows();
     if n == 0 {
         return true;
     }
-    let kc = ctrb(a, b);
-    let ko = ctrb(&a.transpose(), &c.transpose());
-    num_rank(&kc, None).0 == n && num_rank(&ko, None).0 == n
+    let rtol = MINIMAL_RTOL * n as f64;
+    let rc = aeoi_core::sysalg::ctrb_staircase(a, b, rtol).map(|(_, r)| r);
+    let ro = aeoi_core::sysalg::ctrb_staircase(&a.transpose(), &c.transpose(), rtol).map(|(_, r)| r);
+    rc == Some(n) && ro == Some(n)
 }
+
+/// Relative rank tolerance per state for balreal's minimality test (n·1e3·eps ≈ 2.2e-13·n).
+const MINIMAL_RTOL: f64 = 1e3 * f64::EPSILON;
 
 impl Operator for CtrbObsv {
     type Input = CoInput;
@@ -80,6 +85,15 @@ impl Operator for CtrbObsv {
         let kc = ctrb(&ss.a, &ss.b);
         let ko = ctrb(&ss.a.transpose(), &ss.c.transpose()).transpose();
         ctx.check()?;
+        // A^k B overflows for large ‖A‖ (A·1e150 with n = 4 panicked in the rank sort, v0.4.68).
+        if kc.iter().chain(ko.iter()).any(|x| !x.is_finite()) {
+            return Err(OpError::new(
+                "E.NUMERICAL.OVERFLOW",
+                "可控 / 可观矩阵 [B AB … A^(n−1)B] 的元素超出 f64 范围（‖A‖^(n−1) 溢出），无法计算数值秩。",
+                "先对系统做时间尺度缩放（A 乘以一个小常数），可控性 / 可观性不变；或用 control.lti.minreal（阶梯形算法，与尺度无关）判断最小性。",
+            )
+            .path("/system/A"));
+        }
         let (rc, svc, tolc, gapc) = num_rank(&kc, inp.rtol);
         let (ro, svo, tolo, gapo) = num_rank(&ko, inp.rtol);
         // PBH cross-check

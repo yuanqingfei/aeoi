@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.minreal",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -28,7 +28,7 @@
           1
         ],
         "data": [
-          1.0
+          1.0000000000000002
         ]
       },
       "C": {
@@ -62,7 +62,7 @@
       ],
       "data": [
         1.0,
-        0.0,
+        1.1102230246251565e-16,
         0.0,
         0.0,
         1.0,
@@ -81,13 +81,13 @@
     },
     "residual": {
       "response": {
-        "rel": 0.0,
+        "rel": 3.538155541877297e-16,
         "threshold": 1.4901161193847656e-07,
         "definition": "response_discrepancy 在虚轴 / 单位圆上 9 个测试点上的 max|ΔG|/max|G|"
       },
       "transformation": {
-        "rel": 0.0,
-        "u_orthogonal_abs": 0.0,
+        "rel": 5.93439168722175e-17,
+        "u_orthogonal_abs": 1.5700924586837752e-16,
         "u_orthogonal_threshold": 3.0000000000000004e-08,
         "definition": "U·A·Uᵀ 的前 r×r 块与 A_m，U·B / C·Uᵀ 与 B_m/C_m 的相对差；U 正交；tf/zpk 不适用时为 0"
       },
@@ -117,7 +117,7 @@
     "method": {
       "id": "aeoi:minreal:kalman-svd-or-polezero-cancel",
       "routine": "minreal::minimize (kernels::svd + ctrb_obsv::ctrb)",
-      "provenance": "aeoi://operators/control.lti.minreal/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.minreal/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -176,14 +176,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:d9e3dc8891a51d6c410e0eab506ca99c4bd26cafd909d7c3ce0a1264add0b0c1",
-      "result": "sha256:25a73451937ad978b9cbed775baadabc929fa61d44f5b4972b96060412404ef9",
-      "output_hash": "sha256:dddd44b8fb7d3bdad08daec569c53e9a499dff7cbdcd794415830cd3cde0bfec",
+      "request": "sha256:a1360caccbf3713d4fd3dc4a1a36ce0ef15b154f4b6c35a1b795b5570c6e9afe",
+      "result": "sha256:eceb6fcb4156d99b88d6fc26770ea1d0915958aea244e90c1d9dc95f1ba48cd9",
+      "output_hash": "sha256:54fa126ec42bb3643a9feaf4f67295bc565b5744f69149386d3178952c795134",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.minreal@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.minreal@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -199,7 +199,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:3270d98d536ec386bc0a1348a1f8b760a4b084daf142f3b3a7840ecf229853b3",
-    "output_hash": "sha256:dddd44b8fb7d3bdad08daec569c53e9a499dff7cbdcd794415830cd3cde0bfec",
+    "output_hash": "sha256:54fa126ec42bb3643a9feaf4f67295bc565b5744f69149386d3178952c795134",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -213,6 +213,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 25.744237
+    "wall_ms": 0.31750700000000004
   }
 }

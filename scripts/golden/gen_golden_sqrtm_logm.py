@@ -279,6 +279,9 @@ def logm_cases():
     # reach θ₇, so exitflag = 1 (MATLAB's flag), yet the result log = [[0, 1e30], [0, 0]] is exact (LG-7).
     add("nonnormal_max_square_roots", [[1.0, 1e30], [0.0, 1.0]], exitflag=1, warn="W.NUMERICAL.MAX_SQUARE_ROOTS")
     add("near_identity", np.eye(3) + 1e-6 * np.array([[2.0, 1.0, 0.0], [1.0, 3.0, -1.0], [0.0, -1.0, 1.0]]))
+    # v0.4.68: near I with a complex-conjugate pair (A = e^{B·1e-4}, the A_d of a fast-sampled oscillator):
+    # the principal logarithm is real; the old ‖Im L‖ > 10·n·u·‖L‖ test returned c128 since ‖L‖ ≪ ‖A‖.
+    add("near_identity_rotation", sla.expm(1e-4 * np.array([[-2.3, 1.9, 0.0], [-1.9, -2.3, 0.0], [0.0, 1.0, -0.5]])))
     for k in range(4):
         n = int(rng.integers(2, 5))
         B = rng.normal(size=(n, n))

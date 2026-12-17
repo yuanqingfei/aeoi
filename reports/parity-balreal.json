@@ -1,9 +1,9 @@
 {
   "operator": "control.lti.balreal",
-  "cases": 24,
-  "success_cases": 18,
+  "cases": 26,
+  "success_cases": 20,
   "error_cases": 6,
-  "worst_g_error": 1.5404344466674047e-15,
+  "worst_g_error": 2.9868358755651624e-14,
   "worst_error_over_tolerance": 7.13101463702174e-7,
   "reference": "scipy ordered real Schur + Lyapunov + Cholesky/SVD, 60-digit mpmath cross-check on small cases; TL/TR are not unique; NOT MATLAB output",
   "tolerance": "g relative ≤ 1e-10·max(1, g_max/g_min); TL·TR=I, similarity, block structure and balanced Gramians ≤ 1e-8; non-minimal inputs must be E.DOMAIN.NONMINIMAL_REALIZATION"

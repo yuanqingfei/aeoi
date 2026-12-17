@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.impulse",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-impulse-001",
@@ -501,7 +501,7 @@
     "method": {
       "id": "aeoi:impulse:zoh-expm-pade13-recursion",
       "routine": "step::simulate_impulse (expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.impulse/0.4.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.impulse/0.4.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -550,11 +550,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:dce4b4711ac84139622777e2974ffb0a782cc9d286cc00f72a649a8d75d3d17c",
-      "result": "sha256:11ef163cb10f9075c078c7bb4152d6b6dd3ab9c714443da1b72324df3590ce22",
+      "request": "sha256:25139aeb59d45298c081b3e961c235a7f1be126f24b7c5acd762bc192d1c59f1",
+      "result": "sha256:483d7beda3662b3b30aa60bd1802f836a754d628c71bac70cbb6d99e62cb147c",
       "output_hash": "sha256:4e5809cdfc1b534de7c183757528866f09ccf54c47e93b312d73eb3fb7ae7b75",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.impulse@0.4.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.impulse@0.4.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",

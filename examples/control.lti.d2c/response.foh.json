@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.d2c",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -96,7 +96,7 @@
     "method": {
       "id": "aeoi:d2c:logm-hold-or-tustin-lu",
       "routine": "d2c::continuous (kernels::logm + kernels::timeresp::hold + kernels::dense LU)",
-      "provenance": "aeoi://operators/control.lti.d2c/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.d2c/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -158,14 +158,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:8d84af8cc222c7a755b9809e4b4e8ea1a3f108655e7b7c9cfcfed3593481e239",
-      "result": "sha256:6943a5476987addfb9d089a5a156d70c29b3962c1680ca39c81c74b489d0d98f",
+      "request": "sha256:2e86699da109691fab90c5087c588623d13f1ac7dd90d0e8000d274f6d03e0a3",
+      "result": "sha256:35aee953288a1fb23222383cbba3867d1c90d5af8405b9612ef2494b9ab6af6e",
       "output_hash": "sha256:4c99f8d94d8cc41bd792f435aa033a168a680d183d5cdf9f6bda3502f19fff44",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.d2c@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.d2c@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

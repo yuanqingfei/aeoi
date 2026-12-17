@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.func.logm",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "title": "Matrix logarithm",
   "description": "矩阵对数（= MATLAB L = logm(A)、[L, exitflag] = logm(A)）：主对数 L 满足 expm(L) = A，特征值的虚部在 (−π, π) 内。对实矩阵用复 Schur 与 Higham 的逆缩放平方（Alg. 11.9）：反复取主平方根直到 ‖T − I‖₁ ≤ θ₇，用 [m/m] Padé 的 Gauss–Legendre 部分分式求 log(I + (T_s − I))，再乘 2^s。A 有负实轴上的特征值：按上侧分支 ln|λ| + iπ 返回非主对数并发 W.DOMAIN.NON_PRINCIPAL_BRANCH；奇异（零特征值按 n·eps·max|λ| 判定）报 E.DOMAIN.NO_LOGARITHM（不存在有限对数，与 MATLAB 的不可靠非主值不同）。平方根超过 100 次时 exitflag = 1 并发 W.NUMERICAL.MAX_SQUARE_ROOTS；返回逆残差 ‖expm(L) − A‖₁/‖A‖₁（用共享的 expm 内核，经 2n 实块）。",
   "category": "analysis",
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.func.logm/0.5.1/credentials",
+  "credentials": "aeoi://operators/linalg.func.logm/0.5.2/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

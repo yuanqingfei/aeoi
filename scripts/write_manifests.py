@@ -184,7 +184,7 @@ pz_out=outs("control.lti.poles_zeros",{"poles":CVEC("c128 向量 [n]，按实部
 co=man("control.analysis.ctrb_obsv","Controllability / observability","判断 LTI 系统是否可控、是否可观（“(A, B) 是否可控”“可控性矩阵的秩是多少”“系统是否可观”这类问题用本工具；只给出 A、B 时也用本工具，C、D 按 system 的说明补零即可）。计算可控性矩阵 [B AB … A^{n−1}B] 与可观性矩阵 [C; CA; …; CA^{n−1}]、基于 SVD 的数值秩，以及（可选）由 Lyapunov 方程得到的可控/可观 Gramian。高阶系统的 Krylov 矩阵严重病态：Krylov 秩与 PBH 检验不一致时 receipt.claim 为 unverified，receipt 列出不可依赖的字段（rank、full_rank、minimal），不要把它们当结论。设计控制器不需要先调用本工具。","analysis",["lti","controllability","observability","gramian"],
  ["system 为 proper；tf/zpk 先按可控标准型实现（结果依赖实现，给出 warning）","Gramian 需系统渐近稳定（连续 Re λ < 0；离散 |λ| < 1）"],["大规模系统（n > 100）的秩判定：Krylov 矩阵病态，应改用 PBH/阶梯形","控制器设计、带宽/裕度检查（用 control_analysis_loopsens，或 control_lti_series / control_lti_feedback 的具名角色）"],
  "Krylov 块逐列构造；数值秩 = #{σ_i > rtol·σ_max}，rtol 缺省为 max(行,列)·ε（与 numpy.linalg.matrix_rank 相同）；同时对 A 的每个特征值做 PBH 检验 σ_min([A−λI, B])/‖[A,B]‖_F 作为更稳健的旁证，二者不一致时给出 W.NUMERICAL.RANK_AMBIGUOUS。Gramian：连续 A W_c + W_c Aᵀ + BBᵀ = 0、Aᵀ W_o + W_o A + CᵀC = 0；离散 A W_c Aᵀ − W_c + BBᵀ = 0、Aᵀ W_o A − W_o + CᵀC = 0；用复 Schur 形式的 Bartels–Stewart 法求解（同 control.math.lyap）",
- [R_KAI,R_GVL,R_BS],"ctrb_obsv::analyze","T2",{"max_states":100},COMMON_LTI_ERR,
+ [R_KAI,R_GVL,R_BS],"ctrb_obsv::analyze","T2",{"max_states":100},COMMON_LTI_ERR+["E.NUMERICAL.OVERFLOW"],
  ["W.DOMAIN.REALIZATION_DEPENDENT","W.NUMERICAL.RANK_AMBIGUOUS","W.DOMAIN.GRAMIAN_UNDEFINED","W.NUMERICAL.ILL_CONDITIONED"]+LW)
 RANKB={"type":"object","required":["matrix","rank","singular_values","full_rank"],"properties":{"matrix":M,"rank":{"type":"integer"},"singular_values":M,"full_rank":{"type":"boolean"}}}
 co_in=ins("control.analysis.ctrb_obsv",{"system":LTI,"gramians":{"type":"boolean","default":False},
@@ -2735,6 +2735,14 @@ def _bump_minor_reset(v):  # SemVer: MINOR resets PATCH (residue 0.5.1 → 0.6.0
     a,b,c=v.split(".")
     return f"{a}.{int(b)+1}.0"
 EXTRA_BUMP_63={"optim.linear.intlinprog":_bump_minor_reset,"fit.poly.deconv":_bump_minor_reset,"fit.poly.residue":_bump_minor_reset}
+# v0.4.68 review of batches 26–30 (G-3 PATCH, bug fixes inside the old tolerance class):
+# - balreal / minreal: minimality and the Kalman decomposition use the controllability staircase
+#   (sysalg::ctrb_staircase) instead of the Krylov-matrix rank, which was not scale invariant;
+# - logm (and d2c through it): a real matrix without negative real eigenvalues gets a real logarithm;
+# - timeresp::hold divides a dominant B·h block by a power of two (c2d, lsim, step, impulse, stepinfo, d2c);
+# - ctrb_obsv: Krylov overflow is reported as E.NUMERICAL.OVERFLOW instead of a caught panic.
+EXTRA_BUMP_68={op:_bump_patch for op in ("control.lti.balreal","control.lti.minreal","linalg.func.logm","control.lti.d2c",
+    "control.lti.c2d","control.lti.lsim","control.lti.step","control.lti.impulse","control.lti.stepinfo","control.analysis.ctrb_obsv")}
 # v0.4.67 (batch 30): lsim gains the initial-state response form (u omitted + x0) — MINOR (G-2),
 # 0.5.1 → 0.6.0 (after the generic loop's 0.4.0 → 0.5.0 and EXTRA_BUMP_56's PATCH).
 EXTRA_BUMP_67={"control.lti.lsim":_bump_minor_reset}
@@ -2780,6 +2788,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_61: m["version"]=EXTRA_BUMP_61[op](m["version"])
     if op in EXTRA_BUMP_63: m["version"]=EXTRA_BUMP_63[op](m["version"])
     if op in EXTRA_BUMP_67: m["version"]=EXTRA_BUMP_67[op](m["version"])
+    if op in EXTRA_BUMP_68: m["version"]=EXTRA_BUMP_68[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

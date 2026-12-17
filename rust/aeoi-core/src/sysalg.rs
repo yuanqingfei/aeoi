@@ -334,9 +334,20 @@ pub fn eval_tf(sys: &Lti, s: C64) -> Option<DMatrix<C64>> {
 /// Max relative discrepancy between two systems' responses on a few test points on the
 /// imaginary axis / unit circle, skipping points too close to a pole. Used as a conversion residual.
 pub fn response_discrepancy(a: &Lti, b: &Lti) -> Option<f64> {
+    response_discrepancy_floor(a, b, 1.0)
+}
+
+/// As `response_discrepancy`, with the continuous-time frequency scale max(floor, max|p|). With
+/// `floor = 0` the test frequencies follow the poles down as well (`control.lti.minreal`, v0.4.68:
+/// for A·1e-8 the fixed 1e-2 … 1e2 band sat far above every pole, where G ≈ C·B/s is cancellation
+/// noise, and a correct reduction was flagged).
+pub fn response_discrepancy_floor(a: &Lti, b: &Lti, floor: f64) -> Option<f64> {
     let ts = a.ts();
     let poles = a.poles();
-    let scale = poles.iter().map(|p| if ts > 0.0 { 1.0 } else { p.norm() }).fold(1.0, f64::max);
+    let mut scale = poles.iter().map(|p| if ts > 0.0 { 1.0 } else { p.norm() }).fold(floor, f64::max);
+    if !(scale > 0.0 && scale.is_finite()) {
+        scale = 1.0;
+    }
     let mut worst: Option<f64> = None;
     for k in 0..9 {
         let x = (k as f64 / 8.0) * 4.0 - 2.0; // 1e-2 .. 1e2 (× scale)
@@ -630,6 +641,27 @@ mod tests {
         SsData { a: DMatrix::from_row_slice(n, n, a), b: DMatrix::from_row_slice(n, m, b), c: DMatrix::from_row_slice(p, n, c), d: DMatrix::from_row_slice(p, m, d), ts: 0.0 }
     }
     #[test]
+    fn staircase_is_scale_invariant() {
+        // diag(-1, -2, -3) with B = [1, 1, 0]: two controllable states, for any scaling of A or B.
+        let a0 = DMatrix::from_row_slice(3, 3, &[-1.0, 0.0, 0.0, 0.0, -2.0, 0.0, 0.0, 0.0, -3.0]);
+        let b0 = DMatrix::from_row_slice(3, 1, &[1.0, 1.0, 0.0]);
+        for (sa, sb) in [(1.0, 1.0), (1e8, 1.0), (1e-8, 1.0), (1e150, 1.0), (1e-150, 1.0), (1.0, 1e100), (1e100, 1e-100)] {
+            let (q, rc) = ctrb_staircase(&(&a0 * sa), &(&b0 * sb), 1.4901161193847656e-8).unwrap();
+            assert_eq!(rc, 2, "scale ({sa}, {sb})");
+            assert!((q.transpose() * &q - DMatrix::<f64>::identity(3, 3)).norm() < 1e-14);
+            // Qᵀ B is zero below row rc.
+            let qb = q.transpose() * &b0;
+            assert!(qb[(2, 0)].abs() < 1e-14);
+        }
+        // Fully controllable companion-like pair stays full rank under scaling.
+        let a1 = DMatrix::from_row_slice(3, 3, &[-1.0, 1.0, 0.0, 0.0, -2.0, 1.0, 0.0, 0.0, -3.0]);
+        let b1 = DMatrix::from_row_slice(3, 1, &[0.0, 0.0, 1.0]);
+        for sa in [1.0, 1e8, 1e-8, 1e200] {
+            assert_eq!(ctrb_staircase(&(&a1 * sa), &b1, 1.4901161193847656e-8).unwrap().1, 3, "scale {sa}");
+        }
+    }
+
+    #[test]
     fn zeros_siso() {
         // (s+2)/((s+1)(s+3))
         let s = ss(&[-4.0, -3.0, 1.0, 0.0], 2, &[1.0, 0.0], 1, &[1.0, 2.0], 1, &[0.0]);
@@ -681,4 +713,63 @@ mod tests {
         // singular: eigenvalues ±1
         assert!(lyap_bs(&DMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, -1.0]), &DMatrix::identity(2, 2), LyapKind::Continuous).is_err());
     }
+}
+
+/// Controllability staircase (orthogonal) form, as in MATLAB `ctrbf` / Varga's algorithm.
+///
+/// Returns (Q, rc) with Q orthogonal (n×n) such that the first rc columns of Q span the
+/// controllable subspace of (A, B): Qᵀ A Q is block upper triangular with the uncontrollable part
+/// in the trailing n−rc block and Qᵀ B is zero below row rc. Rank decisions are scale-invariant:
+/// the B block is judged against `rtol·‖B‖_F` and every later block (a sub-block of A) against
+/// `rtol·‖A‖_F`, so multiplying A or B by any constant does not change the answer (v0.4.68: the
+/// Krylov-matrix rank test of v0.4.62 / v0.4.64 declared A·1e8 non-minimal). None if an SVD fails.
+pub fn ctrb_staircase(a: &DMatrix<f64>, b: &DMatrix<f64>, rtol: f64) -> Option<(DMatrix<f64>, usize)> {
+    use crate::kernels::nalg::svd_thin;
+    let n = a.nrows();
+    let mut q = DMatrix::<f64>::identity(n, n);
+    if n == 0 {
+        return Some((q, 0));
+    }
+    let fro = |m: &DMatrix<f64>| m.iter().fold(0.0f64, |acc, x| acc.hypot(*x));
+    let (na, nb) = (fro(a), fro(b));
+    let mut at = a.clone();
+    let mut bt = b.clone();
+    let mut rc = 0usize;
+    let mut first = true;
+    let mut prev_cols = (0usize, b.ncols());
+    loop {
+        // Current block: rows rc..n of B (first step) or of A's columns from the last found block.
+        let blk = if first {
+            bt.rows(rc, n - rc).into_owned()
+        } else {
+            at.view((rc, prev_cols.0), (n - rc, prev_cols.1)).into_owned()
+        };
+        if blk.ncols() == 0 || blk.nrows() == 0 {
+            break;
+        }
+        let thr = rtol * if first { nb } else { na };
+        let (sv, u, _v) = svd_thin(&blk)?;
+        if sv.iter().any(|x| !x.is_finite()) {
+            return None;
+        }
+        let r = sv.iter().filter(|x| **x > thr).count();
+        if r == 0 {
+            break;
+        }
+        // Complete U (rows of the block) to an orthogonal matrix of size n−rc.
+        let m = n - rc;
+        let u_full = complete_basis(&u.columns(0, r).into_owned());
+        let mut t = DMatrix::<f64>::identity(n, n);
+        t.view_mut((rc, rc), (m, m)).copy_from(&u_full.transpose());
+        at = &t * &at * t.transpose();
+        bt = &t * &bt;
+        q = &q * t.transpose();
+        prev_cols = (rc, r);
+        rc += r;
+        first = false;
+        if rc == n {
+            break;
+        }
+    }
+    Some((q, rc))
 }

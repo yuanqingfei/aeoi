@@ -328,6 +328,29 @@ success("boundary_discrete_unit_circle", req_ss([[0.5, 0.0], [0.0, 1.0]], [[1.0]
 success("unstable_tf", req_tf([1.0], [1.0, -1.0]))
 
 # ============================================================================================ errors
+# v0.4.68 review: minimality was decided from the Krylov-matrix rank, which is not scale invariant: A·1e8
+# of a minimal system was reported as E.DOMAIN.NONMINIMAL_REALIZATION. Reference from the unscaled system:
+# for A·s the Gramians scale by 1/s, so g(A·s) = g(A)/s.
+def success_time_scaled(family, A, B, C, s):
+    A, B, C = (np.asarray(x, float) for x in (A, B, C))
+    assert minimal_ref(A, B, C)
+    g = [float(x) for x in gramian_g(A, B, C, False)]
+    gm = mp_gramian_g(A, B, C, False)
+    xcheck = float(max(abs(a - b) / max(abs(b), 1e-300) for a, b in zip(g, gm)))
+    assert xcheck <= 1e-10, xcheck
+    D = np.zeros((C.shape[0], B.shape[1]))
+    request = req_ss(A * s, B, C, D)
+    expected = {"g_ref": [rnd(x / s) for x in g], "stable_count": A.shape[0],
+                "ss_ref": {"A": enc(A * s), "B": enc(B), "C": enc(C), "D": enc(D)},
+                "mpmath_cross_check_rel": xcheck,
+                "note": f"g_ref = g(A)/s from the unscaled system (s = {s:g}); TL/TR not unique; NOT MATLAB output"}
+    S.save(family, request, expected=expected)
+
+
+success_time_scaled("time_scaled_1e8", [[-2.0, 1.0, 0.0], [0.0, -3.0, 1.0], [0.5, 0.0, -1.0]],
+                    [[0.0], [1.0], [1.0]], [[1.0, 0.0, 1.0]], 1e8)
+success_time_scaled("time_scaled_1e-8", [[-2.0, 1.0, 0.0], [0.0, -3.0, 1.0], [0.5, 0.0, -1.0]],
+                    [[0.0], [1.0], [1.0]], [[1.0, 0.0, 1.0]], 1e-8)
 error("nonminimal_ss", req_ss([[-1.0, 0.0], [0.0, -2.0]], [[1.0], [0.0]], [[1.0, 0.0]], [[0.0]]),
       "E.DOMAIN.NONMINIMAL_REALIZATION",
       check_ss=to_ss_ref(req_ss([[-1.0, 0.0], [0.0, -2.0]], [[1.0], [0.0]], [[1.0, 0.0]], [[0.0]])["system"]))

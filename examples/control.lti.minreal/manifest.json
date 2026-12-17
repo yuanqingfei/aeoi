@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.minreal",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Minimal realization / pole-zero cancellation",
   "description": "最小实现或零极点对消（= MATLAB minreal(sys, tol)）：ss 用正交 Kalman 分解（SVD 求可达 / 可观子空间）删去不可控 / 不可观状态；SISO tf / zpk 对消容差内的零极对；MIMO tf 先转块对角可控标准型再最小化并返回 ss。输出保持 ss→ss、SISO tf→tf、zpk→zpk；U 为 ss 的正交 Kalman 变换（最小块在前），tf / zpk 为 null；removed 为删去状态数或对消零极对数；tolerance 回显生效容差。容差缺省 sqrt(eps)，相对：ss 用 SVD 秩阈值 tol·σ_max，tf / zpk 用根距离 ≤ tol·max(1,|p|,|z|)。",
   "category": "transform",
@@ -102,7 +102,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.minreal/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.lti.minreal/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.d2c",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "title": "Discrete-to-continuous conversion",
   "description": "把离散时间 LTI 系统按 zoh / foh / tustin（可选预畸变）反变换为连续系统（= MATLAB d2c 的缺省形式）。zoh / foh 通过主矩阵对数 A_c = logm(A_d)/ts 并用 hold 的 F1/F2 反解 B_c；tustin 用 (A_d+I)⁻¹ 的双线性逆。不接受 matched；负实轴 / 零特征值的 zoh / foh 报 E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT（不模仿 MATLAB 加状态）。输入输出表示与 c2d 相同：ss/tf/zpk、MIMO、output_kind = same/ss/tf/zpk。",
   "category": "transform",
@@ -108,7 +108,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.d2c/0.5.0/credentials",
+  "credentials": "aeoi://operators/control.lti.d2c/0.5.1/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

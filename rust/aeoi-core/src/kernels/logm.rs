@@ -286,7 +286,13 @@ pub fn logm(a: &DMatrix<f64>) -> Result<LogmResult, MatfunError> {
         }
     };
     let nl = norm1_c(&l);
-    let complex_result = non_principal || (nl != 0.0 && imag_norm1(&l) > 10.0 * n as f64 * U * nl);
+    // A is real: its principal logarithm is real exactly when no eigenvalue lies on the negative real
+    // axis (Higham, Functions of Matrices, Thm 1.31; MATLAB returns real then). Any imaginary part of
+    // L is then rounding from the complex Schur form, whose size is ~u·‖A‖·κ, not ~u·‖L‖: for A near I
+    // (‖L‖ ≪ ‖A‖, e.g. A_d = e^{A·Ts} with small Ts) the old test `‖Im L‖ > 10·n·u·‖L‖` returned a
+    // complex L and made d2c report no real continuous equivalent (v0.4.68).
+    let _ = nl;
+    let complex_result = non_principal;
     Ok(LogmResult { l, residual, iterations: k, exitflag, non_principal, negative_real_eigenvalues, complex_result })
 }
 
@@ -298,6 +304,19 @@ pub fn real_part(a: &DMatrix<C64>) -> DMatrix<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn logm_near_identity_complex_pair_is_real() {
+        // A = e^{B·1e-4} with a complex pair: ‖L‖ ≈ 3e-4 ≪ ‖A‖ ≈ 1, so rounding in Im L exceeded the
+        // old 10·n·u·‖L‖ test (v0.4.68). The principal logarithm of a real matrix without negative
+        // real eigenvalues is real.
+        let b = DMatrix::from_row_slice(3, 3, &[-2.3, 1.9, 0.0, -1.9, -2.3, 0.0, 0.0, 1.0, -0.5]) * 1e-4;
+        let a = crate::linalg::expm(&b).0;
+        let r = logm(&a).unwrap();
+        assert!(!r.complex_result && !r.non_principal);
+        let l = real_part(&r.l);
+        assert!((&l - &b).norm() <= 1e-11 * b.norm(), "{}", (&l - &b).norm() / b.norm());
+    }
 
     #[test]
     fn sqrt_rotation_and_negative() {

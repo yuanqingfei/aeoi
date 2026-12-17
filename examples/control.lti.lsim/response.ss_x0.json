@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.lsim",
-    "version": "0.6.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.6.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -1286,7 +1286,7 @@
     "method": {
       "id": "aeoi:lsim:block-expm-pade13-recursion",
       "routine": "lsim::simulate (block expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.lsim/0.6.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.lsim/0.6.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -1360,14 +1360,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:dfa1cf55e1d574115264b20fce37ad646562d9d4914d39132789d1d0b38eedc9",
-      "result": "sha256:1f9c63e68f1c23e9e5f654a32f375111432259d003ff56fab2360632b3990aea",
+      "request": "sha256:6706ebd7a42cd5ff6e9054f7646d57f9cb2e728f39c61da3d18214965917913c",
+      "result": "sha256:43938f438cc571f814398f4c3e4b58c4be0165070e7d4d4c220ad2b41ad5f896",
       "output_hash": "sha256:383c44f6ab8ca9e5de342350ba102d8a06c7be96ddfbbe776ba0324533ca69cc",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.lsim@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.lsim@0.6.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

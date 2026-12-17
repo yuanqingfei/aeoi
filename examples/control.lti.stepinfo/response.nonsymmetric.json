@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.stepinfo",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-stepinfo-003",
@@ -106,7 +106,7 @@
     "method": {
       "id": "aeoi:stepinfo:zoh-grid-metrics",
       "routine": "stepinfo::channel",
-      "provenance": "aeoi://operators/control.lti.stepinfo/0.4.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.stepinfo/0.4.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -162,11 +162,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:3e4b333a6286f8f5fbdbe64c28c57d7e5ee1f2440e57a1c15dc2030dabf0752c",
-      "result": "sha256:2b21c0be8dfc110d2acefbcfb1adf07cd000d32d1c4c072ec6e1edb142d8a603",
+      "request": "sha256:18b39dbe83604d8fe468a2d46f014d76afbd3c9f4d1d6da371782b1477cee44c",
+      "result": "sha256:b082bb252618a1b4b04dfd51d52c5a80280410b597936fe88a235d49e8a45d50",
       "output_hash": "sha256:5536063e6dfa80b9a4295deb6649c5a21adcfc4904f5e5e40a7cfc287f447b7b",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.stepinfo@0.4.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.stepinfo@0.4.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",

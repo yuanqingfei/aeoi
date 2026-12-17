@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.minreal",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.1",
+    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": null,
   "result": {
@@ -18,7 +18,7 @@
           1
         ],
         "data": [
-          -0.9999999999999997
+          -1.0000000000000009
         ]
       },
       "B": {
@@ -28,8 +28,8 @@
           2
         ],
         "data": [
-          0.9999999999999998,
-          0.9999999999999998
+          1.0000000000000004,
+          1.0000000000000002
         ]
       },
       "C": {
@@ -39,8 +39,8 @@
           1
         ],
         "data": [
-          0.9999999999999998,
-          0.9999999999999998
+          1.0000000000000004,
+          1.0000000000000002
         ]
       },
       "D": {
@@ -66,22 +66,22 @@
         4
       ],
       "data": [
-        0.4999999999999999,
-        0.4999999999999999,
-        0.4999999999999999,
-        0.4999999999999999,
-        0.4999999999999999,
-        -0.4999999999999999,
-        0.4999999999999999,
-        -0.4999999999999999,
-        0.7071067811865475,
-        0.0,
-        -0.7071067811865475,
-        0.0,
+        0.5000000000000002,
+        0.5000000000000001,
+        0.5000000000000001,
+        0.5000000000000001,
+        0.5000000000000001,
+        -0.5000000000000001,
+        0.5000000000000001,
+        -0.5,
+        -0.7071067811865476,
         0.0,
         0.7071067811865475,
         0.0,
-        -0.7071067811865475
+        0.0,
+        -0.7071067811865476,
+        0.0,
+        0.7071067811865475
       ]
     },
     "removed": 3,
@@ -93,13 +93,13 @@
     },
     "residual": {
       "response": {
-        "rel": 5.983563960229615e-16,
+        "rel": 8.798605710771977e-16,
         "threshold": 1.4901161193847656e-07,
         "definition": "response_discrepancy 在虚轴 / 单位圆上 9 个测试点上的 max|ΔG|/max|G|"
       },
       "transformation": {
-        "rel": 5.551115123125783e-17,
-        "u_orthogonal_abs": 7.021666937153402e-16,
+        "rel": 2.220446049250313e-16,
+        "u_orthogonal_abs": 7.928578270080922e-16,
         "u_orthogonal_threshold": 4e-08,
         "definition": "U·A·Uᵀ 的前 r×r 块与 A_m，U·B / C·Uᵀ 与 B_m/C_m 的相对差；U 正交；tf/zpk 不适用时为 0"
       },
@@ -129,7 +129,7 @@
     "method": {
       "id": "aeoi:minreal:kalman-svd-or-polezero-cancel",
       "routine": "minreal::minimize (kernels::svd + ctrb_obsv::ctrb)",
-      "provenance": "aeoi://operators/control.lti.minreal/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.minreal/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -188,14 +188,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:c5976d0abab5ade10a000d9b03f9e9ae82d98254733c46e152689a0b811db917",
-      "result": "sha256:b6417b79fae13a330777f665e0c6d6b2424d5bc5fc9c685b9efb83beea7d64de",
-      "output_hash": "sha256:acfa6747dd32f6a5f7e6510972d0efb7aa17b4c2494d50b8133e7492c9c98d8f",
+      "request": "sha256:ac104a9df46d8165b8a498780e7421150db9951f4addd2bf7a2c5c6a0fa58e5c",
+      "result": "sha256:b9588b83b747c7ad85858e493488d816a4f2dd51710e06ae2fda0fe817b0f090",
+      "output_hash": "sha256:72493f403dd09a33518990dff3a6cfa40546e832836c165c06e854a468475ba3",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.minreal@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.minreal@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -217,7 +217,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:7fea12e949462b42223c41d0f49e39f36d92f21d557d1a6878b76579e6001c02",
-    "output_hash": "sha256:acfa6747dd32f6a5f7e6510972d0efb7aa17b4c2494d50b8133e7492c9c98d8f",
+    "output_hash": "sha256:72493f403dd09a33518990dff3a6cfa40546e832836c165c06e854a468475ba3",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -231,6 +231,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 25.245138
+    "wall_ms": 0.333926
   }
 }

@@ -323,6 +323,28 @@ ss_success("mimo_tf_all_same", mimo_all, warns=["W.DOMAIN.REALIZATION_DEPENDENT"
 ss_success("mimo_tf_rank2", req_tf_mimo([[[1.0], [1.0]], [[1.0], [1.0]]], [[[1.0, 1.0], [1.0, 2.0]], [[1.0, 2.0], [1.0, 3.0]]]), warns=["W.DOMAIN.REALIZATION_DEPENDENT"])
 
 # ---------------------------------------------------------------- errors
+# v0.4.68 review: the Kalman decomposition from the SVD of the Krylov matrix [B AB … A^(n−1)B] is not scale
+# invariant (A·1e8 lost two genuine states; a random 40-state minimal system was cut to 4). The reference here
+# is computed on the unscaled system (whose Krylov ranks are well determined) and the poles scaled by s:
+# multiplying A by s changes neither controllability nor observability.
+def ss_success_time_scaled(family, A, B, C, D, s):
+    A, B, C, D = (np.asarray(x, float) for x in (A, B, C, D))
+    ro, poles = minimal_ref(A, B, C, DEFAULT_TOL)
+    request = req_ss(A * s, B, C, D)
+    expected = {"kind": "ss", "removed": int(A.shape[0] - ro), "minimal_dimension": int(ro),
+                "poles": poles_json([z * s for z in poles]), "tolerance": DEFAULT_TOL, "u": "matrix",
+                "note": f"reference from the unscaled system (A/{s:g}); poles scaled by {s:g}"}
+    S.save(family, request, expected=expected)
+
+
+_A5 = np.array([[-1.0, 0.3, 0.0, 0.0, 0.0], [0.0, -2.0, 0.5, 0.0, 0.0], [0.0, 0.0, -3.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, -1.5, 0.0], [0.0, 0.0, 0.0, 0.0, -2.5]])
+_B5 = np.array([[0.0], [0.0], [1.0], [0.0], [1.0]])
+_C5 = np.array([[1.0, 0.0, 0.0, 1.0, 0.0]])
+_Q5 = np.linalg.qr(np.array([[1.0, 2.0, 0.0, 1.0, -1.0], [0.0, 1.0, 1.0, -2.0, 1.0], [2.0, 0.0, 1.0, 1.0, 0.0],
+                              [1.0, -1.0, 0.0, 1.0, 2.0], [0.0, 1.0, -1.0, 0.0, 1.0]]))[0]
+ss_success_time_scaled("ss_time_scaled_1e8", _Q5 @ _A5 @ _Q5.T, _Q5 @ _B5, _C5 @ _Q5.T, [[0.0]], 1e8)
+ss_success_time_scaled("ss_time_scaled_1e-8", _Q5 @ _A5 @ _Q5.T, _Q5 @ _B5, _C5 @ _Q5.T, [[0.0]], 1e-8)
 error("improper_tf", req_tf([1.0, 0.0], [1.0]), "E.DOMAIN.IMPROPER_SYSTEM")
 error("missing_system", {}, "E.VALIDATION.SCHEMA")
 error("A_not_square", {"system": {"kind": "ss", "A": {"dtype": "f64", "shape": [2, 3], "data": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]},

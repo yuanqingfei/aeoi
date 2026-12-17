@@ -363,6 +363,12 @@ mimo_tf_success("mimo_tf_zoh_output_ss", out_kind="ss")
 
 # ---------------------------------------------------------------- errors
 cont = req_ss(A2, B2, C2, D2, 0.0)
+# v0.4.68 review: with a small sampling period A_d is close to I and logm returned a complex L (rounding in
+# the imaginary part judged against ‖L‖ ≪ ‖A_d‖), so zoh / foh reported E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT.
+_Ac = np.array([[-2.3, 1.9, 0.0], [-1.9, -2.3, 0.0], [0.0, 1.0, -0.5]])
+_Bc = np.array([[1.0], [0.0], [1.0]]); _Cc = np.array([[1.0, 1.0, 0.0]]); _Dc = np.array([[0.0]])
+ss_success("ss_zoh_small_ts", _Ac, _Bc, _Cc, _Dc, 1e-4, "zoh")
+ss_success("ss_foh_small_ts", _Ac, _Bc, _Cc, _Dc, 1e-4, "foh")
 error("continuous_input", {**cont, "method": "zoh"}, "E.DOMAIN.NOT_DISCRETE")
 
 # a simple discrete system for option/domain errors: Ad = exp(-0.1), Bd = 1-exp(-0.1)

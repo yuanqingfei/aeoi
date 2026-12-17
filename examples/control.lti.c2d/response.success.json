@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.c2d",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-c2d-001",
@@ -90,7 +90,7 @@
     "method": {
       "id": "aeoi:c2d:expm-pade13-or-tustin-lu",
       "routine": "c2d::discretize",
-      "provenance": "aeoi://operators/control.lti.c2d/0.4.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.c2d/0.4.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -127,11 +127,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:4d6cf2680a13becd58394aa81aa5982eb48a9d8c620feca6899df762bad10ce7",
-      "result": "sha256:111738fa734548dd6072b6434050afca0b4c4b1b4880052e08712caed2bde8e2",
+      "request": "sha256:4b07ccf58dd897ea7f8b0d7b1f5a7ceb40642de4bf5f23e6c14e4847a4e0613c",
+      "result": "sha256:e1311d0580b76ce66f409c7c3f1b950547a41330ec6ebdca483d0e33294af62f",
       "output_hash": "sha256:d1c61628733c7a25dc0a5046173cca1474f5e5394e215e9947dc619e6a6ecbcc",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.c2d@0.4.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.c2d@0.4.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",

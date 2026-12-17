@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.func.logm",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
   },
   "request_id": "req-logm-002-negative",
@@ -76,7 +76,7 @@
     "method": {
       "id": "aeoi:logm:schur-inverse-scaling-squaring",
       "routine": "matfun::logm (kernels::logm + kernels::schur + shared expm)",
-      "provenance": "aeoi://operators/linalg.func.logm/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.func.logm/0.5.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -133,11 +133,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:3659223750cfcf2136aaeeaec71b4d68531f2235d846e74d1f5bf16284168c2a",
-      "result": "sha256:ff6d2a677da2d534f42b3f93ee35c1a5dcd525fa75642baffb2a583c5431ac3d",
+      "request": "sha256:ad905cb9c37ca5d35d2deb686483a7af28625a096ec61f3bf0a49bddb47383c1",
+      "result": "sha256:a31fe8ef3903a82e90896d35be0c1d141f0f64b1804effdb9d814076f5216c74",
       "output_hash": "sha256:96ec4a559b7547c84c1c3d31a446ac0ba8d3c6636a17b79135ca16ae06e11fe5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.func.logm@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.func.logm@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",

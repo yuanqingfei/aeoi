@@ -1,6 +1,6 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2103,
+  "golden_successes": 2110,
   "golden_errors": 591,
   "claims_by_operator": {
     "calculus.diff.gradient": {
@@ -46,7 +46,7 @@
       "verified": 25
     },
     "control.lti.balreal": {
-      "verified": 18
+      "verified": 20
     },
     "control.lti.bode": {
       "verified": 100
@@ -58,7 +58,7 @@
       "verified": 74
     },
     "control.lti.d2c": {
-      "verified": 23
+      "verified": 25
     },
     "control.lti.dcgain": {
       "verified": 35
@@ -73,7 +73,7 @@
       "verified": 29
     },
     "control.lti.minreal": {
-      "verified": 28
+      "verified": 30
     },
     "control.lti.nichols": {
       "unverified": 1,
@@ -163,7 +163,7 @@
       "verified": 19
     },
     "linalg.func.logm": {
-      "verified": 21
+      "verified": 22
     },
     "linalg.func.sqrtm": {
       "verified": 22
