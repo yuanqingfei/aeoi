@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install numpy jsonschema referencing
+      - run: pip install numpy scipy jsonschema referencing   # rules_control imports scipy since v0.4.62 (balreal)
       - name: musl tools
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
