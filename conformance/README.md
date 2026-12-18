@@ -13,7 +13,7 @@
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`intlinprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`fitlm`、`distribution.eval`、`ttest`、`pca`
   - 领域：`stats.doseresponse.bmd`（连续终点 BMDS 8 模型、LOF、AIC、BMD 与 profile BMDL/BMDU；规则在 `rules_bmd.py`）
-- 参考实现（Rust）：3045 通过 / 0 失败 / 204 跳过（3249 例）。
+- 参考实现（Rust）：3057 通过 / 0 失败 / 204 跳过（3261 例）。
 - 变异测试：第二实现 8 种缺陷；参考实现 208 种改写。全部 208 种在 v0.5.3 已在本地全量运行并按预期抓住或判定为等价（v0.4.63 的 176 种 + v0.4.64 的 6 种 + v0.4.65 的 5 种 + v0.4.66 的 4 种 + v0.4.67 的 4 种 + v0.5.1 的 4 种 + v0.5.2 的 4 种 + v0.5.3 的 5 种）。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，764 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
@@ -61,7 +61,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.3-draft，在 x86_64-linux 上运行。结果是 3045 通过 / 0 失败 / 204 跳过，共 3249 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.3-draft，在 x86_64-linux 上运行。结果是 3057 通过 / 0 失败 / 204 跳过，共 3261 个用例：
 
 - 1717 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy / mpmath）；
 - 984 个来自 `golden/mpmath`（高精度或精确有理数真值）；

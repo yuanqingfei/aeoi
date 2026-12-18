@@ -157,6 +157,34 @@ pub fn scaled_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f6
     n2(&gp) / (jsf.sqrt() * rn + rn + 1.0)
 }
 
+/// Residual-scale-invariant relative stationarity used for stopping:
+/// η_rel = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂), without the absolute "+1". It is 0 for r = 0 or
+/// zero Jacobian; for a linear model it equals 1 at every non-stationary point, so the
+/// x0-relative scaled-gradient test remains the primary criterion.
+pub fn scaled_relative_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f64], m: usize, n: usize) -> f64 {
+    let g = jt_times(j, r, m, n);
+    let d = column_scales(j, m, n);
+    let blocked = blocked_mask(x, &g, lb, ub);
+    let mut gp = vec![0.0; n];
+    let mut jsf = 0.0;
+    for i in 0..n {
+        if !blocked[i] {
+            gp[i] = g[i] / d[i];
+            for row in 0..m {
+                let v = j[row * n + i] / d[i];
+                jsf += v * v;
+            }
+        }
+    }
+    let rn = n2(r);
+    let den = jsf.sqrt() * rn;
+    if den == 0.0 {
+        0.0
+    } else {
+        n2(&gp) / den
+    }
+}
+
 /// κ₂(J) = σ_max / σ_min over the positive singular values; `None` when the rank is 0.
 pub fn cond2(s: &[f64]) -> Option<f64> {
     let pos: Vec<f64> = s.iter().copied().filter(|&x| x > 0.0).collect();
@@ -182,19 +210,21 @@ pub struct LsqSolution {
     pub singular_values: Vec<f64>,
 }
 
-// Internal stopping target is 1e-10 (stricter than the E-11b residual_small threshold 1e-8)
-// so that T2 cases (x within 1e-8) are not stopped early by the gradient test.
+// Scale-invariant stopping: the scaled gradient must shrink by GTOL relative to its value at
+// x0 (so multiplying every residual by a constant changes nothing), and the scaled step must
+// satisfy the MINPACK-style test ‖Dδ‖∞ ≤ XTOL·‖Dx‖∞.  η_s with its "+1" stays a post-condition
+// threshold only; it is not used for stopping.
 const GTOL: f64 = 1e-10;
-const XTOL: f64 = 1e-8;
+const XTOL: f64 = 1e-10;
+const RESID_RED: f64 = 1e-12;
 const LAMBDA0: f64 = 1e-3;
 const LAMBDA_CAP: f64 = 1e16;
 
 /// Unconstrained Levenberg–Marquardt from x0 with r(x0) = r0, J(x0) = j0 (finite, m×n row-major).
 /// Marquardt column scaling: D_j = ‖J_{:,j}‖₂, J_s = J D⁻¹, damping (J_sᵀJ_s + λI)δ_s = −g_s,
-/// δ = D⁻¹δ_s; convergence uses the scaled projected gradient / η_s.
+/// δ = D⁻¹δ_s; convergence uses the scaled gradient relative to x0 and the scaled step.
 /// `fj(x)` returns (r, J) at x; a non-finite value there rejects the trial step.
-/// Converged when ‖Jᵀr‖_∞ ≤ 1e-8·max(1, ‖r‖_∞), or a full step satisfies ‖δ‖_∞ ≤ 1e-8·max(1, ‖x‖_∞)
-/// and the gradient test holds to within an order of magnitude, or r = 0.
+/// Converged when r = 0, ‖D⁻¹Jᵀr‖_∞ ≤ GTOL·‖D⁻¹Jᵀr‖_∞|x0, or ‖Dδ‖_∞ ≤ XTOL·‖Dx‖_∞.
 /// Stalled when λ grows past 1e16·max(σ_max², 1) without an accepted decrease.
 /// `check` is called once per iteration.
 pub fn levenberg_marquardt(
@@ -220,6 +250,10 @@ pub fn levenberg_marquardt(
     let mut stalled = false;
     let mut svd_failed = false;
     let mut singular_values: Vec<f64> = Vec::new();
+    let empty_lb = vec![f64::NEG_INFINITY; n];
+    let empty_ub = vec![f64::INFINITY; n];
+    let g0inf = ninf(&scaled_projected_gradient(&j, &r, &x, &empty_lb, &empty_ub, m, n));
+    let r0n = n2(&r);
 
     while iters < max_iter {
         check()?;
@@ -241,7 +275,9 @@ pub fn levenberg_marquardt(
         singular_values = svd.s.clone();
         if !lambda_init {
             let smax = svd.s.first().copied().unwrap_or(0.0);
-            lambda = LAMBDA0 * (smax * smax).max(1.0);
+            // Scale-invariant damping: λ0 and the cap follow σ_max² (no absolute floor);
+            // multiplying all residuals by a constant leaves λ relative to JᵀJ unchanged.
+            lambda = LAMBDA0 * smax * smax;
             // keep a strictly positive damper so a singular J still has a well-defined step
             if lambda == 0.0 {
                 lambda = LAMBDA0;
@@ -250,32 +286,31 @@ pub fn levenberg_marquardt(
             lambda_init = true;
         }
         let g = jt_times(&j, &r, m, n);
-        let d_empty_lb = vec![f64::NEG_INFINITY; n];
-        let d_empty_ub = vec![f64::INFINITY; n];
-        let gs = scaled_projected_gradient(&j, &r, &x, &d_empty_lb, &d_empty_ub, m, n);
+        let gs = scaled_projected_gradient(&j, &r, &x, &empty_lb, &empty_ub, m, n);
         let ginf = ninf(&gs);
-        let rinf = ninf(&r).max(1.0);
-        let eta = scaled_stationarity(&j, &r, &x, &d_empty_lb, &d_empty_ub, m, n);
-        // (a) inf-norm gradient test, or E-11b η ≤ 1e-8 — both are first-order stationarity
-        if ginf <= GTOL * rinf || eta <= GTOL {
+        let eta_rel = scaled_relative_stationarity(&j, &r, &x, &empty_lb, &empty_ub, m, n);
+        // (a) nonlinear residual-relative stationarity, or the zero-residual linear safeguard:
+        // both the residual and the scaled gradient have dropped by a huge factor from x0.
+        let rred = n2(&r) <= RESID_RED * r0n && ginf <= GTOL * g0inf.max(1e-300);
+        if eta_rel <= GTOL || rred {
             converged = true;
             break;
         }
         iters += 1;
         let ds = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, n);
         let step: Vec<f64> = ds.iter().zip(&d).map(|(a, b)| a / b).collect();
-        let mut dinf = 0.0f64;
-        for k in 0..n {
-            dinf = dinf.max((d[k] * step[k]).abs());
-        }
-        // (b) tiny scaled step only counts as convergence when η already meets residual_small
-        if dinf <= XTOL * rinf && eta <= GTOL {
+        // (b) MINPACK-style step test: relative per variable (so a tiny-scale variable cannot
+        // hide behind a huge-scale one) AND an absolute residual-scaled Dδ guard so the
+        // E-11b "+1" post-condition can still be met when a large residual weight is present.
+        let dinf = (0..n).map(|k| (d[k] * step[k]).abs()).fold(0.0f64, f64::max);
+        let rinf = ninf(&r).max(1.0);
+        if (0..n).all(|k| step[k].abs() <= XTOL * x[k].abs()) && dinf <= XTOL * rinf {
             converged = true;
             break;
         }
         let jd = j_times(&j, &step, m, n);
         let pred = -dot(&g, &step) - 0.5 * dot(&jd, &jd);
-        let cap = LAMBDA_CAP * svd.s.first().copied().unwrap_or(0.0).powi(2).max(1.0);
+        let cap = LAMBDA_CAP * svd.s.first().copied().unwrap_or(0.0).powi(2);
         if !d.iter().all(|v| v.is_finite()) || pred <= 0.0 || lambda > cap {
             stalled = true;
             break;
@@ -386,6 +421,8 @@ pub fn levenberg_marquardt_bounded_tol(
     let mut stalled = false;
     let mut svd_failed = false;
     let mut singular_values: Vec<f64> = Vec::new();
+    let g0inf = ninf(&scaled_projected_gradient(&j, &r, &x, lb, ub, m, n));
+    let r0n = n2(&r);
 
     while iters < max_iter {
         check()?;
@@ -395,9 +432,10 @@ pub fn levenberg_marquardt_bounded_tol(
         }
         let g = jt_times(&j, &r, m, n);
         let gs = scaled_projected_gradient(&j, &r, &x, lb, ub, m, n);
-        let rinf = ninf(&r).max(1.0);
-        let eta = scaled_stationarity(&j, &r, &x, lb, ub, m, n);
-        if ninf(&gs) <= gtol * rinf || eta <= gtol {
+        // scale-invariant scaled gradient reduced by gtol relative to x0
+        let eta_rel = scaled_relative_stationarity(&j, &r, &x, lb, ub, m, n);
+        let rred = n2(&r) <= RESID_RED * r0n && ninf(&gs) <= gtol * g0inf.max(1e-300);
+        if eta_rel <= gtol || rred {
             converged = true;
             break;
         }
@@ -433,7 +471,7 @@ pub fn levenberg_marquardt_bounded_tol(
         singular_values = svd.s.clone();
         let smax = svd.s.first().copied().unwrap_or(0.0);
         if !lambda_init {
-            lambda = LAMBDA0 * (smax * smax).max(1.0);
+            lambda = LAMBDA0 * smax * smax;
             if lambda == 0.0 {
                 lambda = LAMBDA0;
             }
@@ -448,7 +486,7 @@ pub fn levenberg_marquardt_bounded_tol(
         if !d.iter().all(|v| v.is_finite()) {
             lambda *= nu;
             nu *= 2.0;
-            if lambda > LAMBDA_CAP * smax.max(1.0).powi(2) {
+            if lambda > LAMBDA_CAP * smax * smax {
                 stalled = true;
                 break;
             }
@@ -457,6 +495,16 @@ pub fn levenberg_marquardt_bounded_tol(
         let x_try: Vec<f64> = x.iter().enumerate().map(|(i, &v)| (v + d[i]).clamp(lb[i], ub[i])).collect();
         let d_eff: Vec<f64> = x_try.iter().zip(&x).map(|(a, b)| a - b).collect();
         let deff_inf = ninf(&d_eff);
+        let mut dscale = vec![1.0; n];
+        for (c, &col) in free.iter().enumerate() {
+            dscale[col] = dcol[c];
+        }
+        let dinf = (0..n).map(|k| (dscale[k] * d_eff[k]).abs()).fold(0.0f64, f64::max);
+        let rinf = ninf(&r).max(1.0);
+        if (0..n).all(|k| d_eff[k].abs() <= XTOL * x[k].abs()) && dinf <= XTOL * rinf {
+            converged = true;
+            break;
+        }
         if deff_inf == 0.0 {
             stalled = true;
             break;
@@ -464,7 +512,7 @@ pub fn levenberg_marquardt_bounded_tol(
         // Model reduction for the clipped step: −gᵀd − ½‖Jd‖².
         let jd = j_times(&j, &d_eff, m, n);
         let pred = -dot(&g, &d_eff) - 0.5 * dot(&jd, &jd);
-        let cap = LAMBDA_CAP * smax.max(1.0).powi(2);
+        let cap = LAMBDA_CAP * smax * smax;
         if !pred.is_finite() || pred <= 0.0 || lambda > cap {
             lambda *= nu;
             nu *= 2.0;

@@ -97,7 +97,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - 数字滤波推荐用 sos 形式。
 - linprog 与 MATLAB 一样，变量缺省没有界（scipy 缺省是 x ≥ 0）。
 - 局部优化（fmincon、fminsearch、fminbnd、lsqnonlin）只保证得到局部最优。fminbnd 探测到更低的点时会发警告。
-- lsqnonlin、lsqcurvefit 支持可选 `lb` / `ub`（缺省 ±Inf；可固定变量 `lb = ub`；`lb > ub` 报 `E.DOMAIN.INFEASIBLE`）；`x0`/`p0` 越界时按 MATLAB 投影到界内，回显 `x0_effective` / `p0_effective` 并发 `W.VALIDATION.INITIAL_CLAMPED`；有界时投影 LM + 活动集；阻尼与收敛做 Marquardt 列缩放（参数量级悬殊也不会让小量级变量不动）；回显 `bounds_used` / `active_bounds` / `lambda`（`g = lambda.lower − lambda.upper`）；有界的线性最小二乘用 lsqlin。
+- lsqnonlin、lsqcurvefit 支持可选 `lb` / `ub`（缺省 ±Inf；可固定变量 `lb = ub`；`lb > ub` 报 `E.DOMAIN.INFEASIBLE`）；`x0`/`p0` 越界时按 MATLAB 投影到界内，回显 `x0_effective` / `p0_effective` 并发 `W.VALIDATION.INITIAL_CLAMPED`；有界时投影 LM + 活动集；阻尼与停止判据都做 Marquardt 列缩放并尺度不变（对残差 / ydata 乘常数、参数量级悬殊都不改变解；v0.5.3）；回显 `bounds_used` / `active_bounds` / `lambda`（`g = lambda.lower − lambda.upper`）；有界的线性最小二乘用 lsqlin。
 - 剂量-反应 / BMD：`stats.doseresponse.bmd` 做连续终点（剂量含 0、至少 3 组、组内有方差）的 8 个 BMDS 受限模型、LOF χ²、全参数 AIC 选模、BMR 目标、BMD 正根与单侧 profile BMDL/BMDU；支持汇总 n/mean/sd 或个体 response；BMR 可用 BMDS relative/absolute/std_dev/point 或 fastbmdR sample_mean/model_mean/control_quantile（后者需个体对照观测）；二分类、lognormal、非常数方差、hybrid BMR、模型平均不做。
 - std、var 缺省除以 n−1；分位数用 MATLAB 缺省的 type 5 定义。
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。

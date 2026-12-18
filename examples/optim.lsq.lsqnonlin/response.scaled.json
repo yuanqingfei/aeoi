@@ -4,27 +4,27 @@
   "dry_run": false,
   "operator": {
     "id": "optim.lsq.lsqnonlin",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
     "x": [
-      3.0,
-      -2.0
+      2.999999999999996,
+      -1.9999999999999951
     ],
     "solution": {
-      "x": 3.0,
-      "y": -2.0
+      "x": 2.999999999999996,
+      "y": -1.9999999999999951
     },
     "residual": [
-      0.0,
-      0.0
+      -3.9968028886505635e-09,
+      4.884981308350689e-21
     ],
-    "resnorm": 0.0,
-    "iterations": 5,
-    "evaluations": 6,
-    "damping": 1.2345679012345677e-05,
+    "resnorm": 1.597443333072549e-17,
+    "iterations": 4,
+    "evaluations": 5,
+    "damping": 3.703703703703703e-05,
     "jacobian": "automatic_differentiation",
     "bounds_used": {
       "lb": [
@@ -60,14 +60,14 @@
     "convergence": {
       "applicable": true,
       "converged": true,
-      "iterations": 5,
-      "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
+      "iterations": 4,
+      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与 g_s 同时相对 x0 下降（r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞），或逐变量 |δ_j| ≤ 1e-10·|x_j| 且 ‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
-      "residual_2": 0.0,
-      "resnorm": 0.0,
-      "stationarity": 0.0,
-      "grad_inf": 0.0,
+      "residual_2": 3.9968028886505635e-09,
+      "resnorm": 1.597443333072549e-17,
+      "stationarity": 3.9968028500848706e-09,
+      "grad_inf": 3.9968028886505635e-09,
       "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
     },
     "condition": {
@@ -97,7 +97,7 @@
     "method": {
       "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -142,7 +142,7 @@
       "failed": [],
       "convergence": {
         "converged": true,
-        "iterations": 5
+        "iterations": 4
       },
       "accuracy_grade": "B",
       "tolerance_class": "T2",
@@ -154,11 +154,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:bb9d8b3b248ae4423ad30e5d0a33e9db30298f67767d10a1dd9857de3fae4be4",
-      "result": "sha256:af6b819ab7520abb6be612aaf47520f03cf6962c6f2d2c14654c60387e430120",
-      "output_hash": "sha256:42e248bed611ba9c6e27b16ff4f7f9753eab6541010b324ab6a498b618c99111",
+      "request": "sha256:a0ba35752acb7209a893765c3b4944cddd10887b06d9309a8d47aef8b37728e9",
+      "result": "sha256:24525dbd41a2714ac7312e5720115b32a2570bad55f7e6ef2c944cc9759f3886",
+      "output_hash": "sha256:3df1bdb13b9dfe5359fc0723b742b9bb74bcb1cd9263bb9dd06b5305568aeca6",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -177,7 +177,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:c339b9feea229820ba4dd65c12f1508a13281b646ce1bf1e1152e107bfc5bfa5",
-    "output_hash": "sha256:42e248bed611ba9c6e27b16ff4f7f9753eab6541010b324ab6a498b618c99111",
+    "output_hash": "sha256:3df1bdb13b9dfe5359fc0723b742b9bb74bcb1cd9263bb9dd06b5305568aeca6",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -191,6 +191,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 51.95678
+    "wall_ms": 34.300121000000004
   }
 }

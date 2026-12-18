@@ -2838,6 +2838,9 @@ EXTRA_BUMP_70={"optim.lsq.lsqnonlin":_bump_minor_reset,"fit.nonlinear.lsqcurvefi
 # v0.5.2 (batch 31b, BMD prerequisite review): column scaling (Marquardt), x0 / p0 projection
 # with W.VALIDATION.INITIAL_CLAMPED, and lambda.lower / lambda.upper — MINOR 0.6.0 → 0.7.0.
 EXTRA_BUMP_72={"optim.lsq.lsqnonlin":_bump_minor_reset,"fit.nonlinear.lsqcurvefit":_bump_minor_reset}
+# v0.5.3 (v0.5.2 review): scale-invariant stopping (residual-scale and variable-scale invariant;
+# residual + scaled-gradient reduction relative to x0, componentwise relative step) — 0.7.0 → 0.8.0.
+EXTRA_BUMP_74={"optim.lsq.lsqnonlin":_bump_minor_reset,"fit.nonlinear.lsqcurvefit":_bump_minor_reset}
 # v0.4.67 (batch 30): lsim gains the initial-state response form (u omitted + x0) — MINOR (G-2),
 # 0.5.1 → 0.6.0 (after the generic loop's 0.4.0 → 0.5.0 and EXTRA_BUMP_56's PATCH).
 EXTRA_BUMP_67={"control.lti.lsim":_bump_minor_reset}
@@ -2886,6 +2889,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_68: m["version"]=EXTRA_BUMP_68[op](m["version"])
     if op in EXTRA_BUMP_70: m["version"]=EXTRA_BUMP_70[op](m["version"])
     if op in EXTRA_BUMP_72: m["version"]=EXTRA_BUMP_72[op](m["version"])
+    if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

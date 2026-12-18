@@ -4,27 +4,27 @@
   "dry_run": false,
   "operator": {
     "id": "optim.lsq.lsqnonlin",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lsqnonlin-001",
   "result": {
     "x": [
-      0.999999998670045,
-      0.9999999973366641
+      0.9999999999981504,
+      0.9999999999962962
     ],
     "solution": {
-      "x": 0.999999998670045,
-      "y": 0.9999999973366641
+      "x": 0.9999999999981504,
+      "y": 0.9999999999962962
     },
     "residual": [
-      -3.4258151870858455e-11,
-      1.3299550349898936e-09
+      -4.551914400963142e-14,
+      1.8496315590255108e-12
     ],
-    "resnorm": 1.769954016064576e-18,
-    "iterations": 36,
-    "evaluations": 37,
-    "damping": 5.2126063280015415e-06,
+    "resnorm": 3.423208896614511e-24,
+    "iterations": 37,
+    "evaluations": 38,
+    "damping": 1.7375354426671804e-06,
     "jacobian": "automatic_differentiation",
     "bounds_used": {
       "lb": [
@@ -60,19 +60,19 @@
     "convergence": {
       "applicable": true,
       "converged": true,
-      "iterations": 36,
-      "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
+      "iterations": 37,
+      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与 g_s 同时相对 x0 下降（r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞），或逐变量 |δ_j| ≤ 1e-10·|x_j| 且 ‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
-      "residual_2": 1.3303961876315551e-09,
-      "resnorm": 1.769954016064576e-18,
-      "stationarity": 4.701511205901285e-11,
-      "grad_inf": 3.4258151870858455e-11,
+      "residual_2": 1.8501915837595066e-12,
+      "resnorm": 3.423208896614511e-24,
+      "stationarity": 6.536025357494119e-14,
+      "grad_inf": 4.690384073878397e-14,
       "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
     },
     "condition": {
-      "jacobian_kappa2": 40.024984341335774,
-      "jacobian_frobenius": 22.38302926183219,
+      "jacobian_kappa2": 40.02498439442686,
+      "jacobian_frobenius": 22.383029285566337,
       "jacobian_scaling": "column (D_j = ||J_{:,j}||_2)"
     },
     "error_estimate": {
@@ -97,7 +97,7 @@
     "method": {
       "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -142,7 +142,7 @@
       "failed": [],
       "convergence": {
         "converged": true,
-        "iterations": 36
+        "iterations": 37
       },
       "accuracy_grade": "B",
       "tolerance_class": "T2",
@@ -154,11 +154,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:e7154009d8a9b1d0b3e585cd521963050b9673116e4f49028b65840bbcbf0261",
-      "result": "sha256:cf46159f1e37b5105d416a5a437fafb5d9030810821c33c67a38fb9398a2f1d1",
-      "output_hash": "sha256:7cca141b50384d4b5d47620ba85ba6bac09be75f516cdcf234a4292fab7e9cee",
+      "request": "sha256:624be8ac5f98931a80660dbceda03f01ac0297b080b2edbabdfa8f2a5db93f0b",
+      "result": "sha256:792c303269975f2bc0b7973ded1319e8822834273388797702eb4861c4c26976",
+      "output_hash": "sha256:b8fb06bbc0eabe586c5fa41dfecea3a97d56a40894be61bf03e4f9ca0ecfca29",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -177,7 +177,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:06213fdb9ca8131263245e51f77441e2033f7c1da7ed7c1a5e00b589f0700bd6",
-    "output_hash": "sha256:7cca141b50384d4b5d47620ba85ba6bac09be75f516cdcf234a4292fab7e9cee",
+    "output_hash": "sha256:b8fb06bbc0eabe586c5fa41dfecea3a97d56a40894be61bf03e4f9ca0ecfca29",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -191,6 +191,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 36.536392
+    "wall_ms": 39.061923
   }
 }

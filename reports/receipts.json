@@ -1,6 +1,6 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2135,
+  "golden_successes": 2144,
   "golden_errors": 605,
   "claims_by_operator": {
     "calculus.diff.gradient": {
@@ -110,7 +110,7 @@
       "verified": 41
     },
     "fit.nonlinear.lsqcurvefit": {
-      "verified": 10
+      "verified": 14
     },
     "fit.poly.deconv": {
       "verified": 17
@@ -234,7 +234,7 @@
       "verified": 8
     },
     "optim.lsq.lsqnonlin": {
-      "verified": 20
+      "verified": 25
     },
     "optim.quadratic.quadprog": {
       "verified": 7

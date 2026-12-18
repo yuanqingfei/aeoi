@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.nonlinear.lsqcurvefit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Nonlinear curve fitting with optional bounds",
   "description": "非线性曲线拟合（= MATLAB lsqcurvefit 的标量、一维自变量形式）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。可选 lb / ub（与 optim.lsq.lsqnonlin 相同；缺省无界；p0 越界时按 MATLAB 投影到界内并回显 p0_effective、发 W.VALIDATION.INITIAL_CLAMPED）；算法、Marquardt 列缩放、活动集、lambda、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。",
   "category": "analysis",
@@ -87,7 +87,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.7.0/credentials",
+  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

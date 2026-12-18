@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.lsq.lsqnonlin",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Nonlinear least squares with optional bounds",
   "description": "非线性最小二乘（= MATLAB lsqnonlin 的残差形式）：残差 r_i 用 3.15 的表达式写出，雅可比由自动微分得到（与 fsolve FS-2 同一条规则，不是有限差分）。可选上下界 lb / ub（缺省无界；无界写 \"-Inf\" / \"Inf\"）；有界时用投影 Levenberg–Marquardt + 活动集，无界时用 Levenberg–Marquardt；阻尼与收敛判据都做 Marquardt 列缩放（D_j = ‖J_{:,j}‖₂），所以参数量级相差很大时小量级变量也会移动。每步薄 SVD 走与 svd / lstsq 同一内核（RI-1）。x0 越界时按 MATLAB 的做法投影到 [lb, ub] 内再求解，并回显 x0_effective、发 W.VALIDATION.INITIAL_CLAMPED。不收敛时报错并给出目前最好的点。成功不必要求 r = 0：后置条件 residual_small 检验缩放后的投影驻定残差 η_s（E-11b），另有 feasible 与 all_finite。",
   "category": "analysis",
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/credentials",
+  "credentials": "aeoi://operators/optim.lsq.lsqnonlin/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

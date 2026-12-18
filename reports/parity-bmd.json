@@ -1,17 +1,17 @@
 {
   "cases": 23,
   "error_cases": 11,
-  "worst_error_over_tolerance": 0.00009003904566373677,
+  "worst_error_over_tolerance": 3.393366199144765e-6,
   "cases_detail": [
     {
       "family": "all_models_exp4_relative",
-      "bmd_error_over_tol": 0.00009003904566373677,
-      "ci_error_over_tol": 5.313038412002591e-7
+      "bmd_error_over_tol": 1.0495077029659683e-7,
+      "ci_error_over_tol": 7.040756866416586e-10
     },
     {
       "family": "all_models_hill_relative",
       "bmd_error_over_tol": 1.1102230246251565e-10,
-      "ci_error_over_tol": 4.063582803581767e-9
+      "ci_error_over_tol": 4.0624725805571416e-9
     },
     {
       "family": "bad_bmr",
@@ -89,7 +89,7 @@
     {
       "family": "multi_model_power_relative",
       "bmd_error_over_tol": 2.7755575615628914e-11,
-      "ci_error_over_tol": 4.824994570551411e-7
+      "ci_error_over_tol": 4.824991517438093e-7
     },
     {
       "family": "no_lof_pass",

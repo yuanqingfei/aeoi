@@ -17,6 +17,10 @@
 - golden 23（12 成功 + 11 错误）；示例 `examples/stats.doseresponse.bmd/`（Hill 数据 all 8 模型，BMD=2/7）；规则 `rules_bmd.py`（独立复算 SSE/LL/AIC/LOF、选模、BMR target、BMD 根；SciPy 重拟合验证 profile BMDL/BMDU）；5 个新变异（`bmd_selected_wrong`、`bmd_bmd_wrong`、`bmd_bmdl_wrong`、`bmd_lof_wrong`、`bmd_aic_wrong`）；`parity_bmd.rs`；`bmd_example`；`roadmap/targets.py` 的 KERNELS 加 `bmd`（目标仍 111/111）。
 - 规范：头 v0.5.3-draft；5.1 新错误 / 警告；10.97 新 profile；12.2 / 12.3 更新；README / AGENTS / HANDOFF / conformance README / reference-impl / 用户技能同步。
 
+**v0.5.2 复核遗留的收敛尺度问题（本批同时修掉）**
+
+- 复核指出 `‖D⁻¹g^P‖∞ ≤ 1e-10·max(1,‖r‖∞)` 与 η_s 的 `+1` 会让残差量级很小时过早停止：`s·(y³+8)` 在 s=1e-9 时 y 误差 2e-3；`a + b·x/(c+x)` 把 ydata 乘 1e-6 时 c 偏移 1.7e-5。修复：停止改用（a）无 `+1` 的残差相对驻定 `η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂)`；（b）零残差 / 线性保护 `r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞`；（c）逐变量相对步长 `|δ_j| ≤ 1e-10·|x_j|` 且 `‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)`；或 `r = 0`。λ 初值/上限改为 `σ_max²` 的相对量（去掉 `max(1,·)`），使参数/残差尺度缩放不改变轨迹；`η_s`（带 `+1`）只保留在后置条件。lsq 两算子 **0.7.0 → 0.8.0**；golden 新增 5 个 lsqnonlin scale_invariance（s=1…1e9 的 y³）与 4 个 lsqcurvefit scale_invariance（ydata ×1…1e3，c 不变）；规则 `_fd_jacobian` 改为中心差分 + 相对步长（固定 1e-8 在大参数/大残差下 KKT 误报）。实测：y³ 的 y 误差 1.5e-14 全尺度一致；curvefit c 的跨尺度相对差 ≤ 2e-10；scale_disparity 仍到 (3, −2)。BMD 的拟合使用同一停止判据（gtol=1e-8），golden 23 仍全部通过。
+
 **开发中发现的问题**
 
 - **参数个数**：`Model::mean_params` 初版把 Lin 算成 3（应为 2），AIC 与 LOF df 全错；修后 Lin AIC 4.547 / Poly2 6.547 / Power 6.547（Hill 数据）。
@@ -27,8 +31,8 @@
 
 **结果**
 
-- 定向 BMD：35 通过（23 golden + 1 方法 + 11 默认值）；全量一致性 3045 通过 / 0 失败 / 204 跳过（3249 例）；全量 208 种代理变异本地通过。
-- `cargo test --workspace --release` 退出码 0（新增 `doseresponse` 5 个单测、`parity_bmd`、`bmd_example`）；`validate_examples.py` 退出码 0（2389 个请求）；golden 2740（成功 2135 + 错误 605）；spec 100 documents；roadmap 111/111，102 个算子，44 个内核（41 已有、0 待新写、3 推迟）。
+- 定向 BMD：35 通过（23 golden + 1 方法 + 11 默认值）；全量一致性 3057 通过 / 0 失败 / 204 跳过（3261 例）；全量 208 种代理变异本地通过。
+- `cargo test --workspace --release` 退出码 0（新增 `doseresponse` 5 个单测、`parity_bmd`、`bmd_example`）；`validate_examples.py` 退出码 0（2398 个请求）；golden 2749（成功 2144 + 错误 605）；spec 100 documents；roadmap 111/111，102 个算子，44 个内核（41 已有、0 待新写、3 推迟）。
 - 已知限制：BMDS 实际输出未取得；fastbmdR 未运行；受限单调模型与全参数 AIC 是有意选择（见 10.97 BMD-3 / BMD-9）；Exp4/Exp5 在少数错误模型数据上拟合失败并给 warning；BMDL/BMDU 仅对选中模型计算。
 
 ## v0.5.2-draft（2026-12-18）

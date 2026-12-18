@@ -1,0 +1,82 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "fit.nonlinear.lsqcurvefit",
+ "operator_version": "0.4.0",
+ "case_family": "scale_invariance_ydata_1e-06",
+ "request": {
+  "parameters": [
+   "a",
+   "b",
+   "c"
+  ],
+  "expression": "a + b*x/(c + x)",
+  "xdata": [
+   0.0,
+   1.0,
+   3.0,
+   10.0,
+   30.0,
+   100.0
+  ],
+  "ydata": [
+   1.0059104041332267e-06,
+   4.4121391103248925e-06,
+   8.409927856045555e-06,
+   1.4111807513567282e-05,
+   1.840736876598853e-05,
+   2.0282142988768985e-05
+  ],
+  "p0": [
+   1.0,
+   10.0,
+   2.0
+  ],
+  "lb": [
+   "-Inf",
+   "-Inf",
+   0.1
+  ],
+  "ub": [
+   "Inf",
+   "Inf",
+   50.0
+  ]
+ },
+ "reference_env": {
+  "engine": "mpmath",
+  "mpmath": "1.3.0",
+  "dps": 50,
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "python": "3.10.13",
+  "seed": 20261201,
+  "method": "known analytic minimisers, or 50-digit KKT of the equivalent strictly convex QP; scipy used only as a V-11 cross-check",
+  "note": "high-precision / exact truth; NOT MATLAB output"
+ },
+ "expected": {
+  "x_true": [
+   1.091930712546105e-06,
+   2.0244919047445668e-05,
+   5.339927945606754
+  ],
+  "yfit_true": [
+   1.091930712546105e-06,
+   4.285171900953359e-06,
+   8.374338610845804e-06,
+   1.4289462747397462e-05,
+   1.82778053515144e-05,
+   2.0310587343770798e-05
+  ],
+  "residual_true": [
+   8.602030841287825e-08,
+   -1.2696720937153382e-07,
+   -3.558924519975152e-08,
+   1.7765523383017925e-07,
+   -1.295634144741276e-07,
+   2.8444355001813157e-08
+  ],
+  "resnorm_true": 7.394390189784904e-14,
+  "n": 3,
+  "m": 6
+ }
+}

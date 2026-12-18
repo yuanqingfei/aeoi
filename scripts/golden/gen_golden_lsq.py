@@ -154,6 +154,9 @@ add_ln("bounded_lb_length", ["x"], ["x - 1"], [0.5], [0.0], expected_error="E.VA
 # ---- v0.5.2: Marquardt column scaling (variables 1e±3 apart), and lambda multipliers
 add_ln("scale_disparity_unbounded", ["x", "y"], ["1e6*(x - 3)", "1e-6*(y + 2)"], [0.0, 1.5], [3.0, -2.0])
 add_ln("scale_disparity_bounded", ["x", "y"], ["1e6*(x - 3)", "1e-6*(y + 2)"], [0.0, 1.5], [3.0, -2.0], lb=[0.0, -3.0], ub=[4.0, 3.0])
+# v0.5.2 review: stopping must be invariant to the residual scale (s = 1e3 … 1e-9).
+for s in (1.0, 1e-3, 1e-6, 1e-9, 1e3):
+    add_ln(f"scale_invariance_y_{s:g}", ["y"], [f"{s!r}*(y^3 + 8)"], [1.0], [-2.0])
 print(f"lsqnonlin: {LN.count} ({LN.ok} ok, {LN.err} err)")
 
 
@@ -224,6 +227,26 @@ add_lc("bounded_curve_p0_clamped", ["a"], "a*x", [1.0, 2.0, 3.0], [4.0, 8.0, 12.
        lb=[0.0], ub=[5.0], expect_warning="W.VALIDATION.INITIAL_CLAMPED")
 add_lc("bounded_curve_lb_gt_ub", ["a"], "a*x", [1.0, 2.0], [1.0, 2.0], [1.0], [1.0],
        expected_error="E.DOMAIN.INFEASIBLE", lb=[2.0], ub=[1.0])
+# v0.5.2 review: the same curve-fit MLE under ydata × 1, 1e-3, 1e-6, 1e3 (c must not move).
+if least_squares is not None:
+    _xs = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0]
+    _noise = [0.02 * math.sin(1.7 * k + 0.3) for k in range(len(_xs))]
+    _base = [(1.0 + 20.0 * x / (5.0 + x)) * (1.0 + n) for x, n in zip(_xs, _noise)]
+    _fit = least_squares(lambda p: np.array([p[0] + p[1] * x / (p[2] + x) for x in _xs]) - np.array(_base),
+                         [1.0, 10.0, 2.0], bounds=([-np.inf, -np.inf, 0.1], [np.inf, np.inf, 50.0]),
+                         xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=5000)
+    _p = [float(v) for v in _fit.x]
+    for s in (1.0, 1e-3, 1e-6, 1e3):
+        _y = [v * s for v in _base]
+        _req = {"parameters": ["a", "b", "c"], "expression": "a + b*x/(c + x)", "xdata": _xs, "ydata": _y,
+                "p0": [1.0, 10.0, 2.0], "lb": ["-Inf", "-Inf", 0.1], "ub": ["Inf", "Inf", 50.0]}
+        # a and b scale with ydata; c is the invariant parameter the scale test is about.
+        _ps = [_p[0] * s, _p[1] * s, _p[2]]
+        _yfit = [_ps[0] + _ps[1] * x / (_ps[2] + x) for x in _xs]
+        _res = [a - b for a, b in zip(_yfit, _y)]
+        LC.save(f"scale_invariance_ydata_{s:g}", _req,
+                expected={"x_true": _ps, "yfit_true": _yfit, "residual_true": _res,
+                          "resnorm_true": float(sum(v * v for v in _res)), "n": 3, "m": len(_xs)})
 print(f"lsqcurvefit: {LC.count} ({LC.ok} ok, {LC.err} err)")
 
 

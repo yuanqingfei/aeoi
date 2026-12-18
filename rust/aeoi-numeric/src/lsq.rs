@@ -130,7 +130,7 @@ fn finish_lm(
         map.extend(extra);
     }
     let trust = json!({
-        "convergence": {"applicable": true, "converged": true, "iterations": s.iters, "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"},
+        "convergence": {"applicable": true, "converged": true, "iterations": s.iters, "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与 g_s 同时相对 x0 下降（r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞），或逐变量 |δ_j| ≤ 1e-10·|x_j| 且 ‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"},
         "residual": {"residual_2": num(rn), "resnorm": num(resnorm), "stationarity": num(eta), "grad_inf": num(ninf(&gs)), "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"},
         "condition": {"jacobian_kappa2": cond2(&s.singular_values).map(num).unwrap_or(Value::Null), "jacobian_frobenius": num(frobenius(j)), "jacobian_scaling": "column (D_j = ||J_{:,j}||_2)"},
         "error_estimate": {"applicable": false, "note": "成功是 ½‖r‖² 的驻点，不是 r = 0；驻定残差见 residual.stationarity"},

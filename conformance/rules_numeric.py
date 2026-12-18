@@ -2253,16 +2253,21 @@ def rule_quantile(case, env, manifest, req=None, expected=None):
 
 
 
-def _fd_jacobian(funs, x, h=1e-8):
+def _fd_jacobian(funs, x, h=1e-6):
+    """Central difference with a per-variable relative step (adequate when residual units are
+    scaled by 1e3 or parameters are O(1e3); a fixed absolute h=1e-8 was too noisy there)."""
     x = [float(v) for v in x]
     f0 = [float(f(*x)) for f in funs]
     m, n = len(funs), len(x)
     J = [[0.0] * n for _ in range(m)]
     for j in range(n):
-        xp = list(x); xp[j] = x[j] + h
+        hj = h * max(1.0, abs(x[j]))
+        xp = list(x); xp[j] = x[j] + hj
+        xm = list(x); xm[j] = x[j] - hj
         fp = [float(f(*xp)) for f in funs]
+        fm = [float(f(*xm)) for f in funs]
         for i in range(m):
-            J[i][j] = (fp[i] - f0[i]) / h
+            J[i][j] = (fp[i] - fm[i]) / (2.0 * hj)
     return f0, J
 
 

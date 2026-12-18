@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "optim.lsq.lsqnonlin",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -65,7 +65,7 @@
       "applicable": true,
       "converged": true,
       "iterations": 1,
-      "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
+      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与 g_s 同时相对 x0 下降（r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞），或逐变量 |δ_j| ≤ 1e-10·|x_j| 且 ‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
       "residual_2": 3.1622776601683795,
@@ -101,7 +101,7 @@
     "method": {
       "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -158,11 +158,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:b47fc90507033e7161989a21686166e475741b6e0475ef5748e532b141f92a20",
-      "result": "sha256:61fe017804c51b0963bc49dd10ab003f44d09fdd97529d21657dd5c41acb9338",
+      "request": "sha256:c88a6023071ccd173291837855a196e62f681cf0a1f92984bf0d01e964aa7787",
+      "result": "sha256:112c3da015eb03a25b17edeec624ae7b576b6fbbd80fc240906e0f864225ac0f",
       "output_hash": "sha256:e666c5d0ea6751559c4872aef82b66a6e058e5136fff7e1e90e24f6b8f2bc67e",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -195,6 +195,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 46.618739
+    "wall_ms": 33.933001999999995
   }
 }
