@@ -1,0 +1,165 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.doseresponse.bmd",
+ "operator_version": "0.4.0",
+ "case_family": "all_models_hill_relative",
+ "request": {
+  "dose": [
+   0,
+   0.5,
+   1,
+   2,
+   4
+  ],
+  "n": [
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "mean": [
+   1.0,
+   1.2941176470588236,
+   2.0,
+   3.5,
+   5.0
+  ],
+  "sd": [
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08
+  ],
+  "bmr": {
+   "type": "relative",
+   "value": 0.1
+  }
+ },
+ "reference_env": {
+  "engine": "independent Python/SciPy implementation of BMDS continuous definitions (restricted normal MLE + LOF chi2 + AIC + profile likelihood); NOT BMDS/MATLAB output",
+  "method": "SciPy least_squares (trust-region reflective, analytic Jacobian, deterministic multi-start) for the restricted monotone models; LOF chi2 against the saturated-mean constant-variance model; profile likelihood at fixed BMD with the level parameter solved from the BMR target equation; brentq roots of 2*(LL_max - LL_profile(b)) = z_c^2",
+  "python": "3.10.13",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
+ },
+ "expected": {
+  "selected_model": "Hill",
+  "direction": "increasing",
+  "direction_source": "auto",
+  "bmr_type": "relative",
+  "bmr_value": 0.1,
+  "bmr_target": 1.1,
+  "bmr_base": 1.0,
+  "model_control": 1.0,
+  "residual_sd": 0.07888106377466154,
+  "bmd": 0.28571428571428503,
+  "bmdl": 0.23286228243852394,
+  "bmdu": 0.32714458817061226,
+  "bmdl_at_zero": false,
+  "bmdu_bracketed": true,
+  "bmd_within_observed_range": true,
+  "selected_aic": -83.88446459326751,
+  "selected_log_likelihood": 46.942232296633755,
+  "selected_lof_chi2": 0.0,
+  "selected_lof_df": 1,
+  "selected_lof_pvalue": 1.0,
+  "selected_parameters": {
+   "g": 1.0,
+   "v": 5.000000000000001,
+   "k": 2.0000000000000004,
+   "n": 1.9999999999999996
+  },
+  "eligible_models": [
+   "Hill",
+   "Exp5"
+  ],
+  "model_fits": {
+   "Lin": {
+    "status": "fitted",
+    "aic": 4.546683209197088,
+    "log_likelihood": 0.726658395401456,
+    "lof_chi2": 92.4311478024646,
+    "lof_df": 3,
+    "lof_pvalue": 6.581200279361939e-20,
+    "lof_pass": false,
+    "bmd": 0.09472573839668065
+   },
+   "Poly2": {
+    "status": "fitted",
+    "aic": 6.546683209197088,
+    "log_likelihood": 0.726658395401456,
+    "lof_chi2": 92.4311478024646,
+    "lof_df": 2,
+    "lof_pvalue": 8.488506327110515e-21,
+    "lof_pass": false,
+    "bmd": 0.09472573839662456
+   },
+   "Power": {
+    "status": "fitted",
+    "aic": 6.546683209197088,
+    "log_likelihood": 0.726658395401456,
+    "lof_chi2": 92.4311478024646,
+    "lof_df": 2,
+    "lof_pvalue": 8.488506327110515e-21,
+    "lof_pass": false,
+    "bmd": 0.094725738396649
+   },
+   "Hill": {
+    "status": "fitted",
+    "aic": -83.88446459326751,
+    "log_likelihood": 46.942232296633755,
+    "lof_chi2": 0.0,
+    "lof_df": 1,
+    "lof_pvalue": 1.0,
+    "lof_pass": true,
+    "bmd": 0.28571428571428503
+   },
+   "Exp2": {
+    "status": "fitted",
+    "aic": 55.11630170306614,
+    "log_likelihood": -24.55815085153307,
+    "lof_chi2": 143.00076629633367,
+    "lof_df": 3,
+    "lof_pvalue": 8.519089170233697e-31,
+    "lof_pass": false,
+    "bmd": 0.2932208281512682
+   },
+   "Exp3": {
+    "status": "fitted",
+    "aic": 57.11630170306614,
+    "log_likelihood": -24.55815085153307,
+    "lof_chi2": 143.00076629633367,
+    "lof_df": 2,
+    "lof_pvalue": 8.867029325387735e-32,
+    "lof_pass": false,
+    "bmd": 0.2932208280540104
+   },
+   "Exp4": {
+    "status": "fitted",
+    "aic": -11.0665199320242,
+    "log_likelihood": 9.5332599660121,
+    "lof_chi2": 74.8179446612433,
+    "lof_df": 2,
+    "lof_pvalue": 5.668781832364404e-17,
+    "lof_pass": false,
+    "bmd": 0.05750387264391123
+   },
+   "Exp5": {
+    "status": "fitted",
+    "aic": -82.88369204344932,
+    "log_likelihood": 46.44184602172466,
+    "lof_chi2": 1.000772549818194,
+    "lof_df": 1,
+    "lof_pvalue": 0.3171236456038796,
+    "lof_pass": true,
+    "bmd": 0.2512712081339569
+   }
+  },
+  "analytic_target": 1.1,
+  "analytic_bmd": 0.2857142857142857,
+  "note": "means exactly Hill(g=1,v=5,k=2,n=2); all 8 models fitted; Hill selected; BMD = 2/7"
+ }
+}

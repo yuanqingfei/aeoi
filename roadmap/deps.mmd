@@ -75,6 +75,10 @@ graph BT
   lsq["lsq"]:::done
   lsq --> dense
   lsq --> svd
+  bmd["bmd"]:::done
+  bmd --> lsq
+  bmd --> bracket
+  bmd --> dist
   quasi["quasi"]:::done
   quasi --> dense
   linreg["linreg"]:::done

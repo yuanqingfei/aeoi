@@ -1,0 +1,40 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.doseresponse.bmd",
+ "operator_version": "0.4.0",
+ "case_family": "unknown_model",
+ "request": {
+  "dose": [
+   0,
+   1,
+   2
+  ],
+  "n": [
+   5,
+   5,
+   5
+  ],
+  "mean": [
+   1,
+   2,
+   3
+  ],
+  "sd": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "models": [
+   "Foo"
+  ]
+ },
+ "reference_env": {
+  "engine": "independent Python/SciPy implementation of BMDS continuous definitions (restricted normal MLE + LOF chi2 + AIC + profile likelihood); NOT BMDS/MATLAB output",
+  "method": "SciPy least_squares (trust-region reflective, analytic Jacobian, deterministic multi-start) for the restricted monotone models; LOF chi2 against the saturated-mean constant-variance model; profile likelihood at fixed BMD with the level parameter solved from the BMR target equation; brentq roots of 2*(LL_max - LL_profile(b)) = z_c^2",
+  "python": "3.10.13",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
+ },
+ "expected_error": "E.VALIDATION.SCHEMA"
+}

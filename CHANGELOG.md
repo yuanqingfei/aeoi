@@ -2,6 +2,35 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.5.3-draft（2026-12-18）
+
+起因：v0.5.0 之后的第一项工作——剂量-反应 / 基准剂量（BMD）领域算子（规范 12.3 末尾候选）。v0.5.1 / v0.5.2 已补齐 lsq 的边界与列缩放；本批实现 `stats.doseresponse.bmd`（10.97，0.6.0，102 个算子、44 个内核）。
+
+作者 2026-12-18 的设计决定（一轮 AskUserQuestion）：① 汇总连续数据（dose/n/mean/sd）+ 可选个体 response；只做连续终点；② BMR 支持 BMDS `relative`（缺省 0.1）/`absolute`/`std_dev`（对照 SD）/`point` 与 fastbmdR `sample_mean`/`model_mean`/`control_quantile`（缺省 std_dev k=1；control_quantile 用个体对照观测与 R type 7）；③ 拟合 / LOF / AIC 按 BMDS 口径，**全参数 AIC**（均值参数 + 1 方差；不采纳 BMDS 边界参数不计入；不舍入）；选模 = LOF p > 0.1 的模型中最小 AIC；④ golden 用独立 Python/SciPy 复算 BMDS 定义（BMDS 3.x / pybmds 装不起来；不是 BMDS 实际输出），fastbmdR 只作源码交叉核对；BMDL/BMDU 用单侧 95% profile likelihood（z_c² 阈值）。
+
+**实现**
+
+- 新内核 `kernels::bmd`：8 个受限单调 BMDS 连续模型（Lin、Poly2、Power、Hill、Exp2–Exp5；Exp 按 BMDS 限制，Power/Hill n∈[1,18]、Hill k∈(0,5]，Poly2 系数同号，Lin 斜率随方向）；正态等方差 MLE、多初值、有限差分 Jacobian，走共享 `kernels::lsq` 的 `levenberg_marquardt_bounded_tol`（BMD 用 gtol=1e-8；lsq 算子仍 1e-10）；LOF χ² 对饱和均值等方差；全参数 AIC；BMD 根用 `bracket::zeroin`；固定 BMD 下解出 level 参数（g 或 a）再对其余参数做有界 LM，得 profile LL；`dist` 给 χ² 尾概率与 Φ⁻¹；`quantile_type7` 给 fastbmdR 分位数。
+- 新算子 `stats.doseresponse.bmd`（`doseresponse.rs`）：校验（dose 严格递增、首组 0、至少 3 组、n/mean/sd 或 response 二选一、组内方差 > 0、control_quantile 需原始对照）；direction auto/increasing/decreasing；BMR 目标；逐模型状态（fitted / no_bmd / failed / not_applicable）、parameters、n_parameters、aic_parameters、SSE、σ²、LL、AIC、LOF χ²/df/p、on_bound、iterations、bmr_target、bmd（bmdl/bmdu 仅选中模型）；选模、profile BMDL/BMDU（BMDL=0 边界；BMDU 无上根时 null + 警告）；`bmr` 定义 / base / target / SD 来源 / 分位概率回显；`bmd_within_observed_range`；显式错误 / 警告（不用 9999/NA 哨兵）。
+- 新警告（登记 5.1）：`W.DOMAIN.{MODEL_FAILED, BMD_NOT_FOUND, BMDL_NOT_BRACKETED, BMD_OUTSIDE_DOSE_RANGE, PARAMETER_ON_BOUND}`；新错误：`E.DOMAIN.{INSUFFICIENT_DATA, NO_ADEQUATE_MODEL, BMD_NOT_FOUND}`。
+- 后置条件 `bmd_found`、`lof_pass`、`selection_consistent`、`all_finite`；诊断检查 `bmdl_leq_bmd`、`bmd_leq_bmdu`、`profile_bracketed`、`bmd_within_observed_range`。
+- golden 23（12 成功 + 11 错误）；示例 `examples/stats.doseresponse.bmd/`（Hill 数据 all 8 模型，BMD=2/7）；规则 `rules_bmd.py`（独立复算 SSE/LL/AIC/LOF、选模、BMR target、BMD 根；SciPy 重拟合验证 profile BMDL/BMDU）；5 个新变异（`bmd_selected_wrong`、`bmd_bmd_wrong`、`bmd_bmdl_wrong`、`bmd_lof_wrong`、`bmd_aic_wrong`）；`parity_bmd.rs`；`bmd_example`；`roadmap/targets.py` 的 KERNELS 加 `bmd`（目标仍 111/111）。
+- 规范：头 v0.5.3-draft；5.1 新错误 / 警告；10.97 新 profile；12.2 / 12.3 更新；README / AGENTS / HANDOFF / conformance README / reference-impl / 用户技能同步。
+
+**开发中发现的问题**
+
+- **参数个数**：`Model::mean_params` 初版把 Lin 算成 3（应为 2），AIC 与 LOF df 全错；修后 Lin AIC 4.547 / Poly2 6.547 / Power 6.547（Hill 数据）。
+- **共享 LM 的收敛阈值**：BMD 拟合用有限差分 Jacobian，1e-10 目标会在最优处 `stalled`（Lin/Exp 梯度 ~1e-9–1e-10）；新增 `levenberg_marquardt_bounded_tol`，BMD 用 1e-8，lsq 算子仍用 1e-10（不改变 v0.5.2 行为）。
+- **规则实现**：serde_json::Map 默认按字母排序，规则必须按模型参数名取值（不能按 `.values()` 顺序）；profile 重构参数是 `[level, free...]` 而不是 `[free..., level]`；BMDL=0 是边界情形，验证 `2(LLmax−LL(0)) ≤ z²` 而不是等于。
+- **数据边界**：flat Lin 不是 `BMD_NOT_FOUND`（beta≈2e-9 给出 BMD≈9e7，附 `W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE` / `BMDL_NOT_BRACKETED` / `PARAMETER_ON_BOUND`）；`BMD_NOT_FOUND` 用 Exp4 渐近线（1.05）低于相对 +10% 目标（1.1）的数据。
+- **BMDS 不可得**：`pip` 无 Python 3.10 的 pybmds；R 3.6.3 缺 drc/nls2；BMDS clone 太慢。golden 是独立实践，不是 BMDS 实际输出，已在 10.97 / parity / golden ENV 写明；取得 BMDS 3.x 输出后应补对照。fastbmdR 只作 BMR 约定与源码交叉核对。
+
+**结果**
+
+- 定向 BMD：35 通过（23 golden + 1 方法 + 11 默认值）；全量一致性 3045 通过 / 0 失败 / 204 跳过（3249 例）；全量 208 种代理变异本地通过。
+- `cargo test --workspace --release` 退出码 0（新增 `doseresponse` 5 个单测、`parity_bmd`、`bmd_example`）；`validate_examples.py` 退出码 0（2389 个请求）；golden 2740（成功 2135 + 错误 605）；spec 100 documents；roadmap 111/111，102 个算子，44 个内核（41 已有、0 待新写、3 推迟）。
+- 已知限制：BMDS 实际输出未取得；fastbmdR 未运行；受限单调模型与全参数 AIC 是有意选择（见 10.97 BMD-3 / BMD-9）；Exp4/Exp5 在少数错误模型数据上拟合失败并给 warning；BMDL/BMDU 仅对选中模型计算。
+
 ## v0.5.2-draft（2026-12-18）
 
 起因：v0.5.1 的复核意见（另一会话，2026-12-17；见 HANDOFF 的 v0.5.1 复核条）。投影 LM 与边界输入都正确，但 BMD 前有三项约定要定：① 残差量级悬殊时小量级变量不动（加界前就有的问题）；② `x0` 越界报错而 MATLAB 是移到界内；③ `active_bounds` 是 0-based 下标，MATLAB 返回 `lambda.lower` / `lambda.upper`。作者 2026-12-18 确认按实现者的建议执行。

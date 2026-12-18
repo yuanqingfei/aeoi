@@ -1,0 +1,795 @@
+//! Continuous dose-response / benchmark-dose (BMD) kernel (spec 10.97, v0.5.3).
+//!
+//! Eight EPA BMDS continuous models are fitted by normal-constant-variance maximum likelihood
+//! through the shared projected Levenberg–Marquardt kernel (`kernels::lsq`, RI-1). The BMD is the
+//! positive dose at which the monotone (restricted) model reaches the BMR target; BMDL / BMDU are
+//! one-sided profile-likelihood bounds at the BMDS threshold χ²_{1,2c−1}/2 = z_c²/2.
+//! Model parameters are solved in closed form at a fixed candidate BMD, so every profile point is
+//! a smaller bounded least-squares fit on the remaining parameters.
+use crate::error::OpError;
+use crate::kernels::bracket::{self, Stop};
+use crate::kernels::dist::{gamma_pair, norm_pair};
+use crate::kernels::lsq::levenberg_marquardt_bounded_tol;
+
+pub const MAX_MODELS: usize = 8;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Model {
+    Lin,
+    Poly2,
+    Power,
+    Hill,
+    Exp2,
+    Exp3,
+    Exp4,
+    Exp5,
+}
+
+pub const ALL_MODELS: [Model; 8] = [Model::Lin, Model::Poly2, Model::Power, Model::Hill, Model::Exp2, Model::Exp3, Model::Exp4, Model::Exp5];
+
+impl Model {
+    pub fn from_name(s: &str) -> Option<Model> {
+        Some(match s {
+            "Lin" => Model::Lin,
+            "Poly2" => Model::Poly2,
+            "Power" => Model::Power,
+            "Hill" => Model::Hill,
+            "Exp2" => Model::Exp2,
+            "Exp3" => Model::Exp3,
+            "Exp4" => Model::Exp4,
+            "Exp5" => Model::Exp5,
+            _ => return None,
+        })
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Model::Lin => "Lin",
+            Model::Poly2 => "Poly2",
+            Model::Power => "Power",
+            Model::Hill => "Hill",
+            Model::Exp2 => "Exp2",
+            Model::Exp3 => "Exp3",
+            Model::Exp4 => "Exp4",
+            Model::Exp5 => "Exp5",
+        }
+    }
+    pub fn mean_params(self) -> usize {
+        match self {
+            Model::Lin | Model::Exp2 => 2,
+            Model::Poly2 | Model::Power | Model::Exp3 | Model::Exp4 => 3,
+            Model::Hill | Model::Exp5 => 4,
+        }
+    }
+    pub fn param_names(self) -> &'static [&'static str] {
+        match self {
+            Model::Lin => &["g", "beta"],
+            Model::Poly2 => &["g", "beta1", "beta2"],
+            Model::Power => &["g", "v", "n"],
+            Model::Hill => &["g", "v", "k", "n"],
+            Model::Exp2 => &["a", "b"],
+            Model::Exp3 => &["a", "b", "d"],
+            Model::Exp4 => &["a", "b", "c"],
+            Model::Exp5 => &["a", "b", "c", "d"],
+        }
+    }
+    /// Exponential models assume a strictly positive response scale.
+    pub fn requires_positive(self) -> bool {
+        matches!(self, Model::Exp2 | Model::Exp3 | Model::Exp4 | Model::Exp5)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct BmdData {
+    pub dose: Vec<f64>,
+    pub n: Vec<f64>,
+    pub mean: Vec<f64>,
+    pub sd: Vec<f64>,
+    /// Raw observations of the control group (needed for empirical control quantiles).
+    pub control_obs: Option<Vec<f64>>,
+}
+
+impl BmdData {
+    pub fn groups(&self) -> usize {
+        self.dose.len()
+    }
+    pub fn total_n(&self) -> f64 {
+        self.n.iter().sum()
+    }
+    pub fn within_ss(&self) -> f64 {
+        (0..self.groups()).map(|i| (self.n[i] - 1.0) * self.sd[i] * self.sd[i]).sum()
+    }
+    pub fn max_dose(&self) -> f64 {
+        self.dose.iter().cloned().fold(0.0, f64::max)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ModelFit {
+    pub model: Model,
+    pub params: Vec<f64>,
+    pub sse: f64,
+    pub within_ss: f64,
+    pub n_total: f64,
+    pub sigma2: f64,
+    pub log_likelihood: f64,
+    pub aic: f64,
+    pub lof_chi2: Option<f64>,
+    pub lof_df: Option<usize>,
+    pub lof_pvalue: Option<f64>,
+    pub on_bound: Vec<String>,
+    pub iterations: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum BmrKind {
+    Relative,
+    Absolute,
+    StdDev,
+    Point,
+    SampleMean,
+    ModelMean,
+    ControlQuantile,
+}
+
+impl BmrKind {
+    pub fn from_name(s: &str) -> Option<BmrKind> {
+        Some(match s {
+            "relative" => BmrKind::Relative,
+            "absolute" => BmrKind::Absolute,
+            "std_dev" => BmrKind::StdDev,
+            "point" => BmrKind::Point,
+            "sample_mean" => BmrKind::SampleMean,
+            "model_mean" => BmrKind::ModelMean,
+            "control_quantile" => BmrKind::ControlQuantile,
+            _ => return None,
+        })
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            BmrKind::Relative => "relative",
+            BmrKind::Absolute => "absolute",
+            BmrKind::StdDev => "std_dev",
+            BmrKind::Point => "point",
+            BmrKind::SampleMean => "sample_mean",
+            BmrKind::ModelMean => "model_mean",
+            BmrKind::ControlQuantile => "control_quantile",
+        }
+    }
+    pub fn default_value(self) -> Option<f64> {
+        match self {
+            BmrKind::Relative => Some(0.1),
+            BmrKind::StdDev | BmrKind::SampleMean | BmrKind::ModelMean | BmrKind::ControlQuantile => Some(1.0),
+            BmrKind::Absolute | BmrKind::Point => None,
+        }
+    }
+    pub fn needs_raw_control(self) -> bool {
+        self == BmrKind::ControlQuantile
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct BmrSpec {
+    pub kind: BmrKind,
+    pub value: f64,
+}
+
+pub fn model_eval(model: Model, sign: f64, p: &[f64], d: f64) -> f64 {
+    match model {
+        Model::Lin => p[0] + p[1] * d,
+        Model::Poly2 => p[0] + p[1] * d + p[2] * d * d,
+        Model::Power => p[0] + p[1] * d.powf(p[2]),
+        Model::Hill => {
+            let h = if d == 0.0 {
+                0.0
+            } else {
+                let dn = d.powf(p[3]);
+                let kn = p[2].powf(p[3]);
+                dn / (kn + dn)
+            };
+            p[0] + p[1] * h
+        }
+        Model::Exp2 => p[0] * (p[1] * d).exp(),
+        Model::Exp3 => p[0] * (sign * (p[1].abs() * d).powf(p[2])).exp(),
+        Model::Exp4 => {
+            let e = (-p[1] * d).exp();
+            p[0] * (p[2] - (p[2] - 1.0) * e)
+        }
+        Model::Exp5 => {
+            let e = (-(p[1] * d).powf(p[3])).exp();
+            p[0] * (p[2] - (p[2] - 1.0) * e)
+        }
+    }
+}
+
+/// Parameter bounds for the restricted (monotone in the adverse direction) form.
+/// Parameter 0 is always the level parameter solved in closed form during profiling:
+/// g for Lin / Poly2 / Power / Hill, a for Exp2–Exp5.
+pub fn bounds(model: Model, sign: f64) -> (Vec<f64>, Vec<f64>) {
+    let big = 1e12;
+    let s_lo = if sign > 0.0 { 0.0 } else { -big };
+    let s_hi = if sign > 0.0 { big } else { 0.0 };
+    let b_lo = if sign > 0.0 { 1e-9 } else { -100.0 };
+    let b_hi = if sign > 0.0 { 100.0 } else { -1e-9 };
+    let c_lo = if sign > 0.0 { 1.0 + 1e-9 } else { 1e-9 };
+    let c_hi = if sign > 0.0 { 1e6 } else { 1.0 - 1e-9 };
+    match model {
+        Model::Lin => (vec![-big, s_lo], vec![big, s_hi]),
+        Model::Poly2 => (vec![-big, s_lo, s_lo], vec![big, s_hi, s_hi]),
+        Model::Power => (vec![-big, s_lo, 1.0], vec![big, s_hi, 18.0]),
+        Model::Hill => (vec![-big, s_lo, 1e-6, 1.0], vec![big, s_hi, 5.0, 18.0]),
+        Model::Exp2 => (vec![1e-12, b_lo], vec![big, b_hi]),
+        Model::Exp3 => (vec![1e-12, b_lo, 1.0], vec![big, b_hi, 18.0]),
+        Model::Exp4 => (vec![1e-12, 1e-9, c_lo], vec![big, 100.0, c_hi]),
+        Model::Exp5 => (vec![1e-12, 1e-9, c_lo, 1.0], vec![big, 100.0, c_hi, 18.0]),
+    }
+}
+
+fn clamp_all(x: &mut [f64], lb: &[f64], ub: &[f64]) {
+    for i in 0..x.len() {
+        x[i] = x[i].clamp(lb[i], ub[i]);
+    }
+}
+
+fn all_finite(x: &[f64]) -> bool {
+    x.iter().all(|v| v.is_finite())
+}
+
+fn weighted_residuals(model: Model, sign: f64, data: &BmdData, p: &[f64]) -> Vec<f64> {
+    (0..data.groups()).map(|i| data.n[i].sqrt() * (model_eval(model, sign, p, data.dose[i]) - data.mean[i])).collect()
+}
+
+/// Central-difference Jacobian of the weighted residuals with respect to the chosen coordinates.
+fn fd_jacobian(
+    model: Model,
+    sign: f64,
+    data: &BmdData,
+    r0: &[f64],
+    coord: &[f64],
+    lb: &[f64],
+    ub: &[f64],
+    build: &dyn Fn(&[f64]) -> Option<Vec<f64>>,
+) -> Option<Vec<Vec<f64>>> {
+    let m = r0.len();
+    let n = coord.len();
+    let mut j = vec![vec![0.0; n]; m];
+    for c in 0..n {
+        let h = 1e-6 * coord[c].abs().max(1.0);
+        let mut xp = coord.to_vec();
+        let mut xm = coord.to_vec();
+        xp[c] = (coord[c] + h).min(ub[c]);
+        xm[c] = (coord[c] - h).max(lb[c]);
+        let (hp, hm) = (xp[c] - coord[c], coord[c] - xm[c]);
+        if hp == 0.0 && hm == 0.0 {
+            return None;
+        }
+        let pp = build(&xp)?;
+        let pm = build(&xm)?;
+        let rp = weighted_residuals(model, sign, data, &pp);
+        let rm = weighted_residuals(model, sign, data, &pm);
+        if !all_finite(&rp) || !all_finite(&rm) {
+            return None;
+        }
+        for i in 0..m {
+            j[i][c] = if hp > 0.0 && hm > 0.0 {
+                (rp[i] - rm[i]) / (hp + hm)
+            } else if hp > 0.0 {
+                (rp[i] - r0[i]) / hp
+            } else {
+                (r0[i] - rm[i]) / hm
+            };
+        }
+    }
+    Some(j)
+}
+
+fn fit_full_once(model: Model, sign: f64, data: &BmdData, start: &[f64], max_iter: usize, check: &dyn Fn() -> Result<(), OpError>) -> Option<(Vec<f64>, f64, usize)> {
+    let (lb, ub) = bounds(model, sign);
+    let mut x0 = start.to_vec();
+    if x0.len() != lb.len() {
+        return None;
+    }
+    clamp_all(&mut x0, &lb, &ub);
+    let r0 = weighted_residuals(model, sign, data, &x0);
+    if !all_finite(&r0) {
+        return None;
+    }
+    let j0 = fd_jacobian(model, sign, data, &r0, &x0, &lb, &ub, &|q| Some(q.to_vec()))?;
+    let mut j_flat = Vec::with_capacity(data.groups() * x0.len());
+    for row in &j0 {
+        j_flat.extend_from_slice(row);
+    }
+    let mut fj = |x: &[f64]| -> (Vec<f64>, Vec<f64>) {
+        let r = weighted_residuals(model, sign, data, x);
+        let (l, u) = bounds(model, sign);
+        let mut jj = fd_jacobian(model, sign, data, &r, x, &l, &u, &|q| Some(q.to_vec())).unwrap_or_else(|| vec![vec![0.0; x.len()]; data.groups()]);
+        let mut flat = Vec::with_capacity(data.groups() * x.len());
+        for row in &mut jj {
+            flat.append(row);
+        }
+        (r, flat)
+    };
+    let s = levenberg_marquardt_bounded_tol(&mut fj, x0, r0, j_flat, &lb, &ub, max_iter, check, 1e-8).ok()?;
+    if !s.converged || s.stalled || s.svd_failed {
+        return None;
+    }
+    let sse = s.residual.iter().map(|v| v * v).sum::<f64>();
+    if !sse.is_finite() {
+        return None;
+    }
+    Some((s.x, sse, s.iters))
+}
+
+/// A small set of data-driven starts per model; the best converged SSE wins.
+fn starts(model: Model, sign: f64, data: &BmdData, lb: &[f64], ub: &[f64]) -> Vec<Vec<f64>> {
+    let g = data.groups();
+    let dmax = data.max_dose().max(1.0);
+    let y0 = data.mean[0];
+    let ylast = data.mean[g - 1];
+    let range = (ylast - y0).abs().max(1e-6);
+    let mut out: Vec<Vec<f64>> = Vec::new();
+    let mut push = |mut v: Vec<f64>| {
+        if all_finite(&v) && v.len() == lb.len() {
+            clamp_all(&mut v, lb, ub);
+            out.push(v);
+        }
+    };
+    match model {
+        Model::Lin => {
+            let mut s = vec![y0, sign * range / dmax];
+            s[1] = if sign > 0.0 { s[1].max(1e-8) } else { s[1].min(-1e-8) };
+            push(s);
+        }
+        Model::Poly2 => {
+            let mut s = vec![y0, sign * range / dmax, sign * 1e-8];
+            s[1] = if sign > 0.0 { s[1].max(1e-8) } else { s[1].min(-1e-8) };
+            push(s);
+            push(vec![y0, sign * 1e-8, sign * range / (dmax * dmax)]);
+        }
+        Model::Power => {
+            for n in [1.0, 1.5, 2.0, 3.0, 5.0, 8.0] {
+                let v = sign * range / dmax.powf(n);
+                push(vec![y0, v, n]);
+            }
+        }
+        Model::Hill => {
+            for k in [0.25 * dmax, 0.5 * dmax, dmax, 2.0 * dmax] {
+                for n in [1.0, 2.0] {
+                    let hn = dmax.powf(n) / (k.powf(n) + dmax.powf(n));
+                    let v = sign * range / hn.max(1e-6);
+                    push(vec![y0, v, k, n]);
+                }
+            }
+        }
+        Model::Exp2 => {
+            let slope = fit_log_slope(data);
+            for b in [slope, sign * 0.2 / dmax, sign * 1.0 / dmax, sign * 3.0 / dmax] {
+                let a = y0.max(1e-6);
+                push(vec![a, if sign > 0.0 { b.abs().max(1e-8) } else { -b.abs().max(1e-8) }]);
+            }
+        }
+        Model::Exp3 => {
+            let slope = fit_log_slope(data);
+            for p in [1.0, 1.5, 2.0, 4.0] {
+                for b in [slope, sign * 0.5 / dmax, sign * 2.0 / dmax] {
+                    let a = y0.max(1e-6);
+                    push(vec![a, if sign > 0.0 { b.abs().max(1e-8) } else { -b.abs().max(1e-8) }, p]);
+                }
+            }
+        }
+        Model::Exp4 => {
+            let a = y0.max(1e-6);
+            let c = if sign > 0.0 {
+                (data.mean.iter().cloned().fold(f64::NEG_INFINITY, f64::max) / a + 0.05).max(1.1)
+            } else {
+                (data.mean.iter().cloned().fold(f64::INFINITY, f64::min) / a - 0.05).clamp(1e-6, 0.9)
+            };
+            for b in [0.2 / dmax, 1.0 / dmax, 3.0 / dmax] {
+                push(vec![a, b, c]);
+            }
+        }
+        Model::Exp5 => {
+            let a = y0.max(1e-6);
+            let c = if sign > 0.0 {
+                (data.mean.iter().cloned().fold(f64::NEG_INFINITY, f64::max) / a + 0.05).max(1.1)
+            } else {
+                (data.mean.iter().cloned().fold(f64::INFINITY, f64::min) / a - 0.05).clamp(1e-6, 0.9)
+            };
+            for p in [1.0, 2.0] {
+                for b in [0.2 / dmax, 1.0 / dmax, 3.0 / dmax] {
+                    push(vec![a, b, c, p]);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn fit_log_slope(data: &BmdData) -> f64 {
+    // Weighted regression of ln(mean) on dose for positive means; fallback to a small slope.
+    let mut sww = 0.0;
+    let mut swd = 0.0;
+    let mut swy = 0.0;
+    let mut swdd = 0.0;
+    let mut swdy = 0.0;
+    for i in 0..data.groups() {
+        if data.mean[i] > 0.0 {
+            let w = data.n[i];
+            let y = data.mean[i].ln();
+            sww += w;
+            swd += w * data.dose[i];
+            swy += w * y;
+            swdd += w * data.dose[i] * data.dose[i];
+            swdy += w * data.dose[i] * y;
+        }
+    }
+    let den = sww * swdd - swd * swd;
+    if den.abs() < 1e-300 {
+        0.0
+    } else {
+        (sww * swdy - swd * swy) / den
+    }
+}
+
+fn on_bound_params(model: Model, sign: f64, p: &[f64]) -> Vec<String> {
+    let (lb, ub) = bounds(model, sign);
+    let mut out = Vec::new();
+    for i in 0..p.len() {
+        let tol = 1e-6 * (1.0 + p[i].abs());
+        if (p[i] - lb[i]).abs() <= tol || (p[i] - ub[i]).abs() <= tol {
+            out.push(model.param_names()[i].to_string());
+        }
+    }
+    out
+}
+
+fn model_fit_from_sse(model: Model, sign: f64, data: &BmdData, params: Vec<f64>, sse: f64, iterations: usize) -> ModelFit {
+    let n_total = data.total_n();
+    let within_ss = data.within_ss();
+    let p_mean = model.mean_params();
+    let sigma2 = (within_ss + sse) / n_total;
+    let ll = -0.5 * n_total * ((2.0 * std::f64::consts::PI).ln() + sigma2.ln() + 1.0);
+    let aic = -2.0 * ll + 2.0 * (p_mean as f64 + 1.0);
+    let g = data.groups();
+    let (lof_chi2, lof_df, lof_pvalue) = if g > p_mean && within_ss > 0.0 {
+        let sigma2_a1 = within_ss / n_total;
+        let ll_a1 = -0.5 * n_total * ((2.0 * std::f64::consts::PI).ln() + sigma2_a1.ln() + 1.0);
+        let chi2 = (2.0 * (ll_a1 - ll)).max(0.0);
+        let df = g - p_mean;
+        let p = gamma_pair(df as f64 / 2.0, chi2 / 2.0).1.clamp(0.0, 1.0);
+        (Some(chi2), Some(df), Some(p))
+    } else {
+        (None, None, None)
+    };
+    ModelFit {
+        model,
+        on_bound: on_bound_params(model, sign, &params),
+        params,
+        sse,
+        within_ss,
+        n_total,
+        sigma2,
+        log_likelihood: ll,
+        aic,
+        lof_chi2,
+        lof_df,
+        lof_pvalue,
+        iterations,
+    }
+}
+
+pub fn fit_model(model: Model, sign: f64, data: &BmdData, max_iter: usize, check: &dyn Fn() -> Result<(), OpError>) -> Result<Option<ModelFit>, OpError> {
+    if model.requires_positive() && data.mean.iter().any(|&v| v <= 0.0) {
+        return Ok(None);
+    }
+    let (lb, ub) = bounds(model, sign);
+    let mut best: Option<(f64, Vec<f64>, usize)> = None;
+    for s in starts(model, sign, data, &lb, &ub) {
+        check()?;
+        if let Some((p, sse, iters)) = fit_full_once(model, sign, data, &s, max_iter, check) {
+            if best.as_ref().map(|b| sse < b.0).unwrap_or(true) {
+                best = Some((sse, p, iters));
+            }
+        }
+    }
+    Ok(best.map(|(sse, p, iters)| model_fit_from_sse(model, sign, data, p, sse, iters)))
+}
+
+pub fn residual_sd(fit: &ModelFit) -> Option<f64> {
+    let df = fit.n_total - fit.model.mean_params() as f64;
+    if df <= 0.0 {
+        return None;
+    }
+    Some(((fit.within_ss + fit.sse) / df).sqrt())
+}
+
+/// Φ⁻¹(p) (p ∈ (0,1)) by bisection on the shared normal CDF.
+pub fn norm_inv(p: f64) -> f64 {
+    if p <= 0.0 {
+        return f64::NEG_INFINITY;
+    }
+    if p >= 1.0 {
+        return f64::INFINITY;
+    }
+    let (mut lo, mut hi) = (-40.0_f64, 40.0_f64);
+    for _ in 0..200 {
+        let mid = 0.5 * (lo + hi);
+        if norm_pair(mid).0 < p {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+/// R type 7 empirical quantile (fastbmdR's `quantile` default).
+pub fn quantile_type7(sorted: &[f64], p: f64) -> f64 {
+    let n = sorted.len();
+    if n == 0 {
+        return f64::NAN;
+    }
+    if n == 1 {
+        return sorted[0];
+    }
+    let h = (n as f64 - 1.0) * p.clamp(0.0, 1.0);
+    let lo = h.floor() as usize;
+    let hi = (lo + 1).min(n - 1);
+    let frac = h - lo as f64;
+    sorted[lo] + frac * (sorted[hi] - sorted[lo])
+}
+
+/// BMR target for a fitted model. Returns `Err(reason)` when the target is undefined.
+pub fn bmr_target(kind: BmrKind, value: f64, fit: &ModelFit, sign: f64, data: &BmdData) -> Result<f64, &'static str> {
+    let m0 = model_eval(fit.model, sign, &fit.params, 0.0);
+    let base = match kind {
+        BmrKind::Relative | BmrKind::Absolute | BmrKind::StdDev | BmrKind::ModelMean => m0,
+        BmrKind::Point => {
+            return {
+                if (sign > 0.0 && value <= m0) || (sign < 0.0 && value >= m0) {
+                    Err("target_not_on_adverse_side")
+                } else {
+                    Ok(value)
+                }
+            }
+        }
+        BmrKind::SampleMean => data.mean[0],
+        BmrKind::ControlQuantile => {
+            let raw = data.control_obs.as_ref().ok_or("control_observations_required")?;
+            let mut sorted = raw.clone();
+            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            let z = value.abs();
+            let phi = norm_pair(z).0;
+            let p = if sign > 0.0 { phi } else { 1.0 - phi };
+            return Ok(quantile_type7(&sorted, p));
+        }
+    };
+    let target = match kind {
+        BmrKind::Relative => {
+            if m0 == 0.0 {
+                return Err("zero_background");
+            }
+            m0 + sign * value * m0.abs()
+        }
+        BmrKind::Absolute => base + sign * value,
+        BmrKind::StdDev => base + sign * value * data.sd[0],
+        BmrKind::SampleMean | BmrKind::ModelMean => {
+            let sd = residual_sd(fit).ok_or("no_residual_df")?;
+            base + sign * value * sd
+        }
+        BmrKind::Point | BmrKind::ControlQuantile => unreachable!(),
+    };
+    if target.is_finite() {
+        Ok(target)
+    } else {
+        Err("nonfinite_target")
+    }
+}
+
+/// Positive dose at which a monotone model reaches `target` (smallest root > 0).
+pub fn bmd_root(model: Model, sign: f64, params: &[f64], target: f64, data: &BmdData) -> Option<f64> {
+    let f = |d: f64| model_eval(model, sign, params, d) - target;
+    let f0 = f(0.0);
+    if !f0.is_finite() || f0 == 0.0 {
+        return None;
+    }
+    let want_neg_at_zero = sign > 0.0;
+    if (f0 < 0.0) != want_neg_at_zero {
+        return None;
+    }
+    let mut hi = data.max_dose().max(1.0);
+    let hi_cap = 1e12 * data.max_dose().max(1.0);
+    let mut fhi = f(hi);
+    while fhi.is_finite() && (fhi < 0.0) == want_neg_at_zero && hi < hi_cap {
+        hi *= 2.0;
+        fhi = f(hi);
+    }
+    if !fhi.is_finite() || (fhi < 0.0) == want_neg_at_zero {
+        return None;
+    }
+    let mut ff = |d: f64| -> Result<f64, Stop> {
+        let v = f(d);
+        if v.is_finite() { Ok(v) } else { Err(Stop::NonFinite(d)) }
+    };
+    let xtol = 1e-11 * hi.max(1.0);
+    let check = || Ok(());
+    match bracket::zeroin(&mut ff, 0.0, hi, f0, fhi, xtol, &check) {
+        Ok(r) if r.x > 0.0 && r.x.is_finite() => Some(r.x),
+        _ => None,
+    }
+}
+
+fn reconstruct_fixed(model: Model, sign: f64, target: f64, bmd: f64, free: &[f64]) -> Option<Vec<f64>> {
+    let (lb, ub) = bounds(model, sign);
+    let mut p = vec![0.0; free.len() + 1];
+    p[1..].copy_from_slice(free);
+    let level = match model {
+        Model::Lin => target - p[1] * bmd,
+        Model::Poly2 => target - p[1] * bmd - p[2] * bmd * bmd,
+        Model::Power => target - p[1] * bmd.powf(p[2]),
+        Model::Hill => {
+            let h = if bmd == 0.0 {
+                0.0
+            } else {
+                let dn = bmd.powf(p[3]);
+                dn / (p[2].powf(p[3]) + dn)
+            };
+            target - p[1] * h
+        }
+        Model::Exp2 => {
+            if target <= 0.0 {
+                return None;
+            }
+            target / (p[1] * bmd).exp()
+        }
+        Model::Exp3 => {
+            if target <= 0.0 {
+                return None;
+            }
+            target / (sign * (p[1].abs() * bmd).powf(p[2])).exp()
+        }
+        Model::Exp4 => {
+            let den = p[2] - (p[2] - 1.0) * (-p[1] * bmd).exp();
+            if target <= 0.0 || den <= 0.0 {
+                return None;
+            }
+            target / den
+        }
+        Model::Exp5 => {
+            let den = p[2] - (p[2] - 1.0) * (-(p[1] * bmd).powf(p[3])).exp();
+            if target <= 0.0 || den <= 0.0 {
+                return None;
+            }
+            target / den
+        }
+    };
+    if !level.is_finite() || level < lb[0] || level > ub[0] {
+        return None;
+    }
+    p[0] = level;
+    if !all_finite(&p) {
+        return None;
+    }
+    Some(p)
+}
+
+fn profile_fit_once(model: Model, sign: f64, data: &BmdData, target: f64, bmd: f64, start_full: &[f64], max_iter: usize, check: &dyn Fn() -> Result<(), OpError>) -> Option<(Vec<f64>, f64)> {
+    let (lb, ub) = bounds(model, sign);
+    let nparam = model.mean_params();
+    let flb = lb[1..].to_vec();
+    let fub = ub[1..].to_vec();
+    let mut free = start_full[1..nparam.min(start_full.len())].to_vec();
+    if free.len() != flb.len() {
+        return None;
+    }
+    clamp_all(&mut free, &flb, &fub);
+    let full0 = reconstruct_fixed(model, sign, target, bmd, &free)?;
+    let r0 = weighted_residuals(model, sign, data, &full0);
+    if !all_finite(&r0) {
+        return None;
+    }
+    let build = |f: &[f64]| reconstruct_fixed(model, sign, target, bmd, f);
+    let j0 = fd_jacobian(model, sign, data, &r0, &free, &flb, &fub, &build)?;
+    let mut j_flat = Vec::with_capacity(data.groups() * free.len());
+    for row in &j0 {
+        j_flat.extend_from_slice(row);
+    }
+    let mut fj = |f: &[f64]| -> (Vec<f64>, Vec<f64>) {
+        let full = reconstruct_fixed(model, sign, target, bmd, f).unwrap_or_else(|| vec![f64::NAN; model.mean_params()]);
+        let r = weighted_residuals(model, sign, data, &full);
+        let mut jj = fd_jacobian(model, sign, data, &r, f, &flb, &fub, &build).unwrap_or_else(|| vec![vec![0.0; f.len()]; data.groups()]);
+        if !all_finite(&r) || jj.iter().any(|row| !all_finite(row)) {
+            return (vec![f64::NAN; data.groups()], vec![f64::NAN; data.groups() * f.len()]);
+        }
+        let mut flat = Vec::with_capacity(data.groups() * f.len());
+        for row in &mut jj {
+            flat.append(row);
+        }
+        (r, flat)
+    };
+    let s = levenberg_marquardt_bounded_tol(&mut fj, free, r0, j_flat, &flb, &fub, max_iter, check, 1e-8).ok()?;
+    if !s.converged || s.stalled || s.svd_failed {
+        return None;
+    }
+    let full = reconstruct_fixed(model, sign, target, bmd, &s.x)?;
+    let sse = s.residual.iter().map(|v| v * v).sum::<f64>();
+    if !sse.is_finite() {
+        return None;
+    }
+    Some((full, sse))
+}
+
+fn profile_ll(model: Model, sign: f64, data: &BmdData, target: f64, bmd: f64, mle: &ModelFit, check: &dyn Fn() -> Result<(), OpError>) -> Option<f64> {
+    let (_, sse) = profile_fit_once(model, sign, data, target, bmd, &mle.params, 200, check)?;
+    let n_total = data.total_n();
+    let sigma2 = (data.within_ss() + sse) / n_total;
+    if !(sigma2 > 0.0) || !sigma2.is_finite() {
+        return None;
+    }
+    Some(-0.5 * n_total * ((2.0 * std::f64::consts::PI).ln() + sigma2.ln() + 1.0))
+}
+
+/// One-sided profile-likelihood bounds around the MLE BMD:
+/// find b with 2·(LL_max − LL_profile(b)) = z_c² (equivalently LL_profile = LL_max − z_c²/2).
+pub fn profile_interval(
+    fit: &ModelFit,
+    sign: f64,
+    data: &BmdData,
+    target: f64,
+    bmd: f64,
+    confidence: f64,
+    check: &dyn Fn() -> Result<(), OpError>,
+) -> Result<(Option<f64>, Option<f64>), OpError> {
+    let z = norm_inv(confidence);
+    let ll_target = fit.log_likelihood - 0.5 * z * z;
+    let eval = |b: f64| -> f64 {
+        match profile_ll(fit.model, sign, data, target, b, fit, check) {
+            Some(ll) => ll - ll_target,
+            None => -1e100,
+        }
+    };
+    // Lower bound: at b = 0 the profile may already be above the threshold -> BMDL = 0.
+    let mut bmdl = None;
+    let f0 = eval(0.0);
+    if f0 >= 0.0 {
+        bmdl = Some(0.0);
+    } else {
+        let f_mle = eval(bmd);
+        if f_mle >= 0.0 {
+            let mut ff = |b: f64| -> Result<f64, Stop> {
+                let v = eval(b);
+                if v.is_finite() || v == -1e100 { Ok(v) } else { Err(Stop::NonFinite(b)) }
+            };
+            let xtol = 1e-8 * bmd.max(1.0);
+            let chk = || Ok(());
+            if let Ok(r) = bracket::zeroin(&mut ff, 0.0, bmd, f0, f_mle, xtol, &chk) {
+                if r.x >= 0.0 && r.x <= bmd {
+                    bmdl = Some(r.x);
+                }
+            }
+        }
+    }
+    // Upper bound: expand until the profile drops below the threshold.
+    let mut bmdu = None;
+    let hi_cap = 1e12 * data.max_dose().max(1.0);
+    let mut hi = (bmd * 2.0).max(bmd + 1.0);
+    let mut f_hi = eval(hi);
+    while f_hi > 0.0 && hi < hi_cap {
+        hi *= 2.0;
+        f_hi = eval(hi);
+    }
+    if f_hi <= 0.0 {
+        let f_mle = eval(bmd);
+        let mut ff = |b: f64| -> Result<f64, Stop> {
+            let v = eval(b);
+            if v.is_finite() || v == -1e100 { Ok(v) } else { Err(Stop::NonFinite(b)) }
+        };
+        let xtol = 1e-8 * hi.max(1.0);
+        let chk = || Ok(());
+        if let Ok(r) = bracket::zeroin(&mut ff, bmd, hi, f_mle, f_hi, xtol, &chk) {
+            if r.x >= bmd && r.x.is_finite() {
+                bmdu = Some(r.x);
+            }
+        }
+    }
+    Ok((bmdl, bmdu))
+}

@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.doseresponse.bmd/0.5.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dose"
+  ],
+  "properties": {
+    "dose": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 60,
+      "x-aeoi-provenance": "supplied",
+      "description": "剂量（非负、严格递增、dose[0] = 0）；按剂量组给出"
+    },
+    "response": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 1
+      },
+      "minItems": 3,
+      "maxItems": 60,
+      "description": "按剂量分组的个体观测数组；二选一：response 或 n/mean/sd"
+    },
+    "n": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 3,
+      "maxItems": 60,
+      "description": "每组样本量（正整数；与 mean、sd 一起给）"
+    },
+    "mean": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 60,
+      "description": "每组样本均值（与 n、sd 一起给）"
+    },
+    "sd": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "minItems": 3,
+      "maxItems": 60,
+      "description": "每组样本标准差（n=1 时必须 0；至少一组 n≥2 且 sd>0）"
+    },
+    "bmr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "relative",
+            "absolute",
+            "std_dev",
+            "point",
+            "sample_mean",
+            "model_mean",
+            "control_quantile"
+          ],
+          "description": "BMR 类型；缺省 std_dev"
+        },
+        "value": {
+          "type": "number",
+          "description": "BMRF / 目标响应 / 标准差倍数；缺省：relative 0.1，std_dev/sample_mean/model_mean/control_quantile 1.0；absolute/point 必填"
+        }
+      },
+      "description": "{type, value}：relative / absolute / std_dev / point（BMDS）或 sample_mean / model_mean / control_quantile（fastbmdR）；缺省 {type: std_dev, value: 1.0}"
+    },
+    "direction": {
+      "enum": [
+        "auto",
+        "increasing",
+        "decreasing"
+      ],
+      "default": "auto",
+      "x-aeoi-provenance": "convention",
+      "description": "auto / increasing / decreasing：不良效应方向；auto 用 n 加权线性回归的斜率符号"
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "Lin",
+          "Poly2",
+          "Power",
+          "Hill",
+          "Exp2",
+          "Exp3",
+          "Exp4",
+          "Exp5"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "default": [
+        "Lin",
+        "Poly2",
+        "Power",
+        "Hill",
+        "Exp2",
+        "Exp3",
+        "Exp4",
+        "Exp5"
+      ],
+      "description": "候选模型数组，缺省全部 8 个；受限单调形式"
+    },
+    "lof_threshold": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 1,
+      "default": 0.1,
+      "x-aeoi-provenance": "convention",
+      "description": "lack-of-fit p 值门限（缺省 0.1）；只有 p > 该值的模型可入选"
+    },
+    "confidence_level": {
+      "type": "number",
+      "exclusiveMinimum": 0.5,
+      "exclusiveMaximum": 1,
+      "default": 0.95,
+      "x-aeoi-provenance": "convention",
+      "description": "BMDL/BMDU 的单侧置信水平（缺省 0.95）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "response"
+      ]
+    },
+    {
+      "required": [
+        "n",
+        "mean",
+        "sd"
+      ]
+    }
+  ],
+  "x-aeoi-shape-constraints": [
+    "dose 严格递增、dose[0] = 0",
+    "n/mean/sd 与 dose 等长；response 组数与 dose 等长"
+  ]
+}

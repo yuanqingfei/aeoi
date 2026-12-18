@@ -1,0 +1,112 @@
+{
+  "cases": 23,
+  "error_cases": 11,
+  "worst_error_over_tolerance": 0.00009003904566373677,
+  "cases_detail": [
+    {
+      "family": "all_models_exp4_relative",
+      "bmd_error_over_tol": 0.00009003904566373677,
+      "ci_error_over_tol": 5.313038412002591e-7
+    },
+    {
+      "family": "all_models_hill_relative",
+      "bmd_error_over_tol": 1.1102230246251565e-10,
+      "ci_error_over_tol": 4.063582803581767e-9
+    },
+    {
+      "family": "bad_bmr",
+      "error": "E.VALIDATION.RANGE"
+    },
+    {
+      "family": "bad_direction",
+      "error": "E.VALIDATION.SCHEMA"
+    },
+    {
+      "family": "bmd_out_of_range",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 3.0949154874420054e-8
+    },
+    {
+      "family": "both_forms",
+      "error": "E.VALIDATION.OPTION_CONFLICT"
+    },
+    {
+      "family": "data_missing",
+      "error": "E.VALIDATION.SCHEMA"
+    },
+    {
+      "family": "dose_no_control",
+      "error": "E.VALIDATION.RANGE"
+    },
+    {
+      "family": "dose_unsorted",
+      "error": "E.VALIDATION.RANGE"
+    },
+    {
+      "family": "exp4_asymptote_bmd_not_found",
+      "error": "E.DOMAIN.BMD_NOT_FOUND"
+    },
+    {
+      "family": "lin_absolute_exact",
+      "bmd_error_over_tol": 1.1102230246251565e-10,
+      "ci_error_over_tol": 1.2838370366807794e-6
+    },
+    {
+      "family": "lin_control_quantile_raw",
+      "bmd_error_over_tol": 2.220446049250313e-10,
+      "ci_error_over_tol": 4.547251464259716e-9
+    },
+    {
+      "family": "lin_decreasing_relative",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 3.393366199144765e-6
+    },
+    {
+      "family": "lin_model_mean",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 3.653471969400357e-8
+    },
+    {
+      "family": "lin_point_exact",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 3.5259756408250813e-7
+    },
+    {
+      "family": "lin_relative_exact",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 6.2935490152682405e-9
+    },
+    {
+      "family": "lin_sample_mean",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 3.653471969400357e-8
+    },
+    {
+      "family": "lin_std_dev_exact",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 1.2710658914283357e-7
+    },
+    {
+      "family": "multi_model_power_relative",
+      "bmd_error_over_tol": 2.7755575615628914e-11,
+      "ci_error_over_tol": 4.824994570551411e-7
+    },
+    {
+      "family": "no_lof_pass",
+      "error": "E.DOMAIN.NO_ADEQUATE_MODEL"
+    },
+    {
+      "family": "quantile_summary",
+      "error": "E.VALIDATION.OPTION_CONFLICT"
+    },
+    {
+      "family": "unknown_model",
+      "error": "E.VALIDATION.SCHEMA"
+    },
+    {
+      "family": "zero_within",
+      "error": "E.DOMAIN.INSUFFICIENT_DATA"
+    }
+  ],
+  "reference": "independent SciPy implementation of BMDS continuous definitions; NOT BMDS/MATLAB output; fastbmdR source cross-check only"
+}

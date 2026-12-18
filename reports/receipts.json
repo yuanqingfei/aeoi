@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2123,
-  "golden_errors": 594,
+  "golden_successes": 2135,
+  "golden_errors": 605,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -309,6 +309,9 @@
     },
     "stats.distribution.eval": {
       "verified": 37
+    },
+    "stats.doseresponse.bmd": {
+      "verified": 12
     },
     "stats.multivariate.pca": {
       "verified": 10

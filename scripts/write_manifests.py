@@ -2232,6 +2232,78 @@ nich_out=outs("control.lti.nichols",{
 B3.update({"control.lti.nichols":(nich,nich_in,nich_out)})
 DESC.update({"control.lti.nichols":{"system":SYS_D+"。只接受 SISO；MIMO 报 E.DOMAIN.MIMO_NOT_SUPPORTED","frequency":DESC["control.lti.bode"]["frequency"],"phase":DESC["control.lti.bode"]["phase"]}})
 
+# ---- v0.5.3 (batch 32, BMD candidate): stats.doseresponse.bmd (10.97)
+# BMDS continuous models: Lin, Poly2, Power, Hill, Exp2–Exp5 (restricted / monotone forms).
+V53="0.5.0"
+R_BMD=[{"type":"software","cite":"U.S. EPA, Benchmark Dose Software (BMDS) 3.x User Guide: Continuous Endpoints / Results Output / Model Recommendations, https://usepa.github.io/bmds-user-guide/"},
+ {"type":"software","cite":"fastbmdR 1.0.1 (J. Ewald), github.com/jessica-ewald/fastbmdR（交叉核对；不是 golden 真值）"},
+ {"type":"paper","cite":"D. W. Crump, R. B. Howe, A review of methods for calculating statistical confidence limits in low dose extrapolation, in D. B. Clayson et al. (eds.), Toxicological Risk Assessment, 1985"},
+ {"type":"paper","cite":"K. Akaike, Information theory and an extension of the maximum likelihood principle, 1973"}]
+bmd_man=man("stats.doseresponse.bmd","Benchmark dose (BMD) analysis for continuous endpoints","连续终点的剂量-反应 / 基准剂量分析（领域算子；BMDS 连续模型 + fastbmdR 的 BMR 约定）：对 dose/n/mean/sd（或按剂量分组的个体 response）拟合 8 个 BMDS 连续模型（Lin、Poly2、Power、Hill、Exp2–Exp5，均用受限的单调形式），做 lack-of-fit χ² 检验、按全参数 AIC 选模型，按 BMR 定义求正 BMD，并用单侧 profile likelihood 求 BMDL/BMDU。缺省 BMR 为 std_dev（对照 SD 的 1 倍）；也支持 BMDS 的 relative / absolute / std_dev / point 与 fastbmdR 的 sample_mean / model_mean / control_quantile。AIC 不做舍入；参数在边界也计入 AIC（偏离 BMDS 报表的边界不计入，见 profile）。不收敛、无 BMD 根、区间无法定界都用显式 status / 警告 / 错误码，不用 9999/NA 哨兵。","analysis",["dose-response","benchmark-dose","bmd","bmds","toxicology","statistics"],
+ ["连续终点；剂量非负、严格递增、首组 dose=0；至少 3 组","每组给 n/mean/sd（n≥1；n=1 时 sd=0），或 response 个体观测；至少一组 n≥2 且 sd>0（组内方差 > 0）","模型为受限单调形式：Exp 按 BMDS 限制；Power/Hill 的幂 n ≥ 1 且 ≤18（Hill 的 k ∈ (0,5]）；Poly2 的 β₁、β₂ 同号；Lin 斜率随方向","BMR 与方向回显；BMDL/BMDU 是单侧置信水平（缺省 95%）profile likelihood 界"],
+ ["二分类 / 嵌套 / 多肿瘤终点（本算子只做连续终点）","lognormal 或非常数方差模型","hybrid-extra/added risk BMR、Bayesian 模型平均、BMDS 的 Model Averaging","全局最优保证（非线性最小二乘只保证局部最优；多初值取 SSE 最小）","多个同时发生的终点（一次一个数据集）"],
+ "对每组（n, mean, sd）做正态等方差 MLE：均值模型参数由共享 LM 内核（kernels::lsq，Marquardt 列缩放、有界投影）最小化 Σ n_i(m_i − f(d_i))²；σ² = (组内平方和 + Σ n_i(m_i − f_i)²)/N；LL = −N/2·(ln 2π + ln σ² + 1)，AIC = −2LL + 2(p_mean + 1)（计全部均值参数和 1 个方差参数，不因边界剔除）。LOF：χ² = 2(LL_饱和均值等方差 − LL_拟合)，df = G − p_mean，p = Q_χ²(df, χ²)；df≤0 时 p 为 null。选模：收敛、LOF p > lof_threshold 且有正 BMD 的模型中取最小 AIC（同 AIC 取均值参数少者，再按 Lin/Poly2/Power/Hill/Exp2/Exp3/Exp4/Exp5）。BMD：受限单调模型在 adverse direction 上首次达到 BMR 的正根；BMR 目标按定义从拟合模型 / 对照观测 / 残差 SD 计算。BMDL/BMDU：在固定 b 下用目标方程解出 level 参数（g 或 a），对其余参数做有界 LM，得到 profile LL(b)；解 2(LL_max − LL_profile(b)) = z_c²（单侧置信水平 c，z_c = Φ⁻¹(c)），下根为 BMDL、上根为 BMDU；无上根时 bmdu=null 并给警告。失败模型逐个标 failed/not_applicable 并给 W.DOMAIN.MODEL_FAILED；无可用模型报 E.DOMAIN.NO_ADEQUATE_MODEL；选中模型无正根报 E.DOMAIN.BMD_NOT_FOUND。",
+ R_BMD,"kernels::bmd (restricted BMDS models + lsq kernel + bracket + dist)","T2",{"max_groups":60,"max_observations":100000,"max_iterations":400},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.SHAPE","E.VALIDATION.RANGE","E.VALIDATION.NON_FINITE","E.VALIDATION.OPTION_CONFLICT","E.DOMAIN.INSUFFICIENT_DATA","E.DOMAIN.NO_ADEQUATE_MODEL","E.DOMAIN.BMD_NOT_FOUND","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
+ ["W.DOMAIN.MODEL_FAILED","W.DOMAIN.BMD_NOT_FOUND","W.DOMAIN.BMDL_NOT_BRACKETED","W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE","W.DOMAIN.PARAMETER_ON_BOUND"],
+ sparse={},ver=V53,backend=BACK_NUM("bmd::fit_model + profile_interval (kernels::bmd + kernels::lsq)"))
+BMD_MODELS=["Lin","Poly2","Power","Hill","Exp2","Exp3","Exp4","Exp5"]
+BMD_BMRS=["relative","absolute","std_dev","point","sample_mean","model_mean","control_quantile"]
+BMD_NUM={"type":"number"}
+BMD_NULLNUM={"type":["number","null"]}
+BMD_NULLINT={"type":["integer","null"]}
+BMD_NULLSTR={"type":["string","null"]}
+bmd_in=ins("stats.doseresponse.bmd",{
+ "dose":{"type":"array","items":BMD_NUM,"minItems":3,"maxItems":60,"x-aeoi-provenance":"supplied"},
+ "response":{"type":"array","items":{"type":"array","items":BMD_NUM,"minItems":1},"minItems":3,"maxItems":60,"description":"按剂量分组的个体观测；与 n/mean/sd 二选一"},
+ "n":{"type":"array","items":{"type":"integer","minimum":1},"minItems":3,"maxItems":60,"description":"每组样本量（与 mean、sd 一起给；或改用 response）"},
+ "mean":{"type":"array","items":BMD_NUM,"minItems":3,"maxItems":60,"description":"每组的样本均值"},
+ "sd":{"type":"array","items":{"type":"number","minimum":0},"minItems":3,"maxItems":60,"description":"每组的样本标准差（n=1 时必须为 0）"},
+ "bmr":{"type":"object","additionalProperties":False,"properties":{"type":{"enum":BMD_BMRS,"description":"BMR 类型；缺省 std_dev"},"value":{"type":"number","description":"BMRF / 目标响应 / 标准差倍数；缺省：relative 0.1，std_dev/sample_mean/model_mean/control_quantile 1.0；absolute/point 必填"}},"description":"基准反应定义；缺省 {type: std_dev, value: 1.0}"},
+ "direction":{"enum":["auto","increasing","decreasing"],"default":"auto","x-aeoi-provenance":"convention","description":"adverse direction；auto 用 n 加权线性回归斜率符号"},
+ "models":{"type":"array","items":{"enum":BMD_MODELS},"minItems":1,"maxItems":8,"uniqueItems":True,"default":BMD_MODELS,"description":"候选模型；缺省全部 8 个"},
+ "lof_threshold":{"type":"number","minimum":0,"exclusiveMaximum":1,"default":0.1,"x-aeoi-provenance":"convention","description":"lack-of-fit 门限：只有 p > 该值的模型可入选（缺省 0.1，同 EPA 常用值）"},
+ "confidence_level":{"type":"number","exclusiveMinimum":0.5,"exclusiveMaximum":1,"default":0.95,"x-aeoi-provenance":"convention","description":"BMDL/BMDU 的单侧置信水平（缺省 0.95；对应 90% 双侧区间）"},
+},["dose"],{"anyOf":[{"required":["response"]},{"required":["n","mean","sd"]}],"x-aeoi-shape-constraints":["dose 严格递增、dose[0] = 0","n/mean/sd 与 dose 等长；response 组数与 dose 等长"]},ver=V53)
+bmd_model_item={"type":"object","additionalProperties":False,"required":["name","status"],"properties":{
+ "name":{"enum":BMD_MODELS},"status":{"enum":["fitted","no_bmd","failed","not_applicable"]},"reason":BMD_NULLSTR,
+ "parameters":{"type":"object","additionalProperties":BMD_NUM},"n_parameters":BMD_NULLINT,"aic_parameters":BMD_NULLINT,
+ "sse":BMD_NULLNUM,"sigma2":BMD_NULLNUM,"log_likelihood":BMD_NULLNUM,"aic":BMD_NULLNUM,
+ "lof_chi2":BMD_NULLNUM,"lof_df":BMD_NULLINT,"lof_pvalue":BMD_NULLNUM,"lof_pass":{"type":"boolean"},
+ "on_bound":{"type":"array","items":{"type":"string"}},"iterations":BMD_NULLINT,
+ "bmr_target":BMD_NULLNUM,"bmd":BMD_NULLNUM,"bmdl":BMD_NULLNUM,"bmdu":BMD_NULLNUM}}
+bmd_out=outs("stats.doseresponse.bmd",{
+ "direction":{"enum":["increasing","decreasing"]},
+ "direction_source":{"enum":["auto","supplied"]},
+ "bmr":{"type":"object","additionalProperties":False,"required":["type","value","definition","direction","base","target","model_control","observed_control_mean","sd_source","sd_used","residual_sd","quantile_probability"],"properties":{
+   "type":{"enum":BMD_BMRS},"value":BMD_NUM,"definition":{"type":"string"},"direction":{"enum":["increasing","decreasing"]},
+   "base":BMD_NUM,"target":BMD_NUM,"model_control":BMD_NUM,"observed_control_mean":BMD_NUM,
+   "sd_source":BMD_NULLSTR,"sd_used":BMD_NULLNUM,"residual_sd":BMD_NULLNUM,"quantile_probability":BMD_NULLNUM}},
+ "models":{"type":"array","items":bmd_model_item,"minItems":1,"maxItems":8},
+ "selected_model":{"enum":BMD_MODELS},
+ "selection":{"type":"object","additionalProperties":False,"required":["criterion","lof_threshold","eligible_models","aic_counts_all_parameters","aic_parameters_definition","tie_break"],"properties":{
+   "criterion":{"type":"string"},"lof_threshold":BMD_NUM,"eligible_models":{"type":"array","items":{"enum":BMD_MODELS}},
+   "aic_counts_all_parameters":{"const":True},"aic_parameters_definition":{"type":"string"},"tie_break":{"type":"string"}}},
+ "bmd":BMD_NUM,"bmdl":BMD_NULLNUM,"bmdu":BMD_NULLNUM,
+ "bmd_within_observed_range":{"type":"boolean"},
+ "confidence_level":BMD_NUM,
+ "bmdl_bmdu_definition":{"type":"string"},
+ "profile":{"type":"object","additionalProperties":False,"required":["ll_max","z_c","chi2_threshold","ll_threshold","bmdl_at_zero","bmdu_bracketed"],"properties":{
+   "ll_max":BMD_NUM,"z_c":BMD_NUM,"chi2_threshold":BMD_NUM,"ll_threshold":BMD_NUM,"bmdl_at_zero":{"type":"boolean"},"bmdu_bracketed":{"type":"boolean"}}},
+},["direction","direction_source","bmr","models","selected_model","selection","bmd","bmdl","bmdu","bmd_within_observed_range","confidence_level","bmdl_bmdu_definition","profile"],ver=V53)
+B3.update({"stats.doseresponse.bmd":(bmd_man,bmd_in,bmd_out)})
+DESC.update({"stats.doseresponse.bmd":{
+ "dose":"剂量（非负、严格递增、dose[0] = 0）；按剂量组给出",
+ "response":"按剂量分组的个体观测数组；二选一：response 或 n/mean/sd",
+ "n":"每组样本量（正整数；与 mean、sd 一起给）",
+ "mean":"每组样本均值（与 n、sd 一起给）",
+ "sd":"每组样本标准差（n=1 时必须 0；至少一组 n≥2 且 sd>0）",
+ "bmr":"{type, value}：relative / absolute / std_dev / point（BMDS）或 sample_mean / model_mean / control_quantile（fastbmdR）；缺省 {type: std_dev, value: 1.0}",
+ "direction":"auto / increasing / decreasing：不良效应方向；auto 用 n 加权线性回归的斜率符号",
+ "models":"候选模型数组，缺省全部 8 个；受限单调形式",
+ "lof_threshold":"lack-of-fit p 值门限（缺省 0.1）；只有 p > 该值的模型可入选",
+ "confidence_level":"BMDL/BMDU 的单侧置信水平（缺省 0.95）"}})
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2431,6 +2503,13 @@ RECEIPT["control.lti.nyquist"]={"method_id":"aeoi:nyquist:freqresp-pipeline+clos
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","frequencies_strictly_increasing","winding_consistent"]}
 RECEIPT["control.lti.dcgain"]={"method_id":"aeoi:dcgain:exact-cancellation-or-lu+zpk-limit","assumptions":LTI_A+[A("no_cancel","不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点","validation"),A("pole_at_s0","s0 处未对消的极点给 ±Inf","warning:W.DOMAIN.INFINITE_DC_GAIN"),A("indeterminate","0/0 给 NaN","warning:W.DOMAIN.UNDEFINED_DC_GAIN")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","freqresp_agrees"]}
+RECEIPT["stats.doseresponse.bmd"]={"method_id":"aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood","assumptions":[
+  A("data","dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）","validation"),
+  A("model_form","候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）","caller"),
+  A("distribution","正态、等方差；BMDL/BMDU 为单侧 profile likelihood 界，不是 Wald 界","validation"),
+  A("which_model","LOF + AIC 选出的模型符合分析目的；没有唯一正确模型","caller"),
+  A("direction","adverse direction 与 BMR 定义符合毒理学判断","caller")],
+  "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["bmd_found","lof_pass","selection_consistent","all_finite"]}
 COVERAGE={op:{"response_consistent":"test_points"} for op in ("control.lti.series","control.lti.parallel","control.lti.feedback","control.lti.convert")}
 COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control.analysis.margin":{"grid_audit_clean":"sampled"},
  "control.analysis.loopsens":{"closed_loop_identity":"test_points","sub_operator_checks":"sampled"},
@@ -2457,6 +2536,7 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "linalg.decomp.eig":{"residual_small":"full","orthonormal":"full"},
  "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"},
  "optim.lsq.lsqnonlin":{"residual_small":"full","feasible":"full","all_finite":"full"},"fit.nonlinear.lsqcurvefit":{"residual_small":"full","feasible":"full","all_finite":"full"},"optim.lsq.lsqlin":{"kkt":"full","residual_matches":"full","all_finite":"full"}})
+COVERAGE["stats.doseresponse.bmd"]={"bmd_found":"full","lof_pass":"full","selection_consistent":"full","all_finite":"full"}
 # v0.3.6 E-13: result fields that are not usable when a post-condition fails (listed in receipt.evidence.unreliable).
 GUARDS={"control.analysis.ctrb_obsv":{"pbh_agrees_ctrb":["/ctrb/rank","/ctrb/full_rank","/minimal"],"pbh_agrees_obsv":["/obsv/rank","/obsv/full_rank","/minimal"]},
  "control.analysis.loopsens":{"closed_loop_identity":["/open_loop","/closed_loop","/sensitivity"],"stability_consistent":["/closed_loop_stable"],"sub_operator_checks":["/margins","/gain_crossover_rad_s","/gain_crossover_hz","/step_metrics"]}}
@@ -2501,6 +2581,7 @@ GUARDS["nonlinear.system.fsolve"]={"newton_step_small":["/x","/solution"]}
 GUARDS["optim.lsq.lsqnonlin"]={"residual_small":["/x","/solution","/residual","/resnorm","/active_bounds","/lambda"],"feasible":["/x","/bounds_used","/active_bounds"],"all_finite":["/x","/residual","/resnorm"]}
 GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residual","/resnorm","/yfit","/active_bounds","/lambda"],"feasible":["/x","/bounds_used","/active_bounds"],"all_finite":["/x","/residual","/resnorm","/yfit"]}
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
+GUARDS["stats.doseresponse.bmd"]={"bmd_found":["/bmd"],"lof_pass":["/selected_model","/models","/bmd"],"selection_consistent":["/selected_model","/selection","/models"],"all_finite":["/bmd","/bmdl","/bmdu","/models"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
 GUARDS["calculus.quadrature.integral2"]={"tolerance_met":["/value","/error_estimate"],"refinement_consistent":["/value","/error_estimate"]}

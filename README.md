@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-AEOI 是面向 AI Agent 的工程计算接口规范（v0.5.2-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
+AEOI 是面向 AI Agent 的工程计算接口规范（v0.5.3-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
 让 AI 做工程计算，难点不在"算出一个数"，而在于知道这个数能不能信。AEOI 的每个算子除了返回结果，还要说明：
 
@@ -28,7 +28,7 @@ AEOI 是面向 AI Agent 的工程计算接口规范（v0.5.2-draft），叠加�
 
 ## 进度
 
-v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规范 12.3），按依赖层自底向上实现；**111 个已全部覆盖，v0.5.0 于 2026-12-16 发布**。griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后（它们要新写 Delaunay 剖分、刚性 ODE、边值问题三个内核）；v0.5 发布后先做剂量-反应 / 基准剂量（BMD）——v0.5.1 给 `optim.lsq.lsqnonlin` / `fit.nonlinear.lsqcurvefit` 加上可选上下界 `lb` / `ub`、活动集与投影 KKT 后置条件；v0.5.2 按复核补上 Marquardt 列缩放、`x0` / `p0` 越界投影与 `lambda` 乘子（BMD 的前置条件）。
+v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规范 12.3），按依赖层自底向上实现；**111 个已全部覆盖，v0.5.0 于 2026-12-16 发布**。griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后（它们要新写 Delaunay 剖分、刚性 ODE、边值问题三个内核）；v0.5 发布后先做剂量-反应 / 基准剂量（BMD）：v0.5.1 给 `optim.lsq.lsqnonlin` / `fit.nonlinear.lsqcurvefit` 加上可选上下界 `lb` / `ub`、活动集与投影 KKT 后置条件；v0.5.2 按复核补上 Marquardt 列缩放、`x0` / `p0` 越界投影与 `lambda` 乘子；**v0.5.3 新增领域算子 `stats.doseresponse.bmd`（连续终点 8 个 BMDS 模型、LOF、AIC、BMD 与 profile-likelihood BMDL/BMDU，102 个算子）**。
 
 | 类别 | 目标 | 已覆盖 |
 |---|---|---|
@@ -55,7 +55,7 @@ v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规�
 
 ## 安装与使用
 
-**最新正式发布是 [v0.5.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.5.0)（2026-12-16），含全部 101 个算子**（上一个是 v0.4.41，70 个算子）。
+**最新正式发布是 [v0.5.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.5.0)（2026-12-16），含全部 101 个算子**（上一个是 v0.4.41，70 个算子）；当前草案 v0.5.3 增加领域算子 `stats.doseresponse.bmd`（102 个算子），尚未发布。
 
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。
@@ -74,9 +74,9 @@ v0.5 的目标是覆盖工程计算里最常用的 111 个 MATLAB 函数（规�
 
 ## 怎么保证算得对
 
-- **参考值**：golden 用例共 2717 个。`golden/python-control/` 的参考值来自 python-control / numpy / scipy / mpmath（`fit.poly.residue` 与 `deconv` 用已知分解 + 60 位高精度和精确有理数；`control.lti.balreal` 用有序 Schur + Lyapunov + Cholesky/SVD，小规模稳定块再用 60 位 mpmath 的 Kronecker Lyapunov 解交叉核对；`control.lti.minreal` 用 numpy SVD Kalman 分解 + 根匹配；`control.lti.d2c` 用 scipy `cont2discrete` 构造已知连续系统的离散输入；`control.analysis.rlocus` 用 numpy 求 `den + k·num` 的根；`signal.rate.decimate` 用 scipy `cheby1` + `sosfiltfilt(padlen=24)`；`signal.design.ellip` 用 scipy `ellip` 的 z/p/k 与原型比值 `1/√m` 导出的阻带边缘；`control.lti.nichols` 用 numpy 求 G(jω) 并按 bode 的展开规则算相位；`control.lti.lsim` 的 initial 用例用 scipy 零输入响应并与 python-control 交叉核对；有界 lsq 用例用已知的边界极小点，scipy `least_squares(method='trf')` 只作 V-11 对照；缩放回归用例 `r = (1e6(x−3), 1e-6(y+2))` 的真值是 (3, −2)），`golden/mpmath/` 是高精度（50 / 60 位）或精确有理数的真值。**参考值都不是 MATLAB 算的**；约定按 MATLAB 的文档定，还没在 MATLAB 里实跑核对（`matlab/` 下有待运行的脚本）。
-- **一致性套件**（`conformance/`，规范 9.4）：只经 MCP 驱动被测实现，容差来自套件，不来自实现自报的值。参考实现目前 3010 通过 / 0 失败。有 Python 第二实现，还有两百多种代理变异，用来证明规则抓得住错误。
-- **共享内核**：所有算子的数值计算都调用 `aeoi-core::kernels` 里的 40 个共享内核与求解流程（LU / QR / Cholesky、SVD、实 / 复 Schur、广义 Schur（QZ）、FFT、Riccati、自适应积分、Runge–Kutta、BFGS、分支定界（MILP）、椭圆函数等）。一个算子用到另一个算子的计算时，调用同一段代码（规范 11.5）。外部数值代码只剩 nalgebra（矩阵容器与乘法）和编入的 Rust `libm`。
+- **参考值**：golden 用例共 2740 个。`golden/python-control/` 的参考值来自 python-control / numpy / scipy / mpmath（`fit.poly.residue` 与 `deconv` 用已知分解 + 60 位高精度和精确有理数；`control.lti.balreal` 用有序 Schur + Lyapunov + Cholesky/SVD，小规模稳定块再用 60 位 mpmath 的 Kronecker Lyapunov 解交叉核对；`control.lti.minreal` 用 numpy SVD Kalman 分解 + 根匹配；`control.lti.d2c` 用 scipy `cont2discrete` 构造已知连续系统的离散输入；`control.analysis.rlocus` 用 numpy 求 `den + k·num` 的根；`signal.rate.decimate` 用 scipy `cheby1` + `sosfiltfilt(padlen=24)`；`signal.design.ellip` 用 scipy `ellip` 的 z/p/k 与原型比值 `1/√m` 导出的阻带边缘；`control.lti.nichols` 用 numpy 求 G(jω) 并按 bode 的展开规则算相位；`control.lti.lsim` 的 initial 用例用 scipy 零输入响应并与 python-control 交叉核对；有界 lsq 用例用已知的边界极小点，scipy `least_squares(method='trf')` 只作 V-11 对照；缩放回归用例 `r = (1e6(x−3), 1e-6(y+2))` 的真值是 (3, −2)；BMD 的 23 个 golden 是独立的 Python/SciPy 对 BMDS 连续定义的复算，不是 BMDS 实际输出（见 10.97）），`golden/mpmath/` 是高精度（50 / 60 位）或精确有理数的真值。**参考值都不是 MATLAB 算的**；约定按 MATLAB 的文档定，还没在 MATLAB 里实跑核对（`matlab/` 下有待运行的脚本）。
+- **一致性套件**（`conformance/`，规范 9.4）：只经 MCP 驱动被测实现，容差来自套件，不来自实现自报的值。参考实现目前 3045 通过 / 0 失败。有 Python 第二实现，还有两百多种代理变异，用来证明规则抓得住错误。
+- **共享内核**：所有算子的数值计算都调用 `aeoi-core::kernels` 里的 41 个已有共享内核与求解流程（LU / QR / Cholesky、SVD、实 / 复 Schur、广义 Schur（QZ）、FFT、Riccati、自适应积分、Runge–Kutta、BFGS、分支定界（MILP）、椭圆函数、BMD 拟合 / profile likelihood 等；另有 3 个推迟的内核）。一个算子用到另一个算子的计算时，调用同一段代码（规范 11.5）。外部数值代码只剩 nalgebra（矩阵容器与乘法）和编入的 Rust `libm`。
 - **CI**：每次推送都检查生成文件与唯一来源一致，并跑全部 Rust 测试、一致性套件、变异测试，以及浏览器版与原生版的逐位比较。
 
 ## 仓库内容

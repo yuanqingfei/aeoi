@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/stats.doseresponse.bmd/0.5.0/output",
+  "type": "object",
+  "required": [
+    "direction",
+    "direction_source",
+    "bmr",
+    "models",
+    "selected_model",
+    "selection",
+    "bmd",
+    "bmdl",
+    "bmdu",
+    "bmd_within_observed_range",
+    "confidence_level",
+    "bmdl_bmdu_definition",
+    "profile"
+  ],
+  "properties": {
+    "direction": {
+      "enum": [
+        "increasing",
+        "decreasing"
+      ]
+    },
+    "direction_source": {
+      "enum": [
+        "auto",
+        "supplied"
+      ]
+    },
+    "bmr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "value",
+        "definition",
+        "direction",
+        "base",
+        "target",
+        "model_control",
+        "observed_control_mean",
+        "sd_source",
+        "sd_used",
+        "residual_sd",
+        "quantile_probability"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "relative",
+            "absolute",
+            "std_dev",
+            "point",
+            "sample_mean",
+            "model_mean",
+            "control_quantile"
+          ]
+        },
+        "value": {
+          "type": "number"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "increasing",
+            "decreasing"
+          ]
+        },
+        "base": {
+          "type": "number"
+        },
+        "target": {
+          "type": "number"
+        },
+        "model_control": {
+          "type": "number"
+        },
+        "observed_control_mean": {
+          "type": "number"
+        },
+        "sd_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sd_used": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "residual_sd": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "quantile_probability": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "Lin",
+              "Poly2",
+              "Power",
+              "Hill",
+              "Exp2",
+              "Exp3",
+              "Exp4",
+              "Exp5"
+            ]
+          },
+          "status": {
+            "enum": [
+              "fitted",
+              "no_bmd",
+              "failed",
+              "not_applicable"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "n_parameters": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "aic_parameters": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sse": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sigma2": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "log_likelihood": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "aic": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lof_chi2": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lof_df": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lof_pvalue": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lof_pass": {
+            "type": "boolean"
+          },
+          "on_bound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "iterations": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bmr_target": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bmd": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bmdl": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bmdu": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "selected_model": {
+      "enum": [
+        "Lin",
+        "Poly2",
+        "Power",
+        "Hill",
+        "Exp2",
+        "Exp3",
+        "Exp4",
+        "Exp5"
+      ]
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criterion",
+        "lof_threshold",
+        "eligible_models",
+        "aic_counts_all_parameters",
+        "aic_parameters_definition",
+        "tie_break"
+      ],
+      "properties": {
+        "criterion": {
+          "type": "string"
+        },
+        "lof_threshold": {
+          "type": "number"
+        },
+        "eligible_models": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Lin",
+              "Poly2",
+              "Power",
+              "Hill",
+              "Exp2",
+              "Exp3",
+              "Exp4",
+              "Exp5"
+            ]
+          }
+        },
+        "aic_counts_all_parameters": {
+          "const": true
+        },
+        "aic_parameters_definition": {
+          "type": "string"
+        },
+        "tie_break": {
+          "type": "string"
+        }
+      }
+    },
+    "bmd": {
+      "type": "number"
+    },
+    "bmdl": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "bmdu": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "bmd_within_observed_range": {
+      "type": "boolean"
+    },
+    "confidence_level": {
+      "type": "number"
+    },
+    "bmdl_bmdu_definition": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ll_max",
+        "z_c",
+        "chi2_threshold",
+        "ll_threshold",
+        "bmdl_at_zero",
+        "bmdu_bracketed"
+      ],
+      "properties": {
+        "ll_max": {
+          "type": "number"
+        },
+        "z_c": {
+          "type": "number"
+        },
+        "chi2_threshold": {
+          "type": "number"
+        },
+        "ll_threshold": {
+          "type": "number"
+        },
+        "bmdl_at_zero": {
+          "type": "boolean"
+        },
+        "bmdu_bracketed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

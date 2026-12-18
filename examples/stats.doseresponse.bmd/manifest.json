@@ -1,0 +1,195 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "stats.doseresponse.bmd",
+  "version": "0.6.0",
+  "title": "Benchmark dose (BMD) analysis for continuous endpoints",
+  "description": "连续终点的剂量-反应 / 基准剂量分析（领域算子；BMDS 连续模型 + fastbmdR 的 BMR 约定）：对 dose/n/mean/sd（或按剂量分组的个体 response）拟合 8 个 BMDS 连续模型（Lin、Poly2、Power、Hill、Exp2–Exp5，均用受限的单调形式），做 lack-of-fit χ² 检验、按全参数 AIC 选模型，按 BMR 定义求正 BMD，并用单侧 profile likelihood 求 BMDL/BMDU。缺省 BMR 为 std_dev（对照 SD 的 1 倍）；也支持 BMDS 的 relative / absolute / std_dev / point 与 fastbmdR 的 sample_mean / model_mean / control_quantile。AIC 不做舍入；参数在边界也计入 AIC（偏离 BMDS 报表的边界不计入，见 profile）。不收敛、无 BMD 根、区间无法定界都用显式 status / 警告 / 错误码，不用 9999/NA 哨兵。",
+  "category": "analysis",
+  "tags": [
+    "dose-response",
+    "benchmark-dose",
+    "bmd",
+    "bmds",
+    "toxicology",
+    "statistics"
+  ],
+  "applicability": {
+    "preconditions": [
+      "连续终点；剂量非负、严格递增、首组 dose=0；至少 3 组",
+      "每组给 n/mean/sd（n≥1；n=1 时 sd=0），或 response 个体观测；至少一组 n≥2 且 sd>0（组内方差 > 0）",
+      "模型为受限单调形式：Exp 按 BMDS 限制；Power/Hill 的幂 n ≥ 1 且 ≤18（Hill 的 k ∈ (0,5]）；Poly2 的 β₁、β₂ 同号；Lin 斜率随方向",
+      "BMR 与方向回显；BMDL/BMDU 是单侧置信水平（缺省 95%）profile likelihood 界"
+    ],
+    "not_for": [
+      "二分类 / 嵌套 / 多肿瘤终点（本算子只做连续终点）",
+      "lognormal 或非常数方差模型",
+      "hybrid-extra/added risk BMR、Bayesian 模型平均、BMDS 的 Model Averaging",
+      "全局最优保证（非线性最小二乘只保证局部最优；多初值取 SSE 最小）",
+      "多个同时发生的终点（一次一个数据集）"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "对每组（n, mean, sd）做正态等方差 MLE：均值模型参数由共享 LM 内核（kernels::lsq，Marquardt 列缩放、有界投影）最小化 Σ n_i(m_i − f(d_i))²；σ² = (组内平方和 + Σ n_i(m_i − f_i)²)/N；LL = −N/2·(ln 2π + ln σ² + 1)，AIC = −2LL + 2(p_mean + 1)（计全部均值参数和 1 个方差参数，不因边界剔除）。LOF：χ² = 2(LL_饱和均值等方差 − LL_拟合)，df = G − p_mean，p = Q_χ²(df, χ²)；df≤0 时 p 为 null。选模：收敛、LOF p > lof_threshold 且有正 BMD 的模型中取最小 AIC（同 AIC 取均值参数少者，再按 Lin/Poly2/Power/Hill/Exp2/Exp3/Exp4/Exp5）。BMD：受限单调模型在 adverse direction 上首次达到 BMR 的正根；BMR 目标按定义从拟合模型 / 对照观测 / 残差 SD 计算。BMDL/BMDU：在固定 b 下用目标方程解出 level 参数（g 或 a），对其余参数做有界 LM，得到 profile LL(b)；解 2(LL_max − LL_profile(b)) = z_c²（单侧置信水平 c，z_c = Φ⁻¹(c)），下根为 BMDL、上根为 BMDU；无上根时 bmdu=null 并给警告。失败模型逐个标 failed/not_applicable 并给 W.DOMAIN.MODEL_FAILED；无可用模型报 E.DOMAIN.NO_ADEQUATE_MODEL；选中模型无正根报 E.DOMAIN.BMD_NOT_FOUND。",
+    "references": [
+      {
+        "type": "software",
+        "cite": "U.S. EPA, Benchmark Dose Software (BMDS) 3.x User Guide: Continuous Endpoints / Results Output / Model Recommendations, https://usepa.github.io/bmds-user-guide/"
+      },
+      {
+        "type": "software",
+        "cite": "fastbmdR 1.0.1 (J. Ewald), github.com/jessica-ewald/fastbmdR（交叉核对；不是 golden 真值）"
+      },
+      {
+        "type": "paper",
+        "cite": "D. W. Crump, R. B. Howe, A review of methods for calculating statistical confidence limits in low dose extrapolation, in D. B. Clayson et al. (eds.), Toxicological Risk Assessment, 1985"
+      },
+      {
+        "type": "paper",
+        "cite": "K. Akaike, Information theory and an extension of the maximum likelihood principle, 1973"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "bmd::fit_model + profile_interval (kernels::bmd + kernels::lsq)",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.5.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_groups": 60,
+    "max_observations": 100000,
+    "max_iterations": 400
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/stats.doseresponse.bmd/0.6.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.SHAPE",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.NON_FINITE",
+    "E.VALIDATION.OPTION_CONFLICT",
+    "E.DOMAIN.INSUFFICIENT_DATA",
+    "E.DOMAIN.NO_ADEQUATE_MODEL",
+    "E.DOMAIN.BMD_NOT_FOUND",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [
+    "W.DOMAIN.MODEL_FAILED",
+    "W.DOMAIN.BMD_NOT_FOUND",
+    "W.DOMAIN.BMDL_NOT_BRACKETED",
+    "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE",
+    "W.DOMAIN.PARAMETER_ON_BOUND"
+  ],
+  "mcp": {
+    "tool_name": "stats_doseresponse_bmd",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood",
+    "assumptions": [
+      {
+        "id": "data",
+        "statement": "dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "model_form",
+        "statement": "候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "distribution",
+        "statement": "正态、等方差；BMDL/BMDU 为单侧 profile likelihood 界，不是 Wald 界",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "which_model",
+        "statement": "LOF + AIC 选出的模型符合分析目的；没有唯一正确模型",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "direction",
+        "statement": "adverse direction 与 BMR 定义符合毒理学判断",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "bmd_found",
+      "lof_pass",
+      "selection_consistent",
+      "all_finite"
+    ],
+    "coverage": {
+      "bmd_found": "full",
+      "lof_pass": "full",
+      "selection_consistent": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "bmd_found": [
+        "/bmd"
+      ],
+      "lof_pass": [
+        "/selected_model",
+        "/models",
+        "/bmd"
+      ],
+      "selection_consistent": [
+        "/selected_model",
+        "/selection",
+        "/models"
+      ],
+      "all_finite": [
+        "/bmd",
+        "/bmdl",
+        "/bmdu",
+        "/models"
+      ]
+    }
+  }
+}

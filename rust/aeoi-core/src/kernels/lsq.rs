@@ -352,6 +352,22 @@ pub fn levenberg_marquardt_bounded(
     max_iter: usize,
     check: &dyn Fn() -> Result<(), OpError>,
 ) -> Result<LsqSolution, OpError> {
+    levenberg_marquardt_bounded_tol(fj, x0, r0, j0, lb, ub, max_iter, check, GTOL)
+}
+
+/// Same projected LM with an explicit convergence tolerance for domain kernels whose Jacobian is
+/// finite-differenced (BMD model fits stop at 1e-8; lsq operators keep the stricter 1e-10).
+pub fn levenberg_marquardt_bounded_tol(
+    fj: &mut dyn FnMut(&[f64]) -> (Vec<f64>, Vec<f64>),
+    x0: Vec<f64>,
+    r0: Vec<f64>,
+    j0: Vec<f64>,
+    lb: &[f64],
+    ub: &[f64],
+    max_iter: usize,
+    check: &dyn Fn() -> Result<(), OpError>,
+    gtol: f64,
+) -> Result<LsqSolution, OpError> {
     if !(0..x0.len()).any(|i| lb[i].is_finite() || ub[i].is_finite()) {
         return levenberg_marquardt(fj, x0, r0, j0, max_iter, check);
     }
@@ -381,7 +397,7 @@ pub fn levenberg_marquardt_bounded(
         let gs = scaled_projected_gradient(&j, &r, &x, lb, ub, m, n);
         let rinf = ninf(&r).max(1.0);
         let eta = scaled_stationarity(&j, &r, &x, lb, ub, m, n);
-        if ninf(&gs) <= GTOL * rinf || eta <= GTOL {
+        if ninf(&gs) <= gtol * rinf || eta <= gtol {
             converged = true;
             break;
         }

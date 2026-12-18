@@ -1319,3 +1319,23 @@ fn lsq_bounded_example() {
     let xs = env["result"]["x"].as_array().unwrap();
     assert!((xs[0].as_f64().unwrap() - 3.0).abs() < 1e-8 && (xs[1].as_f64().unwrap() + 2.0).abs() < 1e-8, "{}", env["result"]["x"]);
 }
+
+#[test]
+fn bmd_example() {
+    let dir = "examples/stats.doseresponse.bmd";
+    let op = "stats.doseresponse.bmd";
+    let env = call(op, &read(&format!("{dir}/request.json")));
+    assert_eq!(env["status"], "ok", "{op}: {}", env["error"]);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.json")), "bmd example: bitwise");
+    let r = &env["result"];
+    assert_eq!(r["selected_model"], "Hill", "{r}");
+    assert!((r["bmd"].as_f64().unwrap() - 0.285714285714).abs() < 1e-8, "{r}");
+    assert!(r["bmdl"].is_number() && r["bmdu"].is_number(), "{r}");
+    assert_eq!(env["trust"]["checks"]["bmd_found"], true);
+    assert_eq!(env["trust"]["checks"]["lof_pass"], true);
+    assert_eq!(env["trust"]["checks"]["selection_consistent"], true);
+    assert_eq!(env["warnings"].as_array().unwrap().is_empty(), true, "{}", env["warnings"]);
+    let er = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(er["error"]["code"], "E.VALIDATION.RANGE", "{er}");
+    assert_eq!(er["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
+}

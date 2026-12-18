@@ -1,4 +1,4 @@
-v0.5 的目标共 111 个 MATLAB 函数，已覆盖 111 个（100%），由 101 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 43 个：已有 40，待从算子中抽出 0，待新写 0，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5 的目标共 111 个 MATLAB 函数，已覆盖 111 个（100%），由 101 个 AEOI 算子提供。另有 4 个（griddata、ode15s、bvp4c、pdepe）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。共享内核 44 个：已有 41，待从算子中抽出 0，待新写 0，推迟 3。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -34,10 +34,11 @@ v0.5 的目标共 111 个 MATLAB 函数，已覆盖 111 个（100%），由 101 
 | 3 | `bvp` | v0.5 之后 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur） |
 | 3 | `logm` | 已有 | `schur`, `expm` | kernels::logm：矩阵平方根（Schur + Björck–Hammarling）与矩阵对数（逆缩放平方 + Padé），逆残差用 expm（v0.4.55） |
-| 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：无约束 Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界 / 信赖域反射本版本不提供 |
+| 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界投影 LM + 活动集、Marquardt 列缩放（v0.5.1 / v0.5.2）；lsqnonlin / lsqcurvefit / bmd 共用 |
 | 3 | `milp` | 已有 | `lp` | kernels::milp：分支定界（复用 kernels::lp；根 LP 无界时用目标 0 的可行性分支定界区分无界/不可行，v0.4.59） |
 | 3 | `qp` | 已有 | `lp`, `dense` | kernels::qp：有效集 QP |
 | 3 | `stiff` | v0.5 之后 | `newton`, `dense` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
+| 4 | `bmd` | 已有 | `lsq`, `bracket`, `dist` | kernels::bmd：8 个 BMDS 连续受限模型、正态等方差 MLE、LOF χ²、AIC、BMD 根与 profile-likelihood BMDL/BMDU（v0.5.3，领域内核，不计入 v0.5 的 111 个目标） |
 | 4 | `lyap` | 已有 | `eig`, `cdense`, `sum` | sysalg：Bartels–Stewart Lyapunov / Stein，双倍精度残差精化 |
 | 4 | `poly` | 已有 | `eig`, `sum` | aeoi-core::poly：Horner 与补偿 Horner、乘法、求导、友矩阵求根、包含半径；长除法与部分分式（residue、deconv，v0.4.60） |
 | 5 | `iir` | 已有 | `poly`, `ellipfn` | kernels::iir：Butterworth、切比雪夫 I/II 与椭圆原型、频率变换、双线性变换、zpk→tf/sos、设计流程 |

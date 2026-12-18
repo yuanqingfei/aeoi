@@ -1,10 +1,10 @@
 # AEOI 跨实现一致性套件（v0.3）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.5.2-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.3 是套件格式的版本，规范本身已到 v0.5.3-draft。
 
-**状态（2026-12-18，规范 v0.5.2-draft）**
+**状态（2026-12-18，规范 v0.5.3-draft）**
 
-- 90 / 101 个算子（89.1%）有数值规则：
+- 91 / 102 个算子（89.2%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`d2c`、`minreal`、`rlocus`、`lsim`（含 initial）、`nichols`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`、`balreal`
   - 信号：`fft`、`butter`、`cheby1`、`cheby2`、`ellip`、`filter`、`filtfilt`、`freqz`、`resample`、`decimate`
   - 线性代数：`linalg.system.{solve, lstsq}`、`linalg.func.{expm, sqrtm, logm}`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur, geig}`
@@ -12,8 +12,9 @@
   - 微积分与 ODE：`ode.ivp.solve`（含 ode23）、`integral`、`integral2`、`trapz`
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`intlinprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`fitlm`、`distribution.eval`、`ttest`、`pca`
-- 参考实现（Rust）：3010 通过 / 0 失败 / 204 跳过（3214 例）。
-- 变异测试：第二实现 8 种缺陷；参考实现 203 种改写。全部 203 种在 v0.5.2 已在本地全量运行并按预期抓住或判定为等价（v0.4.63 的 176 种 + v0.4.64 的 6 种 + v0.4.65 的 5 种 + v0.4.66 的 4 种 + v0.4.67 的 4 种 + v0.5.1 的 4 种 + v0.5.2 的 4 种）。
+  - 领域：`stats.doseresponse.bmd`（连续终点 BMDS 8 模型、LOF、AIC、BMD 与 profile BMDL/BMDU；规则在 `rules_bmd.py`）
+- 参考实现（Rust）：3045 通过 / 0 失败 / 204 跳过（3249 例）。
+- 变异测试：第二实现 8 种缺陷；参考实现 208 种改写。全部 208 种在 v0.5.3 已在本地全量运行并按预期抓住或判定为等价（v0.4.63 的 176 种 + v0.4.64 的 6 种 + v0.4.65 的 5 种 + v0.4.66 的 4 种 + v0.4.67 的 4 种 + v0.5.1 的 4 种 + v0.5.2 的 4 种 + v0.5.3 的 5 种）。
 - Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。共 19 个算子，764 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
@@ -26,7 +27,7 @@
 | `rules_control.py` | `poles_zeros`、`bode`、`step`、`lqr`、`c2d` 的数值规则（v0.2），`lsim`（规范 v0.4.5；v0.4.67 含 initial 的 u 省略 / time.n / time.t_final 用例）、`pidtune`（规范 v0.4.6，含运行器用返回的控制器重算 L(jωc)）、`convert`（规范 v0.4.21，运行器由请求重算被测结果与输入系统的响应差）；`lyap` 的规则在运行器里；`care`、`dare`、`kalman`（规范 v0.4.31：运行器由请求重算方程残差，核对增益与 X/P 一致、闭环或估计器稳定、`weight_psd`，以及离散 Kalman 的 M、Z）；`dlqr`（规范 v0.4.34，与 `dare` 同一组不变量）；`balreal`（规范 v0.4.62：g 对 golden、TL·TR=I、相似关系、分块、运行器由返回的 ss 重算稳定 Gramian；TL/TR 不唯一）；`minreal`（规范 v0.4.64：removed/tolerance/kind、响应、最小性、U 正交与相似关系、tf/zpk 对消参考）；`d2c`（规范 v0.4.64：方法/effective_ts、连续参考的响应/极点/D、tf/zpk 系数与根、连续极点映回离散极点）；`rlocus`（规范 v0.4.65：gains、roots 形状与逐列匹配、排序、重算特征残差）；`nichols`（规范 v0.4.67：w / magnitude_db / phase_deg / h 对 numpy golden、相位约定、零响应警告、critical_point）；E-11b：`lqr`、`dlqr`、`lyap`、`care`、`dare`、`kalman` 都检查 `residual_small` 已声明并报告，且报 true 时与运行器重算的残差（≤ 1e-8）一致 |
 | `aeoi_grounding.py`、`tests/test_grounding.py` | F-5(c) 来源核对的 Python 第二实现（SI 词头与数组按元素引用；含 AV_03 用例）。不属于算子实现（CF-12） |
 | `impls/python_scipy/` | 第二实现：Python + numpy/scipy，线级（MCP stdio）。`server.py` 提供 19 个工具；共享层 `aeoi_common.py`（信封、收据、指纹、method_policy、数组编码）、表达式语言 `aeoi_expr.py`、LTI 表示 `aeoi_lti.py`、自写数值内核 `aeoi_kernels.py`、数字滤波层 `aeoi_iir.py`、每个算子一个 `op_*.py`；`SPEC_FINDINGS.md` 是只读规范时发现的问题及处理结果 |
-| `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 203 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`；v0.4.55 加了 `sqrtm_X_transposed`、`sqrtm_branch_conjugate`、`logm_L_scaled`、`logm_branch_conjugate`；v0.4.57 加了 `geig_value_wrong`、`geig_vectors_swapped`、`geig_beta_negative`、`fitlm_b_wrong`、`fitlm_se_wrong`、`fitlm_r2_wrong`；v0.4.58 加了 `geig_pair_flipped`；v0.4.59 加了 `intlinprog_fval_wrong`、`intlinprog_x_infeasible`、`intlinprog_overclaim`；v0.4.60 加了 `deconv_q_wrong`、`deconv_r_wrong`、`residue_r_wrong`、`residue_p_wrong`、`residue_k_wrong`、`residue_overclaim`；v0.4.62 加了 `balreal_g_wrong`、`balreal_TL_wrong`、`balreal_unbalanced`；v0.4.63 加了 `residue_small_r_wrong`；v0.4.64 加了 `minreal_removed_wrong`、`minreal_U_wrong`、`minreal_system_wrong`、`d2c_A_wrong`、`d2c_method_wrong`、`d2c_tf_num_wrong`；v0.4.65 加了 `rlocus_gains_wrong`、`rlocus_roots_wrong`、`decimate_y_wrong`、`decimate_r_wrong`、`decimate_filter_order_wrong`；v0.4.66 加了 `ellip_z_wrong`、`ellip_k_wrong`、`ellip_stopband_wrong`、`ellip_transition_wrong`；v0.4.67 加了 `nichols_mag_wrong`、`nichols_phase_wrong`、`nichols_h_wrong`、`nichols_critical_wrong`；v0.5.1 加了 `lsqnonlin_active_wrong`、`lsqnonlin_bounds_wrong`、`lsqcurvefit_active_wrong`、`lsqcurvefit_bounds_wrong`；v0.5.2 加了 `lsqnonlin_lambda_wrong`、`lsqnonlin_x0_effective_wrong`、`lsqcurvefit_lambda_wrong`、`lsqcurvefit_p0_effective_wrong`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
+| `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 208 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`；v0.4.55 加了 `sqrtm_X_transposed`、`sqrtm_branch_conjugate`、`logm_L_scaled`、`logm_branch_conjugate`；v0.4.57 加了 `geig_value_wrong`、`geig_vectors_swapped`、`geig_beta_negative`、`fitlm_b_wrong`、`fitlm_se_wrong`、`fitlm_r2_wrong`；v0.4.58 加了 `geig_pair_flipped`；v0.4.59 加了 `intlinprog_fval_wrong`、`intlinprog_x_infeasible`、`intlinprog_overclaim`；v0.4.60 加了 `deconv_q_wrong`、`deconv_r_wrong`、`residue_r_wrong`、`residue_p_wrong`、`residue_k_wrong`、`residue_overclaim`；v0.4.62 加了 `balreal_g_wrong`、`balreal_TL_wrong`、`balreal_unbalanced`；v0.4.63 加了 `residue_small_r_wrong`；v0.4.64 加了 `minreal_removed_wrong`、`minreal_U_wrong`、`minreal_system_wrong`、`d2c_A_wrong`、`d2c_method_wrong`、`d2c_tf_num_wrong`；v0.4.65 加了 `rlocus_gains_wrong`、`rlocus_roots_wrong`、`decimate_y_wrong`、`decimate_r_wrong`、`decimate_filter_order_wrong`；v0.4.66 加了 `ellip_z_wrong`、`ellip_k_wrong`、`ellip_stopband_wrong`、`ellip_transition_wrong`；v0.4.67 加了 `nichols_mag_wrong`、`nichols_phase_wrong`、`nichols_h_wrong`、`nichols_critical_wrong`；v0.5.1 加了 `lsqnonlin_active_wrong`、`lsqnonlin_bounds_wrong`、`lsqcurvefit_active_wrong`、`lsqcurvefit_bounds_wrong`；v0.5.2 加了 `lsqnonlin_lambda_wrong`、`lsqnonlin_x0_effective_wrong`、`lsqcurvefit_lambda_wrong`、`lsqcurvefit_p0_effective_wrong`；v0.5.3 加了 `bmd_selected_wrong`、`bmd_bmd_wrong`、`bmd_bmdl_wrong`、`bmd_lof_wrong`、`bmd_aic_wrong`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
 | `tests/proxy_mutant.py` | 包住参考实现的 MCP 代理，按 `$AEOI_MUTANT` 改写一个算子的结果并重算 `output_hash` |
 
 ## 运行
@@ -60,7 +61,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.2-draft，在 x86_64-linux 上运行。结果是 3010 通过 / 0 失败 / 204 跳过，共 3214 个用例：
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.3-draft，在 x86_64-linux 上运行。结果是 3045 通过 / 0 失败 / 204 跳过，共 3249 个用例：
 
 - 1717 个来自 `golden/python-control`（参考值出自 python-control / numpy / scipy / mpmath）；
 - 984 个来自 `golden/mpmath`（高精度或精确有理数真值）；
@@ -119,7 +120,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 | `signal.design.ellip` | 25（scipy，v0.4.66；16 成功 + 9 错误） | | |
 | `control.lti.nichols` | 21（numpy，v0.4.67；15 成功 + 6 错误） | | |
 
-跳过的 203 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
+跳过的 204 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
 
 第二实现（Python，`impls/python_scipy/`）：19 个算子 764 通过 / 0 失败 / 3 跳过（lyap 47、fft 79、linsolve 34、interp1 75、integral 29、bode 104、step 90、convert 80、roots 21、rank 19、pinv 16、qr 17、chol 16、det 24、filtfilt 16、freqz 18、cheby1 27、cheby2 27、fminbnd 25，各含默认值与方法选择用例；3 个跳过是 freqz 写出默认值时与 w 冲突的派生用例，F-8）。
 

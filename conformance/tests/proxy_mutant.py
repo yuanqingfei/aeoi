@@ -626,6 +626,33 @@ def m_lsqcurvefit_p0_effective_wrong(r):   # mis-echo the effective initial poin
         r["p0_effective"][0] = r["p0_effective"][0] + 1.0
 
 
+def m_bmd_selected_wrong(r):               # report a different selected model
+    cur = r.get("selected_model")
+    r["selected_model"] = "Lin" if cur != "Lin" else "Power"
+
+
+def m_bmd_bmd_wrong(r):                    # perturb the BMD
+    r["bmd"] = r["bmd"] * 1.01 if isinstance(r.get("bmd"), (int, float)) else r.get("bmd")
+
+
+def m_bmd_bmdl_wrong(r):                   # perturb the lower profile likelihood bound
+    if isinstance(r.get("bmdl"), (int, float)):
+        r["bmdl"] = r["bmdl"] * 0.9
+
+
+def m_bmd_lof_wrong(r):                    # mis-report every LOF p-value
+    for m in r.get("models", []):
+        if isinstance(m.get("lof_pvalue"), (int, float)):
+            m["lof_pvalue"] = 0.5
+
+
+def m_bmd_aic_wrong(r):                    # perturb one model's AIC
+    for m in r.get("models", []):
+        if m.get("status") == "fitted" and isinstance(m.get("aic"), (int, float)):
+            m["aic"] = m["aic"] + 1.0
+            break
+
+
 def m_lsqlin_x_scaled(r):
     r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
 
@@ -1382,6 +1409,11 @@ MUTANTS = {
     "lsqcurvefit_bounds_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_bounds_wrong),
     "lsqcurvefit_lambda_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_lambda_wrong),
     "lsqcurvefit_p0_effective_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_p0_effective_wrong),
+    "bmd_selected_wrong": ("stats.doseresponse.bmd", m_bmd_selected_wrong),
+    "bmd_bmd_wrong": ("stats.doseresponse.bmd", m_bmd_bmd_wrong),
+    "bmd_bmdl_wrong": ("stats.doseresponse.bmd", m_bmd_bmdl_wrong),
+    "bmd_lof_wrong": ("stats.doseresponse.bmd", m_bmd_lof_wrong),
+    "bmd_aic_wrong": ("stats.doseresponse.bmd", m_bmd_aic_wrong),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", m_lsqlin_x_scaled),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", m_lsqlin_resnorm_wrong),
     "fir1_b_scaled": ("signal.design.fir1", m_fir1_b_scaled),

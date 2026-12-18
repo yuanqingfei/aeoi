@@ -14,6 +14,7 @@ import numpy as np
 import scipy.signal as sps
 
 from rules_control import check, fail, num, arr
+from rules_bmd import rule_bmd
 
 U = np.finfo(float).eps / 2
 
@@ -3170,4 +3171,5 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots, "fit.poly.deconv": rule_deconv, "fit.poly.residue": rule_residue,
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
          "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
-         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate, "signal.design.ellip": rule_ellip}
+         "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate, "signal.design.ellip": rule_ellip,
+         "stats.doseresponse.bmd": rule_bmd}

@@ -1,0 +1,162 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.doseresponse.bmd",
+ "operator_version": "0.4.0",
+ "case_family": "multi_model_power_relative",
+ "request": {
+  "dose": [
+   0,
+   0.5,
+   1,
+   2,
+   4
+  ],
+  "n": [
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "mean": [
+   1.0,
+   1.7071067811865475,
+   3.0,
+   6.656854249492381,
+   17.0
+  ],
+  "sd": [
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08
+  ],
+  "models": [
+   "Lin",
+   "Poly2",
+   "Power",
+   "Hill",
+   "Exp2",
+   "Exp3",
+   "Exp4"
+  ],
+  "bmr": {
+   "type": "relative",
+   "value": 0.1
+  }
+ },
+ "reference_env": {
+  "engine": "independent Python/SciPy implementation of BMDS continuous definitions (restricted normal MLE + LOF chi2 + AIC + profile likelihood); NOT BMDS/MATLAB output",
+  "method": "SciPy least_squares (trust-region reflective, analytic Jacobian, deterministic multi-start) for the restricted monotone models; LOF chi2 against the saturated-mean constant-variance model; profile likelihood at fixed BMD with the level parameter solved from the BMR target equation; brentq roots of 2*(LL_max - LL_profile(b)) = z_c^2",
+  "python": "3.10.13",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
+ },
+ "expected": {
+  "selected_model": "Power",
+  "direction": "increasing",
+  "direction_source": "auto",
+  "bmr_type": "relative",
+  "bmr_value": 0.1,
+  "bmr_target": 1.1,
+  "bmr_base": 1.0,
+  "model_control": 1.0,
+  "residual_sd": 0.07780780201274197,
+  "bmd": 0.13572088082974273,
+  "bmdl": 0.1028993454144939,
+  "bmdu": 0.16357825767649575,
+  "bmdl_at_zero": false,
+  "bmdu_bracketed": true,
+  "bmd_within_observed_range": true,
+  "selected_aic": -85.88446459326751,
+  "selected_log_likelihood": 46.942232296633755,
+  "selected_lof_chi2": 0.0,
+  "selected_lof_df": 2,
+  "selected_lof_pvalue": 1.0,
+  "selected_parameters": {
+   "g": 1.0,
+   "v": 2.0,
+   "n": 1.5
+  },
+  "eligible_models": [
+   "Power"
+  ],
+  "model_fits": {
+   "Lin": {
+    "status": "fitted",
+    "aic": 117.13511858274939,
+    "log_likelihood": -55.56755929137469,
+    "lof_chi2": 205.0195831760169,
+    "lof_df": 3,
+    "lof_pvalue": 3.471394168175866e-44,
+    "lof_pass": false,
+    "bmd": 0.007183763627483489
+   },
+   "Poly2": {
+    "status": "fitted",
+    "aic": -40.91426385690963,
+    "log_likelihood": 24.457131928454814,
+    "lof_chi2": 44.97020073635788,
+    "lof_df": 2,
+    "lof_pvalue": 1.7172953147892556e-10,
+    "lof_pass": false,
+    "bmd": 0.053427397044660485
+   },
+   "Power": {
+    "status": "fitted",
+    "aic": -85.88446459326751,
+    "log_likelihood": 46.942232296633755,
+    "lof_chi2": 0.0,
+    "lof_df": 2,
+    "lof_pvalue": 1.0,
+    "lof_pass": true,
+    "bmd": 0.13572088082974273
+   },
+   "Hill": {
+    "status": "fitted",
+    "aic": -16.18785034247633,
+    "log_likelihood": 13.093925171238165,
+    "lof_chi2": 67.69661425079119,
+    "lof_df": 1,
+    "lof_pvalue": 1.906907094006413e-16,
+    "lof_pass": false,
+    "bmd": 0.26758381264681674
+   },
+   "Exp2": {
+    "status": "fitted",
+    "aic": 89.9492588404898,
+    "log_likelihood": -41.9746294202449,
+    "lof_chi2": 177.8337234337573,
+    "lof_df": 3,
+    "lof_pvalue": 2.589802201907027e-38,
+    "lof_pass": false,
+    "bmd": 0.16842359660640596
+   },
+   "Exp3": {
+    "status": "fitted",
+    "aic": 91.94925884048985,
+    "log_likelihood": -41.97462942024492,
+    "lof_chi2": 177.83372343375737,
+    "lof_df": 2,
+    "lof_pvalue": 2.4204583181180293e-39,
+    "lof_pass": false,
+    "bmd": 0.16842359630641007
+   },
+   "Exp4": {
+    "status": "fitted",
+    "aic": 121.07377274246882,
+    "log_likelihood": -56.53688637123441,
+    "lof_chi2": 206.95823733573633,
+    "lof_df": 2,
+    "lof_pvalue": 1.1470696005996192e-45,
+    "lof_pass": false,
+    "bmd": 0.00025038014463135954
+   }
+  },
+  "analytic_target": 1.1,
+  "analytic_bmd": 0.13572088082974534,
+  "note": "means exactly Power(g=1,v=2,n=1.5); Exp5 omitted (Rust Exp5 fails to fit this data); Power selected; BMD=0.05^(2/3)"
+ }
+}

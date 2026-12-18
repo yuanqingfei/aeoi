@@ -1,0 +1,95 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.doseresponse.bmd",
+ "operator_version": "0.4.0",
+ "case_family": "lin_control_quantile_raw",
+ "request": {
+  "dose": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "response": [
+   [
+    0.8,
+    1.0,
+    1.2
+   ],
+   [
+    1.8,
+    2.0,
+    2.2
+   ],
+   [
+    2.8,
+    3.0,
+    3.2
+   ],
+   [
+    3.8,
+    4.0,
+    4.2
+   ]
+  ],
+  "models": [
+   "Lin"
+  ],
+  "bmr": {
+   "type": "control_quantile",
+   "value": 1.0
+  }
+ },
+ "reference_env": {
+  "engine": "independent Python/SciPy implementation of BMDS continuous definitions (restricted normal MLE + LOF chi2 + AIC + profile likelihood); NOT BMDS/MATLAB output",
+  "method": "SciPy least_squares (trust-region reflective, analytic Jacobian, deterministic multi-start) for the restricted monotone models; LOF chi2 against the saturated-mean constant-variance model; profile likelihood at fixed BMD with the level parameter solved from the BMR target equation; brentq roots of 2*(LL_max - LL_profile(b)) = z_c^2",
+  "python": "3.10.13",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
+ },
+ "expected": {
+  "selected_model": "Lin",
+  "direction": "increasing",
+  "direction_source": "auto",
+  "bmr_type": "control_quantile",
+  "bmr_value": 1.0,
+  "bmr_target": 1.136537898427417,
+  "bmr_base": 1.136537898427417,
+  "model_control": 1.0,
+  "residual_sd": 0.17888543819998326,
+  "bmd": 0.13653789842741704,
+  "bmdl": 0.0,
+  "bmdu": 0.25921722712877254,
+  "bmdl_at_zero": true,
+  "bmdu_bracketed": true,
+  "bmd_within_observed_range": true,
+  "selected_aic": -3.4375663988042273,
+  "selected_log_likelihood": 4.718783199402114,
+  "selected_lof_chi2": 0.0,
+  "selected_lof_df": 2,
+  "selected_lof_pvalue": 1.0,
+  "selected_parameters": {
+   "g": 1.0,
+   "beta": 1.0
+  },
+  "eligible_models": [
+   "Lin"
+  ],
+  "model_fits": {
+   "Lin": {
+    "status": "fitted",
+    "aic": -3.4375663988042273,
+    "log_likelihood": 4.718783199402114,
+    "lof_chi2": 0.0,
+    "lof_df": 2,
+    "lof_pvalue": 1.0,
+    "lof_pass": true,
+    "bmd": 0.13653789842741704
+   }
+  },
+  "analytic_target": 1.136537898427417,
+  "analytic_bmd": 0.13653789842741704,
+  "note": "control_quantile 1.0: R type-7 quantile of [0.8,1.0,1.2] at Phi(1)=0.8413447 ; Lin g=1,beta=1 -> BMD=q-1"
+ }
+}

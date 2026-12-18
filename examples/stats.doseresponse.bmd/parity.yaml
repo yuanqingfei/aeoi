@@ -1,0 +1,20 @@
+# Parity test spec — stats.doseresponse.bmd 0.6.0 (AEOI v0.5.3-draft)
+operator: stats.doseresponse.bmd
+references:
+  - {engine: python, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_bmd.py,
+     golden_store: "golden/mpmath/stats.doseresponse.bmd/0.4.0/*.json",
+     note: "independent SciPy implementation of the BMDS continuous definitions (restricted models, normal constant variance MLE, LOF chi-square, AIC, profile-likelihood BMDL/BMDU); NOT BMDS/MATLAB output"}
+  - {engine: BMDS, version: "EPA BMDS 3.x definitions (user guide)", role: ground_truth, status: planned,
+     note: "BMDS 3.x / pybmds could not be installed on this machine (no Python 3.10 pybmds; R 3.6 lacks drc); definitions transcribed from the user guide; results are not yet compared to BMDS output"}
+  - {engine: fastbmdR, version: "1.0.1", role: dev_reference, status: planned,
+     note: "source reviewed; not run (R 3.6.3 without drc/nls2); BMR sample_mean/model_mean/control_quantile follow its definitions"}
+runner: "cargo test --release -p aeoi-numeric --test parity_bmd"
+tolerance_class: T2
+compare:
+  selected_model: "AIC minimum among fitted models with LOF p > lof_threshold (tie-break fewer p_mean, canonical order)"
+  bmd: "positive root m(BMD)=target, relative 1e-6 against the independent reference"
+  bmdl/bmdu: "one-sided 0.95 profile-likelihood roots, relative 1e-3 against the independent reference"
+  aic/lof: "recomputed by the runner from the returned parameters"
+conformance_compare:   # spec 9.4 CF-6; conformance/rules_bmd.py
+  recomputed: "SSE, LL, AIC, LOF, selection, BMR target and BMD root recomputed by the runner from returned parameters; BMDL/BMDU verified by re-fitting the selected model in SciPy (profile LL drop = z²)"
+  warnings: "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE expected for the out-of-range case; per-model fit failures are explicit statuses + W.DOMAIN.MODEL_FAILED"

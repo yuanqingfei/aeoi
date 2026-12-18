@@ -1,0 +1,401 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "stats.doseresponse.bmd",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "direction": "increasing",
+    "direction_source": "auto",
+    "bmr": {
+      "type": "relative",
+      "value": 0.1,
+      "definition": "|m(BMD) − m(0)| / |m(0)| = BMRF",
+      "direction": "increasing",
+      "base": 1.0,
+      "target": 1.1,
+      "model_control": 1.0,
+      "observed_control_mean": 1.0,
+      "sd_source": null,
+      "sd_used": null,
+      "residual_sd": 0.07888106377466154,
+      "quantile_probability": null
+    },
+    "models": [
+      {
+        "name": "Lin",
+        "status": "fitted",
+        "parameters": {
+          "g": 0.9904411769748098,
+          "beta": 1.0455882350512036
+        },
+        "n_parameters": 2,
+        "aic_parameters": 3,
+        "sse": 2.034429065743942,
+        "sigma2": 0.05646072664359856,
+        "log_likelihood": 0.726658395401456,
+        "aic": 4.546683209197088,
+        "lof_chi2": 92.4311478024646,
+        "lof_df": 3,
+        "lof_pvalue": 6.581200279361916e-20,
+        "lof_pass": false,
+        "on_bound": [],
+        "iterations": 3,
+        "bmr_target": 1.0894852946722908,
+        "bmd": 0.09472573846685518,
+        "bmdl": null,
+        "bmdu": null
+      },
+      {
+        "name": "Poly2",
+        "status": "fitted",
+        "parameters": {
+          "g": 0.9904411761404716,
+          "beta1": 1.0455882354501935,
+          "beta2": 0.0
+        },
+        "n_parameters": 3,
+        "aic_parameters": 4,
+        "sse": 2.034429065743944,
+        "sigma2": 0.0564607266435986,
+        "log_likelihood": 0.7266583954014383,
+        "aic": 6.546683209197123,
+        "lof_chi2": 92.43114780246464,
+        "lof_df": 2,
+        "lof_pvalue": 8.48850632711034e-21,
+        "lof_pass": false,
+        "on_bound": [
+          "beta2"
+        ],
+        "iterations": 4,
+        "bmr_target": 1.0894852937545187,
+        "bmd": 0.09472573835091237,
+        "bmdl": null,
+        "bmdu": null
+      },
+      {
+        "name": "Power",
+        "status": "fitted",
+        "parameters": {
+          "g": 0.9904411764270662,
+          "v": 1.0455882353113575,
+          "n": 1.0
+        },
+        "n_parameters": 3,
+        "aic_parameters": 4,
+        "sse": 2.0344290657439443,
+        "sigma2": 0.056460726643598615,
+        "log_likelihood": 0.7266583954014383,
+        "aic": 6.546683209197123,
+        "lof_chi2": 92.43114780246464,
+        "lof_df": 2,
+        "lof_pvalue": 8.48850632711034e-21,
+        "lof_pass": false,
+        "on_bound": [
+          "n"
+        ],
+        "iterations": 16,
+        "bmr_target": 1.0894852940697728,
+        "bmd": 0.09472573839090016,
+        "bmdl": null,
+        "bmdu": null
+      },
+      {
+        "name": "Hill",
+        "status": "fitted",
+        "parameters": {
+          "g": 1.0,
+          "v": 5.0,
+          "k": 2.0,
+          "n": 2.0
+        },
+        "n_parameters": 4,
+        "aic_parameters": 5,
+        "sse": 0.0,
+        "sigma2": 0.005600000000000001,
+        "log_likelihood": 46.942232296633755,
+        "aic": -83.88446459326751,
+        "lof_chi2": 0.0,
+        "lof_df": 1,
+        "lof_pvalue": 1.0,
+        "lof_pass": true,
+        "on_bound": [],
+        "iterations": 0,
+        "bmr_target": 1.1,
+        "bmd": 0.2857142857142849,
+        "bmdl": 0.23286228243907534,
+        "bmdu": 0.3271445881665487
+      },
+      {
+        "name": "Exp2",
+        "status": "fitted",
+        "parameters": {
+          "a": 1.4154727213110514,
+          "b": 0.3250457356938005
+        },
+        "n_parameters": 2,
+        "aic_parameters": 3,
+        "sse": 7.7717482390537,
+        "sigma2": 0.1998937059763425,
+        "log_likelihood": -24.558150851533092,
+        "aic": 55.116301703066185,
+        "lof_chi2": 143.0007662963337,
+        "lof_df": 3,
+        "lof_pvalue": 8.519089170233666e-31,
+        "lof_pass": false,
+        "on_bound": [],
+        "iterations": 13,
+        "bmr_target": 1.5570199934421565,
+        "bmd": 0.2932208281425022,
+        "bmdl": null,
+        "bmdu": null
+      },
+      {
+        "name": "Exp3",
+        "status": "fitted",
+        "parameters": {
+          "a": 1.41547272132577,
+          "b": 0.3250457356916734,
+          "d": 1.0
+        },
+        "n_parameters": 3,
+        "aic_parameters": 4,
+        "sse": 7.7717482390536965,
+        "sigma2": 0.19989370597634243,
+        "log_likelihood": -24.55815085153308,
+        "aic": 57.11630170306616,
+        "lof_chi2": 143.00076629633367,
+        "lof_df": 2,
+        "lof_pvalue": 8.867029325387686e-32,
+        "lof_pass": false,
+        "on_bound": [
+          "d"
+        ],
+        "iterations": 11,
+        "bmr_target": 1.557019993458347,
+        "bmd": 0.2932208281444215,
+        "bmdl": null,
+        "bmdu": null
+      },
+      {
+        "name": "Exp4",
+        "status": "fitted",
+        "parameters": {
+          "a": 0.8194814261585702,
+          "b": 0.15945616423562073,
+          "c": 11.955977606415077
+        },
+        "n_parameters": 3,
+        "aic_parameters": 4,
+        "sse": 1.2300305492864823,
+        "sigma2": 0.036350763732162054,
+        "log_likelihood": 9.533259966011638,
+        "aic": -11.066519932023276,
+        "lof_chi2": 74.81794466124424,
+        "lof_df": 2,
+        "lof_pvalue": 5.668781832361761e-17,
+        "lof_pass": false,
+        "on_bound": [],
+        "iterations": 7,
+        "bmr_target": 0.9014295687744273,
+        "bmd": 0.05750387725775965,
+        "bmdl": null,
+        "bmdu": null
+      },
+      {
+        "name": "Exp5",
+        "status": "fitted",
+        "parameters": {
+          "a": 0.9911660096782221,
+          "b": 0.4744794596359164,
+          "c": 5.238313457496956,
+          "d": 1.756115800201627
+        },
+        "n_parameters": 4,
+        "aic_parameters": 5,
+        "sse": 0.005675022839564367,
+        "sigma2": 0.00574187557098911,
+        "log_likelihood": 46.44184602172464,
+        "aic": -82.88369204344929,
+        "lof_chi2": 1.0007725498182225,
+        "lof_df": 1,
+        "lof_pvalue": 0.3171236456038755,
+        "lof_pass": true,
+        "on_bound": [],
+        "iterations": 9,
+        "bmr_target": 1.0902826106460444,
+        "bmd": 0.2512712079692195,
+        "bmdl": null,
+        "bmdu": null
+      }
+    ],
+    "selected_model": "Hill",
+    "selection": {
+      "criterion": "minimum AIC among converged models with LOF p-value > lof_threshold and a positive BMD",
+      "lof_threshold": 0.1,
+      "eligible_models": [
+        "Hill",
+        "Exp5"
+      ],
+      "aic_counts_all_parameters": true,
+      "aic_parameters_definition": "mean parameters + 1 constant-variance parameter (all counted, including parameters on bounds)",
+      "tie_break": "fewer mean parameters, then canonical order Lin, Poly2, Power, Hill, Exp2, Exp3, Exp4, Exp5"
+    },
+    "bmd": 0.2857142857142849,
+    "bmdl": 0.23286228243907534,
+    "bmdu": 0.3271445881665487,
+    "bmd_within_observed_range": true,
+    "confidence_level": 0.95,
+    "bmdl_bmdu_definition": "one-sided 95% profile likelihood: 2·(LL_max − LL_profile(b)) = z_c², z_c = Φ⁻¹(0.95); BMDS convention",
+    "profile": {
+      "ll_max": 46.942232296633755,
+      "z_c": 1.6448536269514715,
+      "chi2_threshold": 2.7055434540954106,
+      "ll_threshold": 45.58946056958605,
+      "bmdl_at_zero": false,
+      "bmdu_bracketed": true
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 0,
+      "criterion": "shared LM kernel; scaled projected gradient / η_s ≤ 1e-10; selected model AIC minimal among eligible"
+    },
+    "residual": {
+      "lof_pvalue": 1.0,
+      "lof_df": 1,
+      "lof_chi2": 0.0,
+      "definition": "LOF: 2·(LL_saturated-mean-constant-variance − LL_fitted) ~ χ²_{G−p_mean}; a p-value can be null when G ≤ p_mean"
+    },
+    "checks": {
+      "bmd_found": true,
+      "lof_pass": true,
+      "selection_consistent": true,
+      "bmdl_leq_bmd": true,
+      "bmd_leq_bmdu": true,
+      "profile_bracketed": true,
+      "bmd_within_observed_range": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "error_estimate": {
+      "applicable": true,
+      "note": "BMDL/BMDU are one-sided profile-likelihood bounds at the requested confidence level; BMD is the restricted-model MLE root"
+    },
+    "derived": {
+      "method": "normal constant-variance MLE (restricted BMDS models) + LOF χ² + AIC + profile-likelihood BMDL/BMDU",
+      "kernel": "kernels::bmd (lsq kernel)",
+      "aic_counts_all_parameters": true
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood",
+      "routine": "bmd::fit_model + profile_interval (kernels::bmd + kernels::lsq)",
+      "provenance": "aeoi://operators/stats.doseresponse.bmd/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "data",
+        "statement": "dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "model_form",
+        "statement": "候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "distribution",
+        "statement": "正态、等方差；BMDL/BMDU 为单侧 profile likelihood 界，不是 Wald 界",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "which_model",
+        "statement": "LOF + AIC 选出的模型符合分析目的；没有唯一正确模型",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "direction",
+        "statement": "adverse direction 与 BMR 定义符合毒理学判断",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "bmd_found": true,
+        "lof_pass": true,
+        "selection_consistent": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 0
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "bmd_found": "full",
+        "lof_pass": "full",
+        "selection_consistent": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:4fadbd68e919eb0fd4cff957d8f533d08ae1280897cbe7fffcc7e39b839ffb61",
+      "result": "sha256:dc2168627f793ec81f6890e11c095641659e876d4364784759425634664af826",
+      "output_hash": "sha256:bf59aeb79672805bf29b30f28178f447d4398a22450989680a18239212c839b4",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of stats.doseresponse.bmd@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:7e3781004fd5d262de03396653d0e9b582801279c8f2ce01d6979561fed8d520",
+    "output_hash": "sha256:bf59aeb79672805bf29b30f28178f447d4398a22450989680a18239212c839b4",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 35.577642
+  }
+}

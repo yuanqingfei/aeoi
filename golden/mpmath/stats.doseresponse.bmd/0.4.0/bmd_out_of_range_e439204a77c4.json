@@ -1,0 +1,95 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.doseresponse.bmd",
+ "operator_version": "0.4.0",
+ "case_family": "bmd_out_of_range",
+ "request": {
+  "dose": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "n": [
+   5,
+   5,
+   5,
+   5
+  ],
+  "mean": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "sd": [
+   0.2,
+   0.2,
+   0.2,
+   0.2
+  ],
+  "models": [
+   "Lin"
+  ],
+  "bmr": {
+   "type": "absolute",
+   "value": 5.0
+  }
+ },
+ "reference_env": {
+  "engine": "independent Python/SciPy implementation of BMDS continuous definitions (restricted normal MLE + LOF chi2 + AIC + profile likelihood); NOT BMDS/MATLAB output",
+  "method": "SciPy least_squares (trust-region reflective, analytic Jacobian, deterministic multi-start) for the restricted monotone models; LOF chi2 against the saturated-mean constant-variance model; profile likelihood at fixed BMD with the level parameter solved from the BMR target equation; brentq roots of 2*(LL_max - LL_profile(b)) = z_c^2",
+  "python": "3.10.13",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
+ },
+ "expected": {
+  "selected_model": "Lin",
+  "direction": "increasing",
+  "direction_source": "auto",
+  "bmr_type": "absolute",
+  "bmr_value": 5.0,
+  "bmr_target": 6.0,
+  "bmr_base": 1.0,
+  "model_control": 1.0,
+  "residual_sd": 0.1885618083164127,
+  "bmd": 5.0,
+  "bmdl": 4.7884885825044865,
+  "bmdu": 5.237565882361263,
+  "bmdl_at_zero": false,
+  "bmdu_bracketed": true,
+  "bmd_within_observed_range": false,
+  "selected_aic": -6.082846195461299,
+  "selected_log_likelihood": 6.041423097730649,
+  "selected_lof_chi2": 0.0,
+  "selected_lof_df": 2,
+  "selected_lof_pvalue": 1.0,
+  "selected_parameters": {
+   "g": 1.0,
+   "beta": 1.0
+  },
+  "eligible_models": [
+   "Lin"
+  ],
+  "model_fits": {
+   "Lin": {
+    "status": "fitted",
+    "aic": -6.082846195461299,
+    "log_likelihood": 6.041423097730649,
+    "lof_chi2": 0.0,
+    "lof_df": 2,
+    "lof_pvalue": 1.0,
+    "lof_pass": true,
+    "bmd": 5.0
+   }
+  },
+  "analytic_target": 6.0,
+  "analytic_bmd": 5.0,
+  "note": "absolute 5.0: target 6, BMD 5 > max dose 3; warning W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE"
+ },
+ "expected_warning": "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE",
+ "expected_warnings": [
+  "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE"
+ ]
+}
