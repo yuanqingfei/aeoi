@@ -7,7 +7,7 @@ use crate::linsolve::real_rows;
 use crate::optim::{bounds, infeasible, linear};
 use aeoi_core::error::{ask_user, OpError, Warning};
 use aeoi_core::kernels::dense::cholesky_detail;
-use aeoi_core::kernels::lsq::{self, cond2, frobenius, n2, ninf, stationarity};
+use aeoi_core::kernels::lsq::{self, cond2, frobenius, jt_times, n2, ninf};
 use aeoi_core::kernels::qp;
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use serde_json::{json, Value};
@@ -65,13 +65,25 @@ fn finish_lm(
     lb: &[f64],
     ub: &[f64],
 ) -> Result<Output, OpError> {
-    let bounded = lb.iter().zip(ub).any(|(l, u)| l.is_finite() || u.is_finite());
-    let g = lsq::projected_gradient(j, r, x, lb, ub, m, n);
-    let eta = if bounded { lsq::projected_stationarity(j, r, x, lb, ub, m, n) } else { stationarity(j, r, m, n) };
+    let g = jt_times(j, r, m, n);
+    let gs = lsq::scaled_projected_gradient(j, r, x, lb, ub, m, n);
+    let eta = lsq::scaled_stationarity(j, r, x, lb, ub, m, n);
     let rn = n2(r);
     let resnorm = rn * rn;
     let feasible = x.iter().zip(lb).zip(ub).all(|((&v, &l), &u)| v >= l && v <= u);
     let (lo, up, fixed) = lsq::active_bounds(x, lb, ub);
+    let mut lam_lo = vec![0.0; n];
+    let mut lam_up = vec![0.0; n];
+    for i in 0..n {
+        let at_lo = lb[i] == ub[i] || (lb[i].is_finite() && x[i] <= lb[i]);
+        let at_up = lb[i] == ub[i] || (ub[i].is_finite() && x[i] >= ub[i]);
+        if at_lo && g[i] > 0.0 {
+            lam_lo[i] = g[i];
+        }
+        if at_up && g[i] < 0.0 {
+            lam_up[i] = -g[i];
+        }
+    }
     let best = json!({
         "x": x.iter().map(|v| num(*v)).collect::<Vec<_>>(),
         "residual_2": num(rn),
@@ -112,19 +124,20 @@ fn finish_lm(
         "jacobian": "automatic_differentiation",
         "bounds_used": {"lb": vj(lb), "ub": vj(ub)},
         "active_bounds": {"lower": lo, "upper": up, "fixed": fixed},
+        "lambda": {"lower": vj(&lam_lo), "upper": vj(&lam_up)},
     });
     if let Value::Object(map) = &mut result {
         map.extend(extra);
     }
     let trust = json!({
-        "convergence": {"applicable": true, "converged": true, "iterations": s.iters, "criterion": "投影梯度 ‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η），或 r = 0"},
-        "residual": {"residual_2": num(rn), "resnorm": num(resnorm), "stationarity": num(eta), "grad_inf": num(ninf(&g)), "definition": "η = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)；g^P 为投影梯度（活动边界上向外的分量清零；无界时即 Jᵀr），见 e-11b"},
-        "condition": {"jacobian_kappa2": cond2(&s.singular_values).map(num).unwrap_or(Value::Null), "jacobian_frobenius": num(frobenius(j))},
+        "convergence": {"applicable": true, "converged": true, "iterations": s.iters, "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"},
+        "residual": {"residual_2": num(rn), "resnorm": num(resnorm), "stationarity": num(eta), "grad_inf": num(ninf(&gs)), "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"},
+        "condition": {"jacobian_kappa2": cond2(&s.singular_values).map(num).unwrap_or(Value::Null), "jacobian_frobenius": num(frobenius(j)), "jacobian_scaling": "column (D_j = ||J_{:,j}||_2)"},
         "error_estimate": {"applicable": false, "note": "成功是 ½‖r‖² 的驻点，不是 r = 0；驻定残差见 residual.stationarity"},
         "checks": {"residual_small": small, "feasible": feasible, "all_finite": finite},
         "accuracy_grade": "B",
         "credentials": Value::Null,
-        "derived": {"method": method}
+        "derived": {"method": method, "jacobian_scaling": "column", "damping_definition": "λ in (J_sᵀJ_s + λI)δ_s = −g_s, J_s = J D⁻¹（有界时只取自由列）"}
     });
     Ok(Output { result, trust, warnings })
 }
@@ -136,6 +149,7 @@ pub struct InLn {
     vars0: Vec<f64>,
     lb: Vec<f64>,
     ub: Vec<f64>,
+    x0_effective: Vec<f64>,
     max_iter: usize,
 }
 
@@ -145,6 +159,7 @@ impl Operator for Lsqnonlin {
         &self.meta
     }
     fn validate(&self, args: &Value, _host: &HostCtx) -> Result<(InLn, Vec<Warning>), OpError> {
+        let mut w: Vec<Warning> = Vec::new();
         let unknowns: Vec<String> = args["unknowns"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
         let lim_n = self.meta.manifest["limits"]["max_unknowns"].as_u64().unwrap() as usize;
         if unknowns.len() > lim_n {
@@ -169,10 +184,18 @@ impl Operator for Lsqnonlin {
         }
         let (pn, pv) = parse_params(&args["params"], &unknowns)?;
         let (lb, ub) = bounds(args, n)?;
-        if let Some(j) = (0..n).find(|&j| x0[j] < lb[j] || x0[j] > ub[j]) {
-            return Err(OpError::new("E.VALIDATION.RANGE", format!("x0[{j}] = {} 不在边界 [{}, {}] 内。", x0[j], lb[j], ub[j]), "给一个满足 lb ≤ x0 ≤ ub 的初值（initial 解必须在可行域内，不会静默投影）。")
-                .path("/x0").detail("index", json!(j)).detail("lb", num(lb[j])).detail("ub", num(ub[j]))
-                .remedy(ask_user("feasible_x0", "初值不在上下界内：请给一个可行初值（或把初值夹到边界）？")));
+        let mut x0_eff = Vec::with_capacity(n);
+        let mut clamped = Vec::new();
+        for j in 0..n {
+            let v = x0[j].clamp(lb[j], ub[j]);
+            x0_eff.push(v);
+            if v != x0[j] {
+                clamped.push(j);
+            }
+        }
+        if !clamped.is_empty() {
+            let details = json!({"indices": clamped, "original": clamped.iter().map(|&j| num(x0[j])).collect::<Vec<_>>(), "effective": clamped.iter().map(|&j| num(x0_eff[j])).collect::<Vec<_>>()});
+            w.push(Warning::new("W.VALIDATION.INITIAL_CLAMPED", format!("x0 有 {} 个分量越界，已按 MATLAB 的做法投影到 [lb, ub] 内再求解；结果对应投影后的初值。", clamped.len())).path("/x0").details(details));
         }
         let mut names = unknowns.clone();
         names.extend(pn);
@@ -180,10 +203,10 @@ impl Operator for Lsqnonlin {
         for (k, s) in srcs.iter().enumerate() {
             eqs.push(parse(s, &names).map_err(|e| expr_err(&format!("/residuals/{k}"), s, e))?);
         }
-        let mut vars0 = x0;
+        let mut vars0 = x0_eff.clone();
         vars0.extend(pv);
         let max_iter = self.meta.manifest["limits"]["max_iterations"].as_u64().unwrap() as usize;
-        Ok((InLn { unknowns, eqs, vars0, lb, ub, max_iter }, Vec::new()))
+        Ok((InLn { unknowns, eqs, vars0, lb, ub, x0_effective: x0_eff, max_iter }, w))
     }
     fn execute(&self, i: InLn, ctx: &ExecCtx) -> Result<Output, OpError> {
         let n = i.unknowns.len();
@@ -212,7 +235,9 @@ impl Operator for Lsqnonlin {
         )?;
         vars[..n].copy_from_slice(&s.x);
         let method = if i.lb.iter().zip(&i.ub).any(|(l, u)| l.is_finite() || u.is_finite()) { "投影 Levenberg–Marquardt + 活动集 + 自动微分雅可比 + 薄 SVD（共享内核）" } else { "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）" };
-        finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.unknowns, serde_json::Map::new(), method, &i.lb, &i.ub)
+        let mut extra = serde_json::Map::new();
+        extra.insert("x0_effective".into(), vj(&i.x0_effective));
+        finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.unknowns, extra, method, &i.lb, &i.ub)
     }
 }
 
@@ -226,6 +251,7 @@ pub struct InLc {
     vars0: Vec<f64>, // [parameters…, variable, extra params…]
     lb: Vec<f64>,
     ub: Vec<f64>,
+    p0_effective: Vec<f64>,
     max_iter: usize,
 }
 
@@ -249,6 +275,7 @@ impl Operator for Lsqcurvefit {
         &self.meta
     }
     fn validate(&self, args: &Value, _host: &HostCtx) -> Result<(InLc, Vec<Warning>), OpError> {
+        let mut w: Vec<Warning> = Vec::new();
         let parameters: Vec<String> = args["parameters"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();
         let lim_n = self.meta.manifest["limits"]["max_parameters"].as_u64().unwrap() as usize;
         if parameters.len() > lim_n {
@@ -284,21 +311,29 @@ impl Operator for Lsqcurvefit {
         reserved.push(variable.clone());
         let (pn, pv) = parse_params(&args["params"], &reserved)?;
         let (lb, ub) = bounds(args, n)?;
-        if let Some(j) = (0..n).find(|&j| p0[j] < lb[j] || p0[j] > ub[j]) {
-            return Err(OpError::new("E.VALIDATION.RANGE", format!("p0[{j}] = {} 不在边界 [{}, {}] 内。", p0[j], lb[j], ub[j]), "给一个满足 lb ≤ p0 ≤ ub 的初值（不会静默投影）。")
-                .path("/p0").detail("index", json!(j)).detail("lb", num(lb[j])).detail("ub", num(ub[j]))
-                .remedy(ask_user("feasible_p0", "初值不在上下界内：请给一个可行初值（或把初值夹到边界）？")));
+        let mut p0_eff = Vec::with_capacity(n);
+        let mut clamped = Vec::new();
+        for j in 0..n {
+            let v = p0[j].clamp(lb[j], ub[j]);
+            p0_eff.push(v);
+            if v != p0[j] {
+                clamped.push(j);
+            }
+        }
+        if !clamped.is_empty() {
+            let details = json!({"indices": clamped, "original": clamped.iter().map(|&j| num(p0[j])).collect::<Vec<_>>(), "effective": clamped.iter().map(|&j| num(p0_eff[j])).collect::<Vec<_>>()});
+            w.push(Warning::new("W.VALIDATION.INITIAL_CLAMPED", format!("p0 有 {} 个分量越界，已按 MATLAB 的做法投影到 [lb, ub] 内再求解；结果对应投影后的初值。", clamped.len())).path("/p0").details(details));
         }
         let mut names = reserved;
         names.extend(pn);
         let src = args["expression"].as_str().unwrap();
         let expr = parse(src, &names).map_err(|e| expr_err("/expression", src, e))?;
-        let mut vars0 = p0;
+        let mut vars0 = p0_eff.clone();
         vars0.push(0.0); // placeholder for the independent variable
         vars0.extend(pv);
         let var_index = n;
         let max_iter = self.meta.manifest["limits"]["max_iterations"].as_u64().unwrap() as usize;
-        Ok((InLc { parameters, expr, var_index, xdata, ydata, vars0, lb, ub, max_iter }, Vec::new()))
+        Ok((InLc { parameters, expr, var_index, xdata, ydata, vars0, lb, ub, p0_effective: p0_eff, max_iter }, w))
     }
     fn execute(&self, i: InLc, ctx: &ExecCtx) -> Result<Output, OpError> {
         let n = i.parameters.len();
@@ -332,6 +367,7 @@ impl Operator for Lsqcurvefit {
         let yfit: Vec<f64> = s.residual.iter().zip(&i.ydata).map(|(ri, yi)| ri + yi).collect();
         let mut extra = serde_json::Map::new();
         extra.insert("yfit".into(), vj(&yfit));
+        extra.insert("p0_effective".into(), vj(&i.p0_effective));
         let method = if i.lb.iter().zip(&i.ub).any(|(l, u)| l.is_finite() || u.is_finite()) { "投影 Levenberg–Marquardt 曲线拟合 + 活动集 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）" } else { "Levenberg–Marquardt 曲线拟合 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）" };
         finish_lm(&s.x, &s.residual, &s.jacobian, m, n, &s, &i.parameters, extra, method, &i.lb, &i.ub)
     }
@@ -561,6 +597,37 @@ mod tests {
         assert_eq!(e["result"]["active_bounds"]["lower"], json!([0]), "{e}");
         let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x - 1"], "x0": [0.0], "lb": [1.0], "ub": [0.0]}), &HostCtx::default());
         assert_eq!(e["error"]["code"], "E.DOMAIN.INFEASIBLE", "{e}");
+    }
+
+    #[test]
+    fn lsqnonlin_column_scaling_moves_tiny_variable() {
+        // Marquardt column scaling: y has a 1e-6 column but must reach -2, not stay at x0 = 1.5.
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x", "y"], "residuals": ["1e6*(x - 3)", "1e-6*(y + 2)"], "x0": [0.0, 1.5]}), &HostCtx::default());
+        assert_eq!(e["status"], "ok", "{e}");
+        assert!((e["result"]["x"][0].as_f64().unwrap() - 3.0).abs() < 1e-8, "{e}");
+        assert!((e["result"]["x"][1].as_f64().unwrap() + 2.0).abs() < 1e-8, "{e}");
+        // bounded version as well
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x", "y"], "residuals": ["1e6*(x - 3)", "1e-6*(y + 2)"], "x0": [0.0, 1.5], "lb": [0.0, -3.0], "ub": [4.0, 3.0]}), &HostCtx::default());
+        assert_eq!(e["status"], "ok", "{e}");
+        assert!((e["result"]["x"][1].as_f64().unwrap() + 2.0).abs() < 1e-8, "{e}");
+    }
+
+    #[test]
+    fn lsqnonlin_x0_clamped_and_lambda() {
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x - 1"], "x0": [-1.0], "lb": [0.0], "ub": [10.0]}), &HostCtx::default());
+        assert!(e["status"].as_str().unwrap().starts_with("ok"), "{e}");
+        assert_eq!(e["warnings"][0]["code"], "W.VALIDATION.INITIAL_CLAMPED", "{e}");
+        assert_eq!(e["result"]["x0_effective"], json!([0.0]), "{e}");
+        assert!((e["result"]["x"][0].as_f64().unwrap() - 1.0).abs() < 1e-8, "{e}");
+        // upper active: g = x - 1 = -0.75, so lambda.upper = 0.75
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x - 1"], "x0": [0.2], "lb": [0.0], "ub": [0.25]}), &HostCtx::default());
+        assert_eq!(e["status"], "ok", "{e}");
+        assert!((e["result"]["lambda"]["upper"][0].as_f64().unwrap() - 0.75).abs() < 1e-12, "{e}");
+        assert_eq!(e["result"]["lambda"]["lower"], json!([0.0]), "{e}");
+        // fixed variable: g = 1, lambda.lower = 1
+        let e = Lsqnonlin::new().call(&json!({"unknowns": ["x"], "residuals": ["x - 1"], "x0": [2.0], "lb": [2.0], "ub": [2.0]}), &HostCtx::default());
+        assert!((e["result"]["lambda"]["lower"][0].as_f64().unwrap() - 1.0).abs() < 1e-12, "{e}");
+        assert_eq!(e["result"]["active_bounds"]["fixed"], json!([0]), "{e}");
     }
 
     #[test]

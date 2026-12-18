@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "optim.lsq.lsqnonlin",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Nonlinear least squares with optional bounds",
-  "description": "非线性最小二乘（= MATLAB lsqnonlin 的残差形式）：残差 r_i 用 3.15 的表达式写出，雅可比由自动微分得到（与 fsolve FS-2 同一条规则，不是有限差分）。可选上下界 lb / ub（缺省无界；无界写 \"-Inf\" / \"Inf\"）；有界时用投影 Levenberg–Marquardt + 活动集，无界时走原 Levenberg–Marquardt（逐位不变）。每步薄 SVD 走与 svd / lstsq 同一内核（RI-1）。x0 必须在 [lb, ub] 内（不静默投影）。不收敛时报错并给出目前最好的点。成功不必要求 r = 0：后置条件 residual_small 检验的是投影驻定残差 ‖g^P‖（E-11b），另有 feasible 与 all_finite。",
+  "description": "非线性最小二乘（= MATLAB lsqnonlin 的残差形式）：残差 r_i 用 3.15 的表达式写出，雅可比由自动微分得到（与 fsolve FS-2 同一条规则，不是有限差分）。可选上下界 lb / ub（缺省无界；无界写 \"-Inf\" / \"Inf\"）；有界时用投影 Levenberg–Marquardt + 活动集，无界时用 Levenberg–Marquardt；阻尼与收敛判据都做 Marquardt 列缩放（D_j = ‖J_{:,j}‖₂），所以参数量级相差很大时小量级变量也会移动。每步薄 SVD 走与 svd / lstsq 同一内核（RI-1）。x0 越界时按 MATLAB 的做法投影到 [lb, ub] 内再求解，并回显 x0_effective、发 W.VALIDATION.INITIAL_CLAMPED。不收敛时报错并给出目前最好的点。成功不必要求 r = 0：后置条件 residual_small 检验缩放后的投影驻定残差 η_s（E-11b），另有 feasible 与 all_finite。",
   "category": "analysis",
   "tags": [
     "optimization",
@@ -11,12 +11,13 @@
     "lsqnonlin",
     "levenberg-marquardt",
     "nonlinear",
-    "bounded"
+    "bounded",
+    "column-scaling"
   ],
   "applicability": {
     "preconditions": [
       "残差用 3.15 表达式写出",
-      "x0 由调用方给出且在 [lb, ub] 内",
+      "x0 由调用方给出；越界会被投影到 [lb, ub]（警告 W.VALIDATION.INITIAL_CLAMPED）",
       "lb / ub 可分别省略（缺省 ±Inf）；允许 lb == ub（固定变量）；lb ≤ ub"
     ],
     "not_for": [
@@ -27,7 +28,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "无界：Levenberg–Marquardt。每步对当前雅可比 J（m×n）做与 linalg.decomp.svd 同一套单边 Jacobi 薄 SVD（kernels::svd::svd_thin）：δ = −Σ_i [σ_i/(σ_i²+λ)] (u_iᵀ r) v_i；增益比 ρ 为 ½‖r‖² 的实际下降与模型下降之比，ρ>0 接受并按 Nielsen 公式减小 λ，否则增大 λ 再试；λ 初值 10⁻³·max(σ_max², 1)。有界：投影 Levenberg–Marquardt + 活动集——在 x 处冻结「在有限边界上且梯度向外」的变量与固定变量（lb = ub），仅对自由列 J_F 做薄 SVD 求 LM 步，试探点夹到 [lb, ub]，以 −gᵀd − ½‖Jd‖² 为模型下降；雅可比由表达式前向自动微分（3.15 EX-8）。收敛用投影梯度 g^P（活动边界上向外的分量清零）与投影 η^P = ‖g^P‖₂/(‖J‖_F‖r‖₂ + ‖r‖₂ + 1)：‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η；与 E-11b 同一阈值），或 r = 0；η^P > 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE，不得返回 x。输出 bounds_used 与 active_bounds（0-based lower / upper / fixed）；feasible 检查 lb ≤ x ≤ ub。κ₂(J)=σ_max/σ_min（正奇异值；秩为 0 时为 null）> 1e8 时 W.NUMERICAL.ILL_CONDITIONED",
+    "algorithm": "Marquardt 列缩放：D_j = ‖J_{:,j}‖₂（零列取 1），J_s = J·D⁻¹，g_s = D⁻¹g，阻尼方程 (J_sᵀJ_s + λI)δ_s = −g_s、δ = D⁻¹δ_s（等价于 (JᵀJ + λD²)δ = −g）；λ 初值 10⁻³·max(σ_max(J_s)², 1)。无界：在此坐标系下做 Levenberg–Marquardt（薄 SVD：δ_s = −Σ_i [σ_i/(σ_i²+λ)] (u_iᵀr)v_i）；有界：投影 Levenberg–Marquardt + 活动集——冻结「在有限边界上且梯度向外」的变量与固定变量（lb = ub），只对自由列的缩放 J_s,F 做薄 SVD，试探点夹到 [lb, ub]，以 −gᵀd_eff − ½‖Jd_eff‖² 为模型下降。增益比 ρ 与 Nielsen 更新同前。雅可比由表达式前向自动微分（3.15 EX-8）。收敛（有界时用投影梯度 g^P；无界时 g^P = g）：‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1) ≤ 1e-8（F 为自由列），或 r = 0；η_s > 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE，不得返回 x。输出 bounds_used、active_bounds（0-based lower / upper / fixed）与 lambda（lambda.lower / lambda.upper，非负，g = λ_lower − λ_upper；固定变量按 g 的符号拆分）；feasible 检查 lb ≤ x ≤ ub。κ₂ 是缩放后 Jacobian 的条件数；> 1e8 时 W.NUMERICAL.ILL_CONDITIONED",
     "references": [
       {
         "type": "paper",
@@ -85,11 +86,10 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/optim.lsq.lsqnonlin/0.6.0/credentials",
+  "credentials": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
-    "E.VALIDATION.RANGE",
     "E.VALIDATION.EXPRESSION",
     "E.DOMAIN.INFEASIBLE",
     "E.NUMERICAL.NON_FINITE_EVALUATION",
@@ -100,7 +100,8 @@
     "E.VALIDATION.METHOD_UNAVAILABLE"
   ],
   "warnings": [
-    "W.NUMERICAL.ILL_CONDITIONED"
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.VALIDATION.INITIAL_CLAMPED"
   ],
   "mcp": {
     "tool_name": "optim_lsq_lsqnonlin",
@@ -119,9 +120,9 @@
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
-        "id": "feasible_x0",
-        "statement": "x0 在 [lb, ub] 内；lb ≤ ub（允许固定变量）；无界时缺省 ±Inf",
-        "enforced_by": "error:E.VALIDATION.RANGE"
+        "id": "bounds",
+        "statement": "lb ≤ ub（允许固定变量 lb = ub）；无界时缺省 ±Inf；x0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "converges",
@@ -130,7 +131,7 @@
       },
       {
         "id": "stationary",
-        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
+        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
         "enforced_by": "check:residual_small"
       },
       {
@@ -159,7 +160,8 @@
         "/solution",
         "/residual",
         "/resnorm",
-        "/active_bounds"
+        "/active_bounds",
+        "/lambda"
       ],
       "feasible": [
         "/x",

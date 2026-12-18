@@ -2295,25 +2295,46 @@ def _active_arrays(x, lb, ub):
     return lo, up, fx
 
 
-def _projected_eta(J, r, x, lb, ub):
-    """Projected stationarity g^P (outward components on active bounds zeroed)."""
-    m = len(r)
-    n = len(x)
-    g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
-    gp = []
+def _column_scales(J):
+    m = len(J); n = len(J[0]) if m else 0
+    out = []
     for j in range(n):
-        if lb[j] == ub[j]:
-            gp.append(0.0)
-        elif lb[j] > -float("inf") and x[j] <= lb[j] and g[j] > 0.0:
-            gp.append(0.0)
-        elif ub[j] < float("inf") and x[j] >= ub[j] and g[j] < 0.0:
-            gp.append(0.0)
-        else:
-            gp.append(g[j])
-    gn = math.sqrt(sum(v * v for v in gp))
+        s = math.sqrt(sum(J[i][j] * J[i][j] for i in range(m)))
+        out.append(s if s > 0.0 else 1.0)
+    return out
+
+
+def _blocked_mask(J, r, x, lb, ub):
+    m = len(r); n = len(x)
+    g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
+    return [lb[j] == ub[j] or (lb[j] > -float("inf") and x[j] <= lb[j] and g[j] > 0.0)
+            or (ub[j] < float("inf") and x[j] >= ub[j] and g[j] < 0.0) for j in range(n)]
+
+
+def _scaled_eta(J, r, x, lb, ub):
+    """Column-scaled projected stationarity η_s; D_j = ‖J_{:,j}‖₂, denominator over free columns."""
+    d = _column_scales(J)
+    m = len(r); n = len(x)
+    g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
+    blocked = _blocked_mask(J, r, x, lb, ub)
+    gp = [0.0 if blocked[j] else g[j] / d[j] for j in range(n)]
+    jsf = sum((J[i][j] / d[j]) ** 2 for j in range(n) if not blocked[j] for i in range(m))
     rn = math.sqrt(sum(v * v for v in r))
-    jf = math.sqrt(sum(J[i][j] * J[i][j] for i in range(m) for j in range(n)))
-    return gn / (jf * rn + rn + 1.0)
+    return math.sqrt(sum(v * v for v in gp)) / (math.sqrt(jsf) * rn + rn + 1.0)
+
+
+def _lambda_want(J, r, x, lb, ub):
+    m = len(r); n = len(x)
+    g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
+    lo = [0.0] * n; up = [0.0] * n
+    for j in range(n):
+        at_lo = lb[j] == ub[j] or (lb[j] > -float("inf") and x[j] <= lb[j])
+        at_up = lb[j] == ub[j] or (ub[j] < float("inf") and x[j] >= ub[j])
+        if at_lo and g[j] > 0.0:
+            lo[j] = g[j]
+        if at_up and g[j] < 0.0:
+            up[j] = -g[j]
+    return lo, up, g
 
 
 def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
@@ -2336,7 +2357,7 @@ def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
     _, J = _fd_jacobian(funs, x)
     lb, ub = _bounds_arrays(req, len(x))
     bounded = any(v > -float("inf") for v in lb) or any(v < float("inf") for v in ub)
-    eta = _projected_eta(J, F, x, lb, ub) if bounded else _stationarity(J, F)
+    eta = _scaled_eta(J, F, x, lb, ub)
     lo, up, fx = _active_arrays(x, lb, ub)
     feas_tol = [1e-9 * max(1.0, abs(v)) for v in lb + ub]
     feasible = all(lb[j] - feas_tol[j] <= x[j] <= ub[j] + feas_tol[len(x) + j] for j in range(len(x)))
@@ -2346,15 +2367,35 @@ def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
     bu_lb = [num(v) for v in bu.get("lb", [])]
     bu_ub = [num(v) for v in bu.get("ub", [])]
     bu_ok = len(bu_lb) == len(lb) and len(bu_ub) == len(ub) and all(a == b for a, b in zip(bu_lb, lb)) and all(a == b for a, b in zip(bu_ub, ub))
+    d = _column_scales(J)
+    wl, wu, g = _lambda_want(J, F, x, lb, ub)
+    lam = r.get("lambda") or {}
+    gl = [float(num(v)) for v in lam.get("lower", [])]
+    gu = [float(num(v)) for v in lam.get("upper", [])]
+    lam_ok = len(gl) == len(x) and len(gu) == len(x) and all(v >= -1e-12 for v in gl + gu) and \
+        all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gl, wl)) and \
+        all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gu, wu))
+    kkt = max((abs(g[j] - (gl[j] - gu[j])) / max(1.0, d[j]) for j in range(len(x))), default=0.0)
+    x0_in = [float(v) for v in req.get("x0", [])]
+    x0_want = [min(max(v, lb[j]), ub[j]) for j, v in enumerate(x0_in)]
+    x0_got = [float(num(v)) for v in r.get("x0_effective", [])]
+    x0_ok = len(x0_got) == len(x0_want) and all(abs(a - b) <= 1e-12 * max(1.0, abs(b)) for a, b in zip(x0_got, x0_want))
+    codes = [w.get("code") for w in env.get("warnings", [])]
+    want_warn = case.get("expected_warning") or e.get("expected_warning")
+    warn_ok = ("W.VALIDATION.INITIAL_CLAMPED" in codes) if want_warn else ("W.VALIDATION.INITIAL_CLAMPED" not in codes)
     out = [xchk,
            ("solution names echo unknowns  [O-1]", list(r.get("solution", {}).keys()) == req["unknowns"], None, None, ""),
            ("jacobian is automatic_differentiation  [10.61 LN-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
            check("returned residual equals the expressions evaluated at x, recomputed by the runner  [10.61 LN-6]", rerr, 1e-10),
            check("resnorm equals ‖r‖₂² of the returned residual  [10.61 LN-6]", abs(resnorm - sum(v * v for v in fr)) / max(1.0, abs(resnorm)), 1e-14),
-           check("projected stationarity η^P = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1) recomputed by the runner ≤ 1e-6  [10.61 LN-5 E-11b]", eta, 1e-6),
+           check("column-scaled projected stationarity η_s recomputed by the runner ≤ 1e-6  [10.61 LN-5 E-11b]", eta, 1e-6),
            ("x within [lb, ub]  [10.61 LN-1]", feasible, None, None, f"x={x} lb={lb} ub={ub}"),
            ("active_bounds = lower / upper / fixed computed by the runner  [10.61 LN-1]", ab_ok, None, None, f"got {ab}, computed lower={lo} upper={up} fixed={fx}"),
-           ("bounds_used echoes the effective lb / ub  [O-1]", bu_ok, None, None, f"got {bu}, effective lb={lb} ub={ub}")]
+           ("bounds_used echoes the effective lb / ub  [O-1]", bu_ok, None, None, f"got {bu}, effective lb={lb} ub={ub}"),
+           ("lambda.lower / lambda.upper (nonnegative, g = lambda.lower − lambda.upper) recomputed by the runner  [10.61 LN-6]", lam_ok, None, None, f"got {lam}, computed lower={wl} upper={wu}"),
+           check("scaled bound KKT: |g − (lambda.lower − lambda.upper)|/max(1, D_j) ≤ 1e-6  [10.61 LN-5 / LN-6]", kkt, 1e-6),
+           ("x0_effective = clamp(x0, lb, ub)  [10.61 LN-1]", x0_ok, None, None, f"got {x0_got}, expected {x0_want}"),
+           ("W.VALIDATION.INITIAL_CLAMPED present exactly when x0 is outside [lb, ub]  [10.61 LN-1]", warn_ok, None, None, f"warnings={codes}")]
     return out
 
 
@@ -2377,7 +2418,7 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
     _, J = _fd_jacobian(funs, x)
     lb, ub = _bounds_arrays(req, len(x))
     bounded = any(v > -float("inf") for v in lb) or any(v < float("inf") for v in ub)
-    eta = _projected_eta(J, F, x, lb, ub) if bounded else _stationarity(J, F)
+    eta = _scaled_eta(J, F, x, lb, ub)
     lo, up, fx = _active_arrays(x, lb, ub)
     feas_tol = [1e-9 * max(1.0, abs(v)) for v in lb + ub]
     feasible = all(lb[j] - feas_tol[j] <= x[j] <= ub[j] + feas_tol[len(x) + j] for j in range(len(x)))
@@ -2387,16 +2428,36 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
     bu_lb = [num(v) for v in bu.get("lb", [])]
     bu_ub = [num(v) for v in bu.get("ub", [])]
     bu_ok = len(bu_lb) == len(lb) and len(bu_ub) == len(ub) and all(a == b for a, b in zip(bu_lb, lb)) and all(a == b for a, b in zip(bu_ub, ub))
+    d = _column_scales(J)
+    wl, wu, g = _lambda_want(J, F, x, lb, ub)
+    lam = r.get("lambda") or {}
+    gl = [float(num(v)) for v in lam.get("lower", [])]
+    gu = [float(num(v)) for v in lam.get("upper", [])]
+    lam_ok = len(gl) == len(x) and len(gu) == len(x) and all(v >= -1e-12 for v in gl + gu) and \
+        all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gl, wl)) and \
+        all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gu, wu))
+    kkt = max((abs(g[j] - (gl[j] - gu[j])) / max(1.0, d[j]) for j in range(len(x))), default=0.0)
+    p0_in = [float(v) for v in req.get("p0", [])]
+    p0_want = [min(max(v, lb[j]), ub[j]) for j, v in enumerate(p0_in)]
+    p0_got = [float(num(v)) for v in r.get("p0_effective", [])]
+    p0_ok = len(p0_got) == len(p0_want) and all(abs(a - b) <= 1e-12 * max(1.0, abs(b)) for a, b in zip(p0_got, p0_want))
+    codes = [w.get("code") for w in env.get("warnings", [])]
+    want_warn = case.get("expected_warning") or e.get("expected_warning")
+    warn_ok = ("W.VALIDATION.INITIAL_CLAMPED" in codes) if want_warn else ("W.VALIDATION.INITIAL_CLAMPED" not in codes)
     yfit_err = max(abs((model(*list(x) + [t])) - yf) for t, yf in zip(xdata, yfit)) if xdata else 0.0
     return [check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.62 LC-5 T2]", err, 1e-8),
             ("solution names echo parameters  [O-1]", list(r.get("solution", {}).keys()) == req["parameters"], None, None, ""),
             ("jacobian is automatic_differentiation  [10.62 LC-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
             check("returned residual equals F(p, xdata) − ydata, recomputed by the runner  [10.62 LC-4]", max((abs(a - b) for a, b in zip(F, fr)), default=0.0), 1e-10),
             check("yfit equals F(p, xdata), recomputed by the runner  [10.62 LC-4]", yfit_err, 1e-10),
-            check("projected stationarity η^P recomputed by the runner ≤ 1e-6  [10.62 LC-3 / LN-5 E-11b]", eta, 1e-6),
+            check("column-scaled projected stationarity η_s recomputed by the runner ≤ 1e-6  [10.62 LC-3 / LN-5 E-11b]", eta, 1e-6),
             ("x within [lb, ub]  [10.62 LC-1]", feasible, None, None, f"x={x} lb={lb} ub={ub}"),
             ("active_bounds = lower / upper / fixed computed by the runner  [10.62 LC-1]", ab_ok, None, None, f"got {ab}, computed lower={lo} upper={up} fixed={fx}"),
-            ("bounds_used echoes the effective lb / ub  [O-1]", bu_ok, None, None, f"got {bu}, effective lb={lb} ub={ub}")]
+            ("bounds_used echoes the effective lb / ub  [O-1]", bu_ok, None, None, f"got {bu}, effective lb={lb} ub={ub}"),
+            ("lambda.lower / lambda.upper (nonnegative, g = lambda.lower − lambda.upper) recomputed by the runner  [10.62 LC-4]", lam_ok, None, None, f"got {lam}, computed lower={wl} upper={wu}"),
+            check("scaled bound KKT: |g − (lambda.lower − lambda.upper)|/max(1, D_j) ≤ 1e-6  [10.62 LC-3 / LC-4]", kkt, 1e-6),
+            ("p0_effective = clamp(p0, lb, ub)  [10.62 LC-1]", p0_ok, None, None, f"got {p0_got}, expected {p0_want}"),
+            ("W.VALIDATION.INITIAL_CLAMPED present exactly when p0 is outside [lb, ub]  [10.62 LC-1]", warn_ok, None, None, f"warnings={codes}")]
 
 
 def rule_lsqlin(case, env, manifest, req=None, expected=None):

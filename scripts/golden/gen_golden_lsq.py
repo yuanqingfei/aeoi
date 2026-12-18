@@ -84,7 +84,7 @@ def scipy_nlls(fun, x0, jac=None, lb=None, ub=None):
             n = len(x0)
             lo = np.array([-np.inf if v is None else float(v) for v in (lb or [None] * n)], float)
             hi = np.array([np.inf if v is None else float(v) for v in (ub or [None] * n)], float)
-            res = least_squares(fun, np.asarray(x0, float), jac=jac if jac is not None else "2-point", method="trf", bounds=(lo, hi))
+            res = least_squares(fun, np.clip(np.asarray(x0, float), lo, hi), jac=jac if jac is not None else "2-point", method="trf", bounds=(lo, hi))
         return {"x": [float(v) for v in res.x], "cost": float(res.cost), "success": bool(res.success)}
     except Exception as ex:
         return {"error": str(ex)}
@@ -94,7 +94,7 @@ def scipy_nlls(fun, x0, jac=None, lb=None, ub=None):
 LN = Saver("optim.lsq.lsqnonlin")
 
 
-def add_ln(family, unknowns, residuals, x0, x_true, params=None, expected_error=None, manifold=None, lb=None, ub=None):
+def add_ln(family, unknowns, residuals, x0, x_true, params=None, expected_error=None, manifold=None, lb=None, ub=None, expect_warning=None):
     req = {"unknowns": unknowns, "residuals": residuals, "x0": [float(v) for v in x0]}
     if params:
         req["params"] = params
@@ -120,6 +120,8 @@ def add_ln(family, unknowns, residuals, x0, x_true, params=None, expected_error=
     cc = scipy_nlls(lambda z: np.array(ev(z)), x0, lb=lb, ub=ub)
     if cc is not None:
         expected["scipy_least_squares"] = cc
+    if expect_warning:
+        env = {**env, "expected_warning": expect_warning}
     LN.save(family, req, expected=expected, extra=env)
 
 
@@ -146,9 +148,12 @@ add_ln("bounded_two_sided", ["x", "y"], ["x - 3", "y + 2"], [1.5, 1.5], [2.0, 1.
 add_ln("bounded_fixed", ["x", "y"], ["x - 1", "y - 2"], [2.0, 1.0], [2.0, 2.0], lb=[2.0, 0.0], ub=[2.0, 10.0])
 add_ln("bounded_interior", ["x", "y"], ["x - 1", "y - 1"], [0.0, 0.0], [1.0, 1.0], lb=[-2.0, -2.0], ub=[3.0, 3.0])
 add_ln("bounded_rosenbrock", ["x", "y"], ["10*(y - x^2)", "1 - x"], [0.2, 0.2], [1.0, 1.0], lb=[0.1, 0.1], ub=[2.0, 2.0])
-add_ln("bounded_x0_outside", ["x"], ["x - 1"], [-1.0], [0.0], expected_error="E.VALIDATION.RANGE", lb=[0.0], ub=[1.0])
+add_ln("bounded_x0_clamped", ["x"], ["x - 1"], [-1.0], [1.0], lb=[0.0], ub=[10.0], expect_warning="W.VALIDATION.INITIAL_CLAMPED")
 add_ln("bounded_lb_gt_ub", ["x"], ["x - 1"], [0.5], [0.0], expected_error="E.DOMAIN.INFEASIBLE", lb=[2.0], ub=[1.0])
 add_ln("bounded_lb_length", ["x"], ["x - 1"], [0.5], [0.0], expected_error="E.VALIDATION.SHAPE", lb=[0.0, 0.0], ub=[1.0])
+# ---- v0.5.2: Marquardt column scaling (variables 1e±3 apart), and lambda multipliers
+add_ln("scale_disparity_unbounded", ["x", "y"], ["1e6*(x - 3)", "1e-6*(y + 2)"], [0.0, 1.5], [3.0, -2.0])
+add_ln("scale_disparity_bounded", ["x", "y"], ["1e6*(x - 3)", "1e-6*(y + 2)"], [0.0, 1.5], [3.0, -2.0], lb=[0.0, -3.0], ub=[4.0, 3.0])
 print(f"lsqnonlin: {LN.count} ({LN.ok} ok, {LN.err} err)")
 
 
@@ -156,7 +161,7 @@ print(f"lsqnonlin: {LN.count} ({LN.ok} ok, {LN.err} err)")
 LC = Saver("fit.nonlinear.lsqcurvefit")
 
 
-def add_lc(family, parameters, expression, xdata, ydata, p0, p_true, variable="x", params=None, expected_error=None, lb=None, ub=None):
+def add_lc(family, parameters, expression, xdata, ydata, p0, p_true, variable="x", params=None, expected_error=None, lb=None, ub=None, expect_warning=None):
     req = {"parameters": parameters, "expression": expression, "variable": variable,
            "xdata": [float(v) for v in xdata], "ydata": [float(v) for v in ydata],
            "p0": [float(v) for v in p0]}
@@ -183,6 +188,8 @@ def add_lc(family, parameters, expression, xdata, ydata, p0, p_true, variable="x
     cc = scipy_nlls(fun, p0, lb=lb, ub=ub)
     if cc is not None:
         expected["scipy_least_squares"] = cc
+    if expect_warning:
+        expected["expected_warning"] = expect_warning
     LC.save(family, req, expected=expected)
 
 
@@ -213,8 +220,8 @@ add_lc("bounded_curve_fixed", ["m", "c"], "m*x + c", [0.0, 1.0, 2.0, 3.0], [1.0,
        [1.0, 1.0], [3.0, 1.0], lb=[0.0, 1.0], ub=[10.0, 1.0])
 add_lc("bounded_curve_lower", ["m", "c"], "m*x + c", [0.0, 1.0, 2.0, 3.0], [1.0, 4.0, 7.0, 10.0],
        [1.0, 2.0], [18.0 / 7.0, 2.0], lb=[-10.0, 2.0], ub=[10.0, 10.0])
-add_lc("bounded_curve_p0_outside", ["a"], "a*x", [1.0, 2.0], [1.0, 2.0], [-1.0], [1.0],
-       expected_error="E.VALIDATION.RANGE", lb=[0.0], ub=[2.0])
+add_lc("bounded_curve_p0_clamped", ["a"], "a*x", [1.0, 2.0, 3.0], [4.0, 8.0, 12.0], [-1.0], [4.0],
+       lb=[0.0], ub=[5.0], expect_warning="W.VALIDATION.INITIAL_CLAMPED")
 add_lc("bounded_curve_lb_gt_ub", ["a"], "a*x", [1.0, 2.0], [1.0, 2.0], [1.0], [1.0],
        expected_error="E.DOMAIN.INFEASIBLE", lb=[2.0], ub=[1.0])
 print(f"lsqcurvefit: {LC.count} ({LC.ok} ok, {LC.err} err)")

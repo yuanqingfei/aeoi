@@ -97,7 +97,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - 数字滤波推荐用 sos 形式。
 - linprog 与 MATLAB 一样，变量缺省没有界（scipy 缺省是 x ≥ 0）。
 - 局部优化（fmincon、fminsearch、fminbnd、lsqnonlin）只保证得到局部最优。fminbnd 探测到更低的点时会发警告。
-- lsqnonlin、lsqcurvefit 支持可选 `lb` / `ub`（缺省 ±Inf；可固定变量 `lb = ub`；`x0`/`p0` 必须在界内；`lb > ub` 报 `E.DOMAIN.INFEASIBLE`）；有界时投影 LM + 活动集，回显 `bounds_used` / `active_bounds`；有界的线性最小二乘用 lsqlin。
+- lsqnonlin、lsqcurvefit 支持可选 `lb` / `ub`（缺省 ±Inf；可固定变量 `lb = ub`；`lb > ub` 报 `E.DOMAIN.INFEASIBLE`）；`x0`/`p0` 越界时按 MATLAB 投影到界内，回显 `x0_effective` / `p0_effective` 并发 `W.VALIDATION.INITIAL_CLAMPED`；有界时投影 LM + 活动集；阻尼与收敛做 Marquardt 列缩放（参数量级悬殊也不会让小量级变量不动）；回显 `bounds_used` / `active_bounds` / `lambda`（`g = lambda.lower − lambda.upper`）；有界的线性最小二乘用 lsqlin。
 - std、var 缺省除以 n−1；分位数用 MATLAB 缺省的 type 5 定义。
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
@@ -192,7 +192,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | fit_poly_polyfit | polyfit | x, y, degree | 病态时建议用 center_scale |
 | fit_poly_residue | residue | b, a | 仅正向 r/p/k；重复极点簇 `residues_resolved = false`（unverified）；重极点按低次到高次 |
 | fit_poly_deconv | deconv | u, v | 两输入长除法；去前导 0；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)；无 least-squares |
-| fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0；可选 lb, ub | LM（无界）/ 投影 LM + 活动集（有界）；p0 必须在界内；回显 bounds_used / active_bounds |
+| fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0；可选 lb, ub | 列缩放 LM（无界）/ 投影 LM + 活动集（有界）；p0 越界投影到界内；回显 p0_effective / bounds_used / active_bounds / lambda |
 | interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、makima（修正 Akima，平坦段不过冲）、spline |
 | interp_grid_spline | spline / pchip / makima | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；spline 可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
 | interp_grid_interp2 | interp2 | x, y, v, xq, yq | v 为 [len(y), len(x)]；方法 linear / nearest / cubic（要求等距）/ spline；query = grid 时结果为 [len(yq), len(xq)] |
@@ -215,7 +215,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | optim_linear_intlinprog | intlinprog | f, intcon | `intcon` 1-based；变量缺省无界；纯分支定界（无 cuts / presolve）；整数容差 / 相对间隙 / max_nodes；上限时已有可行解会返回 `optimal = false` |
 | optim_quadratic_quadprog | quadprog | H, f | H 必须正定 |
 | optim_lsq_lsqlin | lsqlin | C, d | C 必须列满秩 |
-| optim_lsq_lsqnonlin | lsqnonlin | unknowns, residuals, x0；可选 lb, ub | LM（无界）/ 投影 LM + 活动集（有界）；x0 必须在界内；回显 bounds_used / active_bounds |
+| optim_lsq_lsqnonlin | lsqnonlin | unknowns, residuals, x0；可选 lb, ub | 列缩放 LM（无界）/ 投影 LM + 活动集（有界）；x0 越界投影到界内；回显 x0_effective / bounds_used / active_bounds / lambda |
 | optim_local_fmincon | fmincon | unknowns, objective, x0 | SQP；用 KKT 残差验证 |
 | optim_local_fminsearch | fminsearch | unknowns, objective, x0 | Nelder–Mead，不需要导数 |
 | optim_local_fminunc | fminunc | unknowns, objective, x0 | BFGS，梯度由自动微分；收敛后检查不是鞍点；目标低于 −1e20 报无下界 |

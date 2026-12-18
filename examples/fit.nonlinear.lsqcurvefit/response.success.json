@@ -4,29 +4,29 @@
   "dry_run": false,
   "operator": {
     "id": "fit.nonlinear.lsqcurvefit",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lsqcurvefit-001",
   "result": {
     "x": [
-      1.99999999999433,
-      0.49999999999698974
+      1.9999999999956741,
+      0.49999999999672395
     ],
     "solution": {
-      "a": 1.99999999999433,
-      "b": 0.49999999999698974
+      "a": 1.9999999999956741,
+      "b": 0.49999999999672395
     },
     "residual": [
-      -5.6699089867606745e-12,
-      2.1271873151818e-13,
-      2.3436808049837055e-12,
-      2.764954931677721e-12
+      -4.32587299314946e-12,
+      1.3504752871540404e-12,
+      3.2294167340296553e-12,
+      3.42070816117257e-12
     ],
-    "resnorm": 4.533093266674618e-23,
+    "resnorm": 4.2667337420017045e-23,
     "iterations": 5,
     "evaluations": 6,
-    "damping": 8.185943155857595e-05,
+    "damping": 2.096715210188006e-05,
     "jacobian": "automatic_differentiation",
     "bounds_used": {
       "lb": [
@@ -43,11 +43,25 @@
       "upper": [],
       "fixed": []
     },
+    "lambda": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        0.0,
+        0.0
+      ]
+    },
     "yfit": [
-      1.99999999999433,
-      1.2130613194254796,
-      0.7357588823452283,
-      0.4462603202996246
+      1.9999999999956741,
+      1.2130613194266173,
+      0.7357588823461141,
+      0.44626032030028034
+    ],
+    "p0_effective": [
+      1.0,
+      0.2
     ]
   },
   "trust": {
@@ -55,18 +69,19 @@
       "applicable": true,
       "converged": true,
       "iterations": 5,
-      "criterion": "投影梯度 ‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η），或 r = 0"
+      "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
-      "residual_2": 6.7328250138219235e-12,
-      "resnorm": 4.533093266674618e-23,
-      "stationarity": 8.448868019635666e-12,
-      "grad_inf": 7.40847782469309e-12,
-      "definition": "η = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)；g^P 为投影梯度（活动边界上向外的分量清零；无界时即 Jᵀr），见 e-11b"
+      "residual_2": 6.532023991077884e-12,
+      "resnorm": 4.2667337420017045e-23,
+      "stationarity": 4.870635765460508e-12,
+      "grad_inf": 4.7079881422109945e-12,
+      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
     },
     "condition": {
-      "jacobian_kappa2": 2.4555891596526935,
-      "jacobian_frobenius": 2.642388796247036
+      "jacobian_kappa2": 1.8366849469444926,
+      "jacobian_frobenius": 2.6423887962496204,
+      "jacobian_scaling": "column (D_j = ||J_{:,j}||_2)"
     },
     "error_estimate": {
       "applicable": false,
@@ -80,7 +95,9 @@
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
-      "method": "Levenberg–Marquardt 曲线拟合 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）"
+      "method": "Levenberg–Marquardt 曲线拟合 + 自动微分雅可比 + 薄 SVD（与 lsqnonlin 同一内核）",
+      "jacobian_scaling": "column",
+      "damping_definition": "λ in (J_sᵀJ_s + λI)δ_s = −g_s, J_s = J D⁻¹（有界时只取自由列）"
     }
   },
   "receipt": {
@@ -88,7 +105,7 @@
     "method": {
       "id": "aeoi:lsqcurvefit:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.6.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.7.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -102,9 +119,9 @@
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
-        "id": "feasible_p0",
-        "statement": "p0 在 [lb, ub] 内；lb ≤ ub（允许固定参数）",
-        "enforced_by": "error:E.VALIDATION.RANGE"
+        "id": "bounds",
+        "statement": "lb ≤ ub（允许固定参数）；p0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "converges",
@@ -113,7 +130,7 @@
       },
       {
         "id": "stationary",
-        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
+        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
         "enforced_by": "check:residual_small"
       },
       {
@@ -150,11 +167,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:9bef7e57057be576269f2ec0acdd1214c91253277f1bb36a15a75a336579dff9",
-      "result": "sha256:9daf7e195492519274f551b39b650918eb7d428ad3972dc6fcd5fe4da3fd798e",
-      "output_hash": "sha256:ce9e086a6911d050fdd8ff157096f71e929a5ff053683412f7e39785bd52709e",
+      "request": "sha256:eb7808c82f9845d1a8e9bfda854593ba6cab12628c743efe9667e7bdc4346b21",
+      "result": "sha256:3bf33a3129e46a08167dc0923d8e9b2b268ba5eb8a4657f93fb6a395098b97eb",
+      "output_hash": "sha256:fdeb284891b1084ba02070efe5515f95c6c89ebc28f90f6ff858e366d713fac5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.nonlinear.lsqcurvefit@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.nonlinear.lsqcurvefit@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -173,7 +190,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:21b93069364f3ec308bb14dcd26e3acc77db5cc46840a0900736e100f6022bd8",
-    "output_hash": "sha256:ce9e086a6911d050fdd8ff157096f71e929a5ff053683412f7e39785bd52709e",
+    "output_hash": "sha256:fdeb284891b1084ba02070efe5515f95c6c89ebc28f90f6ff858e366d713fac5",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -187,6 +204,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 30.492269
+    "wall_ms": 38.310182
   }
 }

@@ -1,0 +1,196 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "optim.lsq.lsqnonlin",
+    "version": "0.7.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "x": [
+      3.0,
+      -2.0
+    ],
+    "solution": {
+      "x": 3.0,
+      "y": -2.0
+    },
+    "residual": [
+      0.0,
+      0.0
+    ],
+    "resnorm": 0.0,
+    "iterations": 5,
+    "evaluations": 6,
+    "damping": 1.2345679012345677e-05,
+    "jacobian": "automatic_differentiation",
+    "bounds_used": {
+      "lb": [
+        "-Inf",
+        "-Inf"
+      ],
+      "ub": [
+        "Inf",
+        "Inf"
+      ]
+    },
+    "active_bounds": {
+      "lower": [],
+      "upper": [],
+      "fixed": []
+    },
+    "lambda": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        0.0,
+        0.0
+      ]
+    },
+    "x0_effective": [
+      0.0,
+      1.5
+    ]
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 5,
+      "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
+    },
+    "residual": {
+      "residual_2": 0.0,
+      "resnorm": 0.0,
+      "stationarity": 0.0,
+      "grad_inf": 0.0,
+      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
+    },
+    "condition": {
+      "jacobian_kappa2": 1.0,
+      "jacobian_frobenius": 1000000.0,
+      "jacobian_scaling": "column (D_j = ||J_{:,j}||_2)"
+    },
+    "error_estimate": {
+      "applicable": false,
+      "note": "成功是 ½‖r‖² 的驻点，不是 r = 0；驻定残差见 residual.stationarity"
+    },
+    "checks": {
+      "residual_small": true,
+      "feasible": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "method": "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）",
+      "jacobian_scaling": "column",
+      "damping_definition": "λ in (J_sᵀJ_s + λI)δ_s = −g_s, J_s = J D⁻¹（有界时只取自由列）"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
+      "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "expression",
+        "statement": "残差是合法的 3.15 表达式",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "bounds",
+        "statement": "lb ≤ ub（允许固定变量 lb = ub）；无界时缺省 ±Inf；x0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
+      },
+      {
+        "id": "converges",
+        "statement": "从 x0 出发收敛到驻点（有界时为投影驻点）",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "stationary",
+        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
+        "enforced_by": "check:residual_small"
+      },
+      {
+        "id": "which_min",
+        "statement": "x0 附近的那个驻点是用户要的（残差平方和可能有多个局部极小）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "feasible": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 5
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "feasible": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:bb9d8b3b248ae4423ad30e5d0a33e9db30298f67767d10a1dd9857de3fae4be4",
+      "result": "sha256:af6b819ab7520abb6be612aaf47520f03cf6962c6f2d2c14654c60387e430120",
+      "output_hash": "sha256:42e248bed611ba9c6e27b16ff4f7f9753eab6541010b324ab6a498b618c99111",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:c339b9feea229820ba4dd65c12f1508a13281b646ce1bf1e1152e107bfc5bfa5",
+    "output_hash": "sha256:42e248bed611ba9c6e27b16ff4f7f9753eab6541010b324ab6a498b618c99111",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 51.95678
+  }
+}

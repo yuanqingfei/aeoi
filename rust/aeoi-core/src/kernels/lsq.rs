@@ -2,7 +2,8 @@
 //! solver and a box-constrained projected variant sharing the same thin-SVD step.
 //! Each damped step uses the shared thin SVD kernel (`svd_thin`, RI-1). The Jacobian is supplied by
 //! the caller (lsqnonlin / lsqcurvefit: forward-mode automatic differentiation, same rule as fsolve FS-2).
-//! Matrices are row-major m×n. This kernel does not handle bounds (trust-region-reflective is later).
+//! Matrices are row-major m×n. Unconstrained LM and box-constrained projected LM (v0.5.1) share
+//! the thin-SVD step; both use Marquardt column scaling (v0.5.2).
 use crate::error::OpError;
 use crate::kernels::svd::svd_thin;
 
@@ -108,6 +109,54 @@ pub fn projected_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &
     n2(&gp) / (frobenius(j) * rn + rn + 1.0)
 }
 
+/// Marquardt column scaling D_j = ‖J_{:,j}‖₂ (zero columns use 1 so the variable is left alone).
+pub fn column_scales(j: &[f64], m: usize, n: usize) -> Vec<f64> {
+    (0..n)
+        .map(|c| {
+            let s = (0..m).map(|row| j[row * n + c] * j[row * n + c]).sum::<f64>().sqrt();
+            if s == 0.0 { 1.0 } else { s }
+        })
+        .collect()
+}
+
+fn blocked_mask(x: &[f64], g: &[f64], lb: &[f64], ub: &[f64]) -> Vec<bool> {
+    (0..x.len())
+        .map(|i| lb[i] == ub[i] || (lb[i].is_finite() && x[i] <= lb[i] && g[i] > 0.0) || (ub[i].is_finite() && x[i] >= ub[i] && g[i] < 0.0))
+        .collect()
+}
+
+/// Column-scaled projected gradient g_s = D⁻¹ g^P, where D_j = ‖J_{:,j}‖₂ and g^P is the
+/// projected gradient. Fixed / outward-active variables have zero scaled component.
+pub fn scaled_projected_gradient(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f64], m: usize, n: usize) -> Vec<f64> {
+    let g = jt_times(j, r, m, n);
+    let d = column_scales(j, m, n);
+    let blocked = blocked_mask(x, &g, lb, ub);
+    (0..n).map(|i| if blocked[i] { 0.0 } else { g[i] / d[i] }).collect()
+}
+
+/// Column-scaled projected stationarity (E-11b):
+/// η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1),
+/// with the Frobenius norm over the free (non-blocked) columns only. Without bounds this is
+/// the scale-invariant first-order residual of the scaled least-squares problem.
+pub fn scaled_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f64], m: usize, n: usize) -> f64 {
+    let g = jt_times(j, r, m, n);
+    let d = column_scales(j, m, n);
+    let blocked = blocked_mask(x, &g, lb, ub);
+    let mut gp = vec![0.0; n];
+    let mut jsf = 0.0;
+    for i in 0..n {
+        if !blocked[i] {
+            gp[i] = g[i] / d[i];
+            for row in 0..m {
+                let v = j[row * n + i] / d[i];
+                jsf += v * v;
+            }
+        }
+    }
+    let rn = n2(r);
+    n2(&gp) / (jsf.sqrt() * rn + rn + 1.0)
+}
+
 /// κ₂(J) = σ_max / σ_min over the positive singular values; `None` when the rank is 0.
 pub fn cond2(s: &[f64]) -> Option<f64> {
     let pos: Vec<f64> = s.iter().copied().filter(|&x| x > 0.0).collect();
@@ -133,12 +182,16 @@ pub struct LsqSolution {
     pub singular_values: Vec<f64>,
 }
 
-const GTOL: f64 = 1e-8;
+// Internal stopping target is 1e-10 (stricter than the E-11b residual_small threshold 1e-8)
+// so that T2 cases (x within 1e-8) are not stopped early by the gradient test.
+const GTOL: f64 = 1e-10;
 const XTOL: f64 = 1e-8;
 const LAMBDA0: f64 = 1e-3;
 const LAMBDA_CAP: f64 = 1e16;
 
 /// Unconstrained Levenberg–Marquardt from x0 with r(x0) = r0, J(x0) = j0 (finite, m×n row-major).
+/// Marquardt column scaling: D_j = ‖J_{:,j}‖₂, J_s = J D⁻¹, damping (J_sᵀJ_s + λI)δ_s = −g_s,
+/// δ = D⁻¹δ_s; convergence uses the scaled projected gradient / η_s.
 /// `fj(x)` returns (r, J) at x; a non-finite value there rejects the trial step.
 /// Converged when ‖Jᵀr‖_∞ ≤ 1e-8·max(1, ‖r‖_∞), or a full step satisfies ‖δ‖_∞ ≤ 1e-8·max(1, ‖x‖_∞)
 /// and the gradient test holds to within an order of magnitude, or r = 0.
@@ -174,7 +227,14 @@ pub fn levenberg_marquardt(
             converged = true;
             break;
         }
-        let Some(svd) = svd_thin(&j, m, n, check)? else {
+        let d = column_scales(&j, m, n);
+        let mut js = vec![0.0; m * n];
+        for row in 0..m {
+            for c in 0..n {
+                js[row * n + c] = j[row * n + c] / d[c];
+            }
+        }
+        let Some(svd) = svd_thin(&js, m, n, check)? else {
             svd_failed = true;
             break;
         };
@@ -190,30 +250,37 @@ pub fn levenberg_marquardt(
             lambda_init = true;
         }
         let g = jt_times(&j, &r, m, n);
-        let ginf = ninf(&g);
+        let d_empty_lb = vec![f64::NEG_INFINITY; n];
+        let d_empty_ub = vec![f64::INFINITY; n];
+        let gs = scaled_projected_gradient(&j, &r, &x, &d_empty_lb, &d_empty_ub, m, n);
+        let ginf = ninf(&gs);
         let rinf = ninf(&r).max(1.0);
-        let eta = stationarity(&j, &r, m, n);
+        let eta = scaled_stationarity(&j, &r, &x, &d_empty_lb, &d_empty_ub, m, n);
         // (a) inf-norm gradient test, or E-11b η ≤ 1e-8 — both are first-order stationarity
-        if ginf <= GTOL * rinf || eta <= 1e-8 {
+        if ginf <= GTOL * rinf || eta <= GTOL {
             converged = true;
             break;
         }
         iters += 1;
-        let d = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, n);
-        let dinf = ninf(&d);
-        let xinf = ninf(&x).max(1.0);
-        // (b) tiny full step only counts as convergence when η already meets residual_small
-        if dinf <= XTOL * xinf && eta <= 1e-8 {
+        let ds = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, n);
+        let step: Vec<f64> = ds.iter().zip(&d).map(|(a, b)| a / b).collect();
+        let mut dinf = 0.0f64;
+        for k in 0..n {
+            dinf = dinf.max((d[k] * step[k]).abs());
+        }
+        // (b) tiny scaled step only counts as convergence when η already meets residual_small
+        if dinf <= XTOL * rinf && eta <= GTOL {
             converged = true;
             break;
         }
-        let pred = predicted_reduction(&j, &d, lambda, m, n);
+        let jd = j_times(&j, &step, m, n);
+        let pred = -dot(&g, &step) - 0.5 * dot(&jd, &jd);
         let cap = LAMBDA_CAP * svd.s.first().copied().unwrap_or(0.0).powi(2).max(1.0);
         if !d.iter().all(|v| v.is_finite()) || pred <= 0.0 || lambda > cap {
             stalled = true;
             break;
         }
-        let x_try: Vec<f64> = x.iter().zip(&d).map(|(a, b)| a + b).collect();
+        let x_try: Vec<f64> = x.iter().zip(&step).map(|(a, b)| a + b).collect();
         if !x_try.iter().all(|v| v.is_finite()) {
             lambda *= nu;
             nu *= 2.0;
@@ -265,15 +332,16 @@ pub fn levenberg_marquardt(
     Ok(LsqSolution { x, residual: r, jacobian: j, iters, evals, damping, converged, stalled, svd_failed, singular_values })
 }
 
-/// Box-constrained projected Levenberg–Marquardt from a feasible x0.
+/// Box-constrained projected Levenberg–Marquardt from a feasible x0, with Marquardt column
+/// scaling on the free columns.
 ///
 /// At each iteration the variables that are at a bound with the negative gradient pointing
 /// outward (plus fixed variables lb == ub) are held; the LM step is computed on the free columns
 /// of J only, the trial point is clipped to [lb, ub], and the step is accepted when it lowers
-/// ½‖r‖² with a positive model-reduction ratio. Convergence uses the projected gradient:
-/// ‖g^P‖_∞ ≤ 1e-8·max(1, ‖r‖_∞) or the projected η ≤ 1e-8 (E-11b); the same thresholds as the
-/// unconstrained solver. The unconstrained `levenberg_marquardt` is used unchanged when every
-/// bound is infinite, so existing results stay bitwise identical.
+/// ½‖r‖² with a positive model-reduction ratio. Convergence uses the scaled projected gradient:
+/// ‖D⁻¹g^P‖_∞ ≤ 1e-8·max(1, ‖r‖_∞) or the scaled projected η_s ≤ 1e-8 (E-11b); the same
+/// thresholds as the unconstrained solver. The unconstrained `levenberg_marquardt` is used when
+/// every bound is infinite.
 pub fn levenberg_marquardt_bounded(
     fj: &mut dyn FnMut(&[f64]) -> (Vec<f64>, Vec<f64>),
     x0: Vec<f64>,
@@ -310,10 +378,10 @@ pub fn levenberg_marquardt_bounded(
             break;
         }
         let g = jt_times(&j, &r, m, n);
-        let gp = projected_gradient(&j, &r, &x, lb, ub, m, n);
+        let gs = scaled_projected_gradient(&j, &r, &x, lb, ub, m, n);
         let rinf = ninf(&r).max(1.0);
-        let eta = projected_stationarity(&j, &r, &x, lb, ub, m, n);
-        if ninf(&gp) <= GTOL * rinf || eta <= 1e-8 {
+        let eta = scaled_stationarity(&j, &r, &x, lb, ub, m, n);
+        if ninf(&gs) <= GTOL * rinf || eta <= GTOL {
             converged = true;
             break;
         }
@@ -335,7 +403,14 @@ pub fn levenberg_marquardt_bounded(
                 jf[row * nf + c] = j[row * n + col];
             }
         }
-        let Some(svd) = svd_thin(&jf, m, nf, check)? else {
+        let dcol = column_scales(&jf, m, nf);
+        let mut js = vec![0.0; m * nf];
+        for row in 0..m {
+            for c in 0..nf {
+                js[row * nf + c] = jf[row * nf + c] / dcol[c];
+            }
+        }
+        let Some(svd) = svd_thin(&js, m, nf, check)? else {
             svd_failed = true;
             break;
         };
@@ -349,10 +424,10 @@ pub fn levenberg_marquardt_bounded(
             damping = lambda;
             lambda_init = true;
         }
-        let df = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, nf);
+        let ds = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, nf);
         let mut d = vec![0.0; n];
         for (c, &col) in free.iter().enumerate() {
-            d[col] = df[c];
+            d[col] = ds[c] / dcol[c];
         }
         if !d.iter().all(|v| v.is_finite()) {
             lambda *= nu;

@@ -4,27 +4,27 @@
   "dry_run": false,
   "operator": {
     "id": "optim.lsq.lsqnonlin",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lsqnonlin-001",
   "result": {
     "x": [
-      0.9999999997861985,
-      0.9999999995715361
+      0.999999998670045,
+      0.9999999973366641
     ],
     "solution": {
-      "x": 0.9999999997861985,
-      "y": 0.9999999995715361
+      "x": 0.999999998670045,
+      "y": 0.9999999973366641
     },
     "residual": [
-      -8.608669332943464e-12,
-      2.138015320340969e-10
+      -3.4258151870858455e-11,
+      1.3299550349898936e-09
     ],
-    "resnorm": 4.578520428781093e-20,
-    "iterations": 17,
-    "evaluations": 18,
-    "damping": 0.0005863467063511893,
+    "resnorm": 1.769954016064576e-18,
+    "iterations": 36,
+    "evaluations": 37,
+    "damping": 5.2126063280015415e-06,
     "jacobian": "automatic_differentiation",
     "bounds_used": {
       "lb": [
@@ -40,25 +40,40 @@
       "lower": [],
       "upper": [],
       "fixed": []
-    }
+    },
+    "lambda": {
+      "lower": [
+        0.0,
+        0.0
+      ],
+      "upper": [
+        0.0,
+        0.0
+      ]
+    },
+    "x0_effective": [
+      -1.2,
+      1.0
+    ]
   },
   "trust": {
     "convergence": {
       "applicable": true,
       "converged": true,
-      "iterations": 17,
-      "criterion": "投影梯度 ‖g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η^P ≤ 1e-8（无界时即 ‖Jᵀr‖∞ 与 η），或 r = 0"
+      "iterations": 36,
+      "criterion": "列缩放后的投影梯度 ‖D⁻¹g^P‖∞ ≤ 1e-8·max(1, ‖r‖∞) 或 η_s ≤ 1e-8，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
-      "residual_2": 2.1397477488669296e-10,
-      "resnorm": 4.578520428781093e-20,
-      "stationarity": 9.562332961857142e-11,
-      "grad_inf": 8.608669332943464e-11,
-      "definition": "η = ‖g^P‖₂ / (‖J‖_F·‖r‖₂ + ‖r‖₂ + 1)；g^P 为投影梯度（活动边界上向外的分量清零；无界时即 Jᵀr），见 e-11b"
+      "residual_2": 1.3303961876315551e-09,
+      "resnorm": 1.769954016064576e-18,
+      "stationarity": 4.701511205901285e-11,
+      "grad_inf": 3.4258151870858455e-11,
+      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
     },
     "condition": {
-      "jacobian_kappa2": 50.080031944514666,
-      "jacobian_frobenius": 22.38302928177861
+      "jacobian_kappa2": 40.024984341335774,
+      "jacobian_frobenius": 22.38302926183219,
+      "jacobian_scaling": "column (D_j = ||J_{:,j}||_2)"
     },
     "error_estimate": {
       "applicable": false,
@@ -72,7 +87,9 @@
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
-      "method": "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）"
+      "method": "Levenberg–Marquardt + 自动微分雅可比 + 薄 SVD（共享内核）",
+      "jacobian_scaling": "column",
+      "damping_definition": "λ in (J_sᵀJ_s + λI)δ_s = −g_s, J_s = J D⁻¹（有界时只取自由列）"
     }
   },
   "receipt": {
@@ -80,7 +97,7 @@
     "method": {
       "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.6.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.7.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -89,9 +106,9 @@
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
-        "id": "feasible_x0",
-        "statement": "x0 在 [lb, ub] 内；lb ≤ ub（允许固定变量）；无界时缺省 ±Inf",
-        "enforced_by": "error:E.VALIDATION.RANGE"
+        "id": "bounds",
+        "statement": "lb ≤ ub（允许固定变量 lb = ub）；无界时缺省 ±Inf；x0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "converges",
@@ -100,7 +117,7 @@
       },
       {
         "id": "stationary",
-        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
+        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
         "enforced_by": "check:residual_small"
       },
       {
@@ -125,7 +142,7 @@
       "failed": [],
       "convergence": {
         "converged": true,
-        "iterations": 17
+        "iterations": 36
       },
       "accuracy_grade": "B",
       "tolerance_class": "T2",
@@ -137,11 +154,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:cf92b8c2a4031349288f5544ea74987e8d5603a4c0b69050bb7bcf39e7f2b41c",
-      "result": "sha256:ce21488a27f8b7b99bd44f4136f9f0aef4068b5feb6337ef70545327240dd8a2",
-      "output_hash": "sha256:6c7635b43979225d63dd44c201dbaa14b038575d199369bd7d1c8bccd6e3e84a",
+      "request": "sha256:e7154009d8a9b1d0b3e585cd521963050b9673116e4f49028b65840bbcbf0261",
+      "result": "sha256:cf46159f1e37b5105d416a5a437fafb5d9030810821c33c67a38fb9398a2f1d1",
+      "output_hash": "sha256:7cca141b50384d4b5d47620ba85ba6bac09be75f516cdcf234a4292fab7e9cee",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -160,7 +177,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:06213fdb9ca8131263245e51f77441e2033f7c1da7ed7c1a5e00b589f0700bd6",
-    "output_hash": "sha256:6c7635b43979225d63dd44c201dbaa14b038575d199369bd7d1c8bccd6e3e84a",
+    "output_hash": "sha256:7cca141b50384d4b5d47620ba85ba6bac09be75f516cdcf234a4292fab7e9cee",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -174,6 +191,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 30.321588
+    "wall_ms": 36.536392
   }
 }

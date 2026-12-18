@@ -1,8 +1,8 @@
 {
   "optim.lsq.lsqnonlin": {
-    "cases": 22,
-    "error_cases": 5,
-    "worst_error_over_tolerance": 0.20425162672310648,
+    "cases": 24,
+    "error_cases": 4,
+    "worst_error_over_tolerance": 0.2663335885166873,
     "cases_detail": [
       {
         "family": "already_zero",
@@ -22,7 +22,7 @@
       },
       {
         "family": "bounded_rosenbrock",
-        "error_over_tolerance": 0.17467546298277625
+        "error_over_tolerance": 0.009678469137242018
       },
       {
         "family": "bounded_two_sided",
@@ -33,20 +33,24 @@
         "error_over_tolerance": 0.0
       },
       {
+        "family": "bounded_x0_clamped",
+        "error_over_tolerance": 0.003698363837401075
+      },
+      {
         "family": "constant_residual",
         "error_over_tolerance": 0.0
       },
       {
         "family": "cubic_unique",
-        "error_over_tolerance": 0.00022584156766924934
+        "error_over_tolerance": 0.0012352452394281954
       },
       {
         "family": "exp_decay_residual",
-        "error_over_tolerance": 0.0002834954493380337
+        "error_over_tolerance": 0.000216293649657473
       },
       {
         "family": "linear_overdetermined",
-        "error_over_tolerance": 0.01109508040997298
+        "error_over_tolerance": 4.218847493575595e-7
       },
       {
         "family": "params_scaled",
@@ -54,19 +58,27 @@
       },
       {
         "family": "rosenbrock_classic",
-        "error_over_tolerance": 0.042846393100148816
+        "error_over_tolerance": 0.2663335885166873
       },
       {
         "family": "rosenbrock_far",
-        "error_over_tolerance": 0.20425162672310648
+        "error_over_tolerance": 0.015086776272710267
+      },
+      {
+        "family": "scale_disparity_bounded",
+        "error_over_tolerance": 0.0
+      },
+      {
+        "family": "scale_disparity_unbounded",
+        "error_over_tolerance": 0.0
       },
       {
         "family": "shift_only",
-        "error_over_tolerance": 0.00369836013665766
+        "error_over_tolerance": 1.3322676295501878e-7
       },
       {
         "family": "two_linear",
-        "error_over_tolerance": 0.003698363837401075
+        "error_over_tolerance": 1.4432899320127035e-7
       },
       {
         "family": "underdetermined_line",
@@ -76,8 +88,8 @@
   },
   "fit.nonlinear.lsqcurvefit": {
     "cases": 14,
-    "error_cases": 5,
-    "worst_error_over_tolerance": 0.01890712031382691,
+    "error_cases": 4,
+    "worst_error_over_tolerance": 0.0033641178731613763,
     "cases_detail": [
       {
         "family": "already_exact",
@@ -85,11 +97,15 @@
       },
       {
         "family": "bounded_curve_fixed",
-        "error_over_tolerance": 0.0024655684901138857
+        "error_over_tolerance": 8.881784197001252e-8
       },
       {
         "family": "bounded_curve_lower",
-        "error_over_tolerance": 0.00003847786287123097
+        "error_over_tolerance": 0.000129819611850558
+      },
+      {
+        "family": "bounded_curve_p0_clamped",
+        "error_over_tolerance": 1.4432899320127035e-7
       },
       {
         "family": "bounded_curve_upper",
@@ -97,19 +113,19 @@
       },
       {
         "family": "exp_exact",
-        "error_over_tolerance": 0.0002834954493380337
+        "error_over_tolerance": 0.000216293649657473
       },
       {
         "family": "line_exact",
-        "error_over_tolerance": 0.0005242473122279989
+        "error_over_tolerance": 0.0013732348591588561
       },
       {
         "family": "michaelis_menten",
-        "error_over_tolerance": 0.01890712031382691
+        "error_over_tolerance": 0.0033641178731613763
       },
       {
         "family": "sine_offset",
-        "error_over_tolerance": 0.0010526542600549267
+        "error_over_tolerance": 0.0006398289305783085
       },
       {
         "family": "with_param",

@@ -92,6 +92,9 @@ fn parity_lsq() {
                 assert_eq!(env["trust"]["checks"]["residual_small"], true, "{fam}");
                 assert_eq!(env["trust"]["checks"]["feasible"], true, "{fam}");
                 assert!(r["bounds_used"]["lb"].is_array() && r["active_bounds"]["lower"].is_array(), "{fam}: bounds echo");
+                assert!(r["lambda"]["lower"].is_array() && r["lambda"]["upper"].is_array(), "{fam}: lambda echo");
+                let init = if kind == "curve" { &r["p0_effective"] } else { &r["x0_effective"] };
+                assert!(init.is_array(), "{fam}: effective initial point echo");
             }
             if kind == "lin" {
                 assert_eq!(env["trust"]["checks"]["kkt"], true, "{fam}");

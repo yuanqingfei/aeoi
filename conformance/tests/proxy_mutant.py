@@ -606,6 +606,26 @@ def m_lsqcurvefit_bounds_wrong(r):         # mis-echo bounds_used
     m_lsqnonlin_bounds_wrong(r)
 
 
+def m_lsqnonlin_lambda_wrong(r):           # perturb reported bound multipliers
+    lam = r.get("lambda") or {}
+    if isinstance(lam.get("lower"), list) and lam["lower"]:
+        lam["lower"][0] = lam["lower"][0] + 1.0
+
+
+def m_lsqnonlin_x0_effective_wrong(r):     # mis-echo the effective initial point
+    if isinstance(r.get("x0_effective"), list) and r["x0_effective"]:
+        r["x0_effective"][0] = r["x0_effective"][0] + 1.0
+
+
+def m_lsqcurvefit_lambda_wrong(r):         # perturb reported bound multipliers
+    m_lsqnonlin_lambda_wrong(r)
+
+
+def m_lsqcurvefit_p0_effective_wrong(r):   # mis-echo the effective initial point
+    if isinstance(r.get("p0_effective"), list) and r["p0_effective"]:
+        r["p0_effective"][0] = r["p0_effective"][0] + 1.0
+
+
 def m_lsqlin_x_scaled(r):
     r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
 
@@ -1354,10 +1374,14 @@ MUTANTS = {
     "lsqnonlin_residual_zeroed": ("optim.lsq.lsqnonlin", m_lsqnonlin_residual_zeroed),
     "lsqnonlin_active_wrong": ("optim.lsq.lsqnonlin", m_lsqnonlin_active_wrong),
     "lsqnonlin_bounds_wrong": ("optim.lsq.lsqnonlin", m_lsqnonlin_bounds_wrong),
+    "lsqnonlin_lambda_wrong": ("optim.lsq.lsqnonlin", m_lsqnonlin_lambda_wrong),
+    "lsqnonlin_x0_effective_wrong": ("optim.lsq.lsqnonlin", m_lsqnonlin_x0_effective_wrong),
     "lsqcurvefit_x_shifted": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_x_shifted),
     "lsqcurvefit_yfit_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_yfit_wrong),
     "lsqcurvefit_active_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_active_wrong),
     "lsqcurvefit_bounds_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_bounds_wrong),
+    "lsqcurvefit_lambda_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_lambda_wrong),
+    "lsqcurvefit_p0_effective_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_p0_effective_wrong),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", m_lsqlin_x_scaled),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", m_lsqlin_resnorm_wrong),
     "fir1_b_scaled": ("signal.design.fir1", m_fir1_b_scaled),

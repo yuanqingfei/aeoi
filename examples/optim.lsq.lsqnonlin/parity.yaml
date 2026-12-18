@@ -1,4 +1,4 @@
-# Parity test spec — optim.lsq.lsqnonlin 0.6.0 (AEOI v0.5.1-draft)
+# Parity test spec — optim.lsq.lsqnonlin 0.7.0 (AEOI v0.5.2-draft)
 operator: optim.lsq.lsqnonlin
 references:
   - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_lsq.py,
@@ -12,6 +12,9 @@ compare:
   residual: "recomputed from the expressions at the returned x"
   bounds: "x within lb ≤ x ≤ ub (1e-9 relative); bounds_used echoes the effective lb/ub; active_bounds = lower/upper/fixed (0-based) recomputed from x"
   stationarity: "projected η^P = ‖g^P‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1) ≤ 1e-8 (E-11b); unbounded reduces to η"
+  scaling: "Marquardt column scaling D_j = ‖J_{:,j}‖₂; η_s = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂+‖r‖₂+1) ≤ 1e-8; the 1e±6 residual-weight regression moves both x and y"
+  x0: "x0 outside [lb, ub] is projected to the box (MATLAB behaviour), echoed as x0_effective, with W.VALIDATION.INITIAL_CLAMPED"
+  lambda: "lambda.lower / lambda.upper nonnegative; g = Jᵀr = lambda.lower − lambda.upper; scaled KKT residual ≤ 1e-6"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_lsqnonlin)
   x: "as above"
-  recomputed: "the runner evaluates the residuals at the returned x, matches the returned residual, checks feasibility, active set and bounds echo, and checks the projected stationarity residual η^P ≤ 1e-6 (E-11b) with a finite-difference Jacobian"
+  recomputed: "the runner evaluates the residuals at the returned x, matches the returned residual, checks feasibility, active set, bounds echo, lambda, x0_effective and the warning, and checks the column-scaled projected stationarity η_s ≤ 1e-6 (E-11b) with a finite-difference Jacobian"

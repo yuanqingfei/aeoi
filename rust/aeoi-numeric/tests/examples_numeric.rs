@@ -1308,5 +1308,14 @@ fn lsq_bounded_example() {
         assert_eq!(env["trust"]["checks"]["residual_small"], true);
         assert!(!env["result"]["active_bounds"][want_active].as_array().unwrap().is_empty(), "{op}: expected an active {want_active} bound: {}", env["result"]["active_bounds"]);
         assert!(env["result"]["bounds_used"]["lb"].is_array() && env["result"]["bounds_used"]["ub"].is_array());
+        assert!(env["result"]["lambda"]["lower"].is_array() && env["result"]["lambda"]["upper"].is_array());
+        let init = if op.starts_with("optim.lsq") { &env["result"]["x0_effective"] } else { &env["result"]["p0_effective"] };
+        assert!(init.is_array(), "{op}: effective initial point echo");
     }
+    let dir = "examples/optim.lsq.lsqnonlin";
+    let env = call("optim.lsq.lsqnonlin", &read(&format!("{dir}/request.scaled.json")));
+    assert_eq!(env["status"], "ok", "{}", env["error"]);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.scaled.json")), "optim.lsq.lsqnonlin scaled: bitwise example");
+    let xs = env["result"]["x"].as_array().unwrap();
+    assert!((xs[0].as_f64().unwrap() - 3.0).abs() < 1e-8 && (xs[1].as_f64().unwrap() + 2.0).abs() < 1e-8, "{}", env["result"]["x"]);
 }

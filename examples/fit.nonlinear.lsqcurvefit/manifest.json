@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.nonlinear.lsqcurvefit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Nonlinear curve fitting with optional bounds",
-  "description": "非线性曲线拟合（= MATLAB lsqcurvefit 的标量、一维自变量形式）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。可选 lb / ub（与 optim.lsq.lsqnonlin 相同；缺省无界；p0 必须在界内）；算法、雅可比、活动集、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。",
+  "description": "非线性曲线拟合（= MATLAB lsqcurvefit 的标量、一维自变量形式）：模型 F(p, x) 用一条 3.15 表达式写出，残差 r_i = F(p, xdata_i) − ydata_i。可选 lb / ub（与 optim.lsq.lsqnonlin 相同；缺省无界；p0 越界时按 MATLAB 投影到界内并回显 p0_effective、发 W.VALIDATION.INITIAL_CLAMPED）；算法、Marquardt 列缩放、活动集、lambda、收敛与后置条件与 optim.lsq.lsqnonlin 完全相同（同一 kernels::lsq 内核，X-4c）。",
   "category": "analysis",
   "tags": [
     "fitting",
@@ -11,12 +11,13 @@
     "lsqcurvefit",
     "curve-fit",
     "levenberg-marquardt",
-    "bounded"
+    "bounded",
+    "column-scaling"
   ],
   "applicability": {
     "preconditions": [
       "模型为标量、自变量为一维",
-      "p0 由调用方给出且在 [lb, ub] 内",
+      "p0 由调用方给出；越界会被投影到 [lb, ub]（警告 W.VALIDATION.INITIAL_CLAMPED）",
       "lb / ub 可分别省略；允许固定参数 lb == ub"
     ],
     "not_for": [
@@ -28,7 +29,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "把每个数据点上的 r_i = F(p, xdata_i) − ydata_i 交给与 lsqnonlin 同一个 Levenberg–Marquardt 内核（10.61 LN-3、LN-4、LN-5，不得另写一套判据）；有界时走同一个投影 LM + 活动集，无界时逐位不变。对参数做自动微分得到 ∂F/∂p；J 的第 i 行是该点的梯度。输出另给 yfit = F(x, xdata)、bounds_used 与 active_bounds",
+    "algorithm": "把每个数据点上的 r_i = F(p, xdata_i) − ydata_i 交给与 lsqnonlin 同一个 Levenberg–Marquardt 内核（10.61 LN-3、LN-4、LN-5，不得另写一套判据）；有界时走同一个投影 LM + 活动集；阻尼与收敛都按 Marquardt 列缩放（D_j = ‖J_{:,j}‖₂）。对参数做自动微分得到 ∂F/∂p；J 的第 i 行是该点的梯度。输出另给 yfit = F(x, xdata)、p0_effective、bounds_used、active_bounds 与 lambda",
     "references": [
       {
         "type": "paper",
@@ -86,11 +87,10 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.6.0/credentials",
+  "credentials": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.7.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
-    "E.VALIDATION.RANGE",
     "E.VALIDATION.EXPRESSION",
     "E.DOMAIN.INFEASIBLE",
     "E.NUMERICAL.NON_FINITE_EVALUATION",
@@ -101,7 +101,8 @@
     "E.VALIDATION.METHOD_UNAVAILABLE"
   ],
   "warnings": [
-    "W.NUMERICAL.ILL_CONDITIONED"
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.VALIDATION.INITIAL_CLAMPED"
   ],
   "mcp": {
     "tool_name": "fit_nonlinear_lsqcurvefit",
@@ -125,9 +126,9 @@
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
-        "id": "feasible_p0",
-        "statement": "p0 在 [lb, ub] 内；lb ≤ ub（允许固定参数）",
-        "enforced_by": "error:E.VALIDATION.RANGE"
+        "id": "bounds",
+        "statement": "lb ≤ ub（允许固定参数）；p0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "converges",
@@ -136,7 +137,7 @@
       },
       {
         "id": "stationary",
-        "statement": "投影驻定残差 η^P ≤ 1e-8（E-11b）；无界时即 η = ‖Jᵀr‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1)",
+        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
         "enforced_by": "check:residual_small"
       },
       {
@@ -166,7 +167,8 @@
         "/residual",
         "/resnorm",
         "/yfit",
-        "/active_bounds"
+        "/active_bounds",
+        "/lambda"
       ],
       "feasible": [
         "/x",

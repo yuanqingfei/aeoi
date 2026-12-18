@@ -2,7 +2,7 @@
  "spec": "aeoi/0.4",
  "operator": "fit.nonlinear.lsqcurvefit",
  "operator_version": "0.4.0",
- "case_family": "bounded_curve_p0_outside",
+ "case_family": "bounded_curve_p0_clamped",
  "request": {
   "parameters": [
    "a"
@@ -11,11 +11,13 @@
   "variable": "x",
   "xdata": [
    1.0,
-   2.0
+   2.0,
+   3.0
   ],
   "ydata": [
-   1.0,
-   2.0
+   4.0,
+   8.0,
+   12.0
   ],
   "p0": [
    -1.0
@@ -24,7 +26,7 @@
    0.0
   ],
   "ub": [
-   2.0
+   5.0
   ]
  },
  "reference_env": {
@@ -38,5 +40,30 @@
   "method": "known analytic minimisers, or 50-digit KKT of the equivalent strictly convex QP; scipy used only as a V-11 cross-check",
   "note": "high-precision / exact truth; NOT MATLAB output"
  },
- "expected_error": "E.VALIDATION.RANGE"
+ "expected": {
+  "x_true": [
+   4.0
+  ],
+  "yfit_true": [
+   4.0,
+   8.0,
+   12.0
+  ],
+  "residual_true": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "resnorm_true": 0.0,
+  "n": 1,
+  "m": 3,
+  "scipy_least_squares": {
+   "x": [
+    2e-10
+   ],
+   "cost": 111.9999999888,
+   "success": true
+  },
+  "expected_warning": "W.VALIDATION.INITIAL_CLAMPED"
+ }
 }

@@ -1,4 +1,4 @@
-# Parity test spec — fit.nonlinear.lsqcurvefit 0.6.0 (AEOI v0.5.1-draft)
+# Parity test spec — fit.nonlinear.lsqcurvefit 0.7.0 (AEOI v0.5.2-draft)
 operator: fit.nonlinear.lsqcurvefit
 references:
   - {engine: exact, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_lsq.py,
@@ -12,6 +12,9 @@ compare:
   yfit: "F(x, xdata) recomputed by the runner"
   bounds: "p within lb ≤ p ≤ ub (1e-9 relative); bounds_used echoes effective lb/ub; active_bounds = lower/upper/fixed (0-based)"
   stationarity: "projected η^P = ‖g^P‖₂/(‖J‖_F‖r‖₂+‖r‖₂+1) ≤ 1e-8 (E-11b); unbounded reduces to η"
+  scaling: "Marquardt column scaling D_j = ‖J_{:,j}‖₂; η_s = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂+‖r‖₂+1) ≤ 1e-8"
+  p0: "p0 outside [lb, ub] is projected to the box, echoed as p0_effective, with W.VALIDATION.INITIAL_CLAMPED"
+  lambda: "lambda.lower / lambda.upper nonnegative; g = Jᵀr = lambda.lower − lambda.upper; scaled KKT residual ≤ 1e-6"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_numeric.py (rule_lsqcurvefit)
   x: "as above"
-  recomputed: "the runner evaluates F(p, xdata) − ydata at the returned parameters, checks feasibility, active set and bounds echo, and checks the projected stationarity (same η as 10.61, X-4c)"
+  recomputed: "the runner evaluates F(p, xdata) − ydata at the returned parameters, checks feasibility, active set, bounds echo, lambda, p0_effective and the warning, and checks the column-scaled projected stationarity (same η_s as 10.61, X-4c)"

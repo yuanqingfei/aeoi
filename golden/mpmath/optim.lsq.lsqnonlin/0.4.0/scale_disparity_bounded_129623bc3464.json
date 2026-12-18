@@ -2,22 +2,27 @@
  "spec": "aeoi/0.4",
  "operator": "optim.lsq.lsqnonlin",
  "operator_version": "0.4.0",
- "case_family": "bounded_x0_outside",
+ "case_family": "scale_disparity_bounded",
  "request": {
   "unknowns": [
-   "x"
+   "x",
+   "y"
   ],
   "residuals": [
-   "x - 1"
+   "1e6*(x - 3)",
+   "1e-6*(y + 2)"
   ],
   "x0": [
-   -1.0
+   0.0,
+   1.5
   ],
   "lb": [
-   0.0
+   0.0,
+   -3.0
   ],
   "ub": [
-   1.0
+   4.0,
+   3.0
   ]
  },
  "reference_env": {
@@ -31,5 +36,25 @@
   "method": "known analytic minimisers, or 50-digit KKT of the equivalent strictly convex QP; scipy used only as a V-11 cross-check",
   "note": "high-precision / exact truth; NOT MATLAB output"
  },
- "expected_error": "E.VALIDATION.RANGE"
+ "expected": {
+  "x_true": [
+   3.0,
+   -2.0
+  ],
+  "residual_true": [
+   0.0,
+   0.0
+  ],
+  "resnorm_true": 0.0,
+  "n": 2,
+  "m": 2,
+  "scipy_least_squares": {
+   "x": [
+    3.0,
+    -1.9999999999999893
+   ],
+   "cost": 5.679798517591286e-41,
+   "success": true
+  }
+ }
 }

@@ -2,6 +2,33 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.5.2-draft（2026-12-18）
+
+起因：v0.5.1 的复核意见（另一会话，2026-12-17；见 HANDOFF 的 v0.5.1 复核条）。投影 LM 与边界输入都正确，但 BMD 前有三项约定要定：① 残差量级悬殊时小量级变量不动（加界前就有的问题）；② `x0` 越界报错而 MATLAB 是移到界内；③ `active_bounds` 是 0-based 下标，MATLAB 返回 `lambda.lower` / `lambda.upper`。作者 2026-12-18 确认按实现者的建议执行。
+
+**改动**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | `aeoi-core::kernels::lsq` | **Marquardt 列缩放**（无界 / 有界都改）：`D_j = ‖J_{:,j}‖₂`（零列取 1）、`J_s = J D⁻¹`、`g_s = D⁻¹g`；阻尼 `(J_sᵀJ_s + λI)δ_s = −g_s`、`δ = D⁻¹δ_s`；有界时只对自由列；收敛用 `‖D⁻¹g^P‖∞ ≤ 1e-10·max(1, ‖r‖∞)` 或列缩放 `η_s ≤ 1e-10`（内部目标比 E-11b 的 1e-8 严，保 T2），`residual_small` 用 `η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)`；新增 `column_scales` / `scaled_projected_gradient` / `scaled_stationarity`；`κ₂` 也用缩放后的 Jacobian |
+| 2 | 10.61 LN-1/LN-4/LN-5/LN-6、10.62 LC-1/LC-3/LC-4 | **`x0` / `p0` 越界改为 MATLAB 式投影**：回显 `x0_effective` / `p0_effective`，发 `W.VALIDATION.INITIAL_CLAMPED`（path `/x0` / `/p0`，details 带 indices / original / effective）；`E.VALIDATION.RANGE` 从 lsq 错误清单移除；**新增 `lambda`**（`lower` / `upper` 长度 n、非负，`g = Jᵀr = lambda.lower − lambda.upper`；固定变量按 g 的符号拆；`active_bounds` 保留）；`damping` 是缩放方程中的 λ |
+| 3 | `scripts/write_manifests.py` | 输出 `x0_effective` / `p0_effective` / `lambda`；警告 `W.VALIDATION.INITIAL_CLAMPED`；`EXTRA_BUMP_72`（`_bump_minor_reset`，0.6.0 → 0.7.0）；guards / receipt / DESC 同步 |
+| 4 | golden / 示例 / 规则 / 变异 | 新增 `scale_disparity_unbounded`、`scale_disparity_bounded`（`r = (1e6(x−3), 1e-6(y+2))`，真值 (3, −2)）与 `bounded_x0_clamped`、`bounded_curve_p0_clamped`；golden 2717；lsqnonlin 示例加 `request.scaled.json`；规则独立复算列缩放 η_s、`lambda`、`x0_effective` / `p0_effective`、警告与缩放 KKT；4 个新变异（`lsqnonlin_lambda_wrong`、`lsqnonlin_x0_effective_wrong`、`lsqcurvefit_lambda_wrong`、`lsqcurvefit_p0_effective_wrong`） |
+| 5 | 规范头、5.1、12.2、12.3、文档 | 规范头 v0.5.2-draft；警告登记加 `W.VALIDATION.INITIAL_CLAMPED`；12.3 前置条件改为 v0.5.1 / v0.5.2 完成；README / AGENTS / HANDOFF / conformance README / reference-impl / 用户技能同步 |
+
+**开发中发现的问题**
+
+- **1e-8 阈值在列缩放下不够严。** 改成列缩放后，rosenbrock_far、bounded_rosenbrock、sine_offset 分别在 x 误差 6.9e-8、4.1e-8、1.2e-8 处被梯度判据停下（T2 要求 1e-8）。把内部梯度 / η 目标收紧到 1e-10（`residual_small` 的 E-11b 阈值仍是 1e-8）后全部通过；日志 / profile 要写清“内部目标 1e-10、后置条件 1e-8”。
+- **警告码含数字。** 计划中的 `W.VALIDATION.X0_CLAMPED` 不匹配 envelope 的 `^W\.[A-Z_]+\.[A-Z_]+$`，改为 `W.VALIDATION.INITIAL_CLAMPED`；`x0_effective` / `p0_effective` 保留。
+- **缩放回归的实现细节。** `r = [1e6(x−3), 1e-6(y+2)]` 在旧判据下 y 停在 1.5 且 η 很小；列缩放后 `D = (1e6, 1e-6)`，有界 / 无界都一步到 (3, −2)。lambdas 在求解时按未缩放 `g = Jᵀr` 计算（`½‖r‖²` 的梯度，不是 `Jᵀr` 乘 2）。
+
+**结果**
+
+- 定向一致性：lsqnonlin 24 golden + lsqcurvefit 14 golden + 2 方法 + 3 默认值通过（43 例）。全量一致性 3010 通过 / 0 失败 / 204 跳过（3214 例）；全量 203 种代理变异本地通过。
+- `cargo test --workspace --release` 退出码 0（含新增 `lsqnonlin_column_scaling_moves_tiny_variable`、`lsqnonlin_x0_clamped_and_lambda`、`parity_lsq`、`lsq_bounded_example`）；`validate_examples.py` 退出码 0（2369 个请求）；golden 2717（成功 2123 + 错误 594）。
+- 两算子 0.6.0 → **0.7.0**；算子仍 101 个、内核仍 43 个。
+- 下一步：`stats.doseresponse.bmd`。
+
 ## v0.5.1-draft（2026-12-17）
 
 起因：v0.5.0 发布后的第一项工作——BMD（剂量-反应 / 基准剂量）的前置条件：`optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 原来没有边界，而 fastbmdR 的 Exp3、Exp4、Exp5、Power、Hill 都靠带边界的非线性最小二乘拟合（例如 Power 的指数限定在 [0.999, 18]、Exp4 的 c ≥ 1）。本次按作者 2026-12-16 已经写进规范 12.3 的方向：按已有算子加选项（MINOR），内核 `kernels::lsq` 支持边界，并给出活动集与一阶最优性的后置条件。

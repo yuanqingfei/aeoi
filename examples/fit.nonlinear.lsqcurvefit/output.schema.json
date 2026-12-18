@@ -12,8 +12,10 @@
     "evaluations",
     "damping",
     "jacobian",
+    "p0_effective",
     "bounds_used",
-    "active_bounds"
+    "active_bounds",
+    "lambda"
   ],
   "properties": {
     "x": {
@@ -49,6 +51,10 @@
     "jacobian": {
       "const": "automatic_differentiation"
     },
+    "p0_effective": {
+      "type": "array",
+      "description": "实际使用的初值（p0 投影到 [lb, ub] 之后）"
+    },
     "bounds_used": {
       "type": "object",
       "description": "实际使用的 lb、ub（缺省为 ±Inf）"
@@ -82,6 +88,29 @@
         }
       },
       "description": "0-based 活动集：lower / upper / fixed"
+    },
+    "lambda": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lower",
+        "upper"
+      ],
+      "properties": {
+        "lower": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "upper": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "边界乘子（MATLAB 约定，非负）：g = Jᵀr = lambda.lower − lambda.upper"
     }
   }
 }
