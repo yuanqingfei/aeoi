@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 103 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 105 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -103,7 +103,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（103 个）
+## 算子目录（105 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -199,7 +199,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | interp_scattered_griddata | griddata | x, y, v, xq, yq | 二维配对查询；linear 在凸包外返回 null，nearest 外推 |
 | interp_grid_interp2 | interp2 | x, y, v, xq, yq | v 为 [len(y), len(x)]；方法 linear / nearest / cubic（要求等距）/ spline；query = grid 时结果为 [len(yq), len(xq)] |
 
-### 方程求解、积分与 ODE（7）
+### 方程求解、积分与微分方程（9）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | nonlinear_root_fzero | fzero | expression | 最好给出变号区间 bracket，也可以只给初值 x0 |
@@ -208,6 +208,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | calculus_quadrature_integral2 | integral2 | expression, x_limits, y_limits | 嵌套一维自适应（MATLAB 的 'iterated'）；y 的积分限可以是 x 的表达式（如 "sqrt(1 - x^2)"），不能用 y；积分限可以是 ±Inf |
 | calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
+| ode_bvp_solve | bvp4c | mesh, guess, rhs, bc | 两点边界残差用 a1…an、b1…bn；初猜按节点排成行 |
+| pde_parabolic_pdepe | pdepe | x, t, c, f, s, initial, left, right | 一维标量，flux 沿正 x 方向。u 的行是时间，列是空间。时间误差不含空间离散误差 |
 | ode_ivp_solve | ode45 / ode23 / ode15s | states, rhs, initial, t_span | 默认 ode45，刚性显式形式指定 method=ode15s；无质量矩阵或 DAE |
 
 ### 优化（9）

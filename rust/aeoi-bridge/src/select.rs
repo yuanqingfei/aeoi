@@ -50,17 +50,17 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "fit",
-        title: "多项式、插值与拟合（roots / polyval / polyfit / residue / deconv、interp1 / interp2 / spline、非线性曲线拟合）",
+        title: "多项式、插值与拟合（roots / polyval / polyfit / residue / deconv、interp1 / interp2 / spline / griddata、非线性曲线拟合）",
         prefixes: &["fit.", "interp."],
-        phrases: &["多项式", "插值", "样条", "拟合", "曲线拟合", "多项式的根"],
+        phrases: &["多项式", "插值", "散点", "样条", "拟合", "曲线拟合", "多项式的根"],
         words: &["poly", "polyfit", "polyval", "roots", "residue", "deconv", "interp", "interp1", "interp2", "spline", "pchip", "makima", "griddata", "lsqcurvefit", "fit"],
     },
     Group {
         id: "calculus",
-        title: "微积分与常微分方程（数值积分、二重积分、梯形法、数值导数 / 梯度、ODE 初值问题）",
-        prefixes: &["calculus.", "ode."],
-        phrases: &["积分", "梯形", "导数", "微分", "梯度", "微分方程", "常微分", "初值问题", "数值解"],
-        words: &["integral", "integral2", "quad", "trapz", "cumtrapz", "gradient", "diff", "ode", "ode45", "ode23", "ode15s", "derivative"],
+        title: "微积分与微分方程（数值积分、二重积分、梯形法、数值导数 / 梯度、ODE 初值与边值问题、标量抛物型 PDE）",
+        prefixes: &["calculus.", "ode.", "pde."],
+        phrases: &["积分", "梯形", "导数", "微分", "梯度", "边值问题", "偏微分", "热传导", "抛物型", "微分方程", "常微分", "初值问题", "数值解"],
+        words: &["integral", "integral2", "quad", "trapz", "cumtrapz", "gradient", "diff", "ode", "ode45", "ode23", "ode15s", "bvp", "bvp4c", "pdepe", "pde", "derivative"],
     },
     Group {
         id: "optim",
@@ -230,6 +230,10 @@ mod tests {
 
     #[test]
     fn questions_select_their_groups() {
+        for question in ["ode15s", "bvp4c", "pdepe", "热传导", "两点边值问题"] {
+            assert!(match_groups(question).contains(&"calculus"), "{question}");
+        }
+        assert!(match_groups("griddata").contains(&"fit"));
         assert_eq!(match_groups("如果A= [1 2; 3 4]; 那么它的逆矩阵是多少"), vec!["linalg"]);
         assert_eq!(match_groups("开环传递函数 G(s) = 4/(s(s+1)(s+2)) 的相位裕度是多少？"), vec!["control"]);
         assert_eq!(match_groups("x 的 fft 和功率谱"), vec!["signal"]);

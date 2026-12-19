@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/pde.parabolic.pdepe/0.5.0/output",
+  "type": "object",
+  "required": [
+    "x",
+    "t",
+    "m",
+    "u",
+    "method",
+    "time_error_estimate",
+    "n_steps",
+    "rtol",
+    "atol"
+  ],
+  "properties": {
+    "x": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 101
+    },
+    "t": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 501
+    },
+    "m": {
+      "type": "integer"
+    },
+    "u": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
+      "description": "按行排列 [nt,nx]"
+    },
+    "method": {
+      "const": "finite_volume_bdf"
+    },
+    "time_error_estimate": {
+      "type": "number"
+    },
+    "n_steps": {
+      "type": "integer"
+    },
+    "rtol": {
+      "type": "number"
+    },
+    "atol": {
+      "type": "number"
+    }
+  }
+}

@@ -14,7 +14,27 @@ import numpy as np
 import scipy.signal as sps
 
 from rules_control import check, fail, num, arr
+from rules_bvp import rule_bvp
 from rules_bmd import rule_bmd
+
+
+def rule_pdepe(case, env, manifest, req=None, expected=None):
+    q = req or case["request"]
+    r = env["result"]
+    want = np.asarray((expected or case["expected"])["u"])
+    u = decode(r["u"])
+    if u.shape != want.shape:
+        return [("PDE time-space shape", False, None, None, str(u.shape))]
+    out = [check("PDE solution vs Radau", float(np.max(abs(u-want))), 1e-5),
+           ("PDE mesh and geometry", r["x"] == q["x"] and r["t"] == q["t"]
+            and r["m"] == q.get("m", 0), None, None, "incorrect grid"),
+           check("PDE initial values", float(np.max(abs(u[0]-want[0]))), 1e-12)]
+    if case["case_family"].startswith("insulated_"):
+        x = np.asarray(q["x"])
+        edges = np.r_[x[0], (x[:-1]+x[1:])/2, x[-1]]
+        weights = np.diff(edges**(1+q["m"]))
+        out.append(check("PDE conserved mass", float(np.max(abs((u-u[0])@weights))), 1e-10))
+    return out
 
 U = np.finfo(float).eps / 2
 
@@ -3216,4 +3236,6 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.scattered.griddata": rule_griddata, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
          "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
          "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate, "signal.design.ellip": rule_ellip,
+         "ode.bvp.solve": rule_bvp,
+         "pde.parabolic.pdepe": rule_pdepe,
          "stats.doseresponse.bmd": rule_bmd}

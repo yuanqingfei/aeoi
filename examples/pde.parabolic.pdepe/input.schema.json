@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/pde.parabolic.pdepe/0.5.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "t",
+    "c",
+    "f",
+    "s",
+    "initial",
+    "left",
+    "right"
+  ],
+  "properties": {
+    "x": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 101,
+      "description": "严格递增空间网格（3–101 个节点）"
+    },
+    "t": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 501,
+      "description": "严格递增时间网格（2–501 个时刻），首项为初始时刻"
+    },
+    "m": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "default": 0,
+      "description": "几何指数，平面 0、圆柱 1、球 2。径向原点左端指定 flux 且 expr 为 0"
+    },
+    "c": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "正容量表达式 c(x,t,u,ux)"
+    },
+    "f": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "通量表达式 f(x,t,u,ux)，ux 表示空间一阶导数"
+    },
+    "s": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "源项表达式 s(x,t,u,ux)"
+    },
+    "initial": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "初始解的表达式，变量 x"
+    },
+    "left": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "value",
+            "flux"
+          ]
+        },
+        "expr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      },
+      "required": [
+        "kind",
+        "expr"
+      ],
+      "description": "左端边界{kind,expr}，value 指定 u(x,t)，flux 指定沿正 x 方向的 f(x,t,u)；expr 是表达式字符串"
+    },
+    "right": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "value",
+            "flux"
+          ]
+        },
+        "expr": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      },
+      "required": [
+        "kind",
+        "expr"
+      ],
+      "description": "右端边界{kind,expr}，value 指定 u(x,t)，flux 指定沿正 x 方向的 f(x,t,u)；expr 是表达式字符串"
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "表达式参数名到实数的映射"
+    },
+    "rtol": {
+      "type": "number",
+      "minimum": 1e-12,
+      "maximum": 0.1,
+      "default": 1e-06,
+      "description": "时间局部相对容差"
+    },
+    "atol": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1e-09,
+      "description": "时间局部绝对容差"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

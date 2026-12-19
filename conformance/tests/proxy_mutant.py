@@ -634,6 +634,22 @@ def m_griddata_count(r):
     r["outside_count"] += 1
 
 
+def m_bvp_y(r):
+    r["y"][0][0] += 0.125
+
+
+def m_bvp_derivative(r):
+    r["yp"][-1][0] += 0.125
+
+
+def m_pde_value(r):
+    r["u"]["data"][-2] += 0.05
+
+
+def m_pde_mesh(r):
+    r["x"][1] += 0.01
+
+
 def m_bmd_selected_wrong(r):               # report a different selected model
     cur = r.get("selected_model")
     r["selected_model"] = "Lin" if cur != "Lin" else "Power"
@@ -1556,7 +1572,11 @@ MUTANTS = {
     "lsqcurvefit_p0_effective_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_p0_effective_wrong),
     "griddata_values": ("interp.scattered.griddata", m_griddata_values),
     "griddata_count": ("interp.scattered.griddata", m_griddata_count),
+    "pde_value": ("pde.parabolic.pdepe", m_pde_value),
+    "pde_mesh": ("pde.parabolic.pdepe", m_pde_mesh),
     "bmd_selected_wrong": ("stats.doseresponse.bmd", m_bmd_selected_wrong),
+    "bvp_y": ("ode.bvp.solve", m_bvp_y),
+    "bvp_derivative": ("ode.bvp.solve", m_bvp_derivative),
     "bmd_bmd_wrong": ("stats.doseresponse.bmd", m_bmd_bmd_wrong),
     "bmd_bmdl_wrong": ("stats.doseresponse.bmd", m_bmd_bmdl_wrong),
     "bmd_lof_wrong": ("stats.doseresponse.bmd", m_bmd_lof_wrong),

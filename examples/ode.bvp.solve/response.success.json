@@ -1,0 +1,210 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "ode.bvp.solve",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "method": "lobatto3a",
+    "tol": 0.0001,
+    "mesh": [
+      0.0,
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1.0
+    ],
+    "y": [
+      [
+        0.0,
+        0.5493525501966112
+      ],
+      [
+        0.06068527608546776,
+        0.42030844118930377
+      ],
+      [
+        0.10478712321891619,
+        0.2843229932811644
+      ],
+      [
+        0.13156105253106234,
+        0.14343209755582326
+      ],
+      [
+        0.14053895233418906,
+        -2.548054876341437e-17
+      ],
+      [
+        0.13156105253106234,
+        -0.14343209755582328
+      ],
+      [
+        0.10478712321891617,
+        -0.2843229932811644
+      ],
+      [
+        0.060685276085467754,
+        -0.42030844118930377
+      ],
+      [
+        0.0,
+        -0.5493525501966112
+      ]
+    ],
+    "yp": [
+      [
+        0.5493525501966112,
+        -1.0
+      ],
+      [
+        0.42030844118930377,
+        -1.062564447115324
+      ],
+      [
+        0.2843229932811644,
+        -1.1104741910212432
+      ],
+      [
+        0.14343209755582326,
+        -1.1406075425740807
+      ],
+      [
+        -2.548054876341437e-17,
+        -1.15089390869589
+      ],
+      [
+        -0.14343209755582328,
+        -1.1406075425740807
+      ],
+      [
+        -0.2843229932811644,
+        -1.1104741910212432
+      ],
+      [
+        -0.42030844118930377,
+        -1.062564447115324
+      ],
+      [
+        -0.5493525501966112,
+        -1.0
+      ]
+    ],
+    "max_defect": 1.9298869962120907e-05,
+    "boundary_residual": 0.0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 8,
+      "criterion": "配置与边界残差、三点归一化微分残差均 ≤ tol"
+    },
+    "residual": {
+      "max_defect": 1.9298869962120907e-05,
+      "boundary_residual": 0.0,
+      "definition": "区间四分点的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"
+    },
+    "condition": {},
+    "error_estimate": {
+      "basis": "采样残差不保证全局误差界。"
+    },
+    "checks": {
+      "boundary_satisfied": true,
+      "defect_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {}
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:bvp:lobatto3a",
+      "routine": "kernels::bvp + newton + dense",
+      "provenance": "aeoi://operators/ode.bvp.solve/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "smooth",
+        "statement": "表达式沿解足够光滑，初猜指向所需解支",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "采样残差不保证全局误差界。"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "boundary_satisfied": true,
+        "defect_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 8
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "boundary_satisfied": "full",
+        "defect_small": "test_points",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:e802b681a768b08d566207fe9c37509aa63da2347239ab2df5afb4701c414d85",
+      "result": "sha256:6f5ab63d0ae3ec8552dd97564106175c74067ad76f9ab24f381c3e6397e75663",
+      "output_hash": "sha256:858bb8198c933cc26f8530b1d4ae737a1c02467bcfec52b56245ebbe78818603",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of ode.bvp.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:3b4ed6074f868cb6f34df7d4551a6a155dff423358bca148dca06d9d9d0a0994",
+    "output_hash": "sha256:858bb8198c933cc26f8530b1d4ae737a1c02467bcfec52b56245ebbe78818603",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.5307759999999999
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "ode.bvp.solve",
+  "version": "0.6.0",
+  "title": "Two-point ODE boundary value problem",
+  "description": "bvp4c 类两点边值问题 y′=f(x,y)。三阶段 Lobatto IIIA 配置，解析自动微分，按微分残差自适应细分，返回节点值与导数。",
+  "category": "analysis",
+  "tags": [
+    "ode",
+    "bvp",
+    "bvp4c",
+    "lobatto"
+  ],
+  "applicability": {
+    "preconditions": [
+      "一阶系统，边界残差与状态等长",
+      "初猜按网格点逐行给出"
+    ],
+    "not_for": [
+      "多点问题、奇异项、额外未知参数、解唯一性证明"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按三点微分残差二分。",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "Kierzenka & Shampine (2001), A BVP Solver Based on Residual Control and the MATLAB PSE, ACM TOMS 27, 299–316"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "kernels::bvp + newton + dense",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.5.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T2",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_states": 8,
+    "max_unknowns": 512,
+    "max_iterations_per_mesh": 40
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/ode.bvp.solve/0.6.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.EXPRESSION",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.SHAPE",
+    "E.NUMERICAL.NO_CONVERGENCE",
+    "E.RESOURCE.INPUT_TOO_LARGE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "ode_bvp_solve",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:bvp:lobatto3a",
+    "assumptions": [
+      {
+        "id": "smooth",
+        "statement": "表达式沿解足够光滑，初猜指向所需解支",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "boundary_satisfied",
+      "defect_small",
+      "all_finite"
+    ],
+    "coverage": {
+      "boundary_satisfied": "full",
+      "defect_small": "test_points",
+      "all_finite": "full"
+    },
+    "guards": {
+      "boundary_satisfied": [
+        "/y",
+        "/yp"
+      ],
+      "defect_small": [
+        "/y",
+        "/yp"
+      ],
+      "all_finite": [
+        "/y",
+        "/yp"
+      ]
+    }
+  }
+}

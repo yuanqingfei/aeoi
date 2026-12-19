@@ -1,0 +1,139 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "pde.parabolic.pdepe",
+  "version": "0.6.0",
+  "title": "One-dimensional parabolic PDE",
+  "description": "求解一维标量抛物型方程 c u_t = (x^m f)_x / x^m + s。给定空间及输出时间网格、初值和两端边界，返回按时间和空间排列的解。",
+  "category": "analysis",
+  "tags": [
+    "pde",
+    "pdepe",
+    "diffusion"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x 与 t 严格递增",
+      "c>0，通量对 ux 单调递增",
+      "定值边界与初值相容，径向原点对称"
+    ],
+    "not_for": [
+      "耦合方程组、椭圆约束、移动网格",
+      "自动控制空间离散误差"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，空间网格不变。",
+    "references": [
+      {
+        "type": "textbook",
+        "cite": "R. J. LeVeque, Finite Volume Methods for Hyperbolic Problems, Cambridge University Press, 2002, Ch. 17"
+      },
+      {
+        "type": "paper",
+        "cite": "L. F. Shampine, M. W. Reichelt, The MATLAB ODE Suite, SIAM J. Sci. Comput. 18, 1997",
+        "doi": "10.1137/S1064827594276424"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "kernels::parabolic + stiff::bdf",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.5.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T4",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_steps": 20000,
+    "max_nodes": 101,
+    "max_times": 501
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/pde.parabolic.pdepe/0.6.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.EXPRESSION",
+    "E.VALIDATION.RANGE",
+    "E.VALIDATION.GRID",
+    "E.NUMERICAL.NON_FINITE_EVALUATION",
+    "E.NUMERICAL.STEP_SIZE_TOO_SMALL",
+    "E.RESOURCE.COMPUTE_LIMIT",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "pde_parabolic_pdepe",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:pdepe:finite-volume-bdf",
+    "assumptions": [
+      {
+        "id": "parabolic",
+        "statement": "c 正且通量随梯度递增，解光滑",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "mesh",
+        "statement": "空间网格足以分辨解，时间误差估计不含空间误差",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic"
+    },
+    "postconditions": [
+      "initial_consistent",
+      "all_finite"
+    ],
+    "coverage": {
+      "initial_consistent": "full",
+      "all_finite": "full"
+    },
+    "guards": {
+      "initial_consistent": [
+        "/u"
+      ],
+      "all_finite": [
+        "/u",
+        "/time_error_estimate"
+      ]
+    }
+  }
+}

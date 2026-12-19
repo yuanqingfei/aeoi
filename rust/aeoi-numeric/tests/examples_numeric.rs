@@ -9,6 +9,19 @@ use std::path::PathBuf;
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
+
+#[test]
+fn pdepe_example() {
+    let id = "pde.parabolic.pdepe";
+    for (req, response) in [("request.json","response.success.json"), ("request.robin.json","response.robin.json")] {
+        let env = call(id, &read(&format!("examples/{id}/{req}")));
+        assert_eq!(env["status"], "ok", "{}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("examples/{id}/{response}")), id);
+    }
+    let e = call(id, &read(&format!("examples/{id}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.GRID");
+    assert!(!e["error"]["remediation"].is_null());
+}
 fn read(rel: &str) -> Value {
     serde_json::from_str(&std::fs::read_to_string(root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))).unwrap()
 }

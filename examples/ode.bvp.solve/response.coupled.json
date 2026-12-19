@@ -1,0 +1,276 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "ode.bvp.solve",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "method": "lobatto3a",
+    "tol": 1e-05,
+    "mesh": [
+      0.0,
+      0.0375,
+      0.075,
+      0.11249999999999999,
+      0.15,
+      0.203125,
+      0.25625,
+      0.30937499999999996,
+      0.36249999999999993,
+      0.4156249999999999,
+      0.46874999999999994,
+      0.521875,
+      0.575,
+      0.6281249999999999,
+      0.6812499999999999,
+      0.734375,
+      0.7875,
+      0.840625,
+      0.89375,
+      0.946875,
+      1.0
+    ],
+    "y": [
+      [
+        1.1326220174257253
+      ],
+      [
+        1.13341867232289
+      ],
+      [
+        1.1358120006607797
+      ],
+      [
+        1.1398121170597344
+      ],
+      [
+        1.1454359583910225
+      ],
+      [
+        1.1562305603375649
+      ],
+      [
+        1.1704254853861935
+      ],
+      [
+        1.1881432083429175
+      ],
+      [
+        1.2095379642901283
+      ],
+      [
+        1.2347979878708808
+      ],
+      [
+        1.2641482747269503
+      ],
+      [
+        1.2978539218323972
+      ],
+      [
+        1.336224116157954
+      ],
+      [
+        1.3796168556511428
+      ],
+      [
+        1.4284445033395152
+      ],
+      [
+        1.4831802949518427
+      ],
+      [
+        1.5443659433891237
+      ],
+      [
+        1.6126205103623166
+      ],
+      [
+        1.6886507473845387
+      ],
+      [
+        1.773263146070649
+      ],
+      [
+        1.8673779825742747
+      ]
+    ],
+    "yp": [
+      [
+        0.0
+      ],
+      [
+        0.04250320021210838
+      ],
+      [
+        0.08518590004955848
+      ],
+      [
+        0.1282288631692201
+      ],
+      [
+        0.17181539375865337
+      ],
+      [
+        0.23485933256856786
+      ],
+      [
+        0.29992153063021204
+      ],
+      [
+        0.36758180508109006
+      ],
+      [
+        0.4384575120551714
+      ],
+      [
+        0.5132129137088347
+      ],
+      [
+        0.5925695037782579
+      ],
+      [
+        0.6773175154562823
+      ],
+      [
+        0.7683288667908235
+      ],
+      [
+        0.866571837455874
+      ],
+      [
+        0.9731278179000447
+      ],
+      [
+        1.0892105291052594
+      ],
+      [
+        1.216188180418935
+      ],
+      [
+        1.3556091165233224
+      ],
+      [
+        1.5092316054749315
+      ],
+      [
+        1.6790585414356458
+      ],
+      [
+        1.8673779825742747
+      ]
+    ],
+    "max_defect": 7.4597094078640725e-06,
+    "boundary_residual": 0.0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 10,
+      "criterion": "配置与边界残差、三点归一化微分残差均 ≤ tol"
+    },
+    "residual": {
+      "max_defect": 7.4597094078640725e-06,
+      "boundary_residual": 0.0,
+      "definition": "区间四分点的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"
+    },
+    "condition": {},
+    "error_estimate": {
+      "basis": "采样残差不保证全局误差界。"
+    },
+    "checks": {
+      "boundary_satisfied": true,
+      "defect_small": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {}
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:bvp:lobatto3a",
+      "routine": "kernels::bvp + newton + dense",
+      "provenance": "aeoi://operators/ode.bvp.solve/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "smooth",
+        "statement": "表达式沿解足够光滑，初猜指向所需解支",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "采样残差不保证全局误差界。"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "boundary_satisfied": true,
+        "defect_small": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 10
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "boundary_satisfied": "full",
+        "defect_small": "test_points",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:d05195f04184b204fefd7552ec677c498298a764dc60bbdc9c9a9eeb3a28e9b0",
+      "result": "sha256:7ec15f11266f35b55c52365d74b876443e1d97cb6829913cefd9fb27e05622e3",
+      "output_hash": "sha256:296e205419b7b4e7001f0a6c5189529e26d6b75dc0c612541198570ac96c5baf",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of ode.bvp.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:dc7142f91774d7ac0e91561ce3f38e610b67df4d45ffe07e01d7c6057c136d5c",
+    "output_hash": "sha256:296e205419b7b4e7001f0a6c5189529e26d6b75dc0c612541198570ac96c5baf",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.655008
+  }
+}

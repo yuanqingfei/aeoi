@@ -2239,6 +2239,24 @@ DESC.update({"control.lti.nichols":{"system":SYS_D+"。只接受 SISO；MIMO 报
 
 # ---- v0.5.3 (batch 32, BMD candidate): stats.doseresponse.bmd (10.97)
 # BMDS continuous models: Lin, Poly2, Power, Hill, Exp2–Exp5 (restricted / monotone forms).
+
+# Two-point Lobatto collocation.
+BV="ode.bvp.solve"
+bv_num={"type":"number"}
+bv_exp={"type":"array","minItems":1,"maxItems":8,"items":{"type":"string","minLength":1,"maxLength":1024}}
+bv_mesh={"type":"array","items":bv_num,"minItems":2,"maxItems":512}
+bv_rows={"type":"array","minItems":2,"maxItems":512,"items":{"type":"array","minItems":1,"maxItems":8,"items":bv_num}}
+bv_man=man(BV,"Two-point ODE boundary value problem","bvp4c 类两点边值问题 y′=f(x,y)。三阶段 Lobatto IIIA 配置，解析自动微分，按微分残差自适应细分，返回节点值与导数。","analysis",["ode","bvp","bvp4c","lobatto"],
+ ["一阶系统，边界残差与状态等长","初猜按网格点逐行给出"],["多点问题、奇异项、额外未知参数、解唯一性证明"],
+ "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按三点微分残差二分。",
+ [{"type":"paper","cite":"Kierzenka & Shampine (2001), A BVP Solver Based on Residual Control and the MATLAB PSE, ACM TOMS 27, 299–316"}],
+ "kernels::bvp::solve","T2",{"max_states":8,"max_unknowns":512,"max_iterations_per_mesh":40},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.SHAPE","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],[],sparse={},ver="0.5.0",backend=BACK_NUM("kernels::bvp + newton + dense"))
+bv_in=ins(BV,{"rhs":bv_exp,"bc":bv_exp,"mesh":bv_mesh,"guess":bv_rows,"tol":{"type":"number","default":1e-4,"minimum":1e-10,"maximum":0.1,"x-aeoi-provenance":"convention"}},["rhs","bc","mesh","guess"],ver="0.5.0")
+bv_props={"mesh":bv_mesh,"y":bv_rows,"yp":bv_rows,"tol":bv_num,"max_defect":bv_num,"boundary_residual":bv_num,"method":{"const":"lobatto3a"}}
+B3[BV]=(bv_man,bv_in,outs(BV,bv_props,list(bv_props),ver="0.5.0"))
+DESC[BV]={"rhs":"一阶导数表达式列表，可用 x 和 y1,…,yn","bc":"等于零的边界残差表达式，a1,…,an 为左端状态，b1,…,bn 为右端状态","mesh":"初始网格，严格递增","guess":"初猜二维数组，行按 mesh，列按 rhs","tol":"边界绝对残差与归一化微分残差阈值，缺省 1e-4"}
+
 V53="0.5.0"
 R_BMD=[{"type":"software","cite":"U.S. EPA, Benchmark Dose Software (BMDS) 3.x User Guide: Continuous Endpoints / Results Output / Model Recommendations, https://usepa.github.io/bmds-user-guide/"},
  {"type":"software","cite":"fastbmdR 1.0.1 (J. Ewald), github.com/jessica-ewald/fastbmdR（交叉核对；不是 golden 真值）"},
@@ -2324,6 +2342,39 @@ gd_in=ins(GD,dict(gd_props,method=dict(gd_method,default="linear",**{"x-aeoi-pro
 gd_out=outs(GD,{"vq":{"type":"array","items":{"type":["number","null"]}},"method":gd_method,"outside_count":{"type":"integer","minimum":0}},["vq","method","outside_count"],ver=V53)
 B3[GD]=(gd_man,gd_in,gd_out)
 DESC[GD]=dict(zip(gd_names+["method"],["散点横坐标","散点纵坐标","各散点的值","查询横坐标","查询纵坐标","linear（缺省，凸包外 null）或 nearest（同距取输入最早者）"]))
+# 10.100: scalar parabolic PDE, method of lines.
+PDE="pde.parabolic.pdepe"
+pde=man(PDE,"One-dimensional parabolic PDE","求解一维标量抛物型方程 c u_t = (x^m f)_x / x^m + s。给定空间及输出时间网格、初值和两端边界，返回按时间和空间排列的解。","analysis",["pde","pdepe","diffusion"],
+ ["x 与 t 严格递增","c>0，通量对 ux 单调递增","定值边界与初值相容，径向原点对称"],
+ ["耦合方程组、椭圆约束、移动网格","自动控制空间离散误差"],
+ "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，空间网格不变。",
+ [{"type":"textbook","cite":"R. J. LeVeque, Finite Volume Methods for Hyperbolic Problems, Cambridge University Press, 2002, Ch. 17"},
+  {"type":"paper","cite":"L. F. Shampine, M. W. Reichelt, The MATLAB ODE Suite, SIAM J. Sci. Comput. 18, 1997","doi":"10.1137/S1064827594276424"}],
+ "parabolic::Mesh + stiff::bdf","T4",{"max_steps":20000,"max_nodes":101,"max_times":501},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.STEP_SIZE_TOO_SMALL","E.RESOURCE.COMPUTE_LIMIT"],
+ [],sparse={},ver=V53,backend=BACK_NUM("kernels::parabolic + stiff::bdf"))
+pde_num={"type":"number"}
+pde_expr={"type":"string","minLength":1,"maxLength":10000}
+pde_bc={"type":"object","additionalProperties":False,"properties":{"kind":{"type":"string","enum":["value","flux"]},"expr":pde_expr},"required":["kind","expr"]}
+pde_x={"type":"array","items":pde_num,"minItems":3,"maxItems":101}
+pde_t={"type":"array","items":pde_num,"minItems":2,"maxItems":501}
+pde_in=ins(PDE,{"x":pde_x,"t":pde_t,"m":{"type":"integer","minimum":0,"maximum":2,"default":0},
+ "c":pde_expr,"f":pde_expr,"s":pde_expr,"initial":pde_expr,"left":pde_bc,"right":pde_bc,
+ "params":{"type":"object","additionalProperties":pde_num},
+ "rtol":{"type":"number","minimum":1e-12,"maximum":0.1,"default":1e-6},
+ "atol":{"type":"number","exclusiveMinimum":0,"default":1e-9}},
+ ["x","t","c","f","s","initial","left","right"],ver=V53)
+pde_fields={"x":pde_x,"t":pde_t,"m":{"type":"integer"},"u":dict(M,description="按行排列 [nt,nx]"),
+ "method":{"const":"finite_volume_bdf"},"time_error_estimate":pde_num,"n_steps":{"type":"integer"},"rtol":pde_num,"atol":pde_num}
+B3[PDE]=(pde,pde_in,outs(PDE,pde_fields,list(pde_fields),ver=V53))
+pde_side="{kind,expr}，value 指定 u(x,t)，flux 指定沿正 x 方向的 f(x,t,u)；expr 是表达式字符串"
+DESC[PDE]={"x":"严格递增空间网格（3–101 个节点）","t":"严格递增时间网格（2–501 个时刻），首项为初始时刻",
+ "m":"几何指数，平面 0、圆柱 1、球 2。径向原点左端指定 flux 且 expr 为 0",
+ "initial":"初始解的表达式，变量 x","params":"表达式参数名到实数的映射",
+ "left":"左端边界"+pde_side,"right":"右端边界"+pde_side,
+ "c":"正容量表达式 c(x,t,u,ux)","f":"通量表达式 f(x,t,u,ux)，ux 表示空间一阶导数","s":"源项表达式 s(x,t,u,ux)",
+ "rtol":"时间局部相对容差","atol":"时间局部绝对容差"}
+
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2524,6 +2575,7 @@ RECEIPT["control.lti.nyquist"]={"method_id":"aeoi:nyquist:freqresp-pipeline+clos
 RECEIPT["control.lti.dcgain"]={"method_id":"aeoi:dcgain:exact-cancellation-or-lu+zpk-limit","assumptions":LTI_A+[A("no_cancel","不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点","validation"),A("pole_at_s0","s0 处未对消的极点给 ±Inf","warning:W.DOMAIN.INFINITE_DC_GAIN"),A("indeterminate","0/0 给 NaN","warning:W.DOMAIN.UNDEFINED_DC_GAIN")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","freqresp_agrees"]}
 RECEIPT[GD]={"method_id":"aeoi:griddata:exact-delaunay-or-nearest","assumptions":[A("geometry","散点互异，线性插值点不全共线","error:E.VALIDATION.GRID"),A("metric","坐标使用同一欧氏度量","caller")],"exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["local_bounds"]}
+RECEIPT[BV]={"method_id":"aeoi:bvp:lobatto3a","assumptions":[A("smooth","表达式沿解足够光滑，初猜指向所需解支","caller")],"exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["boundary_satisfied","defect_small","all_finite"]}
 RECEIPT["stats.doseresponse.bmd"]={"method_id":"aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood","assumptions":[
   A("data","dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）","validation"),
   A("model_form","候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）","caller"),
@@ -2558,6 +2610,7 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"},
  "optim.lsq.lsqnonlin":{"residual_small":"full","feasible":"full","all_finite":"full"},"fit.nonlinear.lsqcurvefit":{"residual_small":"full","feasible":"full","all_finite":"full"},"optim.lsq.lsqlin":{"kkt":"full","residual_matches":"full","all_finite":"full"}})
 COVERAGE[GD]={"local_bounds":"full"}
+COVERAGE[BV]={"boundary_satisfied":"full","defect_small":"test_points","all_finite":"full"}
 COVERAGE["stats.doseresponse.bmd"]={"bmd_found":"full","lof_pass":"full","selection_consistent":"full","all_finite":"full"}
 # v0.3.6 E-13: result fields that are not usable when a post-condition fails (listed in receipt.evidence.unreliable).
 GUARDS={"control.analysis.ctrb_obsv":{"pbh_agrees_ctrb":["/ctrb/rank","/ctrb/full_rank","/minimal"],"pbh_agrees_obsv":["/obsv/rank","/obsv/full_rank","/minimal"]},
@@ -2604,6 +2657,7 @@ GUARDS["optim.lsq.lsqnonlin"]={"residual_small":["/x","/solution","/residual","/
 GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residual","/resnorm","/yfit","/active_bounds","/lambda"],"feasible":["/x","/bounds_used","/active_bounds"],"all_finite":["/x","/residual","/resnorm","/yfit"]}
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
 GUARDS[GD]={"local_bounds":["/vq"]}
+GUARDS[BV]={k:["/y","/yp"] for k in COVERAGE[BV]}
 GUARDS["stats.doseresponse.bmd"]={"bmd_found":["/bmd"],"lof_pass":["/selected_model","/models","/bmd"],"selection_consistent":["/selected_model","/selection","/models"],"all_finite":["/bmd","/bmdl","/bmdu","/models"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
@@ -2733,6 +2787,11 @@ RECEIPT["control.lti.nichols"]={"method_id":"aeoi:nichols:freq-pipeline+bode-pha
  "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","frequencies_strictly_increasing"]}
 GUARDS["control.lti.nichols"]={"all_finite":["/magnitude_db","/phase_deg","/h"],"frequencies_strictly_increasing":["/w"]}
 COVERAGE["control.lti.nichols"]={"all_finite":"full","frequencies_strictly_increasing":"full"}
+RECEIPT[PDE]={"method_id":"aeoi:pdepe:finite-volume-bdf",
+ "assumptions":[A("parabolic","c 正且通量随梯度递增，解光滑","caller"),A("mesh","空间网格足以分辨解，时间误差估计不含空间误差","caller")],
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["initial_consistent","all_finite"]}
+COVERAGE[PDE]={"initial_consistent":"full","all_finite":"full"}
+GUARDS[PDE]={"initial_consistent":["/u"],"all_finite":["/u","/time_error_estimate"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).

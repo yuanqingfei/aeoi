@@ -59,7 +59,8 @@ KERNELS = [
     ("linreg",   "done",    ["dense"],        "kernels::linreg：列缩放 QR 最小二乘、秩检验、精化、hat 对角（polyfit 与 regress 共用，v0.4.50）"),
     ("dist",     "done",    ["bracket"],      "kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50）"),
     ("stiff",    "done",     ["dense", "libm"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
-    ("bvp",      "later",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
+    ("parabolic", "done",    [], "一维标量抛物型方程：节点中心有限体积、几何权重与通量雅可比"),
+    ("bvp",      "done",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）；sinc、Bessel I0、Kaiser 窗（v0.4.54）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
     ("delaunay", "done",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
@@ -185,8 +186,8 @@ add("微积分与 ODE", [
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
     ("cumtrapz",  "calculus.quadrature.trapz", "done", ["sum"]),
     ("gradient",  "calculus.diff.gradient",    "done", ["diff"]),
-    ("bvp4c",     "ode.bvp.solve",             "later", ["bvp", "expr"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
-    ("pdepe",     "pde.parabolic.pdepe",       "later", ["stiff"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
+    ("bvp4c",     "ode.bvp.solve",             "done", ["bvp", "expr"]),
+    ("pdepe",     "pde.parabolic.pdepe",       "done", ["stiff", "parabolic", "expr"]),
 ])
 add("非线性方程与优化", [
     ("fzero",     "nonlinear.root.fzero",      "done", ["bracket", "expr"]),

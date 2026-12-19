@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/ode.bvp.solve/0.5.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rhs",
+    "bc",
+    "mesh",
+    "guess"
+  ],
+  "properties": {
+    "rhs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "description": "一阶导数表达式列表，可用 x 和 y1,…,yn"
+    },
+    "bc": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "description": "等于零的边界残差表达式，a1,…,an 为左端状态，b1,…,bn 为右端状态"
+    },
+    "mesh": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 512,
+      "description": "初始网格，严格递增"
+    },
+    "guess": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 512,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "type": "number"
+        }
+      },
+      "description": "初猜二维数组，行按 mesh，列按 rhs"
+    },
+    "tol": {
+      "type": "number",
+      "default": 0.0001,
+      "minimum": 1e-10,
+      "maximum": 0.1,
+      "x-aeoi-provenance": "convention",
+      "description": "边界绝对残差与归一化微分残差阈值，缺省 1e-4"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

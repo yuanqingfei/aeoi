@@ -1,0 +1,50 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "ode.bvp.solve",
+  "operator_version": "0.5.0",
+  "case_family": "invalid_expression",
+  "request": {
+    "mesh": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "rhs": [
+      "y2",
+      "y3"
+    ],
+    "bc": [
+      "a1",
+      "b1"
+    ],
+    "guess": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  "reference_env": {
+    "engine": "scipy.integrate.solve_bvp",
+    "version": "1.12.0"
+  },
+  "expected_error": "E.VALIDATION.EXPRESSION"
+}

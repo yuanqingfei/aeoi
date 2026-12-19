@@ -1,4 +1,4 @@
-v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函数，已覆盖 113 个（100%），由 102 个 AEOI 算子提供。后续仍有 2 项待做（bvp4c、pdepe）。共享内核 44 个：已有 43，待从算子中抽出 0，待新写 0，推迟 1。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
+v0.5.0 发布时的 111 项加上后续完成项，当前共 115 个 MATLAB 函数，已覆盖 115 个（100%），由 104 个 AEOI 算子提供。共享内核 45 个：已有 45，待从算子中抽出 0，待新写 0，推迟 0。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
 
 **共享内核**
 
@@ -9,6 +9,7 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函�
 | 0 | `diff` | 已有 | — | kernels::diff：MATLAB gradient 的差分公式（两端单侧、内部中心），规定 f64 运算次序（v0.4.43） |
 | 0 | `filter` | 已有 | — | kernels::filter：直接 II 转置型、SOS 级联、稳态初值与奇延拓（filtfilt）；MATLAB resample 的滤波器、对齐与多相求和（v0.4.54） |
 | 0 | `libm` | 已有 | — | aeoi-libm：C 数学符号转给编入的 Rust libm |
+| 0 | `parabolic` | 已有 | — | 一维标量抛物型方程：节点中心有限体积、几何权重与通量雅可比 |
 | 0 | `peaks` | 已有 | — | kernels::peaks：局部极大（MATLAB 平顶规则）、单调栈 O(n) 求 prominence 基点、半高/半 prominence 宽度插值、最小距离筛选（v0.4.43） |
 | 0 | `qz` | 已有 | — | 广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57）；自包含移植：与 schur 同属 Francis 型迭代，但变换须同时作用于 A、B，不能复用（v0.4.58 复核改依赖） |
 | 0 | `rk` | 已有 | — | kernels::rk：通用显式 Runge–Kutta 驱动（Butcher 表参数化）；Dormand–Prince 5(4)（同 scipy RK45）与 Bogacki–Shampine 3(2)（同 scipy RK23，v0.4.47）、稠密输出、刚性检测 |
@@ -32,7 +33,7 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函�
 | 2 | `spline` | 已有 | `dense` | kernels::spline：pchip / not-a-knot / clamped 斜率、dgtsv、PPoly 系数与导数、Keys 三次卷积（v0.4.48） |
 | 2 | `stiff` | 已有 | `dense`, `libm` | 刚性 ODE：NDF / BDF，带 Jacobian 复用 |
 | 2 | `svd` | 已有 | `dense` | kernels::svd：单边 Jacobi SVD |
-| 3 | `bvp` | v0.5 之后 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
+| 3 | `bvp` | 已有 | `newton`, `dense` | 边值问题：三阶段 Lobatto 配置 |
 | 3 | `eig` | 已有 | `schur`, `cdense` | kernels::eig：对称 Jacobi、一般特征向量（复 Schur 来自 kernels::schur） |
 | 3 | `logm` | 已有 | `schur`, `expm` | kernels::logm：矩阵平方根（Schur + Björck–Hammarling）与矩阵对数（逆缩放平方 + Padé），逆残差用 expm（v0.4.55） |
 | 3 | `lsq` | 已有 | `dense`, `svd` | kernels::lsq：Levenberg–Marquardt（每步薄 SVD 走 kernels::svd）；有界投影 LM + 活动集、Marquardt 列缩放（v0.5.1 / v0.5.2）；lsqnonlin / lsqcurvefit / bmd 共用 |
@@ -97,6 +98,7 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函�
 | 3 | 多项式、插值、拟合 | spline/pchip | `interp.grid.spline` | 已有 | `spline` |
 | 3 | 多项式、插值、拟合 | interp2 | `interp.grid.interp2` | 已有 | `spline` |
 | 3 | 微积分与 ODE | ode15s | `ode.ivp.solve（ode15s）` | 已有 | `stiff`, `expr` |
+| 3 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | 已有 | `stiff`, `parabolic`, `expr` |
 | 3 | 控制 | ctrb/obsv | `control.analysis.ctrb_obsv` | 已有 | `svd` |
 | 3 | 线性代数 | svd | `linalg.decomp.svd` | 已有 | `svd` |
 | 3 | 线性代数 | schur | `linalg.decomp.schur` | 已有 | `schur` |
@@ -112,8 +114,8 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函�
 | 3 | 非线性方程与优化 | fsolve | `nonlinear.system.fsolve` | 已有 | `newton`, `expr` |
 | 3 | 非线性方程与优化 | fminunc | `optim.local.fminunc` | 已有 | `quasi`, `expr` |
 | 3 | 非线性方程与优化 | linprog | `optim.linear.linprog` | 已有 | `lp` |
-| 3 | 微积分与 ODE | pdepe | `pde.parabolic.pdepe` | v0.5 之后 | `stiff` |
 | 4 | 多项式、插值、拟合 | lsqcurvefit | `fit.nonlinear.lsqcurvefit` | 已有 | `lsq`, `expr` |
+| 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | 已有 | `bvp`, `expr` |
 | 4 | 控制 | place | `control.design.place` | 已有 | `cdense`, `svd`, `eig` |
 | 4 | 线性代数 | eig | `linalg.decomp.eig` | 已有 | `eig` |
 | 4 | 线性代数 | sqrtm/logm | `linalg.func.sqrtm / linalg.func.logm` | 已有 | `logm` |
@@ -123,7 +125,6 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函�
 | 4 | 非线性方程与优化 | quadprog | `optim.quadratic.quadprog` | 已有 | `qp` |
 | 4 | 非线性方程与优化 | lsqnonlin | `optim.lsq.lsqnonlin` | 已有 | `lsq`, `expr` |
 | 4 | 非线性方程与优化 | lsqlin | `optim.lsq.lsqlin` | 已有 | `qp`, `dense` |
-| 4 | 微积分与 ODE | bvp4c | `ode.bvp.solve` | v0.5 之后 | `bvp`, `expr` |
 | 5 | 多项式、插值、拟合 | polyval | `fit.poly.polyval` | 已有 | `poly`, `sum` |
 | 5 | 多项式、插值、拟合 | roots | `fit.poly.roots` | 已有 | `poly` |
 | 5 | 多项式、插值、拟合 | residue | `fit.poly.residue` | 已有 | `poly` |
@@ -175,7 +176,7 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 113 个 MATLAB 函�
 | 线性代数 | 17 | 17 |
 | 信号 | 18 | 18 |
 | 多项式、插值、拟合 | 11 | 11 |
-| 微积分与 ODE | 8 | 8 |
+| 微积分与 ODE | 10 | 10 |
 | 非线性方程与优化 | 11 | 11 |
 | 统计 | 12 | 12 |
-| 合计 | 113 | 113（100%） |
+| 合计 | 115 | 115（100%） |

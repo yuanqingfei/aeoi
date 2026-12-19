@@ -1,0 +1,59 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "ode.bvp.solve",
+  "operator_version": "0.5.0",
+  "case_family": "coupled",
+  "request": {
+    "mesh": [
+      0,
+      0.15,
+      1
+    ],
+    "rhs": [
+      "x*y1"
+    ],
+    "bc": [
+      "a1+b1-3"
+    ],
+    "guess": [
+      [
+        1
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ]
+    ],
+    "tol": 1e-05
+  },
+  "reference_env": {
+    "engine": "scipy.integrate.solve_bvp",
+    "version": "1.12.0"
+  },
+  "expected": {
+    "y": [
+      [
+        1.1326220063944374
+      ],
+      [
+        1.1454359472368663
+      ],
+      [
+        1.8673779936055626
+      ]
+    ],
+    "yp": [
+      [
+        0.0
+      ],
+      [
+        0.17181539208552993
+      ],
+      [
+        1.8673779936055626
+      ]
+    ]
+  }
+}

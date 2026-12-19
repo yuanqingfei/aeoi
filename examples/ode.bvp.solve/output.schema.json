@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/ode.bvp.solve/0.5.0/output",
+  "type": "object",
+  "required": [
+    "mesh",
+    "y",
+    "yp",
+    "tol",
+    "max_defect",
+    "boundary_residual",
+    "method"
+  ],
+  "properties": {
+    "mesh": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 512
+    },
+    "y": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 512,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "yp": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 512,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "tol": {
+      "type": "number"
+    },
+    "max_defect": {
+      "type": "number"
+    },
+    "boundary_residual": {
+      "type": "number"
+    },
+    "method": {
+      "const": "lobatto3a"
+    }
+  }
+}

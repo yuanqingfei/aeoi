@@ -384,7 +384,7 @@ graph BT
 
 ## 5. 微积分与 ODE
 
-5 个算子（覆盖本类 8 / 8 个目标函数），用到 8 个内核。单独的文件：[`deps/5-calculus-ode.mmd`](deps/5-calculus-ode.mmd)
+7 个算子（覆盖本类 10 / 10 个目标函数），用到 11 个内核。单独的文件：[`deps/5-calculus-ode.mmd`](deps/5-calculus-ode.mmd)
 
 ```mermaid
 graph BT
@@ -393,13 +393,18 @@ graph BT
   o_calculus_quadrature_integral2(["integral2"]):::op
   o_calculus_quadrature_trapz(["trapz / cumtrapz"]):::op
   o_calculus_diff_gradient(["gradient"]):::op
+  o_ode_bvp_solve(["bvp4c"]):::op
+  o_pde_parabolic_pdepe(["pdepe"]):::op
   libm["libm"]:::done
   sum["sum"]:::done
   dense["dense"]:::done
   expr["expr"]:::done
+  newton["newton"]:::done
   quad["quad"]:::done
   rk["rk"]:::done
   stiff["stiff"]:::done
+  parabolic["parabolic"]:::done
+  bvp["bvp"]:::done
   diff["diff"]:::done
   o_ode_ivp_solve --> expr
   o_ode_ivp_solve --> rk
@@ -410,11 +415,19 @@ graph BT
   o_calculus_quadrature_integral2 --> quad
   o_calculus_quadrature_trapz --> sum
   o_calculus_diff_gradient --> diff
+  o_ode_bvp_solve --> bvp
+  o_ode_bvp_solve --> expr
+  o_pde_parabolic_pdepe --> expr
+  o_pde_parabolic_pdepe --> parabolic
+  o_pde_parabolic_pdepe --> stiff
   dense --> sum
   expr --> libm
+  newton --> dense
   quad --> sum
   stiff --> dense
   stiff --> libm
+  bvp --> newton
+  bvp --> dense
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32

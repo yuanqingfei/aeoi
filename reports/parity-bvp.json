@@ -1,0 +1,38 @@
+[
+  {
+    "family": "boundary_count",
+    "error": "E.VALIDATION.SHAPE"
+  },
+  {
+    "family": "bratu",
+    "max_abs": 3.0161049258126127e-7
+  },
+  {
+    "family": "coupled",
+    "max_abs": 1.1154156265291704e-8
+  },
+  {
+    "family": "flat",
+    "max_abs": 1.3877787807814457e-17
+  },
+  {
+    "family": "guess_shape",
+    "error": "E.VALIDATION.SHAPE"
+  },
+  {
+    "family": "invalid_expression",
+    "error": "E.VALIDATION.EXPRESSION"
+  },
+  {
+    "family": "mesh_order",
+    "error": "E.VALIDATION.RANGE"
+  },
+  {
+    "family": "oscillator",
+    "max_abs": 4.5368842016557664e-9
+  },
+  {
+    "family": "singular",
+    "error": "E.NUMERICAL.NO_CONVERGENCE"
+  }
+]
