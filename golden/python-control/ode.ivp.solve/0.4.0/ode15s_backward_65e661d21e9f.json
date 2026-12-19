@@ -1,0 +1,65 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "ode.ivp.solve",
+ "operator_version": "0.7.0",
+ "case_family": "ode15s_backward",
+ "request": {
+  "states": [
+   "y"
+  ],
+  "rhs": [
+   "y"
+  ],
+  "initial": {
+   "y": 1.0
+  },
+  "t_span": [
+   1,
+   0
+  ],
+  "method": "ode15s",
+  "t_eval": [
+   0.95,
+   0.6,
+   0.2,
+   0
+  ]
+ },
+ "reference_env": {
+  "engine": "scipy.integrate.solve_ivp BDF (truth: analytic or Radau rtol 1e-13)",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "expression_evaluator": "independent Python recursive-descent parser of spec 3.15",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "t": [
+   0.95,
+   0.6,
+   0.2,
+   0.0
+  ],
+  "y": [
+   0.9516688146369512,
+   0.6707451123638002,
+   0.4496349713268955,
+   0.3682037868631344
+  ],
+  "shape": [
+   1,
+   4
+  ],
+  "truth": [
+   0.951229424500714,
+   0.6703200460356393,
+   0.44932896411722156,
+   0.36787944117144233
+  ],
+  "truth_kind": "analytic",
+  "scipy_nfev": 24,
+  "scipy_global_error_max_abs": 0.00043939013623717216,
+  "scipy_max_scaled_vs_fine": 0.9548172948596704,
+  "tolerance_consistent": true
+ }
+}

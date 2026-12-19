@@ -41,7 +41,8 @@
     "method": {
       "enum": [
         "ode45",
-        "ode23"
+        "ode23",
+        "ode15s"
       ],
       "description": "实际使用的方法（回显）"
     }

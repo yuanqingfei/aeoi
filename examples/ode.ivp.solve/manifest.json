@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "ode.ivp.solve",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Initial value problem for ODEs",
-  "description": "求解常微分方程组的初值问题 dy/dt = f(t, y)，y(t0) = y0。右端 f 用 AEOI 表达式语言写（3.15），状态与参数用名字声明，不按下标引用。显式 Runge–Kutta：Dormand–Prince 5(4)（与 MATLAB ode45、scipy RK45 同一方法），自适应步长按 rtol/atol 控制，输出点用 4 阶稠密输出。并用 10 倍更严的容差重解一遍，报告估计的全局误差。 method = \"ode23\"（v0.4.47）改用 Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23）：同一个显式 Runge–Kutta 内核与步长控制，误差指数 −1/3，三阶 Hermite 稠密输出；适合宽松容差，不做刚性检测。",
+  "description": "求解常微分方程组的初值问题 dy/dt = f(t, y)，y(t0) = y0。右端 f 用 AEOI 表达式语言写（3.15），状态与参数用名字声明，不按下标引用。显式 Runge–Kutta：Dormand–Prince 5(4)（与 MATLAB ode45、scipy RK45 同一方法），自适应步长按 rtol/atol 控制，输出点用 4 阶稠密输出。并用 10 倍更严的容差重解一遍，报告估计的全局误差。 method = \"ode23\"（v0.4.47）改用 Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23）：同一个显式 Runge–Kutta 内核与步长控制，误差指数 −1/3，三阶 Hermite 稠密输出；适合宽松容差，不做刚性检测。 method=ode15s 适合刚性显式形式 ODE（1–5 阶隐式 NDF/BDF，前向自动微分雅可比，不支持 DAE）。",
   "category": "analysis",
   "tags": [
     "ode",
@@ -17,10 +17,10 @@
       "initial 给出每个状态的初值",
       "t_span = [t0, tf]，tf ≠ t0；tf < t0 时反向积分",
       "t_eval 在区间内、沿积分方向单调；与 n_out 二选一",
-      "非刚性问题；刚性问题会给 W.NUMERICAL.STIFF_PROBLEM"
+      "显式 RK 适合非刚性问题，刚性问题可选 ode15s"
     ],
     "not_for": [
-      "刚性问题的高效求解（需要隐式方法，将来作为同一算子的另一方法登记，3.14）",
+      "质量矩阵",
       "事件检测（过零停止）",
       "微分代数方程（DAE）",
       "带时滞的方程（DDE）",
@@ -29,7 +29,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "Dormand–Prince 5(4)，FSAL，系数与 scipy.integrate.RK45 相同（10.18 OD-3 列出）。误差：err = RMS_i(h·Σ_j E_j K_ji / (atol + rtol·max(|y_i|, |y_new,i|)))；err < 1 接受。步长因子：接受时 min(10, 0.9·err^{−1/5})（err = 0 时 10；刚被拒过的步不放大），拒绝时 max(0.2, 0.9·err^{−1/5})；右端出现非有限值的试探步按拒绝处理（因子 0.2）。最小步长 10·|nextafter(t) − t|。初始步长：Hairer–Nørsett–Wanner II.4 的经验算法（与 scipy select_initial_step 相同）。输出点：落在 (t_old, t] 内的点用该步的 4 阶稠密输出（Shampine P 矩阵）求值，t0 处即 y0。全局误差估计：同一方法以 rtol/10、atol/10 重解，在输出点上比较。刚性检测：Hairer DOPRI5 的 h·λ 估计连续 15 步 > 3.25 method = ode23：Bogacki–Shampine 3(2)，系数与 scipy.integrate.RK23 相同（10.18 OD-2a），同一内核与步长控制，误差指数 −1/3、初始步长幂 1/3，稠密输出 y_old + h·Q·[x, x², x³]，不做刚性检测。",
+    "algorithm": "Dormand–Prince 5(4)，FSAL，系数与 scipy.integrate.RK45 相同（10.18 OD-3 列出）。误差：err = RMS_i(h·Σ_j E_j K_ji / (atol + rtol·max(|y_i|, |y_new,i|)))；err < 1 接受。步长因子：接受时 min(10, 0.9·err^{−1/5})（err = 0 时 10；刚被拒过的步不放大），拒绝时 max(0.2, 0.9·err^{−1/5})；右端出现非有限值的试探步按拒绝处理（因子 0.2）。最小步长 10·|nextafter(t) − t|。初始步长：Hairer–Nørsett–Wanner II.4 的经验算法（与 scipy select_initial_step 相同）。输出点：落在 (t_old, t] 内的点用该步的 4 阶稠密输出（Shampine P 矩阵）求值，t0 处即 y0。全局误差估计：同一方法以 rtol/10、atol/10 重解，在输出点上比较。刚性检测：Hairer DOPRI5 的 h·λ 估计连续 15 步 > 3.25 method = ode23：Bogacki–Shampine 3(2)，系数与 scipy.integrate.RK23 相同（10.18 OD-2a），同一内核与步长控制，误差指数 −1/3、初始步长幂 1/3，稠密输出 y_old + h·Q·[x, x², x³]，不做刚性检测。 ode15s 采用准等步长 1–5 阶 NDF/BDF、修正 Newton 与共享 LU，按后向差分多项式输出（OD-2b）。",
     "references": [
       {
         "type": "paper",
@@ -49,6 +49,11 @@
         "type": "paper",
         "cite": "P. Bogacki, L. F. Shampine, A 3(2) pair of Runge-Kutta formulas, Appl. Math. Lett. 2(4), 1989",
         "doi": "10.1016/0893-9659(89)90079-7"
+      },
+      {
+        "type": "paper",
+        "cite": "Shampine & Reichelt, The MATLAB ODE Suite, 1997",
+        "doi": "10.1137/S1064827594276424"
       }
     ],
     "clean_room": {
@@ -58,7 +63,7 @@
   },
   "backend": {
     "library": "aeoi-numeric (pure Rust)",
-    "routine": "ode::dopri54",
+    "routine": "rk::explicit_rk + stiff::bdf",
     "binding": "native",
     "license": "MIT OR Apache-2.0",
     "version": "0.4.0"
@@ -99,7 +104,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/ode.ivp.solve/0.6.0/credentials",
+  "credentials": "aeoi://operators/ode.ivp.solve/0.7.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.EXPRESSION",
@@ -129,7 +134,7 @@
     }
   },
   "receipt": {
-    "method_id": "aeoi:ode:dopri54",
+    "method_id": "aeoi:ode:adaptive",
     "assumptions": [
       {
         "id": "model",
@@ -143,7 +148,7 @@
       },
       {
         "id": "smooth_nonstiff",
-        "statement": "f 在积分区间上足够光滑、问题非刚性",
+        "statement": "f 在积分区间上足够光滑，显式 RK 要求问题非刚性",
         "enforced_by": "warning:W.NUMERICAL.STIFF_PROBLEM"
       },
       {

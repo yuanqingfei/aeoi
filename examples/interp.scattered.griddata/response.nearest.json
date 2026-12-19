@@ -1,0 +1,119 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "interp.scattered.griddata",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "vq": [
+      2.0,
+      9.0,
+      9.0,
+      4.0,
+      4.0
+    ],
+    "method": "nearest",
+    "outside_count": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": {
+      "points": 5
+    },
+    "error_estimate": {
+      "kind": "rounding_only",
+      "note": "仅含舍入误差，无法推断未知函数的插值误差"
+    },
+    "checks": {
+      "local_bounds": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:griddata:exact-delaunay-or-nearest",
+      "routine": "kernels::delaunay",
+      "provenance": "aeoi://operators/interp.scattered.griddata/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "geometry",
+        "statement": "散点互异，线性插值点不全共线",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "metric",
+        "statement": "坐标使用同一欧氏度量",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": null
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "local_bounds": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "local_bounds": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:e1671d12650b298bf6dacaf12918fe0519a84ed6a75d9d39118441d26e6189fd",
+      "result": "sha256:79590763c77fa1cda0cb36cb034dcdf09cb6b553768b7a3cadc6f6e42fd8248e",
+      "output_hash": "sha256:c313d85be926b51af335986db023a401c35364ccd18d7e246f1c8a6a61277fa7",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of interp.scattered.griddata@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:7edcb9f7f85b3bdce3c068517f368e92e9b2df292968619854b5de914cf06647",
+    "output_hash": "sha256:c313d85be926b51af335986db023a401c35364ccd18d7e246f1c8a6a61277fa7",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 83.36065199999999
+  }
+}

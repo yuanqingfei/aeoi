@@ -1,0 +1,125 @@
+{
+  "spec": "aeoi/0.4",
+  "id": "interp.scattered.griddata",
+  "version": "0.6.0",
+  "title": "2-D scattered interpolation",
+  "description": "二维散点插值 griddata。给定互异散点 (x,y) 和值 v，在成对的查询坐标 (xq,yq) 上做分片线性插值或最近邻插值。",
+  "category": "analysis",
+  "tags": [
+    "interpolation",
+    "griddata",
+    "Delaunay",
+    "nearest"
+  ],
+  "applicability": {
+    "preconditions": [
+      "x、y、v 等长，xq、yq 等长",
+      "linear 至少三个不共线点"
+    ],
+    "not_for": [
+      "三维散点",
+      "自然邻域与三次插值"
+    ],
+    "siso_only": false
+  },
+  "provenance": {
+    "algorithm": "按坐标字典序增量构造 Delaunay 网，精确整数谓词，重心坐标插值；nearest 比较精确距离平方，同距取最小输入下标。",
+    "references": [
+      {
+        "type": "paper",
+        "cite": "D. F. Watson, Computing the n-dimensional Delaunay tessellation with application to Voronoi polytopes, Computer Journal 24 (1981)"
+      }
+    ],
+    "clean_room": {
+      "declared": true,
+      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+    }
+  },
+  "backend": {
+    "library": "aeoi-numeric (pure Rust)",
+    "routine": "kernels::delaunay",
+    "binding": "native",
+    "license": "MIT OR Apache-2.0",
+    "version": "0.5.0"
+  },
+  "determinism": "bitwise",
+  "tolerance_class": "T1",
+  "sparse_support": {},
+  "encodings": {
+    "input": [
+      "json",
+      "b64",
+      "ref"
+    ],
+    "output": [
+      "json",
+      "b64"
+    ]
+  },
+  "limits": {
+    "max_points": 512,
+    "max_queries": 4096
+  },
+  "input_schema": {
+    "$ref": "./input.schema.json"
+  },
+  "output_schema": {
+    "$ref": "./output.schema.json"
+  },
+  "conformance": {
+    "target": "L3",
+    "current": "L2"
+  },
+  "accuracy_grade": {
+    "target": "A",
+    "current": "B"
+  },
+  "credentials": "aeoi://operators/interp.scattered.griddata/0.6.0/credentials",
+  "errors": [
+    "E.VALIDATION.SCHEMA",
+    "E.VALIDATION.GRID",
+    "E.VALIDATION.SHAPE",
+    "E.RESOURCE.TIMEOUT",
+    "E.INTERNAL.PANIC",
+    "E.VALIDATION.METHOD_UNAVAILABLE"
+  ],
+  "warnings": [],
+  "mcp": {
+    "tool_name": "interp_scattered_griddata",
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "receipt": {
+    "method_id": "aeoi:griddata:exact-delaunay-or-nearest",
+    "assumptions": [
+      {
+        "id": "geometry",
+        "statement": "散点互异，线性插值点不全共线",
+        "enforced_by": "error:E.VALIDATION.GRID"
+      },
+      {
+        "id": "metric",
+        "statement": "坐标使用同一欧氏度量",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_priori"
+    },
+    "postconditions": [
+      "local_bounds"
+    ],
+    "coverage": {
+      "local_bounds": "full"
+    },
+    "guards": {
+      "local_bounds": [
+        "/vq"
+      ]
+    }
+  }
+}

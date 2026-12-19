@@ -1,0 +1,37 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "ode.ivp.solve",
+ "operator_version": "0.7.0",
+ "case_family": "ode15s_bad_rhs",
+ "request": {
+  "states": [
+   "y"
+  ],
+  "rhs": [
+   "log(-1)"
+  ],
+  "initial": {
+   "y": 1.0
+  },
+  "t_span": [
+   0,
+   1
+  ],
+  "params": {
+   "k": 100000.0
+  },
+  "method": "ode15s",
+  "n_out": 21,
+  "rtol": 1e-06,
+  "atol": 1e-09
+ },
+ "reference_env": {
+  "engine": "scipy.integrate.solve_ivp BDF (truth: analytic or Radau rtol 1e-13)",
+  "scipy": "1.12.0",
+  "numpy": "1.26.3",
+  "python": "3.10.13",
+  "expression_evaluator": "independent Python recursive-descent parser of spec 3.15",
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.NUMERICAL.NON_FINITE_EVALUATION"
+}

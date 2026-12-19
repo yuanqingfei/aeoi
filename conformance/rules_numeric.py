@@ -119,6 +119,11 @@ def rule_ode(case, env, manifest, req=None, expected=None):
     if "method" in r or "method" in req:   # v0.4.47 (OD-2a): the method actually used is echoed
         want = req.get("method", "ode45")
         out.append(("method echoes the request (default ode45)  [10.18 OD-2a, O-1]", r.get("method") == want, None, None, f"got {r.get('method')}, requested {want}"))
+    if req.get("method") == "ode15s":
+        stats = r.get("stats") or {}
+        steps, calls = stats.get("n_steps", 0), stats.get("n_rhs_evals", 0)
+        out.append(("ode15s: positive step count and at least one RHS per accepted step plus initial call [OD-2b]",
+                    0 < steps < calls, None, None, f"steps={steps}, rhs={calls}"))
     # evidence honesty, measured by the runner against the truth: a tolerance_consistent claim must not hide an
     # error far beyond what the claim allows (claim: |y − y_fine| ≤ 100·tol; ×10 margin for the estimate's own error)
     claim = ((env.get("trust") or {}).get("checks") or {}).get("tolerance_consistent")
@@ -280,6 +285,33 @@ def rule_spline(case, env, manifest, req=None, expected=None):
 
 
 # ---------------------------------------------------------------- interp.grid.interp2 (v0.4.48, 10.76)
+def rule_griddata(case, env, manifest, req=None, expected=None):
+    from fractions import Fraction
+    req = req or case["request"]
+    want = (expected or case["expected"])["vq"]
+    got = env["result"]["vq"]
+    method = req.get("method", "linear")
+    result = env["result"]
+    if len(got) != len(want):
+        return [fail("griddata values", "wrong query count")]
+    pts = list(zip(map(Fraction, req["x"]), map(Fraction, req["y"])))
+    err, misses = 0.0, 0
+    for z, ref, x, y in zip(got, want, req["xq"], req["yq"]):
+        if (z is None) != (ref is None):
+            return [fail("griddata values", "wrong hull membership")]
+        if z is not None:
+            err = max(err, abs(z - ref))
+        if method == "nearest":
+            d = [(a-Fraction(x))**2 + (b-Fraction(y))**2 for a, b in pts]
+            misses += z != req["v"][d.index(min(d))]
+        elif (x, y) in pts:
+            misses += z != req["v"][pts.index((x, y))]
+    return [check("griddata values vs reference [GD-3]", err, 1e-12 * max(map(abs, req["v"]))),
+            check("griddata node and nearest checks [GD-2]", misses, 0),
+            check("griddata method and outside_count [GD-4]",
+                  int(result["method"] != method or result["outside_count"] != want.count(None)), 0)]
+
+
 def rule_interp2(case, env, manifest, req=None, expected=None):
     req = req or case["request"]; e = expected or case["expected"]; r = env["result"]
     g = arr(r["vq"]); shape = tuple(e["shape"])
@@ -3181,7 +3213,7 @@ RULES = {"linalg.func.expm": rule_expm, "linalg.decomp.schur": rule_schur, "lina
          "optim.linear.linprog": rule_linprog, "optim.linear.intlinprog": rule_intlinprog, "optim.local.fmincon": rule_fmincon, "optim.local.fminsearch": rule_fminsearch,
          "calculus.quadrature.integral": rule_integral, "calculus.quadrature.trapz": rule_trapz,
          "fit.poly.polyval": rule_polyval, "fit.poly.roots": rule_roots, "fit.poly.deconv": rule_deconv, "fit.poly.residue": rule_residue,
-         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
+         "stats.describe.moments": rule_moments, "calculus.diff.gradient": rule_gradient, "signal.measure.findpeaks": rule_findpeaks, "signal.filter.conv": rule_conv, "signal.spectral.xcorr": rule_xcorr, "signal.spectral.spectrogram": rule_spectrogram, "signal.spectral.hilbert": rule_hilbert, "stats.describe.cov": rule_cov, "stats.describe.histcounts": rule_histcounts, "calculus.quadrature.integral2": rule_integral2, "interp.grid.spline": rule_spline, "interp.scattered.griddata": rule_griddata, "interp.grid.interp2": rule_interp2, "stats.regression.regress": rule_regress, "optim.local.fminunc": rule_fminunc, "stats.distribution.eval": rule_distribution, "stats.test.ttest": rule_ttest, "signal.rate.resample": rule_resample, "stats.multivariate.pca": rule_pca, "stats.describe.quantile": rule_quantile, "optim.lsq.lsqnonlin": rule_lsqnonlin, "fit.nonlinear.lsqcurvefit": rule_lsqcurvefit, "optim.lsq.lsqlin": rule_lsqlin, "signal.design.fir1": rule_fir1, "signal.spectral.pwelch": rule_pwelch,
          "linalg.func.sqrtm": rule_sqrtm, "linalg.func.logm": rule_logm,
          "linalg.decomp.geig": rule_geig, "stats.regression.fitlm": rule_fitlm, "signal.rate.decimate": rule_decimate, "signal.design.ellip": rule_ellip,
          "stats.doseresponse.bmd": rule_bmd}

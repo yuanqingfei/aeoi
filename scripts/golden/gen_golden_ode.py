@@ -135,6 +135,9 @@ n_saved = 0
 def save(family, request, expected=None, expected_error=None, expect_warning=None, expect_postcondition_failed=None):
     global n_saved
     case = {"spec": "aeoi/0.4", "operator": OP, "operator_version": VER, "case_family": family, "request": request, "reference_env": ENV}
+    if request.get("method") == "ode15s":
+        case["operator_version"] = "0.7.0"
+        case["reference_env"] = dict(ENV, engine="scipy.integrate.solve_ivp BDF (truth: analytic or Radau rtol 1e-13)")
     if expected is not None: case["expected"] = expected
     if expected_error is not None: case["expected_error"] = expected_error
     if expect_warning: case["expect_warning"] = expect_warning
@@ -146,7 +149,7 @@ def save(family, request, expected=None, expected_error=None, expect_warning=Non
 def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=None, rtol=None, atol=None, max_step=None, first_step=None, exact=None, expect_warning=None, method=None):
     req = {"states": states, "rhs": rhs, "initial": initial, "t_span": t_span}
     if method: req["method"] = method
-    sm = "RK23" if method == "ode23" else "RK45"   # v0.4.47 OD-2a: ode23 = scipy RK23 term for term
+    sm = "BDF" if method == "ode15s" else "RK23" if method == "ode23" else "RK45"   # v0.4.47 OD-2a: ode23 = scipy RK23 term for term
     if params: req["params"] = params
     if t_eval is not None: req["t_eval"] = t_eval
     if n_out is not None: req["n_out"] = n_out
@@ -163,14 +166,14 @@ def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=N
     if exact is not None:
         truth = np.array([[exact(t)[i] for t in te] for i in range(len(states))])
         # cross-check the hand-written formula (and the parser) against an independent high-accuracy solve
-        tr = solve_ivp(f, t_span, y0, method="DOP853", t_eval=te, rtol=1e-13, atol=1e-14)
-        assert np.max(np.abs(tr.y - truth)) <= 1e-9 * max(1.0, np.max(np.abs(truth))), (family, "analytic truth disagrees with DOP853")
+        tr = solve_ivp(f, t_span, y0, method="Radau" if method == "ode15s" else "DOP853", t_eval=te, rtol=1e-13, atol=1e-14)
+        assert np.max(np.abs(tr.y - truth)) <= 1e-9 * max(1.0, np.max(np.abs(truth))), (family, "analytic truth disagrees with high-accuracy solve")
     else:
-        tr = solve_ivp(f, t_span, y0, method="DOP853", t_eval=te, rtol=1e-13, atol=1e-14)
+        tr = solve_ivp(f, t_span, y0, method="Radau" if method == "ode15s" else "DOP853", t_eval=te, rtol=1e-13, atol=1e-14)
         assert tr.success, (family, "truth", tr.message)
         truth = tr.y
     exp = {"t": [float(v) for v in te], "y": [float(v) for v in r.y.ravel()], "shape": list(r.y.shape), "truth": [float(v) for v in truth.ravel()],
-           "truth_kind": "analytic" if exact is not None else "DOP853 rtol 1e-13", "scipy_nfev": int(r.nfev),
+           "truth_kind": "analytic" if exact is not None else "Radau rtol 1e-13" if method == "ode15s" else "DOP853 rtol 1e-13", "scipy_nfev": int(r.nfev),
            "scipy_global_error_max_abs": float(np.max(np.abs(r.y - truth)))}
     # OD-5 on the reference: re-solve at tol/10 and predict the tolerance_consistent verdict independently
     rf = solve_ivp(f, t_span, y0, method=sm, t_eval=te, rtol=(rtol or 1e-3) / 10, atol=(atol or 1e-6) / 10, **kw)
@@ -221,7 +224,21 @@ case("ode23_first_and_max_step", ["y"], ["-y"], {"y": 1.0}, [0, 3], rtol=1e-5, a
 case("ode23_van_der_pol_default_tol", ["x", "v"], ["v", "mu*(1 - x^2)*v - x"], {"x": 2.0, "v": 0.0}, [0, 20], params={"mu": 1.0}, method="ode23")
 case("ode23_lotka_volterra", ["prey", "pred"], ["a*prey - b*prey*pred", "-c*pred + d*prey*pred"], {"prey": 10.0, "pred": 5.0}, [0, 15],
      params={"a": 1.1, "b": 0.4, "c": 0.4, "d": 0.1}, rtol=1e-6, atol=1e-9, method="ode23")
-save("ode23_bad_method", {"states": ["y"], "rhs": ["-y"], "initial": {"y": 1.0}, "t_span": [0, 1], "method": "ode15s"}, expected_error="E.VALIDATION.SCHEMA")
+# Stiff explicit-form systems. BDF at requested tolerances; independent Radau for truth.
+tracking = dict(states=["y"], rhs=["-k*(y-cos(t))-sin(t)"], initial={"y":1.0}, t_span=[0,1], params={"k":1e5},
+                method="ode15s", n_out=21, rtol=1e-6, atol=1e-9)
+case("ode15s_tracking", **tracking, exact=lambda t: [math.cos(t)])
+case("ode15s_two_scales", ["x","y"], ["-10000*x", "-y"], {"x":1., "y":1.}, [0,1],
+     method="ode15s", t_eval=[0,1e-6,1e-4,1e-3,0.1,1], first_step=0.01, max_step=0.1,
+     rtol=1e-7, atol=1e-10, exact=lambda t:[math.exp(-10000*t),math.exp(-t)])
+case("ode15s_backward", ["y"], ["y"], {"y":1.}, [1,0], method="ode15s", t_eval=[0.95,0.6,0.2,0],
+     exact=lambda t:[math.exp(t-1)])
+case("ode15s_vdp", ["x","v"], ["v","mu*(1-x^2)*v-x"], {"x":2., "v":0.}, [0,2], params={"mu":1000.},
+     method="ode15s", t_eval=[0,0.0001,0.001,0.01,0.1,1,2],rtol=1e-6,atol=1e-10)
+case("ode15s_robertson", ["x","y","z"], ["-0.04*x+1e4*y*z","0.04*x-1e4*y*z-3e7*y^2","3e7*y^2"], {"x":1., "y":0., "z":0.},
+     [0,100],method="ode15s", t_eval=[0,1e-5,1e-3,0.01,0.1,1,10,100],rtol=1e-7,atol=1e-11)
+save("ode15s_bad_rhs", dict(tracking, rhs=["log(-1)"]), expected_error="E.NUMERICAL.NON_FINITE_EVALUATION")
+save("ode23_bad_method", {"states": ["y"], "rhs": ["-y"], "initial": {"y": 1.0}, "t_span": [0, 1], "method": "unknown"}, expected_error="E.VALIDATION.SCHEMA")
 # ---- errors
 base = {"states": ["x", "v"], "rhs": ["v", "-k*x"], "params": {"k": 4.0}, "initial": {"x": 1.0, "v": 0.0}, "t_span": [0, 1]}
 def err(family, code, **chg):
@@ -255,13 +272,14 @@ ex = {"request.json": {"states": ["x", "v"], "rhs": ["v", "-k*x - c*v"], "params
                              "t_span": [0, 15], "n_out": 31, "rtol": 1e-6, "atol": 1e-9, "method": "ode23"},
       "request.vdp.json": {"states": ["x", "v"], "rhs": ["v", "mu*(1 - x^2)*v - x"], "params": {"mu": 1.0}, "initial": {"x": 2.0, "v": 0.0}, "t_span": [0, 20], "n_out": 21},
       "request.error.json": {"states": ["x", "v"], "rhs": ["v", "-k*x - c*v +"], "params": {"k": 4.0, "c": 0.4}, "initial": {"x": 1.0, "v": 0.0}, "t_span": [0, 15]}}
-ref = {"note": "scipy solve_ivp RK45 (RK23 for method ode23) with the same settings; rhs evaluated by the independent Python parser of 3.15. NOT MATLAB"}
+ex["request.ode15s.json"] = tracking
+ref = {"note": "scipy solve_ivp RK45 (RK23 for method ode23, BDF for ode15s) with the same settings; rhs evaluated by the independent Python parser of 3.15. NOT MATLAB"}
 for name, req in ex.items():
     open(f"{E}/{name}", "w").write(json.dumps(req, indent=2, ensure_ascii=False) + "\n")
     if name == "request.error.json": continue
     f = rhs_fun(req["states"], req["rhs"], req["params"])
     te = np.linspace(req["t_span"][0], req["t_span"][1], req["n_out"])
-    r = solve_ivp(f, req["t_span"], [req["initial"][s] for s in req["states"]], method="RK23" if req.get("method") == "ode23" else "RK45", t_eval=te, rtol=req.get("rtol", 1e-3), atol=req.get("atol", 1e-6))
+    r = solve_ivp(f, req["t_span"], [req["initial"][s] for s in req["states"]], method="BDF" if req.get("method") == "ode15s" else "RK23" if req.get("method") == "ode23" else "RK45", t_eval=te, rtol=req.get("rtol", 1e-3), atol=req.get("atol", 1e-6))
     ref[name] = {"y": [float(v) for v in r.y.ravel()], "nfev": int(r.nfev)}
 open(f"{E}/reference.python-control.json", "w").write(json.dumps(ref, indent=1) + "\n")
 print("ode examples →", E)

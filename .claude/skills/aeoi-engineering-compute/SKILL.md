@@ -5,7 +5,7 @@ description: 做工程数值计算（控制、信号处理、线性代数、优�
 
 # 用 AEOI 工具做工程计算
 
-AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 101 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
+AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp` 二进制）。它提供 103 个工程算子，每个算子覆盖一个或几个 MATLAB 函数。每次调用都返回一个“信封”：结果、误差估计、后置条件检查、可复现的收据。
 
 **原则：数值结果由工具算出，不要心算或凭记忆给。** 回答时要说清结果有多可信：误差估计、警告、哪些字段不可依赖。
 
@@ -103,7 +103,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 - findpeaks 的 indices 从 0 起算（MATLAB 从 1 起算）；min_peak_distance 删掉距离 ≤ d 的较低峰（含边界）。
 - 参考值来自 python-control、numpy、scipy、mpmath，**不是 MATLAB**。不要说“与 MATLAB 结果一致”，除非用户自己核对过。
 
-## 算子目录（101 个）
+## 算子目录（103 个）
 
 每行依次是：工具名、对应的 MATLAB 函数、必填字段、要点。
 
@@ -185,7 +185,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | linalg_func_sqrtm | sqrtm | A | 主平方根（Schur）；负实轴特征值返回 c128，奇异但可开方时发警告，无主平方根报域错误 |
 | linalg_func_logm | logm | A | 主对数（Schur + 逆缩放平方）；负实轴特征值返回非主对数并警告，奇异矩阵报 `E.DOMAIN.NO_LOGARITHM`；`exitflag` 通常为 0 |
 
-### 多项式、插值与拟合（9）
+### 多项式、插值与拟合（10）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | fit_poly_polyval | polyval | p, x | 补偿 Horner；可带 polyfit 返回的 mu |
@@ -196,6 +196,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0；可选 lb, ub | 列缩放 LM（无界）/ 投影 LM + 活动集（有界）；p0 越界投影到界内；回显 p0_effective / bounds_used / active_bounds / lambda |
 | interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、makima（修正 Akima，平坦段不过冲）、spline |
 | interp_grid_spline | spline / pchip / makima | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；spline 可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
+| interp_scattered_griddata | griddata | x, y, v, xq, yq | 二维配对查询；linear 在凸包外返回 null，nearest 外推 |
 | interp_grid_interp2 | interp2 | x, y, v, xq, yq | v 为 [len(y), len(x)]；方法 linear / nearest / cubic（要求等距）/ spline；query = grid 时结果为 [len(yq), len(xq)] |
 
 ### 方程求解、积分与 ODE（7）
@@ -207,7 +208,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | calculus_quadrature_integral2 | integral2 | expression, x_limits, y_limits | 嵌套一维自适应（MATLAB 的 'iterated'）；y 的积分限可以是 x 的表达式（如 "sqrt(1 - x^2)"），不能用 y；积分限可以是 ±Inf |
 | calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
-| ode_ivp_solve | ode45 / ode23 | states, rhs, initial, t_span | 缺省 Dormand–Prince 5(4)；`method = "ode23"` 用 Bogacki–Shampine 3(2)；都估计全局误差 |
+| ode_ivp_solve | ode45 / ode23 / ode15s | states, rhs, initial, t_span | 默认 ode45，刚性显式形式指定 method=ode15s；无质量矩阵或 DAE |
 
 ### 优化（9）
 | 工具 | MATLAB | 必填 | 要点 |
@@ -223,7 +224,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | optim_local_fminunc | fminunc | unknowns, objective, x0 | BFGS，梯度由自动微分；收敛后检查不是鞍点；目标低于 −1e20 报无下界 |
 | optim_scalar_fminbnd | fminbnd | expression, interval | 求得极小后在 101 个点上探测更低的值 |
 
-### 统计（9）
+### 统计（10）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | stats_describe_moments | mean / std / var / skewness / kurtosis / mode | x | 缺省 includenan，样本方差除以 n−1；偏度、峰度同 MATLAB（缺省有偏，峰度不减 3，bias_correction = true 为无偏）；众数忽略 NaN、并列取最小 |
@@ -231,6 +232,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | stats_describe_cov | cov / corrcoef | x（[n, p] 行是观测；或两个等长向量 x、y） | kind = correlation 即 corrcoef；nanflag includenan / omitrows；[1, p] 有歧义会报错；不给 p 值 |
 | stats_describe_histcounts | histcounts | x + (nbins 或 edges) | 没有 auto 分箱；最后一箱右闭；normalization count / probability / pdf / cdf / countdensity / cumcount；bin 从 0 起算，−1 = 未计入 |
 | stats_regression_regress | regress | y, X | 同 MATLAB 的 b、bint、r、rint、stats，另给标准误、t、p 值；X 自带常数列；含 NaN 的行跳过；列共线报 RANK_DEFICIENT |
+| stats_doseresponse_bmd | BMD | dose，另给 response 或 n, mean, sd | 连续终点，八模型拟合与选模，报告 BMD 和单侧置信限 |
 | stats_regression_fitlm | fitlm | y, X | 缺省自动加截距（intercept = false 关闭）；NaN 行跳过；给系数、标准误、t、p、R²、调整 R²、RMSE、SSE、SST、SSR、df、F 与 p；精确拟合/极端病态时推断统计量不可依赖 |
 | stats_distribution_eval | normpdf / normcdf / norminv、tcdf / tinv、chi2cdf、fcdf、expcdf、gamcdf、betacdf、binocdf、poisscdf 及其 pdf / inv | distribution, function, x（inv 用 p） | 九种分布；tail = upper 直接算上尾，保持相对精度；参数约定同 MATLAB；离散分位数是满足 F(k) ≥ p 的最小整数 |
 | stats_test_ttest | ttest / ttest2 | x（成对或两样本另给 y） | 只给 x 为单样本，给 y 为成对，test = two_sample 为 ttest2（vartype = unequal 即 Welch）；返回 h、p、ci、tstat、df、sd；NaN 忽略 |

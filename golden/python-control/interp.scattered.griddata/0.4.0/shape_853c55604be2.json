@@ -1,0 +1,46 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "interp.scattered.griddata",
+  "operator_version": "0.4.0",
+  "case_family": "shape",
+  "request": {
+    "x": [
+      0,
+      3,
+      0,
+      2,
+      1
+    ],
+    "y": [
+      0,
+      0,
+      3,
+      2,
+      1
+    ],
+    "v": [
+      2,
+      5,
+      10,
+      4,
+      9
+    ],
+    "xq": [
+      0,
+      1,
+      1.5,
+      2,
+      3
+    ],
+    "yq": [
+      0
+    ]
+  },
+  "reference_env": {
+    "engine": "scipy.interpolate.griddata, fractions.Fraction",
+    "scipy": "1.12.0",
+    "numpy": "1.26.3",
+    "note": "NOT MATLAB output"
+  },
+  "expected_error": "E.VALIDATION.SHAPE"
+}

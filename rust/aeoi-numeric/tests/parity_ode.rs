@@ -43,6 +43,13 @@ fn parity_ode() {
         let rtol = req.get("rtol").and_then(|v| v.as_f64()).unwrap_or(1e-3);
         let atol = req.get("atol").and_then(|v| v.as_f64()).unwrap_or(1e-6);
         assert_eq!(env["result"]["y"]["shape"], x["shape"], "{fam}");
+        if req["method"] == "ode15s" {
+            assert_eq!(env["result"]["method"], "ode15s");
+            assert!(env["result"]["stats"]["n_steps"].as_u64().unwrap() > 0);
+            if fam == "ode15s_tracking" {
+                assert!(env["result"]["stats"]["n_steps"].as_u64().unwrap() < 500);
+            }
+        }
         let got = fvec(&env["result"]["y"]["data"]);
         let (want, truth) = (fvec(&x["y"]), fvec(&x["truth"]));
         // Closeness to scipy RK45 is recorded, not asserted: where the global error exceeds the local tolerance
@@ -60,7 +67,7 @@ fn parity_ode() {
             .fold(0.0, f64::max);
         // OD-5 verdict equals the one the generator predicted with scipy RK45 (same estimator, same step sequence)
         assert_eq!(env["trust"]["checks"]["tolerance_consistent"], x["tolerance_consistent"], "{fam}: tolerance_consistent (scipy max_scaled {})", x["scipy_max_scaled_vs_fine"]);
-        assert!(acc_ratio <= 1.0, "{fam}: global error {my_err:.3e} (scipy RK45: {sc_err:.3e}) exceeds max(10·tol, 2·E_ref) by {acc_ratio:.2}");
+        assert!(acc_ratio <= 1.0, "{fam}: global error {my_err:.3e} (scipy reference: {sc_err:.3e}) exceeds max(10·tol, 2·E_ref) by {acc_ratio:.2}");
         // reported global-error estimate vs the actual error
         let est = env["result"]["global_error"]["max_abs"].as_array().map(|a| a.iter().map(|v| v.as_f64().unwrap()).fold(0.0, f64::max));
         if let Some(e) = est {
@@ -87,7 +94,7 @@ fn parity_ode() {
         println!("  {r}");
     }
     std::fs::write(spec_root().join("reports/parity-ode.json"), serde_json::to_string_pretty(&json!({
-        "reference": "scipy.integrate.solve_ivp RK45 (same settings) and the truth (analytic or DOP853 rtol 1e-13); rhs by an independent Python parser of 3.15. Not MATLAB.",
+        "reference": "scipy.integrate.solve_ivp RK45/RK23/BDF (same settings) and the truth (analytic or DOP853/Radau rtol 1e-13); rhs by an independent Python parser of 3.15. Not MATLAB.",
         "summary": summary, "cases": rows,
         "tolerances": {"vs_truth": "|y − truth| ≤ max(10·(atol + rtol·|truth|), 2·E_ref + 1e-13·max|y|) per point (T4, v0.4.8)", "vs_scipy": "recorded only"}
     })).unwrap() + "\n").unwrap();

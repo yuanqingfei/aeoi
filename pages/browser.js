@@ -195,6 +195,7 @@ async function boot() {
     const t0 = performance.now();
     await init({ module_or_path: new URL("./pkg/aeoi_wasm_bg.wasm", import.meta.url) });
     const info = JSON.parse(W.info());
+    document.getElementById("op-count").textContent = info.tools;
     const toolList = JSON.parse(W.tools());
     bootEl.remove();
     keysDialog();

@@ -85,9 +85,9 @@ graph BT
   linreg --> dense
   dist["dist"]:::done
   dist --> bracket
-  stiff["stiff"]:::later
-  stiff --> newton
+  stiff["stiff"]:::done
   stiff --> dense
+  stiff --> libm
   bvp["bvp"]:::later
   bvp --> newton
   bvp --> dense
@@ -95,7 +95,7 @@ graph BT
   window --> libm
   stats["stats"]:::done
   stats --> sum
-  delaunay["delaunay"]:::later
+  delaunay["delaunay"]:::done
   qz["qz"]:::done
   milp["milp"]:::done
   milp --> lp

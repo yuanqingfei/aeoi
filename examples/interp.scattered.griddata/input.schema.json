@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/interp.scattered.griddata/0.5.0/input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "x",
+    "y",
+    "v",
+    "xq",
+    "yq"
+  ],
+  "properties": {
+    "x": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 512,
+      "x-aeoi-provenance": "supplied",
+      "description": "散点横坐标"
+    },
+    "y": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 512,
+      "x-aeoi-provenance": "supplied",
+      "description": "散点纵坐标"
+    },
+    "v": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 512,
+      "x-aeoi-provenance": "supplied",
+      "description": "各散点的值"
+    },
+    "xq": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 4096,
+      "x-aeoi-provenance": "supplied",
+      "description": "查询横坐标"
+    },
+    "yq": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 1,
+      "maxItems": 4096,
+      "x-aeoi-provenance": "supplied",
+      "description": "查询纵坐标"
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "linear",
+        "nearest"
+      ],
+      "default": "linear",
+      "x-aeoi-provenance": "convention",
+      "description": "linear（缺省，凸包外 null）或 nearest（同距取输入最早者）"
+    },
+    "exec": {
+      "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    }
+  }
+}

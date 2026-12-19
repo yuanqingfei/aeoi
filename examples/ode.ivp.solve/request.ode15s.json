@@ -1,0 +1,22 @@
+{
+  "states": [
+    "y"
+  ],
+  "rhs": [
+    "-k*(y-cos(t))-sin(t)"
+  ],
+  "initial": {
+    "y": 1.0
+  },
+  "t_span": [
+    0,
+    1
+  ],
+  "params": {
+    "k": 100000.0
+  },
+  "method": "ode15s",
+  "n_out": 21,
+  "rtol": 1e-06,
+  "atol": 1e-09
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/interp.scattered.griddata/0.5.0/output",
+  "type": "object",
+  "required": [
+    "vq",
+    "method",
+    "outside_count"
+  ],
+  "properties": {
+    "vq": {
+      "type": "array",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "method": {
+      "type": "string",
+      "enum": [
+        "linear",
+        "nearest"
+      ]
+    },
+    "outside_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

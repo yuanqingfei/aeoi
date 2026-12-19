@@ -58,11 +58,11 @@ KERNELS = [
     ("quasi",    "done",    ["dense"],        "kernels::quasi：BFGS（逆 Hessian）+ 强 Wolfe 线搜索（v0.4.50）"),
     ("linreg",   "done",    ["dense"],        "kernels::linreg：列缩放 QR 最小二乘、秩检验、精化、hat 对角（polyfit 与 regress 共用，v0.4.50）"),
     ("dist",     "done",    ["bracket"],      "kernels::dist：正则化不完全 Beta、t / F 分布尾概率与 t 分位数（v0.4.50）"),
-    ("stiff",    "later",     ["newton", "dense"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
+    ("stiff",    "done",     ["dense", "libm"],      "刚性 ODE：NDF / BDF，带 Jacobian 复用"),
     ("bvp",      "later",     ["newton", "dense"],      "边值问题：三阶段 Lobatto 配置"),
     ("window",   "done",    ["libm"],                 "kernels::window：rectangular / hann / hamming / blackman / bartlett，symmetric 与 periodic（Q4 C）；sinc、Bessel I0、Kaiser 窗（v0.4.54）"),
     ("stats",    "done",    ["sum"],                  "kernels::stats：补偿均值 / 两遍补偿方差（走 kernels::sum）、排序、MATLAB 缺省 type 5 分位数；协方差（Dot2）与相关系数、直方图等宽边界与归箱（v0.4.46）"),
-    ("delaunay", "later",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
+    ("delaunay", "done",     [],                       "二维 Delaunay 三角剖分（稳健谓词）"),
     ("qz",       "done",    [],                       "广义 Schur（QZ）：eig(A, B)，含无穷与不定特征值（EISPACK qzhes/qzit/qzval/qzvec，v0.4.57）；自包含移植：与 schur 同属 Francis 型迭代，但变换须同时作用于 A、B，不能复用（v0.4.58 复核改依赖）"),
     ("milp",     "done",    ["lp"],                   "kernels::milp：分支定界（复用 kernels::lp；根 LP 无界时用目标 0 的可行性分支定界区分无界/不可行，v0.4.59）"),
     ("ellipfn",  "done",    ["libm"],                 "kernels::ellipfn：AGM 完全椭圆积分 K(m)/K'(m)、theta 级数 Jacobi sn/cn/dn、阶数方程与逆 sc（ellip 原型，v0.4.66）"),
@@ -173,13 +173,13 @@ add("多项式、插值、拟合", [
     ("makima",    "interp.grid.interp1 / interp.grid.spline（makima）", "done", ["spline"]),  # B 类
     ("spline/pchip","interp.grid.spline",      "done", ["spline"]),
     ("interp2",   "interp.grid.interp2",       "done", ["spline"]),
-    ("griddata",  "interp.scattered.griddata", "later", ["delaunay"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
+    ("griddata",  "interp.scattered.griddata", "done", ["delaunay"]),
     ("lsqcurvefit","fit.nonlinear.lsqcurvefit","done", ["lsq", "expr"]),
 ])
 add("微积分与 ODE", [
     ("ode45",     "ode.ivp.solve",             "done", ["rk", "expr"]),
     ("ode23",     "ode.ivp.solve（method）",   "done", ["rk", "expr"]),
-    ("ode15s",    "ode.ivp.solve（stiff）",    "later", ["stiff", "expr"]),  # 推迟到 v0.5 之后（作者 2026-12-15）
+    ("ode15s",    "ode.ivp.solve（ode15s）",    "done", ["stiff", "expr"]),
     ("integral",  "calculus.quadrature.integral","done", ["quad", "expr"]),
     ("integral2", "calculus.quadrature.integral2","done", ["quad", "expr"]),
     ("trapz",     "calculus.quadrature.trapz", "done", ["sum"]),
@@ -255,12 +255,12 @@ def main():
 
     # ---- markdown --------------------------------------------------------
     done = sum(1 for t in T if t[3] == "done")
-    V05 = [t for t in T if t[3] != "later"]      # the v0.5 targets
+    active = [t for t in T if t[3] != "later"]      # targets included so far
     LATER = [t for t in T if t[3] == "later"]
     out = []
-    out.append(f"v0.5 的目标共 {len(V05)} 个 MATLAB 函数，已覆盖 {done} 个（{round(100*done/len(V05))}%），"
+    out.append(f"v0.5.0 发布时的 111 项加上后续完成项，当前共 {len(active)} 个 MATLAB 函数，已覆盖 {done} 个（{round(100*done/len(active))}%），"
                f"由 {len(_done_ops(T))} 个 AEOI 算子提供。"
-               f"另有 {len(LATER)} 个（{'、'.join(t[1] for t in LATER)}）推迟到 v0.5 之后（作者 2026-12-15），仍列在清单里，不计入上面的数。"
+               + (f"后续仍有 {len(LATER)} 项待做（{'、'.join(t[1] for t in LATER)}）。" if LATER else "") +
                f"共享内核 {len(KERNELS)} 个：已有 {sum(k[1]=='done' for k in KERNELS)}，"
                f"待从算子中抽出 {sum(k[1]=='extract' for k in KERNELS)}，待新写 {sum(k[1]=='new' for k in KERNELS)}，"
                f"推迟 {sum(k[1]=='later' for k in KERNELS)}。"
@@ -280,19 +280,19 @@ def main():
         out.append(f"| {layer['m:'+m]} | {cat} | {m} | `{op}` | {ST[st]} | {dd} |")
     out.append("")
     cats = defaultdict(lambda: [0, 0])
-    for cat, m, op, st, d in V05:
+    for cat, m, op, st, d in active:
         cats[cat][0] += 1; cats[cat][1] += st == "done"
     out.append("| 类别 | 目标 | 已覆盖 |")
     out.append("|---|---|---|")
     for c, (a, b) in cats.items():
         out.append(f"| {c} | {a} | {b} |")
-    out.append(f"| 合计 | {len(V05)} | {done}（{round(100*done/len(V05))}%） |")
+    out.append(f"| 合计 | {len(active)} | {done}（{round(100*done/len(active))}%） |")
     open(os.path.join(HERE, "layers.md"), "w").write("\n".join(out) + "\n")
     # short summary for spec 12.3 (the full tables stay in layers.md)
     summ = [out[0], "| 类别 | 目标 | 已覆盖 |", "|---|---|---|"]
     for c, (a, b) in cats.items():
         summ.append(f"| {c} | {a} | {b} |")
-    summ.append(f"| 合计 | {len(V05)} | {done}（{round(100*done/len(V05))}%） |")
+    summ.append(f"| 合计 | {len(active)} | {done}（{round(100*done/len(active))}%） |")
     open(os.path.join(HERE, "summary.md"), "w").write("\n".join(summ) + "\n")
 
     # ---- mermaid -------------------------------------------------------
@@ -378,7 +378,7 @@ def main():
                f"{len(mine)} 个算子（覆盖本类 {nf} / {sum(1 for t in T if t[0] == cat and t[3] != 'later')} 个目标函数），用到 {len(ks)} 个内核。单独的文件：[`deps/{fn}`](deps/{fn})", "",
                "```mermaid"] + g + ["```", ""]
     open(os.path.join(HERE, "deps.md"), "w").write("\n".join(md))
-    print(f"{len(V05)} v0.5 targets ({len(LATER)} later), {done} done; {len(KERNELS)} kernels; max layer {max(layer.values())}")
+    print(f"{len(active)} active targets ({len(LATER)} later), {done} done; {len(KERNELS)} kernels; max layer {max(layer.values())}")
 
 
 if __name__ == "__main__":

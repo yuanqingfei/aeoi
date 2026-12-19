@@ -626,6 +626,14 @@ def m_lsqcurvefit_p0_effective_wrong(r):   # mis-echo the effective initial poin
         r["p0_effective"][0] = r["p0_effective"][0] + 1.0
 
 
+def m_griddata_values(r):
+    r["vq"] = [x + 1 if x is not None else 0 for x in r["vq"]]
+
+
+def m_griddata_count(r):
+    r["outside_count"] += 1
+
+
 def m_bmd_selected_wrong(r):               # report a different selected model
     cur = r.get("selected_model")
     r["selected_model"] = "Lin" if cur != "Lin" else "Power"
@@ -934,6 +942,16 @@ def m_integral2_inner_tol_not_tightened(r):  # inner integrals at the outer tole
     t = r["tolerances"]
     t["inner_rel_tol"] = t["rel_tol"]
     t["inner_abs_tol"] = t["abs_tol"]
+
+
+def m_ode15s_no_rhs(r):
+    if r.get("method") == "ode15s":
+        r["stats"]["n_rhs_evals"] = 0
+
+
+def m_ode15s_shifted_output(r):
+    if r.get("method") == "ode15s":
+        r["y"]["data"][-1] += 1.0
 
 
 def m_ode23_labelled_ode45(r):               # method echo lost: always reports the default
@@ -1536,6 +1554,8 @@ MUTANTS = {
     "lsqcurvefit_bounds_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_bounds_wrong),
     "lsqcurvefit_lambda_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_lambda_wrong),
     "lsqcurvefit_p0_effective_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_p0_effective_wrong),
+    "griddata_values": ("interp.scattered.griddata", m_griddata_values),
+    "griddata_count": ("interp.scattered.griddata", m_griddata_count),
     "bmd_selected_wrong": ("stats.doseresponse.bmd", m_bmd_selected_wrong),
     "bmd_bmd_wrong": ("stats.doseresponse.bmd", m_bmd_bmd_wrong),
     "bmd_bmdl_wrong": ("stats.doseresponse.bmd", m_bmd_bmdl_wrong),
@@ -1567,6 +1587,8 @@ MUTANTS = {
     "integral2_sign_dropped": ("calculus.quadrature.integral2", m_integral2_sign_dropped),
     "integral2_estimate_hidden": ("calculus.quadrature.integral2", m_integral2_estimate_hidden),
     "integral2_inner_tol_not_tightened": ("calculus.quadrature.integral2", m_integral2_inner_tol_not_tightened),
+    "ode15s_no_rhs": ("ode.ivp.solve", m_ode15s_no_rhs),
+    "ode15s_shifted_output": ("ode.ivp.solve", m_ode15s_shifted_output),
     "ode23_labelled_ode45": ("ode.ivp.solve", m_ode23_labelled_ode45),
     "spline_coefs_lowest_first": ("interp.grid.spline", m_spline_coefs_lowest_first),
     "spline_derivative_scaled": ("interp.grid.spline", m_spline_derivative_scaled),

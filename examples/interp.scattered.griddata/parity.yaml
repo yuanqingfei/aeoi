@@ -1,0 +1,15 @@
+operator: interp.scattered.griddata
+references:
+  - {engine: scipy, role: dev_reference, status: active, note: "scipy.interpolate.griddata on unique triangulations"}
+  - {engine: fractions, role: truth, status: active, note: "nearest ties by exact distance"}
+runner: "cargo test --release -p aeoi-numeric --test parity_griddata"
+tolerance_class: T1
+compare:
+  vq: "absolute error <= 1e-12 max |v|, null positions match exactly"
+conformance_compare:
+  vq: "same as parity, check exact node recovery and nearest distance"
+  echoed: "method, outside_count"
+case_families:
+  - {name: "scattered / random", n: 5}
+  - {name: "nearest / ties / singleton", n: 3}
+  - {name: "collinear / duplicates / shape", n: 3}

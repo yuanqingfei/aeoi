@@ -66,7 +66,7 @@ fn ode_example() {
     let op = "ode.ivp.solve";
     let dir = format!("examples/{op}");
     let rf = read(&format!("{dir}/reference.python-control.json"));
-    for (rq, rs, rtol, atol) in [("request.json", "response.success.json", 1e-8, 1e-6), ("request.ode23.json", "response.ode23.json", 1e-6, 1e-9), ("request.vdp.json", "response.vdp.json", 1e-3, 1e-6)] {
+    for (rq, rs, rtol, atol) in [("request.json", "response.success.json", 1e-8, 1e-6), ("request.ode15s.json", "response.ode15s.json", 1e-6, 1e-9), ("request.ode23.json", "response.ode23.json", 1e-6, 1e-9), ("request.vdp.json", "response.vdp.json", 1e-3, 1e-6)] {
         let req = read(&format!("{dir}/{rq}"));
         let env = call(op, &req);
         assert!(env["status"] == "ok" || env["status"] == "ok_with_warnings", "{rq}: {}", env["error"]);
@@ -79,7 +79,7 @@ fn ode_example() {
         let atol = req.get("atol").and_then(|v| v.as_f64()).unwrap_or(atol);
         let d = got.iter().zip(&want).map(|(a, b)| (a - b).abs() / (atol + rtol * b.abs())).fold(0.0, f64::max);
         assert!(d <= 10.0, "{rq}: vs scipy RK45/RK23 {d:.3e} × tol");
-        assert_eq!(env["result"]["method"], if rq == "request.ode23.json" { "ode23" } else { "ode45" }, "{rq}: method echo");
+        assert_eq!(env["result"]["method"], if rq == "request.ode15s.json" { "ode15s" } else if rq == "request.ode23.json" { "ode23" } else { "ode45" }, "{rq}: method echo");
     }
     // v0.4.47: ode23 at rtol 1e-6 over 15 s: the actual global error (3.2e-6) is ~300× the tolerance; the a-posteriori
     // estimate (2.9e-6) sees it and the result is flagged, exactly like the reference RK23 would be
@@ -897,6 +897,20 @@ fn spline_example() {
     assert_eq!(e["error"]["code"], "E.VALIDATION.OPTION_CONFLICT");
     assert_eq!(e["error"]["details"]["conflicting_fields"], serde_json::json!(["method", "end_slopes"]));
     assert_eq!(e["error"]["remediation"].as_array().unwrap().len(), 3, "two patches and ask_user (F-8 (b))");
+}
+
+#[test]
+fn griddata_example() {
+    let op = "interp.scattered.griddata";
+    let dir = format!("examples/{op}");
+    for (rq, rs) in [("request.json", "response.success.json"), ("request.nearest.json", "response.nearest.json")] {
+        let env = call(op, &read(&format!("{dir}/{rq}")));
+        assert_eq!(env["status"], "ok", "{rq}: {}", env["error"]);
+        assert_hash_on_same_platform(&env, &read(&format!("{dir}/{rs}")), op);
+    }
+    let e = call(op, &read(&format!("{dir}/request.error.json")));
+    assert_eq!(e["error"]["code"], "E.VALIDATION.GRID");
+    assert!(e["error"]["remediation"].is_object() || e["error"]["remediation"].is_array());
 }
 
 /// v0.4.48: interp2 — request.json (peaks on a 7 × 7 grid, linear, scattered points), request.grid.json (spline,

@@ -106,11 +106,12 @@
     "method": {
       "enum": [
         "ode45",
-        "ode23"
+        "ode23",
+        "ode15s"
       ],
       "default": "ode45",
       "x-aeoi-provenance": "convention",
-      "description": "ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）"
+      "description": "ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）或 ode15s（刚性显式形式 ODE，1–5 阶隐式 NDF/BDF）"
     }
   },
   "x-aeoi-shape-constraints": [

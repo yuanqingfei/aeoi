@@ -1,0 +1,39 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "interp.scattered.griddata",
+  "operator_version": "0.4.0",
+  "case_family": "duplicates",
+  "request": {
+    "x": [
+      1,
+      1,
+      2
+    ],
+    "y": [
+      1,
+      1,
+      1
+    ],
+    "v": [
+      3,
+      4,
+      5
+    ],
+    "xq": [
+      1,
+      3
+    ],
+    "yq": [
+      2,
+      0
+    ],
+    "method": "nearest"
+  },
+  "reference_env": {
+    "engine": "scipy.interpolate.griddata, fractions.Fraction",
+    "scipy": "1.12.0",
+    "numpy": "1.26.3",
+    "note": "NOT MATLAB output"
+  },
+  "expected_error": "E.VALIDATION.GRID"
+}

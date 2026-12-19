@@ -501,15 +501,15 @@ V48="0.4.0"
 EXPR={"type":"string","minLength":1,"maxLength":10000,"description":"AEOI 表达式（3.15）：+ − * / ^、括号、数字、已声明的名字、t、常数 pi，以及固定函数表"}
 NAME={"type":"string","pattern":"^[A-Za-z_][A-Za-z0-9_]*$"}
 ode=man("ode.ivp.solve","Initial value problem for ODEs","求解常微分方程组的初值问题 dy/dt = f(t, y)，y(t0) = y0。右端 f 用 AEOI 表达式语言写（3.15），状态与参数用名字声明，不按下标引用。显式 Runge–Kutta：Dormand–Prince 5(4)（与 MATLAB ode45、scipy RK45 同一方法），自适应步长按 rtol/atol 控制，输出点用 4 阶稠密输出。并用 10 倍更严的容差重解一遍，报告估计的全局误差。","analysis",["ode","ivp","simulation","runge-kutta"],
- ["states 为不重复的名字，rhs 与之一一对应（第 i 个表达式是 d(states[i])/dt）","initial 给出每个状态的初值","t_span = [t0, tf]，tf ≠ t0；tf < t0 时反向积分","t_eval 在区间内、沿积分方向单调；与 n_out 二选一","非刚性问题；刚性问题会给 W.NUMERICAL.STIFF_PROBLEM"],
- ["刚性问题的高效求解（需要隐式方法，将来作为同一算子的另一方法登记，3.14）","事件检测（过零停止）","微分代数方程（DAE）","带时滞的方程（DDE）","随机微分方程"],
+ ["states 为不重复的名字，rhs 与之一一对应（第 i 个表达式是 d(states[i])/dt）","initial 给出每个状态的初值","t_span = [t0, tf]，tf ≠ t0；tf < t0 时反向积分","t_eval 在区间内、沿积分方向单调；与 n_out 二选一","显式 RK 适合非刚性问题，刚性问题可选 ode15s"],
+ ["质量矩阵","事件检测（过零停止）","微分代数方程（DAE）","带时滞的方程（DDE）","随机微分方程"],
  "Dormand–Prince 5(4)，FSAL，系数与 scipy.integrate.RK45 相同（10.18 OD-3 列出）。误差：err = RMS_i(h·Σ_j E_j K_ji / (atol + rtol·max(|y_i|, |y_new,i|)))；err < 1 接受。步长因子：接受时 min(10, 0.9·err^{−1/5})（err = 0 时 10；刚被拒过的步不放大），拒绝时 max(0.2, 0.9·err^{−1/5})；右端出现非有限值的试探步按拒绝处理（因子 0.2）。最小步长 10·|nextafter(t) − t|。初始步长：Hairer–Nørsett–Wanner II.4 的经验算法（与 scipy select_initial_step 相同）。输出点：落在 (t_old, t] 内的点用该步的 4 阶稠密输出（Shampine P 矩阵）求值，t0 处即 y0。全局误差估计：同一方法以 rtol/10、atol/10 重解，在输出点上比较。刚性检测：Hairer DOPRI5 的 h·λ 估计连续 15 步 > 3.25",
  [{"type":"paper","cite":"J. R. Dormand, P. J. Prince, A family of embedded Runge-Kutta formulae, J. Comput. Appl. Math. 6(1), 1980","doi":"10.1016/0771-050X(80)90013-3"},
   {"type":"paper","cite":"L. F. Shampine, Some practical Runge-Kutta formulas, Math. Comp. 46(173), 1986","doi":"10.1090/S0025-5718-1986-0815836-3"},
   {"type":"textbook","cite":"E. Hairer, S. P. Nørsett, G. Wanner, Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd ed., Springer 1993, §II.4（步长控制、初始步长）与 §IV.2（DOPRI5 刚性检测）"}],
- "ode::dopri54 (explicit Runge-Kutta, adaptive)","T4",{"max_states":1000,"max_steps":1000000,"max_output_points":100000,"max_output_values":1000000,"global_error_refinement":10,"tolerance_consistency_factor":100},
+ "rk::explicit_rk + stiff::bdf (adaptive RK or NDF/BDF)","T4",{"max_states":1000,"max_steps":1000000,"max_output_points":100000,"max_output_values":1000000,"global_error_refinement":10,"tolerance_consistency_factor":100},
  ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.SHAPE","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.VALIDATION.OPTION_CONFLICT","E.VALIDATION.NON_FINITE","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.STEP_SIZE_TOO_SMALL","E.RESOURCE.COMPUTE_LIMIT","E.RESOURCE.OUTPUT_TOO_LARGE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],
- ["W.NUMERICAL.STIFF_PROBLEM"],sparse={},ver=V48,backend=BACK_NUM("ode::dopri54"))
+ ["W.NUMERICAL.STIFF_PROBLEM"],sparse={},ver=V48,backend=BACK_NUM("rk::explicit_rk + stiff::bdf"))
 ode_in=ins("ode.ivp.solve",{"states":{"type":"array","items":NAME,"minItems":1,"maxItems":1000,"uniqueItems":True},
  "rhs":{"type":"array","items":EXPR,"minItems":1,"maxItems":1000},
  "params":{"type":"object","propertyNames":{"pattern":"^[A-Za-z_][A-Za-z0-9_]*$"},"additionalProperties":{"type":"number"}},
@@ -1634,13 +1634,18 @@ DESC.update({"stats.describe.cov":{"x":"数据：[n, p]（行是观测、列是�
 
 # ---- v0.4.47 (batch 15): ode.ivp.solve method = "ode23" (TG-1), calculus.quadrature.integral2 (layer 2)
 V447="0.4.0"
-ode_in["properties"]["method"]={"enum":["ode45","ode23"],"default":"ode45","x-aeoi-provenance":"convention","description":"ode45（缺省）：Dormand–Prince 5(4)；ode23：Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23），三阶 Hermite 稠密输出，不做刚性检测"}
-ode_out["properties"]["method"]={"enum":["ode45","ode23"],"description":"实际使用的方法（回显）"}
+ode_in["properties"]["method"]={"enum":["ode45","ode23","ode15s"],"default":"ode45","x-aeoi-provenance":"convention","description":"ode45（缺省）：Dormand–Prince 5(4)；ode23：Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23），三阶 Hermite 稠密输出，不做刚性检测"}
+ode_out["properties"]["method"]={"enum":["ode45","ode23","ode15s"],"description":"实际使用的方法（回显）"}
 ode_out["required"]=ode_out["required"]+["method"]
 ode["description"]=ode["description"]+" method = \"ode23\"（v0.4.47）改用 Bogacki–Shampine 3(2)（= MATLAB ode23、scipy RK23）：同一个显式 Runge–Kutta 内核与步长控制，误差指数 −1/3，三阶 Hermite 稠密输出；适合宽松容差，不做刚性检测。"
 ode["provenance"]["references"]=ode["provenance"]["references"]+[{"type":"paper","cite":"P. Bogacki, L. F. Shampine, A 3(2) pair of Runge-Kutta formulas, Appl. Math. Lett. 2(4), 1989","doi":"10.1016/0893-9659(89)90079-7"}]
 ode["provenance"]["algorithm"]=ode["provenance"]["algorithm"]+" method = ode23：Bogacki–Shampine 3(2)，系数与 scipy.integrate.RK23 相同（10.18 OD-2a），同一内核与步长控制，误差指数 −1/3、初始步长幂 1/3，稠密输出 y_old + h·Q·[x, x², x³]，不做刚性检测。"
-DESC["ode.ivp.solve"]["method"]="ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）"
+DESC["ode.ivp.solve"]["method"]="ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）或 ode15s（刚性显式形式 ODE，1–5 阶隐式 NDF/BDF）"
+ode["description"]+=" method=ode15s 适合刚性显式形式 ODE（1–5 阶隐式 NDF/BDF，前向自动微分雅可比，不支持 DAE）。"
+ode["provenance"]["algorithm"]+=" ode15s 采用准等步长 1–5 阶 NDF/BDF、修正 Newton 与共享 LU，按后向差分多项式输出（OD-2b）。"
+ode["provenance"]["references"].append({"type":"paper","cite":"Shampine & Reichelt, The MATLAB ODE Suite, 1997","doi":"10.1137/S1064827594276424"})
+ode_in["properties"]["method"]["description"]+="；ode15s：刚性显式形式 ODE 的隐式 NDF/BDF 法"
+
 EXPR_X={"type":"string","minLength":1,"maxLength":10000}
 YLIM={"anyOf":[{"type":"number"},{"enum":["Inf","-Inf"]},dict(EXPR_X,description="外层变量的表达式（3.15），如 \"x^2\"、\"sqrt(1 - x^2)\"")]}
 i2=man("calculus.quadrature.integral2","Double integral over a planar region","二重积分 ∫_{xa}^{xb} ∫_{ya(x)}^{yb(x)} f(x, y) dy dx（= MATLAB integral2 的 'iterated' 方法）。f 用 3.15 表达式写；x 的积分限是数或 ±Inf，y 的积分限可以是数、±Inf 或外层变量的表达式（非矩形区域）。外层与内层都用 integral 的全局自适应 Gauss–Kronrod (7, 15) 与变量替换（同一内核）；内层容差为外层的 1/10，内层误差估计积分后计入报告的误差。缺省 rel_tol = 1e-6、abs_tol = 1e-10（同 MATLAB integral2，比本规范 integral 的缺省宽）。达不到容差时报错并给出当前估计。","analysis",["integral","double-integral","quadrature","calculus"],
@@ -2304,6 +2309,21 @@ DESC.update({"stats.doseresponse.bmd":{
  "lof_threshold":"lack-of-fit p 值门限（缺省 0.1）；只有 p > 该值的模型可入选",
  "confidence_level":"BMDL/BMDU 的单侧置信水平（缺省 0.95）"}})
 
+# 10.98: 2-D scattered interpolation
+GD="interp.scattered.griddata"
+gd_man=man(GD,"2-D scattered interpolation","二维散点插值 griddata。给定互异散点 (x,y) 和值 v，在成对的查询坐标 (xq,yq) 上做分片线性插值或最近邻插值。","analysis",["interpolation","griddata","Delaunay","nearest"],
+ ["x、y、v 等长，xq、yq 等长","linear 至少三个不共线点"],["三维散点","自然邻域与三次插值"],
+ "按坐标字典序增量构造 Delaunay 网，精确整数谓词，重心坐标插值；nearest 比较精确距离平方，同距取最小输入下标。",
+ [{"type":"paper","cite":"D. F. Watson, Computing the n-dimensional Delaunay tessellation with application to Voronoi polytopes, Computer Journal 24 (1981)"}],
+ "kernels::delaunay","T1",{"max_points":512,"max_queries":4096},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.GRID","E.VALIDATION.SHAPE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],[],sparse={},ver=V53,backend=BACK_NUM("kernels::delaunay"))
+gd_names=["x","y","v","xq","yq"]
+gd_props={k:{"type":"array","items":{"type":"number"},"minItems":1,"maxItems":4096 if k.endswith("q") else 512,"x-aeoi-provenance":"supplied"} for k in gd_names}
+gd_method={"type":"string","enum":["linear","nearest"]}
+gd_in=ins(GD,dict(gd_props,method=dict(gd_method,default="linear",**{"x-aeoi-provenance":"convention"})),gd_names,ver=V53)
+gd_out=outs(GD,{"vq":{"type":"array","items":{"type":["number","null"]}},"method":gd_method,"outside_count":{"type":"integer","minimum":0}},["vq","method","outside_count"],ver=V53)
+B3[GD]=(gd_man,gd_in,gd_out)
+DESC[GD]=dict(zip(gd_names+["method"],["散点横坐标","散点纵坐标","各散点的值","查询横坐标","查询纵坐标","linear（缺省，凸包外 null）或 nearest（同距取输入最早者）"]))
 ALL_OPS={"control.lti.bode":(bode,bode_in,bode_out),"control.lti.step":(step,step_in,step_out),"control.design.lqr":(lqr,lqr_in,lqr_out)}|B2|B3
 for op,props in DESC.items():
     for (m_,i_,o_) in [ALL_OPS[op]]:
@@ -2356,7 +2376,7 @@ RECEIPT={
  "control.lti.pade":{"method_id":"aeoi:pade:golub-van-loan-11.3.1","assumptions":[A("delay","delay 由调用方给出，不是假设值","caller"),A("order","阶次由调用方给出，不是假设值","caller"),A("diagonal","只做 [N/N] 对角近似","validation"),A("approximation","结果逼近 e^{-θs}，逼近误差在 approximation，不在系数舍入界里","validation")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["taylor_matched","dc_is_one","all_finite"]},
 }
-RECEIPT["ode.ivp.solve"]={"method_id":"aeoi:ode:dopri54","assumptions":[A("model","states、rhs、params、initial 准确描述要解的方程","caller"),A("expressions","每个 rhs 是合法的 AEOI 表达式，只引用已声明的名字（3.15）","error:E.VALIDATION.EXPRESSION"),A("smooth_nonstiff","f 在积分区间上足够光滑、问题非刚性","warning:W.NUMERICAL.STIFF_PROBLEM"),A("finite_rhs","f 在解经过的点上有限","error:E.NUMERICAL.NON_FINITE_EVALUATION"),A("tolerance_is_local","rtol/atol 控制每步的局部误差；全局误差可能更大，由重解估计","validation")],
+RECEIPT["ode.ivp.solve"]={"method_id":"aeoi:ode:adaptive","assumptions":[A("model","states、rhs、params、initial 准确描述要解的方程","caller"),A("expressions","每个 rhs 是合法的 AEOI 表达式，只引用已声明的名字（3.15）","error:E.VALIDATION.EXPRESSION"),A("smooth_nonstiff","f 在积分区间上足够光滑，显式 RK 要求问题非刚性","warning:W.NUMERICAL.STIFF_PROBLEM"),A("finite_rhs","f 在解经过的点上有限","error:E.NUMERICAL.NON_FINITE_EVALUATION"),A("tolerance_is_local","rtol/atol 控制每步的局部误差；全局误差可能更大，由重解估计","validation")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","tolerance_consistent"]}
 RECEIPT["signal.spectral.fft"]={"method_id":"aeoi:fft:kernels-mixed-radix","assumptions":[A("finite","所有输入数值有限","error:E.VALIDATION.NON_FINITE"),A("uniform_sampling","x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释","caller"),A("conventions","符号、归一化、单双边、频率轴顺序按请求或规范默认","validation"),A("periodic_extension","DFT 把 x 视为周期 n 的序列；截断或补零改变频谱（泄漏），不是误差","caller")],
    "exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["parseval","dft_spot_check","all_finite"]}
@@ -2503,6 +2523,7 @@ RECEIPT["control.lti.nyquist"]={"method_id":"aeoi:nyquist:freqresp-pipeline+clos
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["all_finite","frequencies_strictly_increasing","winding_consistent"]}
 RECEIPT["control.lti.dcgain"]={"method_id":"aeoi:dcgain:exact-cancellation-or-lu+zpk-limit","assumptions":LTI_A+[A("no_cancel","不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点","validation"),A("pole_at_s0","s0 处未对消的极点给 ±Inf","warning:W.DOMAIN.INFINITE_DC_GAIN"),A("indeterminate","0/0 给 NaN","warning:W.DOMAIN.UNDEFINED_DC_GAIN")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","freqresp_agrees"]}
+RECEIPT[GD]={"method_id":"aeoi:griddata:exact-delaunay-or-nearest","assumptions":[A("geometry","散点互异，线性插值点不全共线","error:E.VALIDATION.GRID"),A("metric","坐标使用同一欧氏度量","caller")],"exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["local_bounds"]}
 RECEIPT["stats.doseresponse.bmd"]={"method_id":"aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood","assumptions":[
   A("data","dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）","validation"),
   A("model_form","候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）","caller"),
@@ -2536,6 +2557,7 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "linalg.decomp.eig":{"residual_small":"full","orthonormal":"full"},
  "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"},
  "optim.lsq.lsqnonlin":{"residual_small":"full","feasible":"full","all_finite":"full"},"fit.nonlinear.lsqcurvefit":{"residual_small":"full","feasible":"full","all_finite":"full"},"optim.lsq.lsqlin":{"kkt":"full","residual_matches":"full","all_finite":"full"}})
+COVERAGE[GD]={"local_bounds":"full"}
 COVERAGE["stats.doseresponse.bmd"]={"bmd_found":"full","lof_pass":"full","selection_consistent":"full","all_finite":"full"}
 # v0.3.6 E-13: result fields that are not usable when a post-condition fails (listed in receipt.evidence.unreliable).
 GUARDS={"control.analysis.ctrb_obsv":{"pbh_agrees_ctrb":["/ctrb/rank","/ctrb/full_rank","/minimal"],"pbh_agrees_obsv":["/obsv/rank","/obsv/full_rank","/minimal"]},
@@ -2581,6 +2603,7 @@ GUARDS["nonlinear.system.fsolve"]={"newton_step_small":["/x","/solution"]}
 GUARDS["optim.lsq.lsqnonlin"]={"residual_small":["/x","/solution","/residual","/resnorm","/active_bounds","/lambda"],"feasible":["/x","/bounds_used","/active_bounds"],"all_finite":["/x","/residual","/resnorm"]}
 GUARDS["fit.nonlinear.lsqcurvefit"]={"residual_small":["/x","/solution","/residual","/resnorm","/yfit","/active_bounds","/lambda"],"feasible":["/x","/bounds_used","/active_bounds"],"all_finite":["/x","/residual","/resnorm","/yfit"]}
 GUARDS["optim.lsq.lsqlin"]={"kkt":["/x","/lambda"],"residual_matches":["/x","/resnorm","/residual"],"all_finite":["/x","/resnorm","/residual"]}
+GUARDS[GD]={"local_bounds":["/vq"]}
 GUARDS["stats.doseresponse.bmd"]={"bmd_found":["/bmd"],"lof_pass":["/selected_model","/models","/bmd"],"selection_consistent":["/selected_model","/selection","/models"],"all_finite":["/bmd","/bmdl","/bmdu","/models"]}
 
 GUARDS["signal.design.fir1"]={"all_finite":["/b"],"linear_phase":["/b"],"passband_gain":["/b"]}
@@ -2898,6 +2921,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_72: m["version"]=EXTRA_BUMP_72[op](m["version"])
     if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     if op in EXTRA_BUMP_75: m["version"]=EXTRA_BUMP_75[op](m["version"])
+    if op=="ode.ivp.solve": m["version"]=_bump_minor_reset(m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

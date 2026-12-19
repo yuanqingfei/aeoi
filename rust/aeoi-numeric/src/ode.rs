@@ -1,4 +1,4 @@
-//! ode.ivp.solve — explicit Runge–Kutta for dy/dt = f(t, y) (spec 10.18, v0.4.8): Dormand–Prince 5(4) (method
+//! ode.ivp.solve — implicit NDF/BDF (ode15s) or explicit Runge–Kutta for dy/dt = f(t, y) (spec 10.18, v0.4.8): Dormand–Prince 5(4) (method
 //! "ode45", default) or Bogacki–Shampine 3(2) (method "ode23", v0.4.47, OD-2a; same kernel, RI-1).
 //!
 //! The right-hand side is a list of AEOI expressions (spec 3.15) over named states and parameters. The
@@ -48,6 +48,7 @@ pub struct In {
     max_step: f64,
     first_step: Option<f64>,
     ode23: bool,
+    stiff: bool,
 }
 
 fn obj_keys(v: &Value) -> Map<String, Value> {
@@ -147,7 +148,7 @@ impl Operator for OdeIvp {
         }
         let n = states.len();
         let ode23 = args.get("method").and_then(|v| v.as_str()) == Some("ode23");
-        Ok((In { model: Model { rhs, n, params: pvals }, states, y0, t0, tf, t_eval, rtol, atol, max_step, first_step, ode23 }, Vec::new()))
+        Ok((In { model: Model { rhs, n, params: pvals }, states, y0, t0, tf, t_eval, rtol, atol, max_step, first_step, ode23, stiff: args["method"] == "ode15s" }, Vec::new()))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -156,18 +157,37 @@ impl Operator for OdeIvp {
         let cfac = self.meta.manifest["limits"]["tolerance_consistency_factor"].as_f64().unwrap();
         let fail = |f: Fail, what: &str| -> OpError {
             match f {
-                Fail::NonFiniteAtStart(t) => OpError::new("E.NUMERICAL.NON_FINITE_EVALUATION", format!("右端在初始点 t = {t} 处不是有限值（NaN 或 Inf）。"), "检查 rhs 在初值处是否有除零、log 或 sqrt 的负参数。").path("/rhs").detail("t", json!(t)),
+                Fail::NonFiniteAtStart(t) => OpError::new("E.NUMERICAL.NON_FINITE_EVALUATION", format!("右端或雅可比在初始点 t = {t} 处不是有限值（NaN 或 Inf）。"), "检查 rhs 在初值处是否有除零、log 或 sqrt 的负参数。").path("/rhs").detail("t", json!(t)),
                 Fail::StepTooSmall { t, h, last_non_finite } => {
                     let why = if last_non_finite { "最后一次试探步里右端出现了 NaN/Inf（如 sqrt 或 log 的参数变负）" } else { "解可能在这里发散（有限时间爆破）或出现奇点，或问题极度刚性" };
                     OpError::new(if last_non_finite { "E.NUMERICAL.NON_FINITE_EVALUATION" } else { "E.NUMERICAL.STEP_SIZE_TOO_SMALL" }, format!("{what}在 t = {t} 处步长缩到 {h:e} 仍不能满足容差：{why}。"), "检查模型在这个时刻附近的行为；缩短 t_span 到这之前，或放宽容差。")
                         .path("/t_span").detail("t", json!(t)).detail("h", json!(h)).detail("non_finite_rhs", json!(last_non_finite))
                 }
-                Fail::StepLimit { t, steps } => OpError::new("E.RESOURCE.COMPUTE_LIMIT", format!("{what}走到 t = {t} 时已用 {steps} 步，超过上限 {max_steps}。问题可能是刚性的（显式方法要用极小步长）。"), "缩短 t_span、放宽容差；刚性问题需要隐式方法（本算子暂未提供）。").path("/t_span").detail("t", json!(t)).detail("steps", json!(steps)),
+                Fail::StepLimit { t, steps } => OpError::new("E.RESOURCE.COMPUTE_LIMIT", format!("{what}走到 t = {t} 时已用 {steps} 步，超过上限 {max_steps}。问题可能是刚性的（显式方法要用极小步长）。"), "缩短 t_span、放宽容差；刚性问题可选 method=ode15s。").path("/t_span").detail("t", json!(t)).detail("steps", json!(steps)),
                 Fail::Cancelled(e) => e,
             }
         };
         let tb: &Tableau = if i.ode23 { &BS32 } else { &DOPRI54 };
-        let solve = |rtol: f64, atol: f64, first: Option<f64>| { let mut vars = Vec::with_capacity(1 + i.model.n + i.model.params.len()); explicit_rk(tb, &mut |t, y, out| i.model.f(t, y, out, &mut vars), i.model.n, &i.y0, i.t0, i.tf, &i.t_eval, rtol, atol, i.max_step, first, max_steps, &|| ctx.check()) };
+        let solve = |rtol: f64, atol: f64, first: Option<f64>| {
+            let n = i.model.n;
+            let mut vars = Vec::with_capacity(1 + n + i.model.params.len());
+            if i.stiff {
+                let mut seed = vec![None; 1 + n + i.model.params.len()];
+                for k in 0..n { seed[1 + k] = Some(k); }
+                let mut jac = |t: f64, y: &[f64], out: &mut [f64]| {
+                    let mut values = vec![t];
+                    values.extend_from_slice(y);
+                    values.extend_from_slice(&i.model.params);
+                    for (expr, row) in i.model.rhs.iter().zip(out.chunks_exact_mut(n)) {
+                        let (_, grad) = crate::expr::eval_grad(expr, &values, &seed, n);
+                        row.copy_from_slice(&grad);
+                    }
+                    out.iter().all(|x| x.is_finite())
+                };
+                return aeoi_core::kernels::stiff::bdf(&mut |t, y, out| i.model.f(t, y, out, &mut vars), &mut jac,
+                    n, &i.y0, i.t0, i.tf, &i.t_eval, rtol, atol, i.max_step, first, max_steps, &|| ctx.check());
+            }
+            explicit_rk(tb, &mut |t, y, out| i.model.f(t, y, out, &mut vars), i.model.n, &i.y0, i.t0, i.tf, &i.t_eval, rtol, atol, i.max_step, first, max_steps, &|| ctx.check()) };
         let sol = solve(i.rtol, i.atol, i.first_step).map_err(|f| fail(f, ""))?;
         // global error: the same method with rtol/refine, atol/refine at the same output points
         let fine = solve(i.rtol / refine, i.atol / refine, None);
@@ -201,7 +221,7 @@ impl Operator for OdeIvp {
             "t": {"dtype": "f64", "shape": [nout], "data": i.t_eval.iter().map(|v| num(*v)).collect::<Vec<_>>()},
             "y": {"dtype": "f64", "shape": [n, nout], "data": ymat},
             "states": i.states,
-            "method": if i.ode23 { "ode23" } else { "ode45" },
+            "method": if i.stiff { "ode15s" } else if i.ode23 { "ode23" } else { "ode45" },
             "stats": {"n_steps": sol.n_steps, "n_rejected": sol.n_rejected, "n_rhs_evals": sol.n_rhs},
             "tolerance": {"rtol": i.rtol, "atol": i.atol},
             "global_error": if fine_ok { json!({"max_abs": max_abs.iter().map(|v| num(*v)).collect::<Vec<_>>(), "max_scaled": num(max_scaled), "method": format!("同一方法以 rtol/{refine}、atol/{refine} 重解，在输出点上比较")}) } else { Value::Null }
@@ -212,7 +232,7 @@ impl Operator for OdeIvp {
                          "definition": format!("max_{{i,k}} |y − y_fine| / (atol + rtol·|y|)，y_fine 以 rtol/{refine}、atol/{refine} 重解；≤ {cfac} 记为 tolerance_consistent")},
             "condition": {"stiffness_detected_at": sol.stiff_at.map(num).unwrap_or(Value::Null)},
             "error_estimate": {"y_abs_max": if fine_ok { num(max_abs.iter().cloned().fold(0.0, f64::max)) } else { Value::Null },
-                               "basis": if i.ode23 { "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（Bogacki–Shampine 3(2)：更严的解本身误差约小 10^(2/3) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差" } else { "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（更严的解本身误差约小 10^(4/5) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差" }},
+                               "basis": if i.stiff { "后验估计：同一 NDF/BDF 方法以 10 倍更严容差重解的差值，非严格上界。" } else if i.ode23 { "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（Bogacki–Shampine 3(2)：更严的解本身误差约小 10^(2/3) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差" } else { "后验估计：与 10 倍更严容差的解之差，近似当前解的全局误差（更严的解本身误差约小 10^(4/5) 倍以上）。非严格上界；rtol/atol 只控制每步的局部误差" }},
             "checks": {"all_finite": finite, "tolerance_consistent": consistent},
             "accuracy_grade": "B",
             "credentials": Value::Null,

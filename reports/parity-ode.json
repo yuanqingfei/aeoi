@@ -1,14 +1,14 @@
 {
-  "reference": "scipy.integrate.solve_ivp RK45 (same settings) and the truth (analytic or DOP853 rtol 1e-13); rhs by an independent Python parser of 3.15. Not MATLAB.",
+  "reference": "scipy.integrate.solve_ivp RK45/RK23/BDF (same settings) and the truth (analytic or DOP853/Radau rtol 1e-13); rhs by an independent Python parser of 3.15. Not MATLAB.",
   "summary": {
-    "cases": 43,
-    "error_cases": 18,
+    "cases": 49,
+    "error_cases": 19,
     "worst_vs_scipy_scaled_recorded": 20.954670783082012,
     "worst_error_over_T4_bound": 0.5042669759951307,
     "estimate_over_actual": {
       "min": 0.3874154425447142,
       "median": 0.9224386351257254,
-      "max": 1.0257756307442902
+      "max": 1.0330342671219637
     }
   },
   "cases": [
@@ -141,6 +141,56 @@
       "tolerance_consistent": true,
       "max_scaled_vs_fine": 8.118846692414971,
       "n_steps": 114
+    },
+    {
+      "family": "ode15s_backward",
+      "vs_scipy_scaled": 0.1141744209131186,
+      "global_error": 0.0005481605464703332,
+      "scipy_global_error": 0.00043939013623717216,
+      "estimate_over_actual": 1.0330342671219637,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 0.9937041350089285,
+      "n_steps": 11
+    },
+    {
+      "family": "ode15s_robertson",
+      "vs_scipy_scaled": 1.0285051825456935,
+      "global_error": 8.998350625732954e-8,
+      "scipy_global_error": 1.1219774537218896e-7,
+      "estimate_over_actual": 0.8391093438856656,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 1.972162747633885,
+      "n_steps": 243
+    },
+    {
+      "family": "ode15s_tracking",
+      "vs_scipy_scaled": 0.16252971849396602,
+      "global_error": 2.324536285680523e-7,
+      "scipy_global_error": 2.1626321433654283e-7,
+      "estimate_over_actual": 0.9896105117112134,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 0.2695161193626734,
+      "n_steps": 22
+    },
+    {
+      "family": "ode15s_two_scales",
+      "vs_scipy_scaled": 0.7913602488550123,
+      "global_error": 3.0784387661242363e-7,
+      "scipy_global_error": 2.511995745857476e-7,
+      "estimate_over_actual": 1.0227766836262446,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 4.19966034225356,
+      "n_steps": 226
+    },
+    {
+      "family": "ode15s_vdp",
+      "vs_scipy_scaled": 0.08516744813301073,
+      "global_error": 1.5685840204504586e-7,
+      "scipy_global_error": 1.4185634289454185e-7,
+      "estimate_over_actual": 0.4117993910148799,
+      "tolerance_consistent": true,
+      "max_scaled_vs_fine": 1.1602360502660407,
+      "n_steps": 97
     },
     {
       "family": "ode23_backward",

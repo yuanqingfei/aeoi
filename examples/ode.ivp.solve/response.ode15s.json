@@ -1,0 +1,221 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "ode.ivp.solve",
+    "version": "0.7.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "t": {
+      "dtype": "f64",
+      "shape": [
+        21
+      ],
+      "data": [
+        0.0,
+        0.05,
+        0.1,
+        0.15000000000000002,
+        0.2,
+        0.25,
+        0.30000000000000004,
+        0.35000000000000003,
+        0.4,
+        0.45,
+        0.5,
+        0.55,
+        0.6000000000000001,
+        0.65,
+        0.7000000000000001,
+        0.75,
+        0.8,
+        0.8500000000000001,
+        0.9,
+        0.9500000000000001,
+        1.0
+      ]
+    },
+    "y": {
+      "dtype": "f64",
+      "shape": [
+        1,
+        21
+      ],
+      "data": [
+        1.0,
+        0.9987502690872293,
+        0.9950043180792268,
+        0.9887712389927953,
+        0.980066698322652,
+        0.9689124838608708,
+        0.9553364356542959,
+        0.939372656069063,
+        0.9210609061311077,
+        0.9004469355024519,
+        0.8775824998251696,
+        0.8525242896058771,
+        0.8253356153445736,
+        0.7960837798928182,
+        0.7648421576950329,
+        0.7316887358677712,
+        0.6967066608800461,
+        0.6599830384736256,
+        0.6216098862836162,
+        0.5816830023902976,
+        0.5403023059702264
+      ]
+    },
+    "states": [
+      "y"
+    ],
+    "method": "ode15s",
+    "stats": {
+      "n_steps": 22,
+      "n_rejected": 1,
+      "n_rhs_evals": 48
+    },
+    "tolerance": {
+      "rtol": 1e-06,
+      "atol": 1e-09
+    },
+    "global_error": {
+      "max_abs": [
+        2.3003855431635856e-07
+      ],
+      "max_scaled": 0.2695161193626734,
+      "method": "同一方法以 rtol/10、atol/10 重解，在输出点上比较"
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "global_error_max_scaled": 0.2695161193626734,
+      "definition": "max_{i,k} |y − y_fine| / (atol + rtol·|y|)，y_fine 以 rtol/10、atol/10 重解；≤ 100 记为 tolerance_consistent"
+    },
+    "condition": {
+      "stiffness_detected_at": null
+    },
+    "error_estimate": {
+      "y_abs_max": 2.3003855431635856e-07,
+      "basis": "后验估计：同一 NDF/BDF 方法以 10 倍更严容差重解的差值，非严格上界。"
+    },
+    "checks": {
+      "all_finite": true,
+      "tolerance_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement_solve": {
+        "n_steps": 32,
+        "n_rejected": 4,
+        "n_rhs_evals": 74
+      },
+      "tolerance_consistency_factor": 100.0,
+      "direction": 1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:ode:adaptive",
+      "routine": "rk::explicit_rk + stiff::bdf",
+      "provenance": "aeoi://operators/ode.ivp.solve/0.7.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "model",
+        "statement": "states、rhs、params、initial 准确描述要解的方程",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "expressions",
+        "statement": "每个 rhs 是合法的 AEOI 表达式，只引用已声明的名字（3.15）",
+        "enforced_by": "error:E.VALIDATION.EXPRESSION"
+      },
+      {
+        "id": "smooth_nonstiff",
+        "statement": "f 在积分区间上足够光滑，显式 RK 要求问题非刚性",
+        "enforced_by": "warning:W.NUMERICAL.STIFF_PROBLEM"
+      },
+      {
+        "id": "finite_rhs",
+        "statement": "f 在解经过的点上有限",
+        "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
+      },
+      {
+        "id": "tolerance_is_local",
+        "statement": "rtol/atol 控制每步的局部误差；全局误差可能更大，由重解估计",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "y_abs_max": 2.3003855431635856e-07
+      },
+      "basis": "后验估计：同一 NDF/BDF 方法以 10 倍更严容差重解的差值，非严格上界。"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true,
+        "tolerance_consistent": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T4",
+      "credentials": null,
+      "coverage": {
+        "all_finite": "full",
+        "tolerance_consistent": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:ec0428bec1a4b1feb5ee99bb80586c3ed03d7615730d3ac9e4ed829e83367dcc",
+      "result": "sha256:909db68aa8c79fd817bb9b2e5ebeaf768e7b483acafdbff9bd9499ac7dc8fbbf",
+      "output_hash": "sha256:ea10cbdfb8000d2b5800d41eb7aba096697183b8d808da81dea20e3cc45a3eab",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of ode.ivp.solve@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T4",
+    "input_hash": "sha256:25ce0d7fb44a1d3c1f436100b1460a4e5066c015523ec2b1d4b33f547fdb6183",
+    "output_hash": "sha256:ea10cbdfb8000d2b5800d41eb7aba096697183b8d808da81dea20e3cc45a3eab",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.44059699999999996
+  }
+}

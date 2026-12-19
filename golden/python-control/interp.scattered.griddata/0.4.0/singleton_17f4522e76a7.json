@@ -1,0 +1,35 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "interp.scattered.griddata",
+  "operator_version": "0.4.0",
+  "case_family": "singleton",
+  "request": {
+    "x": [
+      1
+    ],
+    "y": [
+      0
+    ],
+    "v": [
+      8
+    ],
+    "xq": [
+      -1
+    ],
+    "yq": [
+      2
+    ],
+    "method": "nearest"
+  },
+  "reference_env": {
+    "engine": "scipy.interpolate.griddata, fractions.Fraction",
+    "scipy": "1.12.0",
+    "numpy": "1.26.3",
+    "note": "NOT MATLAB output"
+  },
+  "expected": {
+    "vq": [
+      8.0
+    ]
+  }
+}

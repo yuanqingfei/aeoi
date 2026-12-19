@@ -1,0 +1,45 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "interp.scattered.griddata",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.VALIDATION.GRID",
+    "category": "validation",
+    "retryable": true,
+    "message": "无法构造二维三角形",
+    "agent_hint": "提供至少三个不共线散点，或选择最近邻",
+    "details": {
+      "path": "/x"
+    },
+    "remediation": [
+      {
+        "id": "method_nearest",
+        "kind": "modify_input",
+        "description": "改用最近邻",
+        "confidence": "medium",
+        "requires_user_confirmation": true,
+        "patch": [
+          {
+            "op": "add",
+            "path": "/method",
+            "value": "nearest"
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 52.385394000000005
+  }
+}

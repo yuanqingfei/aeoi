@@ -322,7 +322,7 @@ graph BT
 
 ## 4. 多项式、插值、拟合
 
-9 个算子（覆盖本类 10 / 10 个目标函数），用到 12 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
+10 个算子（覆盖本类 11 / 11 个目标函数），用到 13 个内核。单独的文件：[`deps/4-fit.mmd`](deps/4-fit.mmd)
 
 ```mermaid
 graph BT
@@ -334,6 +334,7 @@ graph BT
   o_interp_grid_interp1(["interp1 / makima"]):::op
   o_interp_grid_spline(["makima / spline/pchip"]):::op
   o_interp_grid_interp2(["interp2"]):::op
+  o_interp_scattered_griddata(["griddata"]):::op
   o_fit_nonlinear_lsqcurvefit(["lsqcurvefit"]):::op
   libm["libm"]:::done
   sum["sum"]:::done
@@ -347,6 +348,7 @@ graph BT
   spline["spline"]:::done
   lsq["lsq"]:::done
   linreg["linreg"]:::done
+  delaunay["delaunay"]:::done
   o_fit_poly_polyfit --> linreg
   o_fit_poly_polyval --> poly
   o_fit_poly_polyval --> sum
@@ -356,6 +358,7 @@ graph BT
   o_interp_grid_interp1 --> spline
   o_interp_grid_spline --> spline
   o_interp_grid_interp2 --> spline
+  o_interp_scattered_griddata --> delaunay
   o_fit_nonlinear_lsqcurvefit --> expr
   o_fit_nonlinear_lsqcurvefit --> lsq
   dense --> sum
@@ -381,31 +384,37 @@ graph BT
 
 ## 5. 微积分与 ODE
 
-5 个算子（覆盖本类 7 / 7 个目标函数），用到 6 个内核。单独的文件：[`deps/5-calculus-ode.mmd`](deps/5-calculus-ode.mmd)
+5 个算子（覆盖本类 8 / 8 个目标函数），用到 8 个内核。单独的文件：[`deps/5-calculus-ode.mmd`](deps/5-calculus-ode.mmd)
 
 ```mermaid
 graph BT
-  o_ode_ivp_solve(["ode45 / ode23"]):::op
+  o_ode_ivp_solve(["ode45 / ode23 / ode15s"]):::op
   o_calculus_quadrature_integral(["integral"]):::op
   o_calculus_quadrature_integral2(["integral2"]):::op
   o_calculus_quadrature_trapz(["trapz / cumtrapz"]):::op
   o_calculus_diff_gradient(["gradient"]):::op
   libm["libm"]:::done
   sum["sum"]:::done
+  dense["dense"]:::done
   expr["expr"]:::done
   quad["quad"]:::done
   rk["rk"]:::done
+  stiff["stiff"]:::done
   diff["diff"]:::done
   o_ode_ivp_solve --> expr
   o_ode_ivp_solve --> rk
+  o_ode_ivp_solve --> stiff
   o_calculus_quadrature_integral --> expr
   o_calculus_quadrature_integral --> quad
   o_calculus_quadrature_integral2 --> expr
   o_calculus_quadrature_integral2 --> quad
   o_calculus_quadrature_trapz --> sum
   o_calculus_diff_gradient --> diff
+  dense --> sum
   expr --> libm
   quad --> sum
+  stiff --> dense
+  stiff --> libm
   classDef op fill:#dbe9ff,stroke:#1f4e9c,color:#0b2a5b
   classDef opx fill:#eef3fb,stroke:#1f4e9c,stroke-dasharray:4 3,color:#0b2a5b
   classDef done fill:#d4edda,stroke:#2e7d32

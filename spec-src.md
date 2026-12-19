@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.5.4-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.5.5-draft
 
-> 状态：v0.5.4-draft（v0.5.0 之后的草案）· 2026-12-18 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.5.5-draft（v0.5.0 之后的草案）· 2026-12-19 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 >
@@ -390,7 +390,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - EX-5 **规模上限**：每个表达式最多 10 000 个字符、10 000 个语法树节点，嵌套深度不超过 200。深度按语言结构计：每进入一层括号、一个函数调用的参数、一个一元正负号、一个 `^` 的指数，深度加 1；同一层里连写的 `+ − * /`（如 `x + x + … + x`）不增加深度。超出时分别报 `too_long`、`too_many_nodes`、`too_deep`。深度有上限，所以递归下降解析器不会因栈溢出而崩溃（X-3）。
 - EX-6 **错误**。静态错误一律报 `E.VALIDATION.EXPRESSION`（新码）。`details` 包含：`path`（指向出错表达式的 JSON Pointer，如 `/rhs/1`）、`expression`（原文）、`position`（从 0 起算的字符偏移）、`kind`（取值为 `syntax`、`unknown_name`、`arity`、`non_ascii`、`too_long`、`too_many_nodes`、`too_deep`、`not_finite`、`bad_name`、`duplicate_name`）。`message` 的最后一行是原文加一个指向错误位置的 `^`。所有表达式都先通过检查，然后才开始求值，不会出现算到一半才发现第三个表达式写错的情况。remediation 是 `modify_input`（改写该表达式）和 `ask_user`。
 - EX-7 实现 MUST NOT 借用宿主语言的 `eval` 或任何能执行代码的机制，也 MUST NOT 接受本节以外的语法或函数（不提供“方便的扩展”）。两个实现只要都遵守本节，对同一个表达式就有相同的语义；golden 里的右端由 Python 实现求值，参考实现与它的差别只来自 libm。
-- EX-8 **自动微分**（作者决定）：需要导数的算子（`fsolve`，以后的 `fmincon`、`ode15s`）MUST 对表达式做前向自动微分，得到精确到舍入误差的导数，MUST NOT 用有限差分。
+- EX-8 **自动微分**（作者决定）：需要导数的算子（如 `fsolve`、`fmincon`、`ode15s`）MUST 对表达式做前向自动微分，得到精确到舍入误差的导数，MUST NOT 用有限差分。
   - 值部分与 EX-4 的求值逐位相同。
   - 不可导点的约定：abs′(0) = 0，sign′ = 0；min、max 取被选中那个参数的导数，相等时取第一个；指数为常数的幂 x^c 用 c·x^(c−1)。
   - 参考实现在 `aeoi-numeric::expr::eval_grad`，所有需要导数的算子共用它（11.5 RI-1）。
@@ -892,6 +892,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 10.94 | `signal.rate.decimate`：整数因子抽取（MATLAB decimate 缺省 IIR；Cheby1 8 阶 0.05 dB 0.8/r + 零相位 filtfilt + r≥2） | [`profiles/10.94-decimate.md`](profiles/10.94-decimate.md) |
 | 10.95 | `signal.design.ellip`：椭圆（Cauer）滤波器设计（MATLAB ellip 的四带型 / 数字 / 模拟；cutoff=通带边缘；导出 stopband_edge / transition_ratio；新内核 ellipfn） | [`profiles/10.95-ellip.md`](profiles/10.95-ellip.md) |
 | 10.96 | `control.lti.nichols`：SISO Nichols 图数据（频点 / 求值 / 相位约定同 bode；magnitude_db / phase_deg / h / critical_point） | [`profiles/10.96-nichols.md`](profiles/10.96-nichols.md) |
+| 10.97 | `stats.doseresponse.bmd`：连续剂量反应与基准剂量 | [`profiles/10.97-bmd.md`](profiles/10.97-bmd.md) |
+| 10.98 | `interp.scattered.griddata`：二维散点插值（linear、nearest） | [`profiles/10.98-griddata.md`](profiles/10.98-griddata.md) |
 
 ## 11. 参考实现
 
@@ -935,7 +937,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）；v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭；v0.4.59 完成了 `optim.linear.intlinprog`（新内核 milp，复用 lp 的两阶段单纯形；纯分支定界，根 LP 无界时先用目标 0 的可行性分支定界区分无界与不可行）；v0.4.60 完成了 `fit.poly.residue`（正向；极点按 roots 顺序、重复极点低次到高次的留数；非精确重极点簇照常返回但 `residues_resolved = false`）与 `fit.poly.deconv`（两输入长除法；前导 0、长度与补零约定）。v0.4.61 按复核修正了 `residue`：单极点的留数直接按 `N(p)/Π(p−p_g)^{m_g}` 求（每个留数都有分量相对精度），重构后置条件改为相对于被求和项的大小。v0.4.62 完成了 `control.lti.balreal`（按 MATLAB 当前文档输出 `[sysb,g,TL,TR]`；稳定 / 不稳定分离、不稳定与边界模态 g = Inf；要求最小实现，非最小报 `E.DOMAIN.NONMINIMAL_REALIZATION`；稳定 / 不稳定子空间放进 `kernels::schur`）。v0.4.63 按作者决定（2026-12-16）改用 MATLAB 约定：`intlinprog` 接受空 `intcon`（按 LP 求解）；`deconv` 保留 `u` 的前导 0，q、r 的长度同 MATLAB；`residue` 按 MATLAB `mpoles`（相对 1e-3）分组重极点并用 Laurent 展开求留数，删去 `residues_resolved`；一致性规则对留数按分量相对误差比较。v0.4.64 完成了 `control.lti.minreal`（保持 ss→ss、SISO tf/zpk→同类型、MIMO tf→ss；SVD Kalman 分解与零极点对消；输出 `U`/`removed`/`tolerance`；`tol` 缺省 sqrt(eps)、相对）与 `control.lti.d2c`（zoh/foh/tustin、预畸变、负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`；连续输入报 `E.DOMAIN.NOT_DISCRETE`）。v0.4.65 完成了 `control.analysis.rlocus`（SISO 根轨迹；`roots` 为 c128 `[n,m]`，列对应增益；缺省 0 + 200 个系统尺度自适应对数增益，可选 `k`；不做 breakaway / asymptotes）与 `signal.rate.decimate`（MATLAB 缺省 Chebyshev I 8 阶、0.05 dB、0.8/r + 零相位 filtfilt + 每 r 点取一；r≥2；回显滤波器描述）。v0.4.66 完成了 `signal.design.ellip`（新内核 `ellipfn`：AGM 完全椭圆积分、theta 级数 Jacobi 椭圆函数、阶数方程与逆 sc；`ellipap` 原型 + 共用频率变换；`cutoff` = 通带边缘；导出 `stopband_edge` / `transition_ratio`；四种带型、数字 / 模拟，与 `cheby1` 对齐）。v0.4.67 完成了 `control.lti.lsim` 的 `initial` 形式（省略 `u` + `x0` = 零输入；`time.n` / `time.t_final` 给出网格；`lsim` 升 0.6.0）与 `control.lti.nichols`（SISO Nichols 数据；频点 / 求值 / 相位约定同 bode；`w` / `magnitude_db` / `phase_deg` / `h` / `critical_point`）。**v0.5 的 111 个目标已全部覆盖（111 / 111）。** v0.4.68 按发布前的复核修正了 `balreal` / `minreal` 的最小性判定（改用与尺度无关的可控性阶梯形）、`logm` 对接近 I 的实矩阵返回复数（`d2c` 因而在小采样周期下误报）、增广矩阵指数在 B 块主导时丢失 A（c2d / lsim / step 等共用）以及 `ctrb_obsv` 溢出时 panic。 大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
 2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
 3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
-4. 发布：**v0.5.0 已发布（2026-12-16，作者同意）**：111 / 111 个目标、101 个算子，发布前复核见 v0.4.68。之后的版本号继续按 v0.5.x 草案递增；v0.5.1 给 `lsqnonlin` / `lsqcurvefit` 加上 `lb` / `ub`、活动集与投影 KKT 后置条件；v0.5.2 按稽核意见补上 Marquardt 列缩放、`x0`/`p0` 越界投影与 `lambda`（两算子 0.7.0）；v0.5.3 实现剂量-反应 / BMD 领域算子 `stats.doseresponse.bmd`（10.97，102 个算子）并按 v0.5.2 复核修掉收敛判据的残差尺度依赖；**v0.5.4 按 v0.5.3 复核修正 BMD-7 候选参数依赖 profile likelihood（`bmd` 0.6.0 → 0.7.0，加 `bmd_bmdl_fixed_target` 变异）与 `lsq` 大尺度无噪声回归（MINPACK 步长去掉 `.max(1.0)`、`η_s` 补入 `‖D_F x_F‖₂`，`lsq` 0.8.0 → 0.9.0）**。下一步做推迟的 4 个大项（griddata、ode15s、bvp4c、pdepe），并按 12.2 的待办取得 BMDS 3.x 实际输出后补 golden 对照。
+4. 发布：**v0.5.0 已发布（2026-12-16，作者同意）**：111 / 111 个目标、101 个算子，发布前复核见 v0.4.68。之后的版本号继续按 v0.5.x 草案递增；v0.5.1 给 `lsqnonlin` / `lsqcurvefit` 加上 `lb` / `ub`、活动集与投影 KKT 后置条件；v0.5.2 按稽核意见补上 Marquardt 列缩放、`x0`/`p0` 越界投影与 `lambda`（两算子 0.7.0）；v0.5.3 实现剂量-反应 / BMD 领域算子 `stats.doseresponse.bmd`（10.97，102 个算子）并按 v0.5.2 复核修掉收敛判据的残差尺度依赖；**v0.5.4 按 v0.5.3 复核修正 BMD-7 候选参数依赖 profile likelihood（`bmd` 0.6.0 → 0.7.0，加 `bmd_bmdl_fixed_target` 变异）与 `lsq` 大尺度无噪声回归（MINPACK 步长去掉 `.max(1.0)`、`η_s` 补入 `‖D_F x_F‖₂`，`lsq` 0.8.0 → 0.9.0）**。v0.5.5 完成 griddata 和 ode15s，下一步为 bvp4c 和 pdepe。另按 12.2 的待办取得 BMDS 3.x 实际输出后补 golden 对照。
 5. 在有授权的机器上运行 `matlab/` 下的 golden 脚本；PyO3 与 C ABI 绑定（8.3）。
 6. 根据以上反馈修订，冻结 v1.0。
 
@@ -956,7 +958,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 **v0.5 之后（作者 2026-12-15 记录）**
 
-- **推迟的 4 个大项**：`interp.scattered.griddata`（要新写稳健的 Delaunay 三角剖分）、`ode.ivp.solve` 的刚性方法（ode15s）与 `pde.parabolic.pdepe`（共用刚性 ODE 内核）、`ode.bvp.solve`（bvp4c，要新写边值问题内核）。它们仍在 `roadmap/targets.py` 里，状态是“v0.5 之后”，不计入 v0.5 的 111 个目标。
+- **v0.5 发布后**：已完成 griddata（二维散点）和 ode15s（刚性显式形式 ODE）。bvp4c 和 pdepe 仍待做。历史发布范围保持 111 项。
 
 **候选：剂量-反应 / BMD**（不在 v0.5 的 111 个目标内；**v0.5.3 已实现**，见 10.97）
 

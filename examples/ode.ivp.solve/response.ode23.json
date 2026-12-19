@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "ode.ivp.solve",
-    "version": "0.6.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.7.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -176,9 +176,9 @@
   "receipt": {
     "format": "aeoi-receipt/1",
     "method": {
-      "id": "aeoi:ode:dopri54",
-      "routine": "ode::dopri54",
-      "provenance": "aeoi://operators/ode.ivp.solve/0.6.0/manifest#/provenance"
+      "id": "aeoi:ode:adaptive",
+      "routine": "rk::explicit_rk + stiff::bdf",
+      "provenance": "aeoi://operators/ode.ivp.solve/0.7.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -193,7 +193,7 @@
       },
       {
         "id": "smooth_nonstiff",
-        "statement": "f 在积分区间上足够光滑、问题非刚性",
+        "statement": "f 在积分区间上足够光滑，显式 RK 要求问题非刚性",
         "enforced_by": "warning:W.NUMERICAL.STIFF_PROBLEM"
       },
       {
@@ -237,14 +237,14 @@
       ]
     },
     "fingerprint": {
-      "request": "sha256:7af87dbc16cd9ce2ca0be9753292398eb025ffc93a949ff780aa7aefbf74fa42",
-      "result": "sha256:6f517269255b09922ec94c8c2c2f6ec0d2e1ee45c55222f0170be9c0f77f909f",
+      "request": "sha256:1052502687455f0f65f7c6f00999dfa8891fc7ef97f2c8692f593e8130c3211f",
+      "result": "sha256:f4bfecf4060b6337333b09edb64959bac477cd68e5b3d133ac50de5ee7df8c48",
       "output_hash": "sha256:c79cbf825d977d4cb22b518216cb0037903a06dae8b5a9297eb1e6b7659a044e",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of ode.ivp.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of ode.ivp.solve@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

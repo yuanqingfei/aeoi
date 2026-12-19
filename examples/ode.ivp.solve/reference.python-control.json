@@ -1,5 +1,5 @@
 {
- "note": "scipy solve_ivp RK45 (RK23 for method ode23) with the same settings; rhs evaluated by the independent Python parser of 3.15. NOT MATLAB",
+ "note": "scipy solve_ivp RK45 (RK23 for method ode23, BDF for ode15s) with the same settings; rhs evaluated by the independent Python parser of 3.15. NOT MATLAB",
  "request.json": {
   "y": [
    1.0,
@@ -180,5 +180,31 @@
    0.02919124864403555
   ],
   "nfev": 434
+ },
+ "request.ode15s.json": {
+  "y": [
+   1.0,
+   0.9987502627403065,
+   0.9950042998108247,
+   0.9887712001957436,
+   0.9800666329896778,
+   0.9689124204182563,
+   0.9553364354376677,
+   0.9393726740576317,
+   0.9210608962455146,
+   0.9004469638452971,
+   0.8775824742260067,
+   0.8525243057962913,
+   0.8253356158642733,
+   0.7960837750908638,
+   0.7648421292890396,
+   0.731688766597023,
+   0.6967066346916211,
+   0.659983095374545,
+   0.6216098598034782,
+   0.5816830970936173,
+   0.5403023059390676
+  ],
+  "nfev": 50
  }
 }
