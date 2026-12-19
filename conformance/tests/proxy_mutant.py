@@ -634,6 +634,10 @@ def m_griddata_count(r):
     r["outside_count"] += 1
 
 
+def m_sample_overclaims(r, env):
+    env["receipt"]["evidence"]["claim"] = "verified"
+
+
 def m_bvp_y(r):
     r["y"][0][0] += 0.125
 
@@ -1575,6 +1579,8 @@ MUTANTS = {
     "pde_value": ("pde.parabolic.pdepe", m_pde_value),
     "pde_mesh": ("pde.parabolic.pdepe", m_pde_mesh),
     "bmd_selected_wrong": ("stats.doseresponse.bmd", m_bmd_selected_wrong),
+    "bvp_overclaims": ("ode.bvp.solve", m_sample_overclaims),
+    "pde_overclaims": ("pde.parabolic.pdepe", m_sample_overclaims),
     "bvp_y": ("ode.bvp.solve", m_bvp_y),
     "bvp_derivative": ("ode.bvp.solve", m_bvp_derivative),
     "bmd_bmd_wrong": ("stats.doseresponse.bmd", m_bmd_bmd_wrong),

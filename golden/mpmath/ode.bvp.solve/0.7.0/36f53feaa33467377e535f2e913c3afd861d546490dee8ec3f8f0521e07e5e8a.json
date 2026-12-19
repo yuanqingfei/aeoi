@@ -1,0 +1,50 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "ode.bvp.solve",
+  "operator_version": "0.7.0",
+  "case_family": "quarter_alias",
+  "request": {
+    "mesh": [
+      0,
+      1
+    ],
+    "rhs": [
+      "1-cos(8*pi*x)"
+    ],
+    "bc": [
+      "a1"
+    ],
+    "guess": [
+      [
+        0
+      ],
+      [
+        0
+      ]
+    ]
+  },
+  "reference_env": {
+    "engine": "mpmath",
+    "version": "1.3.0",
+    "dps": 70,
+    "method": "tanh-sinh and composite Gauss-Legendre"
+  },
+  "expected": {
+    "y": [
+      [
+        0
+      ],
+      [
+        1.0
+      ]
+    ],
+    "yp": [
+      [
+        0.0
+      ],
+      [
+        0.0
+      ]
+    ]
+  }
+}

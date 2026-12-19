@@ -24,7 +24,10 @@ def rule_bvp(case,env,manifest,req=None,expected=None):
     check("BVP nodal derivatives",np.allclose(p[idx],e["yp"],atol=tol,rtol=tol))
     # Use a different cubic basis from Rust, with benchmark-specific callbacks.
     from scipy.interpolate import CubicHermiteSpline
-    if q["rhs"]==["x*y1"]:
+    if q["rhs"]==["1-cos(8*pi*x)"]:
+        f=lambda z,s:(1-np.cos(8*np.pi*z))[:,None]
+        bc=[y[0,0]]
+    elif q["rhs"]==["x*y1"]:
         f=lambda z,s:z[:,None]*s
         bc=[y[0,0]+y[-1,0]-3]
     elif q["rhs"]==["y2","-exp(y1)"]:
@@ -40,7 +43,9 @@ def rule_bvp(case,env,manifest,req=None,expected=None):
         return out
     check("BVP slopes",np.allclose(f(x,y),p,atol=1e-12,rtol=1e-12))
     poly=CubicHermiteSpline(x,y,p)
-    z=(x[:-1,None]+np.diff(x)[:,None]*[.25,.5,.75]).ravel()
+    from scipy.special import roots_jacobi
+    probes=np.r_[.25,.75,(1+roots_jacobi(3,1,1)[0])/2]
+    z=(x[:-1,None]+np.diff(x)[:,None]*probes).ravel()
     rhs=f(z,poly(z))
     defect=np.max(abs(poly(z,1)-rhs)/(1+abs(rhs)))
     boundary=np.max(np.abs(bc))

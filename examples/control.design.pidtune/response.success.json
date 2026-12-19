@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.pidtune",
-    "version": "0.5.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.6.0",
+    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -151,7 +151,7 @@
     "method": {
       "id": "aeoi:pidtune:frequency-point",
       "routine": "pidtune::frequency_point (closed-form PI; log-scan + bisection for PID Td)",
-      "provenance": "aeoi://operators/control.design.pidtune/0.5.2/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.pidtune/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -215,21 +215,21 @@
       "tolerance_class": "T2",
       "credentials": null,
       "coverage": {
-        "target_met": "test_points",
+        "target_met": "full",
         "closed_loop_stable": "full",
         "sub_operator_checks": "sampled",
         "all_finite": "full"
       }
     },
     "fingerprint": {
-      "request": "sha256:ca155ffdfbc85b1372f4d8001a4afebb0eba4768b103350fa6bfc75f5bd833a7",
-      "result": "sha256:7e3b6e8c508b6f14e37b01995dc6d3a9d74b65d542c8ce0f825365b919f02920",
+      "request": "sha256:69c4cf1c65f23fb6d2ba382cd567d936d1ba81adefd2040bc1643bf7573bb1f1",
+      "result": "sha256:51be31d7306f7619e672944eb4cd34ae0d0ff96df48141273f126ec61d5e0af5",
       "output_hash": "sha256:9b2a57af0a65430bdf252dbecdfad6945f61ba8a36f16973dd19cca3ffff0c2a",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.pidtune@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.pidtune@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -259,6 +259,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 51.933640000000004
+    "wall_ms": 64.868649
   }
 }

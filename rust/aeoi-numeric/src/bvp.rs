@@ -115,8 +115,8 @@ impl Operator for Bvp {
         )?;
         let result = json!({"method":"lobatto3a","tol":i.tol,"mesh":s.x,"y":s.y.chunks(n).collect::<Vec<_>>(),"yp":s.slopes.chunks(n).collect::<Vec<_>>(),"max_defect":s.defect,"boundary_residual":s.boundary});
         let trust = json!({
-        "convergence":{"applicable":true,"converged":true,"iterations":s.iterations,"criterion":"配置与边界残差、三点归一化微分残差均 ≤ tol"},
-        "residual":{"max_defect":s.defect,"boundary_residual":s.boundary,"definition":"区间四分点的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"},
+        "convergence":{"applicable":true,"converged":true,"iterations":s.iterations,"criterion":"配置与边界残差、五点归一化微分残差均 ≤ tol"},
+        "residual":{"max_defect":s.defect,"boundary_residual":s.boundary,"definition":"区间内三处四分点及 (1±√(3/7))/2 处的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"},
         "condition":{}, "error_estimate":{"basis":"采样残差不保证全局误差界。"},
         "checks":{"boundary_satisfied":s.boundary<=i.tol,"defect_small":s.defect<=i.tol,"all_finite":s.y.iter().chain(&s.slopes).all(|a|a.is_finite())},
         "accuracy_grade":"B","credentials":null,"derived":{}

@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "optim.local.fminsearch",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -58,7 +58,7 @@
     "method": {
       "id": "aeoi:fminsearch:nelder-mead-lagarias",
       "routine": "optim::fminsearch",
-      "provenance": "aeoi://operators/optim.local.fminsearch/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.local.fminsearch/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -86,7 +86,7 @@
       "basis": "单纯形直径（Nelder–Mead 没有收敛性保证；结果只是 tol_x 分辨率下的局部极小）"
     },
     "evidence": {
-      "claim": "verified",
+      "claim": "spot_checked",
       "postconditions": {
         "probe_local_minimum": true,
         "all_finite": true
@@ -100,19 +100,19 @@
       "tolerance_class": "T3",
       "credentials": null,
       "coverage": {
-        "probe_local_minimum": "test_points",
+        "probe_local_minimum": "sampled",
         "all_finite": "full"
       }
     },
     "fingerprint": {
-      "request": "sha256:6b0d89235f79d853bea2c3b4815c19474d8a5cb5b61672a88efe5d31adf1eabd",
-      "result": "sha256:6241f3c5ad49910b0b20249cea2875a1df85cb31388996a5b95bb95c748ee8e9",
+      "request": "sha256:1b6fa6b97f889e32f7e9f014f621fb7f4e31aff356e16c3bc57ee1581e92f958",
+      "result": "sha256:579d7c06c1973f81b58063b0afe7fa8f0fba64e4803a8fb2cacde004644b322c",
       "output_hash": "sha256:5be1fb28fec96438ca2431894123db3842cf611381bee3dcff652b79db5d713b",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.local.fminsearch@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.local.fminsearch@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -142,6 +142,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.164924
+    "wall_ms": 0.22924999999999998
   }
 }

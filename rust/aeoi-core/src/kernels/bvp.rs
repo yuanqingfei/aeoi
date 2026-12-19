@@ -124,7 +124,10 @@ pub fn solve(
                 )
             };
             let mut err = 0.0_f64;
-            for t in [0.25, 0.5, 0.75] {
+            // The quarter grid alone aliases e.g. 1-cos(8*pi*x). Add the two
+            // off-centre interior nodes of the five-point Gauss-Lobatto rule.
+            let offset = (3.0_f64 / 7.0).sqrt();
+            for t in [(1. - offset) / 2., 0.25, 0.5, 0.75, (1. + offset) / 2.] {
                 let (s, d) = interp(t);
                 let rhs = f(x[q] + t * h, &s).0;
                 for i in 0..n {

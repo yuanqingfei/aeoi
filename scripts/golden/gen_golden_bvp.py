@@ -41,3 +41,23 @@ save("mesh_order",dict(q,mesh=[0,0.2,0.2,0.8,1]),error="E.VALIDATION.RANGE")
 save("invalid_expression",dict(q,rhs=["y2","y3"]),error="E.VALIDATION.EXPRESSION")
 save("singular",dict(q,rhs=["y2","0"],bc=["a1","2*a1"]),error="E.NUMERICAL.NO_CONVERGENCE")
 save("guess_shape",dict(q,guess=[[0]]*5),error="E.VALIDATION.SHAPE")
+
+# Quarter-point aliasing regression. Use two independent high-precision
+# integrations instead of feeding the same aliased mesh to solve_bvp.
+import mpmath as mp
+import hashlib
+with mp.workdps(70):
+    rhs=lambda x: 1-mp.cos(8*mp.pi*x)
+    value=mp.quad(rhs,[0,1])
+    cross=mp.quadgl(rhs,[mp.mpf(j)/8 for j in range(9)])
+    assert abs(value-cross)<mp.mpf("1e-60")
+    wave=dict(mesh=[0,1],rhs=["1-cos(8*pi*x)"],bc=["a1"],guess=[[0],[0]])
+    case=dict(spec="aeoi/0.4",operator=op,operator_version="0.7.0",case_family="quarter_alias",
+              request=wave,reference_env=dict(engine="mpmath",version=mp.__version__,dps=70,
+              method="tanh-sinh and composite Gauss-Legendre"),
+              expected=dict(y=[[0],[float(value)]],yp=[[float(rhs(0))],[float(rhs(1))]]))
+    dest=out.parent/"0.7.0"
+    dest.mkdir(exist_ok=True)
+    data=json.dumps(case,indent=2,ensure_ascii=False,allow_nan=False)+"\n"
+    (dest/(hashlib.sha256(data.encode()).hexdigest()+".json")).write_bytes(data.encode())
+    write(ex/"request.oscillatory.json",wave)

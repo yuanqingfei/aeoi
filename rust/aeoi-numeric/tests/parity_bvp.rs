@@ -12,9 +12,9 @@ fn read(p: PathBuf) -> Value {
 fn parity_bvp() {
     let reg = aeoi_numeric::registry();
     let op = aeoi_numeric::find(&reg, "ode.bvp.solve").unwrap();
-    let dir = root().join("golden/mpmath/ode.bvp.solve/0.5.0");
-    let mut paths: Vec<_> = fs::read_dir(dir)
-        .unwrap()
+    let dir = root().join("golden/mpmath/ode.bvp.solve");
+    let mut paths: Vec<_> = ["0.5.0", "0.7.0"].iter()
+        .flat_map(|version| fs::read_dir(dir.join(version)).unwrap())
         .map(|p| p.unwrap().path())
         .collect();
     paths.sort();
@@ -29,7 +29,11 @@ fn parity_bvp() {
             continue;
         }
         assert_ne!(env["status"], "error", "{env}");
+        assert_eq!(env["receipt"]["evidence"]["claim"], "spot_checked");
         let r = &env["result"];
+        if c["case_family"] == "quarter_alias" {
+            assert!(r["mesh"].as_array().unwrap().len() > 2);
+        }
         let mut err = 0.0_f64;
         for (k, x) in q["mesh"].as_array().unwrap().iter().enumerate() {
             let i = r["mesh"]
@@ -51,7 +55,7 @@ fn parity_bvp() {
         assert!(err <= q["tol"].as_f64().unwrap_or(1e-4), "{err}");
         rows.push(json!({"family":c["case_family"],"max_abs":err}));
     }
-    assert!(rows.len() >= 9);
+    assert_eq!(rows.len(), 10);
     fs::write(
         root().join("reports/parity-bvp.json"),
         serde_json::to_string_pretty(&rows).unwrap() + "\n",
@@ -67,6 +71,7 @@ fn bvp_example() {
         ("request", "response.success"),
         ("request.error", "response.error"),
         ("request.coupled", "response.coupled"),
+        ("request.oscillatory", "response.oscillatory"),
     ] {
         let current = op.call(
             &read(dir.join(format!("{input}.json"))),

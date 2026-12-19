@@ -2248,7 +2248,7 @@ bv_mesh={"type":"array","items":bv_num,"minItems":2,"maxItems":512}
 bv_rows={"type":"array","minItems":2,"maxItems":512,"items":{"type":"array","minItems":1,"maxItems":8,"items":bv_num}}
 bv_man=man(BV,"Two-point ODE boundary value problem","bvp4c 类两点边值问题 y′=f(x,y)。三阶段 Lobatto IIIA 配置，解析自动微分，按微分残差自适应细分，返回节点值与导数。","analysis",["ode","bvp","bvp4c","lobatto"],
  ["一阶系统，边界残差与状态等长","初猜按网格点逐行给出"],["多点问题、奇异项、额外未知参数、解唯一性证明"],
- "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按三点微分残差二分。",
+ "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按五点微分残差二分；有限抽查可漏掉振荡。",
  [{"type":"paper","cite":"Kierzenka & Shampine (2001), A BVP Solver Based on Residual Control and the MATLAB PSE, ACM TOMS 27, 299–316"}],
  "kernels::bvp::solve","T2",{"max_states":8,"max_unknowns":512,"max_iterations_per_mesh":40},
  ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.SHAPE","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],[],sparse={},ver="0.5.0",backend=BACK_NUM("kernels::bvp + newton + dense"))
@@ -2350,7 +2350,7 @@ pde=man(PDE,"One-dimensional parabolic PDE","求解一维标量抛物型方程 c
  "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，空间网格不变。",
  [{"type":"textbook","cite":"R. J. LeVeque, Finite Volume Methods for Hyperbolic Problems, Cambridge University Press, 2002, Ch. 17"},
   {"type":"paper","cite":"L. F. Shampine, M. W. Reichelt, The MATLAB ODE Suite, SIAM J. Sci. Comput. 18, 1997","doi":"10.1137/S1064827594276424"}],
- "parabolic::Mesh + stiff::bdf","T4",{"max_steps":20000,"max_nodes":101,"max_times":501},
+ "parabolic::Mesh + stiff::bdf","T4",{"max_steps":20000,"max_nodes":101,"max_times":501,"tolerance_consistency_factor":100},
  ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.STEP_SIZE_TOO_SMALL","E.RESOURCE.COMPUTE_LIMIT"],
  [],sparse={},ver=V53,backend=BACK_NUM("kernels::parabolic + stiff::bdf"))
 pde_num={"type":"number"}
@@ -2586,14 +2586,14 @@ RECEIPT["stats.doseresponse.bmd"]={"method_id":"aeoi:bmd:bmds-continuous-restric
 COVERAGE={op:{"response_consistent":"test_points"} for op in ("control.lti.series","control.lti.parallel","control.lti.feedback","control.lti.convert")}
 COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control.analysis.margin":{"grid_audit_clean":"sampled"},
  "control.analysis.loopsens":{"closed_loop_identity":"test_points","sub_operator_checks":"sampled"},
- "control.lti.lsim":{"half_step_consistent":"test_points"},
- "control.design.pidtune":{"target_met":"test_points","sub_operator_checks":"sampled"},
+ "control.lti.lsim":{"half_step_consistent":"sampled"},
+ "control.design.pidtune":{"target_met":"full","sub_operator_checks":"sampled"},
  "signal.spectral.fft":{"parseval":"full","dft_spot_check":"sampled"},
  "ode.ivp.solve":{"tolerance_consistent":"full"},
  "linalg.system.solve":{"backward_stable":"full"},
  "linalg.matrix.inv":{"backward_stable":"full","forward_error_below_one":"full"},
  "signal.filter.filtfilt":{"difference_equation":"full","all_finite":"full"},"signal.design.freqz":{"all_finite":"full"},
- "optim.quadratic.quadprog":{"kkt":"full"},"optim.scalar.fminbnd":{"probe_local_minimum":"test_points","grid_probe":"sampled"},
+ "optim.quadratic.quadprog":{"kkt":"full"},"optim.scalar.fminbnd":{"probe_local_minimum":"sampled","grid_probe":"sampled"},
  "linalg.decomp.lu":{"reconstructs":"full","all_finite":"full"},"linalg.decomp.qr":{"reconstructs":"full","orthonormal":"full","all_finite":"full"},"linalg.decomp.chol":{"reconstructs":"full","all_finite":"full"},
  "linalg.subspace.rank":{"svd_reconstructs":"full","rank_well_separated":"full"},"linalg.subspace.basis":{"svd_reconstructs":"full","rank_well_separated":"full","orthonormal":"full","null_residual":"full"},
  "linalg.matrix.pinv":{"svd_reconstructs":"full","rank_well_separated":"full","penrose":"full"}, "linalg.func.expm":{"residual_small":"full","all_finite":"full"},"linalg.decomp.schur":{"reconstructs":"full","orthogonal":"full","unitary":"full","all_finite":"full","quasi_triangular":"full"},"linalg.system.lstsq":{"svd_reconstructs":"full","rank_well_separated":"full","residual_small":"full","min_norm":"full"},"linalg.matrix.norm":{"decomposition_checked":"full","all_finite":"full"},"linalg.matrix.cond":{"decomposition_checked":"full"},"linalg.matrix.det":{"significant":"full"},
@@ -2604,13 +2604,13 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "signal.design.cheby2":{"stable":"full","edge_gain":"full","sos_consistent":"test_points"},
  "signal.filter.filter":{"difference_equation":"full"},
  "nonlinear.root.fzero":{"sign_change":"full","not_a_pole":"full"},
- "optim.linear.linprog":{"kkt":"full"},"calculus.quadrature.integral":{"tolerance_met":"full","refinement_consistent":"full"},"optim.local.fmincon":{"kkt":"full"},"optim.local.fminsearch":{"probe_local_minimum":"test_points"},
+ "optim.linear.linprog":{"kkt":"full"},"calculus.quadrature.integral":{"tolerance_met":"full","refinement_consistent":"full"},"optim.local.fmincon":{"kkt":"full"},"optim.local.fminsearch":{"probe_local_minimum":"sampled"},
  "nonlinear.system.fsolve":{"newton_step_small":"full"},
  "linalg.decomp.eig":{"residual_small":"full","orthonormal":"full"},
  "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"},
  "optim.lsq.lsqnonlin":{"residual_small":"full","feasible":"full","all_finite":"full"},"fit.nonlinear.lsqcurvefit":{"residual_small":"full","feasible":"full","all_finite":"full"},"optim.lsq.lsqlin":{"kkt":"full","residual_matches":"full","all_finite":"full"}})
 COVERAGE[GD]={"local_bounds":"full"}
-COVERAGE[BV]={"boundary_satisfied":"full","defect_small":"test_points","all_finite":"full"}
+COVERAGE[BV]={"boundary_satisfied":"full","defect_small":"sampled","all_finite":"full"}
 COVERAGE["stats.doseresponse.bmd"]={"bmd_found":"full","lof_pass":"full","selection_consistent":"full","all_finite":"full"}
 # v0.3.6 E-13: result fields that are not usable when a post-condition fails (listed in receipt.evidence.unreliable).
 GUARDS={"control.analysis.ctrb_obsv":{"pbh_agrees_ctrb":["/ctrb/rank","/ctrb/full_rank","/minimal"],"pbh_agrees_obsv":["/obsv/rank","/obsv/full_rank","/minimal"]},
@@ -2789,9 +2789,9 @@ GUARDS["control.lti.nichols"]={"all_finite":["/magnitude_db","/phase_deg","/h"],
 COVERAGE["control.lti.nichols"]={"all_finite":"full","frequencies_strictly_increasing":"full"}
 RECEIPT[PDE]={"method_id":"aeoi:pdepe:finite-volume-bdf",
  "assumptions":[A("parabolic","c 正且通量随梯度递增，解光滑","caller"),A("mesh","空间网格足以分辨解，时间误差估计不含空间误差","caller")],
- "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["initial_consistent","all_finite"]}
-COVERAGE[PDE]={"initial_consistent":"full","all_finite":"full"}
-GUARDS[PDE]={"initial_consistent":["/u"],"all_finite":["/u","/time_error_estimate"]}
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["initial_consistent","time_consistent","all_finite"]}
+COVERAGE[PDE]={"initial_consistent":"full","time_consistent":"sampled","all_finite":"full"}
+GUARDS[PDE]={"initial_consistent":["/u"],"time_consistent":["/u"],"all_finite":["/u","/time_error_estimate"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
@@ -2981,6 +2981,9 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     if op in EXTRA_BUMP_75: m["version"]=EXTRA_BUMP_75[op](m["version"])
     if op=="ode.ivp.solve": m["version"]=_bump_minor_reset(m["version"])
+    # v0.5.7: E-12 evidence scope is visible on the wire.
+    if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
+        m["version"]=_bump_minor_reset(m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

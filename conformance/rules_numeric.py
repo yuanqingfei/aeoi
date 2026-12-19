@@ -25,7 +25,9 @@ def rule_pdepe(case, env, manifest, req=None, expected=None):
     u = decode(r["u"])
     if u.shape != want.shape:
         return [("PDE time-space shape", False, None, None, str(u.shape))]
-    out = [check("PDE solution vs Radau", float(np.max(abs(u-want))), 1e-5),
+    out = [("PDE sampled time refinement", env["trust"]["checks"].get("time_consistent") is True,
+            None, None, "expected consistency on the benchmark mesh"),
+           check("PDE solution vs Radau", float(np.max(abs(u-want))), 1e-5),
            ("PDE mesh and geometry", r["x"] == q["x"] and r["t"] == q["t"]
             and r["m"] == q.get("m", 0), None, None, "incorrect grid"),
            check("PDE initial values", float(np.max(abs(u[0]-want[0]))), 1e-12)]

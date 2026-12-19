@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.pidtune",
-    "version": "0.5.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.6.0",
+    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": null,
@@ -55,6 +55,6 @@
   },
   "warnings": [],
   "timing": {
-    "wall_ms": 0.207448
+    "wall_ms": 0.168599
   }
 }

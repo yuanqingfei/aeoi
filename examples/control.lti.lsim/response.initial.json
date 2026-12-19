@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.lsim",
-    "version": "0.6.1",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.7.0",
+    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -686,7 +686,7 @@
     "method": {
       "id": "aeoi:lsim:block-expm-pade13-recursion",
       "routine": "lsim::simulate (block expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.lsim/0.6.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.lsim/0.7.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -744,7 +744,7 @@
       "basis": "启发式：max(N·u, 半步一致性偏差) × max|y|；expm 后向误差 ≤ u（Higham 2005）。只针对 foh/zoh 解释下的输入，非严格上界"
     },
     "evidence": {
-      "claim": "verified",
+      "claim": "spot_checked",
       "postconditions": {
         "all_finite": true,
         "half_step_consistent": true
@@ -756,18 +756,18 @@
       "credentials": null,
       "coverage": {
         "all_finite": "full",
-        "half_step_consistent": "test_points"
+        "half_step_consistent": "sampled"
       }
     },
     "fingerprint": {
-      "request": "sha256:54597a822f2ffd514578c895b8a825697a0fd8b0f59518744669ce92e91e6f8a",
-      "result": "sha256:9a3664363130b1fb44c20863a1191a3ca4e7e6952f1d04d3710fee9424675b63",
+      "request": "sha256:d6fd790e3988052eeeb565a44be1e8ae497d7e0846779f858347e127f46212e9",
+      "result": "sha256:ff96e3419494164dd122bc9d5a7c09f0587258c75b5ade66a248e7c5d97d93da",
       "output_hash": "sha256:0e5868b39f52a2a594b7b38ed6fc1d9edfc0ea52e084708a9dd6700f9e9a9f19",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.lsim@0.6.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.lsim@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -797,6 +797,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 11.553989000000001
+    "wall_ms": 0.453996
   }
 }

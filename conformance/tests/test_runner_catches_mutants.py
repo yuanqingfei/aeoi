@@ -132,6 +132,8 @@ PROXY_EXPECT = {
     "pde_value": ("pde.parabolic.pdepe", "PDE solution vs Radau"),
     "pde_mesh": ("pde.parabolic.pdepe", "PDE mesh and geometry"),
     "bmd_selected_wrong": ("stats.doseresponse.bmd", "selected model minimises"),
+    "bvp_overclaims": ("ode.bvp.solve", "receipt claim equals"),
+    "pde_overclaims": ("pde.parabolic.pdepe", "receipt claim equals"),
     "bvp_y": ("ode.bvp.solve", "BVP nodal values"),
     "bvp_derivative": ("ode.bvp.solve", "BVP nodal derivatives"),
     "bmd_bmd_wrong": ("stats.doseresponse.bmd", "BMD = positive root"),

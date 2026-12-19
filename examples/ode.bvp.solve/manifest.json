@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "ode.bvp.solve",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Two-point ODE boundary value problem",
   "description": "bvp4c 类两点边值问题 y′=f(x,y)。三阶段 Lobatto IIIA 配置，解析自动微分，按微分残差自适应细分，返回节点值与导数。",
   "category": "analysis",
@@ -22,7 +22,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按三点微分残差二分。",
+    "algorithm": "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按五点微分残差二分；有限抽查可漏掉振荡。",
     "references": [
       {
         "type": "paper",
@@ -74,7 +74,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/ode.bvp.solve/0.6.0/credentials",
+  "credentials": "aeoi://operators/ode.bvp.solve/0.7.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.EXPRESSION",
@@ -115,7 +115,7 @@
     ],
     "coverage": {
       "boundary_satisfied": "full",
-      "defect_small": "test_points",
+      "defect_small": "sampled",
       "all_finite": "full"
     },
     "guards": {

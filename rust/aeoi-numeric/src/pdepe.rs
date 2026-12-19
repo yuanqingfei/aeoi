@@ -229,6 +229,7 @@ impl Operator for Pdepe {
         let fine = solve(10.)?;
         let mut data = vec![];
         let mut err = 0f64;
+        let mut scaled = 0f64;
         for (j, &t) in p.times.iter().enumerate() {
             let row = p.values(t, &sol.y[j]);
             let refined = p.values(t, &fine.y[j]);
@@ -238,6 +239,7 @@ impl Operator for Pdepe {
                     return Err(nonfinite());
                 }
                 err = err.max(d);
+                scaled = scaled.max(d / (p.atol + p.rtol * u.abs()));
                 data.push(u);
             }
         }
@@ -246,9 +248,10 @@ impl Operator for Pdepe {
             "method":"finite_volume_bdf","time_error_estimate":err,"n_steps":sol.n_steps,
             "rtol":p.rtol,"atol":p.atol});
         let trust = json!({"convergence":{"applicable":false},
-            "residual":{"definition":"同一空间网格两次时间积分解的最大绝对差","time_difference":err},
+            "residual":{"definition":"同一空间网格两次时间积分的最大绝对差及按 atol + rtol·|u| 归一化后的最大差","time_difference":err,"time_scaled":aeoi_core::num(scaled)},
             "condition":{},"error_estimate":{"time_abs":err,"basis":"时间容差缩小十倍后重解，未估计空间离散误差。"},
-            "checks":{"all_finite":data.iter().all(|v|v.is_finite()),"initial_consistent":sol.y[0]==y0},
+            "checks":{"all_finite":data.iter().all(|v|v.is_finite()),"initial_consistent":sol.y[0]==y0,
+                      "time_consistent":scaled<=self.meta.manifest["limits"]["tolerance_consistency_factor"].as_f64().unwrap()},
             "accuracy_grade":"B","credentials":null,"derived":{"spatial_nodes":p.mesh.x.len(),"refined_steps":fine.n_steps}});
         Ok(Output {
             result,

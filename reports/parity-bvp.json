@@ -34,5 +34,9 @@
   {
     "family": "singular",
     "error": "E.NUMERICAL.NO_CONVERGENCE"
+  },
+  {
+    "family": "quarter_alias",
+    "max_abs": 1.7508539769117704e-6
   }
 ]
