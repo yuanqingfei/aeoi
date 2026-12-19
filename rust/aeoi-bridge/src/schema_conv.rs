@@ -300,6 +300,20 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
     }
     for key in ["oneOf", "anyOf"] {
         if let Some(Value::Array(br)) = o.get(key) {
+            // Gemini rejects required-only branches referring to parent properties.
+            // Keep the fields on the parent and leave enforcement to the operator.
+            if m.get("type").and_then(Value::as_str) == Some("object") && !br.is_empty() && br.iter().all(|b| {
+                b.as_object().is_some_and(|obj| obj.len() == 1 && b["required"].is_array())
+            }) {
+                let groups = br.iter().map(|b| {
+                    b["required"].as_array().unwrap().iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")
+                }).collect::<Vec<_>>().join(" 或 ");
+                let desc = m.get("description").and_then(Value::as_str).unwrap_or("");
+                let hint = format!("{desc} 请选择一组完整字段（{groups}）。");
+                m.insert("description".into(), json!(hint.trim()));
+                losses.push(Loss { path: format!("{path}/{key}"), what: format!("必填字段组合改为文字说明（{groups}）") });
+                continue;
+            }
             if key == "oneOf" {
                 losses.push(Loss { path: path.into(), what: "oneOf → anyOf（互斥性丢失；以 kind/mode 等判别字段的 enum 区分分支）".into() });
             }
@@ -354,6 +368,12 @@ mod tests {
                         continue;
                     }
                     assert!(!BANNED.contains(&k.as_str()), "banned keyword {k} at {path}");
+                    if k == "required" {
+                        assert_eq!(v["type"], "object", "required outside object at {path}");
+                        for name in x.as_array().unwrap() {
+                            assert!(v["properties"].get(name.as_str().unwrap()).is_some(), "undefined {name} at {path}");
+                        }
+                    }
                     if k == "enum" {
                         assert!(x.as_array().unwrap().iter().all(|e| e.is_string()), "non-string enum at {path}");
                     }
@@ -376,14 +396,23 @@ mod tests {
             let g = to_gemini(&s, &mut losses);
             assert_gemini_clean(&g, "");
             assert_eq!(g["type"], "object", "{}", op.meta().id);
-            if let Some(req) = g["required"].as_array() {
-                let props = g["properties"].as_object().unwrap();
-                for r in req {
-                    let name = r.as_str().unwrap();
-                    assert!(props.contains_key(name), "{}: required `{name}` missing from Gemini properties (provider would reject the declaration)", op.meta().id);
-                }
-            }
         }
+    }
+
+    #[test]
+    fn gemini_bmd_keeps_both_input_forms_without_dangling_required() {
+        let reg = aeoi_ops::registry();
+        let op = aeoi_ops::find(&reg, "stats.doseresponse.bmd").unwrap();
+        let s = llm_surface(&op.meta().input_schema);
+        let mut losses = vec![];
+        let g = to_gemini(&s, &mut losses);
+        assert!(s["anyOf"].is_array() && g.get("anyOf").is_none());
+        assert_eq!(g["required"], s["required"]);
+        for name in ["response", "n", "mean", "sd"] {
+            assert!(g["properties"].get(name).is_some());
+        }
+        assert!(g["description"].as_str().unwrap().contains("response 或 n, mean, sd"));
+        assert!(losses.iter().any(|l| l.path == "/anyOf"));
     }
 
     #[test]

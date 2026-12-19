@@ -1,5 +1,7 @@
 # AEOI 交接文档（HANDOFF）
 
+2026-12-19 补记（v0.5.4-draft）：修复在线测试台 Gemini 加载 BMD 工具的 HTTP 400。仅含 `required` 的组合分支引用外层字段，Gemini 要求在本层声明。桥接层将组合改写为参数说明，保留 `dose` 必填和两种数据输入，算子继续校验二选一。新增全算子递归检查和 BMD 回归测试。核查线上时要检查 Gemini 工具声明，直接运行 WASM 算子无法发现此类错误。
+
 > 2026-12-18，v0.5.4-draft（修复 v0.5.3 复核退回的 BMD-7 profile 与 lsq 大尺度回归）之后（v0.5 的 111 / 111 个目标已发布）。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
 
 

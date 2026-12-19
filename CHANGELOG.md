@@ -4,6 +4,8 @@
 
 ## v0.5.4-draft（2026-12-18）
 
+- 2026-12-19 修复 Gemini 在加载 BMD 时因 `anyOf` 分支跨层引用 `required` 返回 HTTP 400 的问题。仅在 Gemini 声明中将必填字段组合写入说明，保留原始 schema 和算子校验。回归测试递归检查所有算子的必填字段。
+
 起因：v0.5.3 复核（2026-12-18，见 `HANDOFF.md` `e1c3c9f`）发现两处正确性问题：① **BMD-7 的 profile likelihood 把 BMR target 固定在 MLE 值**，导致 `relative` / `absolute` / `std_dev` / `model_mean` 的 BMDL / BMDU 严重偏离（`point` 不受影响），且 `rules_bmd.py` 照抄固定 target 未能抓住；② **`lsq` 收敛判据回归**：步长判据里的 `.max(1.0)` 绝对下限和偏紧的 `RESID_RED = 1e-12` 导致无噪声大数据量级（`1e9`/`1e12` 的指数拟合、`1e8*(y³+8)`）在参数已精确到 `1e-13` 时仍报 `E.NUMERICAL.NO_CONVERGENCE`。按 G-3，结果变化超出原容差，相关算子升 MINOR：`stats.doseresponse.bmd` **0.6.0 → 0.7.0**，`optim.lsq.lsqnonlin` / `fit.nonlinear.lsqcurvefit` **0.8.0 → 0.9.0**。
 
 **1. BMD-7 候选参数依赖 profile likelihood（`stats.doseresponse.bmd` 0.6.0 → 0.7.0）**
