@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AEOI cross-implementation conformance runner, v0.1 (spec 9.4, CF-1 .. CF-11).
+"""AEOI cross-implementation conformance runner (spec 9.4, CF-1 .. CF-11).
 
     python3 conformance/aeoi_conformance.py run --impl "<command that starts an MCP stdio server>" \
         [--golden golden] [--schemas schemas] [--operators control.math.lyap] [--engines python-control,mpmath] \
@@ -12,7 +12,6 @@ accuracy is used to loosen a tolerance (CF-6).
 """
 import argparse
 import glob
-import hashlib
 import json
 import os
 import queue
@@ -32,7 +31,9 @@ import aeoi_hash as H  # noqa: E402
 import rules_control as RC  # noqa: E402
 import rules_numeric as RN  # noqa: E402
 
-RUNNER_VERSION = "0.3.0"
+import suite_identity as SI  # noqa: E402
+
+RUNNER_VERSION = "0.4.0"
 CLASS_RTOL = {"T0": 0.0, "T1": 1e-12, "T2": 1e-10, "T3": 1e-9, "T4": 1e-6, "T5": 1e-6}   # spec 7.2
 # CF-11: a golden case is "same backend" when a library routine named in its reference_env.engine also appears
 # in the implementation's backend (library or routine) as a whole token. Engine names that stand for a family
@@ -347,6 +348,9 @@ def check_relax_remediations(add, case, env, call, manifest):
 def judge(case, env, is_error, manifest, validators, call):
     checks = []                                                            # (name, ok, max_error, tolerance, detail)
     add = lambda n, ok, d="", me=None, tol=None: checks.append((n, bool(ok), me, tol, d))
+    meta = env.get("operator") or {}
+    add("operator identity matches manifest [CF-4]", (meta.get("id"), meta.get("version")) ==
+        (manifest["id"], manifest["version"]), str(meta))
     add("protocol: isError == (status == error)  [C-1]", is_error == (env["status"] == "error"), f"isError={is_error} status={env['status']}")
     errs = sorted(validators["envelope"].iter_errors(env), key=lambda e: list(e.path))
     add("envelope validates against envelope schema  [CF-8]", not errs, "; ".join(f"{'/'.join(map(str, e.path))}: {e.message[:80]}" for e in errs[:3]))
@@ -386,6 +390,11 @@ def judge(case, env, is_error, manifest, validators, call):
         add("undeclared NaN / Inf in the result: result_finite failed and the fields listed as unreliable  [E-11c]",
             "result_finite" in (ev.get("failed") or []) and all(p in (ev.get("unreliable") or []) for p in nf),
             f"non-finite outside receipt.nonfinite_allowed: {nf}; evidence.failed={ev.get('failed')}")
+    declared = manifest["receipt"].get("coverage")
+    expected_cov = ({k: declared.get(k, "full") for k in manifest["receipt"]["postconditions"]}
+                    if declared is not None else None)
+    add("receipt coverage matches manifest [E-12, CF-8]",
+        (rc.get("evidence") or {}).get("coverage") == expected_cov, str(expected_cov))
     add("receipt claim equals the runner's recomputation  [E-11/E-12, CF-8]", (rc.get("evidence") or {}).get("claim") == recompute_claim(manifest, env),
         f"impl={(rc.get('evidence') or {}).get('claim')} runner={recompute_claim(manifest, env)}")
     na_ok, na_bad = null_checks_are_allowed(manifest, env)
@@ -430,20 +439,17 @@ def main():
     reg, docs = load_registry(a.schemas)
     env_validator = Draft202012Validator(docs["aeoi://schemas/envelope/0.4"], registry=reg)
     man_validator = Draft202012Validator(docs["aeoi://schemas/manifest/0.4"], registry=reg)
-    deviations = {d["case_id"]: d for d in json.load(open(a.known_deviations, encoding="utf-8"))} if a.known_deviations else {}
-
-    files = sorted(f for f in glob.glob(os.path.join(a.golden, "*", "*", "*", "*.json")) if not f.endswith("INDEX.json"))
     want_ops = None if a.operators == "all" else set(a.operators.split(","))
     want_eng = None if a.engines == "all" else set(a.engines.split(","))
-    cases = []
-    for f in files:
-        engine, op = f.split(os.sep)[-4], f.split(os.sep)[-3]
-        if (want_ops and op not in want_ops) or (want_eng and engine not in want_eng):
-            continue
-        d = json.load(open(f, encoding="utf-8")); d["_engine"] = engine; d["_file"] = f
-        d["_id"] = f"{engine}/{op}/{d['case_family']}/{os.path.basename(f)[:12]}"
-        cases.append(d)
-    suite_hash = "sha256:" + hashlib.sha256(b"".join(os.path.relpath(c["_file"], a.golden).replace(os.sep, "/").encode() + open(c["_file"], "rb").read() for c in cases)).hexdigest()
+    try:
+        cases, contracts, identity = SI.load_cases(a.golden, a.examples, a.schemas, want_ops, want_eng)
+        deviations = SI.unique(json.load(open(a.known_deviations, encoding="utf-8"))) if a.known_deviations else {}
+        unknown = deviations.keys() - {c["_id"] for c in cases}
+        if unknown:
+            raise ValueError(f"unknown or unselected deviation IDs: {sorted(unknown)}")
+    except (ValueError, KeyError, OSError) as error:
+        ap.error(str(error))
+    suite_hash = identity["suite_hash"]
 
     cli = McpClient(a.impl)
     init = cli.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "aeoi-conformance", "version": RUNNER_VERSION}})
@@ -470,6 +476,12 @@ def main():
         if man_errs:                                                           # CF-8: the manifest itself must validate
             e0 = man_errs[0]
             ref_problems[op] = f"manifest does not validate against manifest.schema.json ({len(man_errs)} error(s)); first at /{'/'.join(map(str, e0.absolute_path))}: {e0.message[:160]}"
+        elif m["id"] != op:
+            ref_problems[op] = "manifest operator id differs from tool id"
+        elif any(mode == "sampled" and (key not in m["receipt"]["postconditions"] or
+                 m["receipt"].get("coverage", {}).get(key) != "sampled")
+                 for key, mode in contracts[op]["receipt"].get("coverage", {}).items()):
+            ref_problems[op] = "sampled coverage missing or overstated [E-12, CF-8]"
         elif bad:
             ref_problems[op] = "3.9 J-1: $ref not resolvable by standard JSON Schema 2020-12: " + ", ".join(bad[:5])
         if m.get("output_schema") and "$ref" not in m["output_schema"] and not bad:
@@ -520,7 +532,7 @@ def main():
                         "method": (env.get("receipt") or {}).get("method", {}).get("id"),
                         "max_error": max(errs) if errs else None, "tolerance": next((x[3] for x in checks if x[3]), None),
                         "failed_checks": [{"check": x[0], "detail": x[4]} for x in failed],
-                        "detail": "no numeric comparison rule for this operator in runner v0.1" if res == "skip" else ""})
+                        "detail": "no numeric comparison rule for this operator" if res == "skip" else ""})
 
     # CF-10 (what can run today): a hard method constraint that cannot be met must never succeed (MS-6, MS-8)
     for op, m in manifests.items():
@@ -530,10 +542,10 @@ def main():
         req = json.loads(json.dumps(base["request"])); req.setdefault("exec", {})["method_policy"] = {"require": ["conformance:unregistered:method"]}
         env, _, prob = make_call(op)(req)
         ok = env is not None and env["status"] == "error" and env["error"]["code"] in ("E.VALIDATION.SCHEMA", "E.VALIDATION.METHOD_UNAVAILABLE")
-        results.append({"case_id": f"method-policy/{op}/unregistered-require", "operator": op, "engine": "conformance", "result": "pass" if ok else "fail",
+        results.append({"case_id": SI.derived_id("method-policy", base, "unregistered-require"), "parent_id": base["_id"], "operator": op, "engine": "conformance", "result": "pass" if ok else "fail",
                         "detail": "" if ok else f"hard constraint not honoured: {prob or (env or {}).get('status')}"})
         if m["receipt"].get("alternatives"):
-            notes.add(f"{op}: manifest declares alternatives; per-method runs (CF-10) are not implemented in runner v0.1")
+            notes.add(f"{op}: manifest declares alternatives; per-method runs (CF-10) are not implemented")
 
     # CF-2 / H-1 (v0.4.27, closed Q24): default values. Derived from the golden cases, not stored: for each top-level
     # input field with a default in the SUITE's input schema (examples/<op>/input.schema.json, not the implementation's
@@ -551,7 +563,7 @@ def main():
         defaults = {k: v["default"] for k, v in props.items() if isinstance(v, dict) and "default" in v}
         for field, dv in sorted(defaults.items()):
             picked = {"omit": [], "add": []}
-            for c, env in sorted(ok_envs[op], key=lambda x: x[0]["_id"]):
+            for c, env in sorted(ok_envs[op], key=lambda x: (x[0]["_engine"], x[0]["case_family"], os.path.basename(x[0]["_file"]), x[0]["_id"])):
                 d = "omit" if c["request"].get(field, object()) == dv else ("add" if field not in c["request"] else None)
                 if d and len(picked[d]) < DEFAULT_VARIANTS:
                     picked[d].append((c, env))
@@ -563,7 +575,7 @@ def main():
                     else:
                         req[field] = dv
                     e2, _, prob = make_call(op)(req)
-                    cid = f"defaults/{op}/{field}/{d}/{c['_id'].split('/')[-1]}"
+                    cid = SI.derived_id("defaults", c, field, d, dv)
                     if e2 is None:
                         res, det = "fail", prob
                     elif e2["status"] == "error":
@@ -582,11 +594,22 @@ def main():
                             if not same_in: miss.append("input_hash")
                             if not same_fp: miss.append("fingerprint.request")
                             res, det = "fail", f"default {d} changed {' / '.join(miss)}"
-                    results.append({"case_id": cid, "operator": op, "engine": "conformance", "group": "defaults", "result": res,
+                    results.append({"case_id": cid, "parent_id": c["_id"], "field": field, "action": d, "operator": op, "engine": "conformance", "group": "defaults", "result": res,
                                     "failed_checks": [] if res != "fail" else [{"check": f"{'omitting' if d == 'omit' else 'writing'} the default {field}={json.dumps(dv)} gives the same result and fingerprint  [F-7, H-1, CF-2]", "detail": det}],
                                     "detail": det})
 
     cli.close()
+    SI.unique(results)
+    originals = {c["_id"]: c for c in cases}
+    for row in results:
+        original = originals[row.get("parent_id", row["case_id"])]
+        op = row["operator"]
+        row["reference_version"] = original["operator_version"]
+        row["reference_engine"] = (original.get("reference_env") or {}).get("engine")
+        row["operator_version"] = manifests.get(op, {}).get("version")
+        row["contract_version"] = contracts[op]["version"]
+        if row["operator_version"] and row["operator_version"] != row["contract_version"]:
+            notes.add(f"{op}: implementation {row['operator_version']} vs suite contract {row['contract_version']}")
     # ---- report (CF-11)
     groups = {}
     for x in results:
@@ -598,10 +621,10 @@ def main():
         g[x["result"]] += 1
         if x["engine"] != "conformance" and x["result"] in ("pass", "pass_with_deviation"):
             be = manifests.get(x["operator"], {}).get("backend", {})
-            e = g["by_engine"].setdefault(x["engine"], {"n": 0, "same_backend": False})
+            e = g["by_engine"].setdefault(x.get("reference_engine") or x["engine"], {"n": 0, "same_backend": False})
             e["n"] += 1
             e["same_backend"] = e["same_backend"] or same_backend(x.get("engine_detail") or x["engine"], be)
-    report = {"runner_version": RUNNER_VERSION, "suite": "golden", "suite_hash": suite_hash,
+    report = {"runner_version": RUNNER_VERSION, "suite": "golden", **identity, "deviations_hash": SI.digest(deviations),
               "impl": {"command": a.impl, "serverInfo": info, "form": "wire"},
               "results": [{"operator": k[0], "version": k[1], "method": k[2], **v} for k, v in groups.items()],
               "known_deviations": list(deviations.values()), "notes": sorted(notes), "cases": results}

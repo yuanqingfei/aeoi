@@ -13,7 +13,7 @@ import op_integral as OI
 from aeoi_common import Fail
 
 OP_ID = "optim.scalar.fminbnd"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 METHOD_ID = "pyscipy:fminbnd:brent-fmin"
 DEFAULT_TOL = 1e-4
 DEFAULT_MAXEV = 500
@@ -62,7 +62,7 @@ def _manifest():
                      {"id": "tolerance", "statement": "x 的精度约为 3·tol1 = 3(√ε·|x| + tol_x/3)", "enforced_by": "caller"}],
                  "exactness": {"class": "approximate", "bound_kind": "a_posteriori_heuristic"},
                  "postconditions": ["probe_local_minimum", "grid_probe", "all_finite"],
-                 "coverage": {"probe_local_minimum": "test_points", "grid_probe": "sampled", "all_finite": "full"},
+                 "coverage": {"probe_local_minimum": "sampled", "grid_probe": "sampled", "all_finite": "full"},
                  "guards": {"probe_local_minimum": ["/x", "/fval"], "grid_probe": ["/x", "/fval"], "all_finite": ["/x", "/fval"]}},
     )
 

@@ -91,12 +91,11 @@ for d in sorted(glob.glob("examples/*/")):
         undeclared = [c for c in codes if c not in m["errors"] + m["warnings"] + FRAMEWORK_CODES]
         bad += bool(undeclared)
         print(("OK  " if not undeclared else "FAIL"), op, rs.split("/")[-1], "codes declared", undeclared or "")
-# golden requests: all batch-2 (0.3.0) requests incl. column-major mistake variants; a sample of batch-1 (0.2.0);
-# all high-precision (golden/mpmath) requests
-gold = sorted(glob.glob("golden/python-control/*/0.3.0/*.json")) + sorted(glob.glob("golden/python-control/*/0.4.0/*.json")) + sorted(glob.glob("golden/python-control/*/0.2.0/*.json"))[::25] + sorted(glob.glob("golden/mpmath/*/*/*.json"))
+# Include every store and version, even after a reference migration.
+gold = sorted(p for p in glob.glob("golden/*/*/*/*.json") if not p.endswith("INDEX.json"))
 ng = 0
 for g in gold:
-    op = g.split("/")[2]; case = L(g)
+    op = g.split(os.sep)[2]; case = L(g)
     if case.get("expected_error") == "E.VALIDATION.SCHEMA":
         continue
     ins = L(f"examples/{op}/input.schema.json")

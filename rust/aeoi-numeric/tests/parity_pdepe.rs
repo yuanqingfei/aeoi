@@ -8,7 +8,7 @@ fn parity_pdepe() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let reg = aeoi_numeric::registry();
     let op = aeoi_numeric::find(&reg, id).unwrap();
-    let mut paths: Vec<_> = fs::read_dir(root.join(format!("golden/mpmath/{id}/0.4.0")))
+    let mut paths: Vec<_> = fs::read_dir(root.join(format!("golden/mpmath/{id}/0.6.0")))
         .unwrap()
         .map(|x| x.unwrap().path())
         .collect();

@@ -7,7 +7,7 @@ references:
   - {engine: scipy, version: "scipy 1.18.1 solve_ivp(method = RK23)", role: dev_reference, status: active, generator: scripts/golden/gen_golden_ode.py,
      note: "v0.4.47, method = ode23 (spec 10.18 OD-2a): the same Bogacki–Shampine 3(2) tableau, error norm and controller as scipy RK23. NOT MATLAB output"}
   - {engine: scipy, version: "solve_ivp BDF", role: dev_reference, status: active, generator: scripts/golden/gen_golden_ode.py,
-     note: "method ode15s uses BDF as reference and tight Radau for independent truth or analytic cross-check; no MATLAB output"}
+     golden_store: "golden/python-control/ode.ivp.solve/0.7.0/*.json", note: "method ode15s uses BDF as reference and tight Radau for independent truth or analytic cross-check; no MATLAB output"}
   - {engine: truth, role: high_precision_reference, status: active,
      note: "analytic solution where one exists (cross-checked against DOP853 rtol 1e-13 by the generator), otherwise scipy DOP853 at rtol 1e-13, atol 1e-14"}
   - {engine: MATLAB, role: ground_truth, status: planned,

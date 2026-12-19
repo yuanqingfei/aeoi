@@ -9,7 +9,7 @@ from scipy.integrate import solve_ivp
 
 ROOT = Path(__file__).resolve().parents[2]
 OP = "pde.parabolic.pdepe"
-OUT = ROOT / "golden" / "mpmath" / OP / "0.4.0"
+OUT = ROOT / "golden" / "mpmath" / OP / "0.6.0"
 EX = ROOT / "examples" / OP
 OUT.mkdir(parents=True, exist_ok=True)
 mp.mp.dps = 60

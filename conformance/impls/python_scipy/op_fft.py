@@ -239,7 +239,8 @@ class FFT(C.Operator):
                         C.patch_remedy("remove_n2", "删除 n2", [{"op": "remove", "path": "/n2"}], confidence="medium", confirm=True)])
         if dim == 2:
             if len(x.shape) == 1:
-                x = x.reshape(1, -1)  # FT-7: a 1-D x is the row vector [1, n], as MATLAB fft2
+                # FT-7: promote the decoded values without changing the input fingerprint.
+                x = C.Array(x.dtype, [1, x.shape[0]], x.values.reshape(1, -1), x.digest)
             if "n" in args:
                 cf = ["n", "n2"] if "n2" in args else ["n", "dimension"]
                 raise Fail("E.VALIDATION.OPTION_CONFLICT", "二维变换不能给标量 n，请用 n2 = [m, n]", "/n",

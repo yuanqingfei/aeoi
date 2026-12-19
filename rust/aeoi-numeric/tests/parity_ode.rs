@@ -22,6 +22,7 @@ fn parity_ode() {
     let op = aeoi_numeric::find(&reg, "ode.ivp.solve").unwrap();
     let dir = spec_root().join("golden/python-control/ode.ivp.solve/0.4.0");
     let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
+    files.extend(std::fs::read_dir(dir.with_file_name("0.7.0")).unwrap().map(|e| e.unwrap().path()));
     files.sort();
     let (mut n, mut n_err) = (0, 0);
     let (mut worst_vs_scipy, mut worst_acc_ratio) = (0.0_f64, 0.0_f64);

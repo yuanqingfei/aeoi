@@ -208,8 +208,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | calculus_quadrature_integral2 | integral2 | expression, x_limits, y_limits | 嵌套一维自适应（MATLAB 的 'iterated'）；y 的积分限可以是 x 的表达式（如 "sqrt(1 - x^2)"），不能用 y；积分限可以是 ±Inf |
 | calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
-| ode_bvp_solve | bvp4c | mesh, guess, rhs, bc | 两点边界残差用 a1…an、b1…bn；初猜按节点排成行 |
-| pde_parabolic_pdepe | pdepe | x, t, c, f, s, initial, left, right | 一维标量，flux 沿正 x 方向。u 的行是时间，列是空间。时间误差不含空间离散误差 |
+| ode_bvp_solve | bvp4c | mesh, guess, rhs, bc | 两点边界残差用 a1…an、b1…bn；初猜按节点排成行。残差只在有限点抽查，振荡问题需独立加密网格复核 |
+| pde_parabolic_pdepe | pdepe | x, t, c, f, s, initial, left, right | 一维标量，flux 沿正 x 方向。u 的行是时间，列是空间。时间误差不含空间离散误差，需另做空间网格加密 |
 | ode_ivp_solve | ode45 / ode23 / ode15s | states, rhs, initial, t_span | 默认 ode45，刚性显式形式指定 method=ode15s；无质量矩阵或 DAE |
 
 ### 优化（9）

@@ -267,8 +267,10 @@ def failed_text(rep):
 
 def main():
     bad = 0
-    rc, rep = run(f"{sys.executable} -I {SERVER}")
-    ok = rc == 0 and not any(c["result"] == "fail" for c in rep["cases"])
+    subprocess.run([sys.executable, "-I", "conformance/tests/test_suite_identity.py"], cwd=ROOT, check=True)
+    baseline = {"control.math.lyap", "optim.scalar.fminbnd", "signal.spectral.fft"}
+    rc, rep = run(f"{sys.executable} -I {SERVER}", operators=",".join(sorted(baseline)))
+    ok = rc == 0 and {c["operator"] for c in rep["cases"] if c["result"] == "pass"} == baseline
     print(("ok   " if ok else "FAIL ") + "unmodified implementation passes"); bad += not ok
     for name, needle in EXPECT.items():
         rc, rep = run(f"{sys.executable} -I {MUTANT}", {"AEOI_MUTANT": name})

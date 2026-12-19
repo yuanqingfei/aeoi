@@ -1,7 +1,7 @@
 operator: pde.parabolic.pdepe
 references:
   - {engine: python, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_pdepe.py,
-     golden: "golden/mpmath/pde.parabolic.pdepe/0.4.0/*.json",
+     golden_store: "golden/mpmath/pde.parabolic.pdepe/0.6.0/*.json",
      note: "SciPy Radau on the specified mesh, plus mpmath 60-digit matrix exponential for linear systems"}
 runner: "cargo test --release -p aeoi-numeric --test parity_pdepe"
 tolerance_class: T4

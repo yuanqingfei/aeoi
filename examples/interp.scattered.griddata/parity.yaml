@@ -1,6 +1,6 @@
 operator: interp.scattered.griddata
 references:
-  - {engine: scipy, role: dev_reference, status: active, note: "scipy.interpolate.griddata on unique triangulations"}
+  - {engine: scipy, role: dev_reference, status: active, golden_store: "golden/python-control/interp.scattered.griddata/0.4.0/*.json", note: "scipy.interpolate.griddata on unique triangulations"}
   - {engine: fractions, role: truth, status: active, note: "nearest ties by exact distance"}
 runner: "cargo test --release -p aeoi-numeric --test parity_griddata"
 tolerance_class: T1

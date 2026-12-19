@@ -17,7 +17,9 @@ OP, VER = "ode.ivp.solve", "0.4.0"
 ENV = {"engine": "scipy.integrate.solve_ivp RK45 (truth: analytic or DOP853 rtol 1e-13)", "scipy": scipy.__version__, "numpy": np.__version__,
        "python": platform.python_version(), "expression_evaluator": "independent Python recursive-descent parser of spec 3.15", "note": "NOT MATLAB output"}
 D = f"golden/python-control/{OP}/{VER}"
-shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
+STIFF = f"golden/python-control/{OP}/0.7.0"
+for directory in (D, STIFF):
+    shutil.rmtree(directory, ignore_errors=True); os.makedirs(directory)
 
 # ---------------------------------------------------------------- 3.15 expression language, independently
 FUNCS = {"sin": 1, "cos": 1, "tan": 1, "asin": 1, "acos": 1, "atan": 1, "atan2": 2, "sinh": 1, "cosh": 1, "tanh": 1, "exp": 1,
@@ -143,7 +145,8 @@ def save(family, request, expected=None, expected_error=None, expect_warning=Non
     if expect_warning: case["expect_warning"] = expect_warning
     if expect_postcondition_failed: case["expect_postcondition_failed"] = expect_postcondition_failed   # honest flag, not a defect
     h = hashlib.sha256(canon(case).encode()).hexdigest()[:12]
-    json.dump(case, open(f"{D}/{family}_{h}.json", "w"), indent=1, ensure_ascii=False); n_saved += 1
+    dest = STIFF if case["operator_version"] == "0.7.0" else D
+    json.dump(case, open(f"{dest}/{family}_{h}.json", "w"), indent=1, ensure_ascii=False); n_saved += 1
 
 
 def case(family, states, rhs, initial, t_span, params=None, t_eval=None, n_out=None, rtol=None, atol=None, max_step=None, first_step=None, exact=None, expect_warning=None, method=None):
