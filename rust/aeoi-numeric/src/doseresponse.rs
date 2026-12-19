@@ -427,7 +427,15 @@ impl Operator for Bmd {
             }
         };
         let target = impacts[selected].unwrap();
-        let (bmdl, bmdu) = bmd::profile_interval(fit, sign, data, target, bmd, i.confidence, &|| ctx.check())?;
+        let residual_sd = bmd::residual_sd(fit);
+        let profile_bmr = match i.bmr.kind {
+            BmrKind::Point | BmrKind::ControlQuantile | BmrKind::SampleMean => bmd::ProfileBmr::FixedTarget(target),
+            BmrKind::Relative => bmd::ProfileBmr::Relative(i.bmr.value),
+            BmrKind::Absolute => bmd::ProfileBmr::FixedShift(sign * i.bmr.value),
+            BmrKind::StdDev => bmd::ProfileBmr::FixedShift(sign * i.bmr.value * data.sd[0]),
+            BmrKind::ModelMean => bmd::ProfileBmr::FixedShift(sign * i.bmr.value * residual_sd.unwrap()),
+        };
+        let (bmdl, bmdu) = bmd::profile_interval(fit, sign, data, profile_bmr, bmd, i.confidence, &|| ctx.check())?;
         if bmdl.is_none() {
             warnings.push(Warning::new("W.DOMAIN.BMDL_NOT_BRACKETED", "BMDL 的 profile likelihood 没有找到下根；bmdl 返回 null。").path("/bmdl").details(json!({"selected_model": fit.model.name()})));
         }
@@ -444,7 +452,6 @@ impl Operator for Bmd {
         }
         // Fill the selected row's interval and the top-level BMR echo.
         let m0 = bmd::model_eval(fit.model, sign, &fit.params, 0.0);
-        let residual_sd = bmd::residual_sd(fit);
         let (sd_source, sd_used): (Value, Value) = match i.bmr.kind {
             BmrKind::StdDev => (json!("control"), num(data.sd[0])),
             BmrKind::SampleMean | BmrKind::ModelMean => (json!("residual"), residual_sd.map(num).unwrap_or(Value::Null)),

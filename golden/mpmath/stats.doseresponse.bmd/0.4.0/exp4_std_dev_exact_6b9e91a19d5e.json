@@ -1,0 +1,96 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "stats.doseresponse.bmd",
+ "operator_version": "0.4.0",
+ "case_family": "exp4_std_dev_exact",
+ "request": {
+  "dose": [
+   0,
+   0.5,
+   1,
+   2,
+   4
+  ],
+  "n": [
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "mean": [
+   1.0,
+   1.7775453379548463,
+   2.353565091717921,
+   3.0964173642633934,
+   3.7278461401317626
+  ],
+  "sd": [
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08
+  ],
+  "models": [
+   "Exp4"
+  ],
+  "bmr": {
+   "type": "std_dev",
+   "value": 1.0
+  }
+ },
+ "reference_env": {
+  "engine": "independent Python/SciPy implementation of BMDS continuous definitions (restricted normal MLE + LOF chi2 + AIC + profile likelihood); NOT BMDS/MATLAB output",
+  "method": "SciPy least_squares (trust-region reflective, analytic Jacobian, deterministic multi-start) for the restricted monotone models; LOF chi2 against the saturated-mean constant-variance model; profile likelihood at fixed BMD with the level parameter solved from the BMR target equation; brentq roots of 2*(LL_max - LL_profile(b)) = z_c^2",
+  "python": "3.10.13",
+  "numpy": "1.26.3",
+  "scipy": "1.12.0",
+  "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
+ },
+ "expected": {
+  "selected_model": "Exp4",
+  "direction": "increasing",
+  "direction_source": "auto",
+  "bmr_type": "std_dev",
+  "bmr_value": 1.0,
+  "bmr_target": 1.08,
+  "bmr_base": 1.0,
+  "model_control": 1.0,
+  "residual_sd": 0.07780780201274197,
+  "bmd": 0.04504778731319909,
+  "bmdl": 0.04266006789081912,
+  "bmdu": 0.047616903640921575,
+  "bmdl_at_zero": false,
+  "bmdu_bracketed": true,
+  "bmd_within_observed_range": true,
+  "selected_aic": -85.88446459326751,
+  "selected_log_likelihood": 46.942232296633755,
+  "selected_lof_chi2": 0.0,
+  "selected_lof_df": 2,
+  "selected_lof_pvalue": 1.0,
+  "selected_parameters": {
+   "a": 1.0,
+   "b": 0.6,
+   "c": 4.0
+  },
+  "eligible_models": [
+   "Exp4"
+  ],
+  "model_fits": {
+   "Exp4": {
+    "status": "fitted",
+    "aic": -85.88446459326751,
+    "log_likelihood": 46.942232296633755,
+    "lof_chi2": 0.0,
+    "lof_df": 2,
+    "lof_pvalue": 1.0,
+    "lof_pass": true,
+    "bmd": 0.04504778731319909
+   }
+  },
+  "analytic_target": 1.08,
+  "analytic_bmd": 0.04504778731319896,
+  "note": "Exp4(a=1,b=0.6,c=4) std_dev 1.0 (SD=0.08): target 1.08 -> BMD=-ln(2.92/3)/0.6"
+ }
+}

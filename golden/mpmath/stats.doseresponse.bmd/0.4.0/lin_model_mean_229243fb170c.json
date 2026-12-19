@@ -2,7 +2,7 @@
  "spec": "aeoi/0.4",
  "operator": "stats.doseresponse.bmd",
  "operator_version": "0.4.0",
- "case_family": "lin_relative_exact",
+ "case_family": "lin_model_mean",
  "request": {
   "dose": [
    0,
@@ -32,8 +32,8 @@
    "Lin"
   ],
   "bmr": {
-   "type": "relative",
-   "value": 0.1
+   "type": "model_mean",
+   "value": 1.0
   }
  },
  "reference_env": {
@@ -48,16 +48,16 @@
   "selected_model": "Lin",
   "direction": "increasing",
   "direction_source": "auto",
-  "bmr_type": "relative",
-  "bmr_value": 0.1,
-  "bmr_target": 1.1,
+  "bmr_type": "model_mean",
+  "bmr_value": 1.0,
+  "bmr_target": 1.1885618083164127,
   "bmr_base": 1.0,
   "model_control": 1.0,
   "residual_sd": 0.1885618083164127,
-  "bmd": 0.10000000000000009,
-  "bmdl": 0.0,
-  "bmdu": 0.20421938884924434,
-  "bmdl_at_zero": true,
+  "bmd": 0.18856180831641267,
+  "bmdl": 0.1777383401802638,
+  "bmdu": 0.20078895559821938,
+  "bmdl_at_zero": false,
   "bmdu_bracketed": true,
   "bmd_within_observed_range": true,
   "selected_aic": -6.082846195461299,
@@ -81,11 +81,11 @@
     "lof_df": 2,
     "lof_pvalue": 1.0,
     "lof_pass": true,
-    "bmd": 0.10000000000000009
+    "bmd": 0.18856180831641267
    }
   },
-  "analytic_target": 1.1,
-  "analytic_bmd": 0.1,
-  "note": "relative 0.1 on g=1, beta=1: target 1.1 -> BMD 0.1"
+  "analytic_target": 1.1885618083164127,
+  "analytic_bmd": 0.18856180831641267,
+  "note": "model_mean 1.0: model control 1 + residual SD sqrt(0.64/18); equals sample_mean here because m(0)=mean(0)"
  }
 }

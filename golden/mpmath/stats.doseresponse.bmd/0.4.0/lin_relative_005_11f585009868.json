@@ -2,7 +2,7 @@
  "spec": "aeoi/0.4",
  "operator": "stats.doseresponse.bmd",
  "operator_version": "0.4.0",
- "case_family": "bmd_out_of_range",
+ "case_family": "lin_relative_005",
  "request": {
   "dose": [
    0,
@@ -32,8 +32,8 @@
    "Lin"
   ],
   "bmr": {
-   "type": "absolute",
-   "value": 5.0
+   "type": "relative",
+   "value": 0.05
   }
  },
  "reference_env": {
@@ -48,18 +48,18 @@
   "selected_model": "Lin",
   "direction": "increasing",
   "direction_source": "auto",
-  "bmr_type": "absolute",
-  "bmr_value": 5.0,
-  "bmr_target": 6.0,
+  "bmr_type": "relative",
+  "bmr_value": 0.05,
+  "bmr_target": 1.05,
   "bmr_base": 1.0,
   "model_control": 1.0,
   "residual_sd": 0.1885618083164127,
-  "bmd": 5.0,
-  "bmdl": 4.7884885825044865,
-  "bmdu": 5.237565882361263,
+  "bmd": 0.050000000000000044,
+  "bmdl": 0.042098346656909716,
+  "bmdu": 0.05883216994543855,
   "bmdl_at_zero": false,
   "bmdu_bracketed": true,
-  "bmd_within_observed_range": false,
+  "bmd_within_observed_range": true,
   "selected_aic": -6.082846195461299,
   "selected_log_likelihood": 6.041423097730649,
   "selected_lof_chi2": 0.0,
@@ -81,15 +81,11 @@
     "lof_df": 2,
     "lof_pvalue": 1.0,
     "lof_pass": true,
-    "bmd": 5.0
+    "bmd": 0.050000000000000044
    }
   },
-  "analytic_target": 6.0,
-  "analytic_bmd": 5.0,
-  "note": "absolute 5.0: target 6, BMD 5 > max dose 3; warning W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE"
- },
- "expected_warning": "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE",
- "expected_warnings": [
-  "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE"
- ]
+  "analytic_target": 1.05,
+  "analytic_bmd": 0.05,
+  "note": "relative 0.05 on g=1, beta=1: target 1.05 -> BMD 0.05; BMDL must be positive and half of relative 0.1"
+ }
 }

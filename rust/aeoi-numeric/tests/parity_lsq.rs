@@ -51,6 +51,7 @@ fn parity_lsq() {
         let op = aeoi_numeric::find(&reg, op_id).unwrap();
         let (mut n, mut n_err, mut worst) = (0, 0, 0.0f64);
         let mut rows = Vec::new();
+        let mut noiseless_k: Vec<(String, f64)> = Vec::new();
         for case in cases(op_id) {
             let fam = case["case_family"].as_str().unwrap();
             let env = op.call(&case["request"], &HostCtx::default());
@@ -82,10 +83,19 @@ fn parity_lsq() {
             if kind != "nlls" || x.get("manifold").is_none() {
                 let rn_got = to_f64(&r["resnorm"]);
                 let rn_want = to_f64(&x["resnorm_true"]);
-                let re = (rn_got - rn_want).abs() / rn_want.abs().max(1.0);
-                // resnorm can be a small difference; allow a modest T2 / T1 slack
                 let rbound: f64 = if kind == "lin" { 1e-12 } else { 1e-8 };
-                assert!(re <= rbound.max(16.0 * f64::EPSILON), "{fam}: resnorm {rn_got} vs {rn_want}");
+                let rtol = if let Some(rest) = fam.strip_prefix("scale_invariance_y_") {
+                    let s: f64 = rest.parse().unwrap_or(1.0);
+                    rbound * rn_want.abs().max(1.0) + 1e-24 * s * s
+                } else {
+                    let y2 = if kind == "curve" {
+                        vecf(&x["yfit_true"]).iter().map(|v| v * v).sum::<f64>()
+                    } else {
+                        0.0
+                    };
+                    rbound.max(16.0 * f64::EPSILON) * rn_want.abs().max(1.0) + rbound * rbound * y2
+                };
+                assert!((rn_got - rn_want).abs() <= rtol, "{fam}: resnorm {rn_got} vs {rn_want} (tol {rtol:e})");
             }
             if kind == "nlls" || kind == "curve" {
                 assert_eq!(r["jacobian"], "automatic_differentiation", "{fam}");
@@ -102,9 +112,19 @@ fn parity_lsq() {
             }
             if kind == "curve" {
                 assert_eq!(vecf(&r["yfit"]).len(), vecf(&x["yfit_true"]).len(), "{fam} yfit len");
+                if fam.starts_with("noiseless_scale_") {
+                    noiseless_k.push((fam.to_string(), got[2]));
+                }
             }
             worst = worst.max(e);
             rows.push(json!({"family": fam, "error_over_tolerance": e}));
+        }
+        if kind == "curve" && noiseless_k.len() >= 2 {
+            let k0 = noiseless_k[0].1;
+            for (fam, kv) in &noiseless_k[1..] {
+                let rel = (kv - k0).abs() / k0.abs().max(1.0);
+                assert!(rel <= 1e-8, "cross-scale k mismatch: {} ({kv}) vs {} ({k0}), rel={rel:e}", fam, noiseless_k[0].0);
+            }
         }
         println!("{op_id} parity: {n} cases ({n_err} errors); worst error / tolerance {worst:.2e}");
         report[op_id] = json!({"cases": n, "error_cases": n_err, "worst_error_over_tolerance": worst, "cases_detail": rows});

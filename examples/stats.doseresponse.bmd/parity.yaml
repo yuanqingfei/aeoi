@@ -1,4 +1,4 @@
-# Parity test spec — stats.doseresponse.bmd 0.6.0 (AEOI v0.5.3-draft)
+# Parity test spec — stats.doseresponse.bmd 0.7.0 (AEOI v0.5.4-draft)
 operator: stats.doseresponse.bmd
 references:
   - {engine: python, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_bmd.py,
@@ -16,5 +16,5 @@ compare:
   bmdl/bmdu: "one-sided 0.95 profile-likelihood roots, relative 1e-3 against the independent reference"
   aic/lof: "recomputed by the runner from the returned parameters"
 conformance_compare:   # spec 9.4 CF-6; conformance/rules_bmd.py
-  recomputed: "SSE, LL, AIC, LOF, selection, BMR target and BMD root recomputed by the runner from returned parameters; BMDL/BMDU verified by re-fitting the selected model in SciPy (profile LL drop = z²)"
+  recomputed: "SSE, LL, AIC, LOF, selection, BMR target and BMD root recomputed by the runner from returned parameters; BMDL/BMDU verified by re-fitting the selected model in SciPy with the candidate-dependent BMR constraint m_θ(b) = T(θ) (profile LL drop = z²)"
   warnings: "W.DOMAIN.BMD_OUTSIDE_DOSE_RANGE expected for the out-of-range case; per-model fit failures are explicit statuses + W.DOMAIN.MODEL_FAILED"

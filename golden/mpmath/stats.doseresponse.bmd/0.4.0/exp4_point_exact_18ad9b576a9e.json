@@ -2,38 +2,42 @@
  "spec": "aeoi/0.4",
  "operator": "stats.doseresponse.bmd",
  "operator_version": "0.4.0",
- "case_family": "lin_absolute_exact",
+ "case_family": "exp4_point_exact",
  "request": {
   "dose": [
    0,
+   0.5,
    1,
    2,
-   3
-  ],
-  "n": [
-   5,
-   5,
-   5,
-   5
-  ],
-  "mean": [
-   1,
-   2,
-   3,
    4
   ],
+  "n": [
+   8,
+   8,
+   8,
+   8,
+   8
+  ],
+  "mean": [
+   1.0,
+   1.7775453379548463,
+   2.353565091717921,
+   3.0964173642633934,
+   3.7278461401317626
+  ],
   "sd": [
-   0.2,
-   0.2,
-   0.2,
-   0.2
+   0.08,
+   0.08,
+   0.08,
+   0.08,
+   0.08
   ],
   "models": [
-   "Lin"
+   "Exp4"
   ],
   "bmr": {
-   "type": "absolute",
-   "value": 0.5
+   "type": "point",
+   "value": 2.0
   }
  },
  "reference_env": {
@@ -45,47 +49,48 @@
   "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
  },
  "expected": {
-  "selected_model": "Lin",
+  "selected_model": "Exp4",
   "direction": "increasing",
   "direction_source": "auto",
-  "bmr_type": "absolute",
-  "bmr_value": 0.5,
-  "bmr_target": 1.5,
+  "bmr_type": "point",
+  "bmr_value": 2.0,
+  "bmr_target": 2.0,
   "bmr_base": 1.0,
   "model_control": 1.0,
-  "residual_sd": 0.1885618083164127,
-  "bmd": 0.5,
-  "bmdl": 0.40468916135574323,
-  "bmdu": 0.5878667058254713,
+  "residual_sd": 0.07780780201274197,
+  "bmd": 0.6757751801802742,
+  "bmdl": 0.6536938701769159,
+  "bmdu": 0.6983296762765977,
   "bmdl_at_zero": false,
   "bmdu_bracketed": true,
   "bmd_within_observed_range": true,
-  "selected_aic": -6.082846195461299,
-  "selected_log_likelihood": 6.041423097730649,
+  "selected_aic": -85.88446459326751,
+  "selected_log_likelihood": 46.942232296633755,
   "selected_lof_chi2": 0.0,
   "selected_lof_df": 2,
   "selected_lof_pvalue": 1.0,
   "selected_parameters": {
-   "g": 1.0,
-   "beta": 1.0
+   "a": 1.0,
+   "b": 0.6,
+   "c": 4.0
   },
   "eligible_models": [
-   "Lin"
+   "Exp4"
   ],
   "model_fits": {
-   "Lin": {
+   "Exp4": {
     "status": "fitted",
-    "aic": -6.082846195461299,
-    "log_likelihood": 6.041423097730649,
+    "aic": -85.88446459326751,
+    "log_likelihood": 46.942232296633755,
     "lof_chi2": 0.0,
     "lof_df": 2,
     "lof_pvalue": 1.0,
     "lof_pass": true,
-    "bmd": 0.5
+    "bmd": 0.6757751801802742
    }
   },
-  "analytic_target": 1.5,
-  "analytic_bmd": 0.5,
-  "note": "absolute 0.5: target 1.5 -> BMD 0.5"
+  "analytic_target": 2.0,
+  "analytic_bmd": 0.675775180180274,
+  "note": "Exp4(a=1,b=0.6,c=4) point 2.0: fixed target 2.0 -> BMD=-ln(2/3)/0.6"
  }
 }

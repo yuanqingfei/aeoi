@@ -2,6 +2,42 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.5.4-draft（2026-12-18）
+
+起因：v0.5.3 复核（2026-12-18，见 `HANDOFF.md` `e1c3c9f`）发现两处正确性问题：① **BMD-7 的 profile likelihood 把 BMR target 固定在 MLE 值**，导致 `relative` / `absolute` / `std_dev` / `model_mean` 的 BMDL / BMDU 严重偏离（`point` 不受影响），且 `rules_bmd.py` 照抄固定 target 未能抓住；② **`lsq` 收敛判据回归**：步长判据里的 `.max(1.0)` 绝对下限和偏紧的 `RESID_RED = 1e-12` 导致无噪声大数据量级（`1e9`/`1e12` 的指数拟合、`1e8*(y³+8)`）在参数已精确到 `1e-13` 时仍报 `E.NUMERICAL.NO_CONVERGENCE`。按 G-3，结果变化超出原容差，相关算子升 MINOR：`stats.doseresponse.bmd` **0.6.0 → 0.7.0**，`optim.lsq.lsqnonlin` / `fit.nonlinear.lsqcurvefit` **0.8.0 → 0.9.0**。
+
+**1. BMD-7 候选参数依赖 profile likelihood（`stats.doseresponse.bmd` 0.6.0 → 0.7.0）**
+
+- `rust/aeoi-core/src/kernels/bmd.rs`：新增 `ProfileBmr` 枚举（`FixedTarget` / `Relative` / `FixedShift`）与 `profile_sse`，在固定候选 BMD `b` 下强制满足候选参数自己的 BMR 约束 `m_θ(b) = T(θ)`（按 8 个模型 × BMR 类型消去对应参数并检查边界）：
+  - `FixedTarget`（`point`、`control_quantile`、`sample_mean`）：消去 `g`/`a`（`Lin` 闭式 OLS）。
+  - `Relative`（`relative`）：加性模型消去 `g = sign(g_MLE)·s·(m_θ(b) − g)/f`（`Lin` 闭式 OLS）；Exp 系约掉 `a`——`Exp2` 消去 `b`（`a` 闭式 OLS）、`Exp3` 消去 `b`（自由 `a, p`，解析收紧 `p` 边界）、`Exp4` 消去 `c`（自由 `a, b`，解析收紧 `b` 边界）、`Exp5` 用 `w = (bd)^p` 重参数化并消去 `c`（自由 `a, w, p`）。
+  - `FixedShift`（`absolute`、`std_dev`、`model_mean`）：加性模型消去斜率/幅度（`Lin` 闭式 `β = Δ/b`、`Poly2` 消 `β₁`、`Power` 消 `v`、`Hill` 消 `v`），`g` 自由；Exp 系消去 `a`。**约定**：`model_mean` 与 `sample_mean` 在 profile 中把 `SD_res` 固定在 MLE 值 `SD_res(θ̂_MLE)`（`model_mean` 的 `m_θ(0)` 仍随候选参数变化），避免 `SSE(θ)` 抬高 `SD_res` 导致的不可行悬崖（例如 `lin_model_mean` 若连 `SD_res(θ)` 一并重算，在 `b_min ≈ 0.186194` 处即无解且 `2ΔLL ≈ 0.505556 < 2.70554`）。
+- 全部超越函数统一改走 `aeoi_libm::libm`（M-7a 跨平台逐位确定性）。`profile_interval` 从 `bmd` 向两侧括区，避免 `b = 0` 处 `1/b` 奇点；`bmd_root` 与 `profile_interval` 的 `xtol` 改为剂量尺度不变形式。
+- `rust/aeoi-numeric/src/doseresponse.rs`：按 `BmrKind` 构造 `ProfileBmr` 并传给 `bmd::profile_interval`。
+- `scripts/golden/gen_golden_bmd.py`：独立实现候选参数依赖 `Profiler`，并新增不经任何代数消元的 **`scipy.optimize.minimize(..., method="SLSQP")`** 交叉核对（原始非线性等式约束 `m_θ(b) − T(θ) = 0`）。新增 5 个 golden 用例（`lin_relative_005`、`exp4_absolute_exact`、`exp4_std_dev_exact`、`exp4_point_exact`、`exp5_decreasing_relative`），共 **28** 个（17 数值 + 11 错误）。
+- `conformance/rules_bmd.py`：独立复算候选参数依赖 profile likelihood，不再照抄固定 target；`proxy_mutant.py` 新增 `bmd_bmdl_fixed_target` 变异（复现 v0.5.3 固定 target 错误，在 13/13 受影响 BMD 用例上被抓住）。
+
+**2. `lsq` 无噪声大尺度回归与 Higham `η_s`（`lsqnonlin` / `lsqcurvefit` 0.8.0 → 0.9.0）**
+
+- `rust/aeoi-core/src/kernels/lsq.rs`：
+  - 彻底删除无界与有界步长判据中的 `let rinf = ninf(&r).max(1.0);`，改为纯粹的 MINPACK 尺度不变步长 `‖Dδ‖∞ ≤ XTOL·‖Dx‖∞` + 逐变量 `|δ_j| ≤ XTOL·|x_j|`（`‖Dx‖∞ = 0` 时要求 `δ = 0`）。
+  - `rred` 改为逐分量缩放梯度判据 `g_comp_ok`；内部容差收紧为 `GTOL = XTOL = 1e-11`、`RESID_RED = 1e-12`（确保 `rosenbrock_far` 与 `scale_invariance_ydata_*` 在分量相对误差下 ≤ 1e-8）。
+  - `scaled_stationarity`（LN-5 / E-11b）分母补入 `‖D_F x_F‖₂`（Higham 后向误差形式：`‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·(‖r‖₂ + ‖D_F x_F‖₂) + ‖r‖₂ + 1)`），避免 `ydata ~ 1e12` 无噪声舍入噪声被 `ETA_HARD = 1e-6` 误拒。
+- `rust/aeoi-numeric/src/lsq.rs` 与 `tests/parity_lsq.rs`：同步信任收据描述；为曲线拟合 `resnorm` 容差增加 `rbound²·Σ yfit²` 项并新增跨尺度 `k` 一致性断言。
+- `scripts/golden/gen_golden_lsq.py`：新增 `lsqnonlin` 的 `scale_invariance_y_1e8` / `1e12` 与 `lsqcurvefit` 的无噪声 `noiseless_scale_1` / `1e9` / `1e12`（共 +5 个）；同时用解析雅可比 + `x_scale="jac"` + `1e-15` 容差重算 4 个 `scale_invariance_ydata_*` 参考值（旧 SciPy 参考停在梯度 `2.8e-8`、SSE 高于 AEOI，被新的分量相对误差检查揭露）。
+- `conformance/rules_numeric.py`：同步 `_scaled_eta`、按尺度归一化的 `kkt`/`rerr`/`yfit_err`，并把 `rule_lsqcurvefit` 的 `xchk` 改为逐分量相对误差 `max|Δx_j|/max(1, |x*_j|)`。
+
+**规范与示例**
+
+- 更新 `profiles/10.97-bmd.md`（0.7.0，BMD-4/BMD-7）、`profiles/10.61-lsqnonlin.md`（0.9.0，LN-4/LN-5）、`profiles/10.62-lsqcurvefit.md`（0.9.0）、`spec-src.md` → `spec-v0.4.md`、`README.md`、`conformance/README.md`、`HANDOFF.md`、`scripts/write_manifests.py`（`EXTRA_BUMP_75`）。仅重生成受影响的 3 个算子示例（含 `examples/stats.doseresponse.bmd/response.success.json`）。
+
+**结果**
+
+- `s·(y³+8)`（`s = 1e-12…1e12`）全部收敛到 `y = -2.000000000000015`（误差 `1.47e-14`，4 次迭代）；无噪声 `a + b·exp(-k·x)`（`s = 1…1e12`）全部收敛到 `k = 0.700000000002648`（相对误差 `3.78e-12`，14 次迭代）。
+- `Lin` `relative 0.1` vs `0.05`：`bmdl` 分别为 `0.084196693315` 与 `0.0420983466575`（精确 1:2，均为正值、`bmdl_at_zero = false`）。
+- 定向一致性 `stats.doseresponse.bmd` / `optim.lsq.lsqnonlin` / `fit.nonlinear.lsqcurvefit`：**100 通过 / 0 失败 / 0 跳过**；新变异 `bmd_bmdl_fixed_target` 在 13/13 受影响 BMD 用例上被抓住。
+- 全量验证：`cargo test --workspace --release` 退出码 0（零失败）；`validate_examples.py` 退出码 0（**2408** 个请求）；全量一致性 **3067 通过 / 0 失败 / 0 偏差 / 204 跳过（3271 例）**（退出码 0）；全量 **209 种代理变异**本地通过（退出码 0）；golden **2759**（成功 2154 + 错误 605）；`spec-v0.4.md` 1011 行、100 documents、0 broken links、0 unresolved `{{`。
+
 ## v0.5.3-draft（2026-12-18）
 
 起因：v0.5.0 之后的第一项工作——剂量-反应 / 基准剂量（BMD）领域算子（规范 12.3 末尾候选）。v0.5.1 / v0.5.2 已补齐 lsq 的边界与列缩放；本批实现 `stats.doseresponse.bmd`（10.97，0.6.0，102 个算子、44 个内核）。

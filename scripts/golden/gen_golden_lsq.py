@@ -155,7 +155,8 @@ add_ln("bounded_lb_length", ["x"], ["x - 1"], [0.5], [0.0], expected_error="E.VA
 add_ln("scale_disparity_unbounded", ["x", "y"], ["1e6*(x - 3)", "1e-6*(y + 2)"], [0.0, 1.5], [3.0, -2.0])
 add_ln("scale_disparity_bounded", ["x", "y"], ["1e6*(x - 3)", "1e-6*(y + 2)"], [0.0, 1.5], [3.0, -2.0], lb=[0.0, -3.0], ub=[4.0, 3.0])
 # v0.5.2 review: stopping must be invariant to the residual scale (s = 1e3 … 1e-9).
-for s in (1.0, 1e-3, 1e-6, 1e-9, 1e3):
+# v0.5.4 (v0.5.3 review): add large noiseless scales 1e8, 1e12 (formerly rejected by .max(1.0) floor).
+for s in (1.0, 1e-3, 1e-6, 1e-9, 1e3, 1e8, 1e12):
     add_ln(f"scale_invariance_y_{s:g}", ["y"], [f"{s!r}*(y^3 + 8)"], [1.0], [-2.0])
 print(f"lsqnonlin: {LN.count} ({LN.ok} ok, {LN.err} err)")
 
@@ -232,9 +233,13 @@ if least_squares is not None:
     _xs = [0.0, 1.0, 3.0, 10.0, 30.0, 100.0]
     _noise = [0.02 * math.sin(1.7 * k + 0.3) for k in range(len(_xs))]
     _base = [(1.0 + 20.0 * x / (5.0 + x)) * (1.0 + n) for x, n in zip(_xs, _noise)]
-    _fit = least_squares(lambda p: np.array([p[0] + p[1] * x / (p[2] + x) for x in _xs]) - np.array(_base),
-                         [1.0, 10.0, 2.0], bounds=([-np.inf, -np.inf, 0.1], [np.inf, np.inf, 50.0]),
-                         xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=5000)
+    _fit = least_squares(
+        lambda p: np.array([p[0] + p[1] * x / (p[2] + x) for x in _xs]) - np.array(_base),
+        [1.0, 10.0, 2.0],
+        jac=lambda p: np.array([[1.0, x / (p[2] + x), -p[1] * x / ((p[2] + x) ** 2)] for x in _xs]),
+        bounds=([-np.inf, -np.inf, 0.1], [np.inf, np.inf, 50.0]),
+        x_scale="jac", ftol=1e-15, xtol=1e-15, gtol=1e-15, max_nfev=5000,
+    )
     _p = [float(v) for v in _fit.x]
     for s in (1.0, 1e-3, 1e-6, 1e3):
         _y = [v * s for v in _base]
@@ -247,6 +252,18 @@ if least_squares is not None:
         LC.save(f"scale_invariance_ydata_{s:g}", _req,
                 expected={"x_true": _ps, "yfit_true": _yfit, "residual_true": _res,
                           "resnorm_true": float(sum(v * v for v in _res)), "n": 3, "m": len(_xs)})
+# v0.5.4 (v0.5.3 review): noiseless exponential fit at ydata × 1, 1e9, 1e12.
+_nxs = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+for s in (1.0, 1e9, 1e12):
+    _ny = [(2.0 + 5.0 * math.exp(-0.7 * x)) * s for x in _nxs]
+    _ps = [2.0 * s, 5.0 * s, 0.7]
+    _yfit = [2.0 * s + 5.0 * s * math.exp(-0.7 * x) for x in _nxs]
+    _res = [a - b for a, b in zip(_yfit, _ny)]
+    _req = {"parameters": ["a", "b", "k"], "expression": "a + b*exp(-k*x)",
+            "xdata": _nxs, "ydata": _ny, "p0": [s, s, 0.5]}
+    LC.save(f"noiseless_scale_{s:g}", _req,
+            expected={"x_true": _ps, "yfit_true": _yfit, "residual_true": _res,
+                      "resnorm_true": float(sum(v * v for v in _res)), "n": 3, "m": len(_nxs)})
 print(f"lsqcurvefit: {LC.count} ({LC.ok} ok, {LC.err} err)")
 
 

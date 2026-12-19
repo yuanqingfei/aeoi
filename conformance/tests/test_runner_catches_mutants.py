@@ -132,6 +132,7 @@ PROXY_EXPECT = {
     "bmd_bmdl_wrong": ("stats.doseresponse.bmd", "profile likelihood at lower bound"),
     "bmd_lof_wrong": ("stats.doseresponse.bmd", "recomputed LOF p-value"),
     "bmd_aic_wrong": ("stats.doseresponse.bmd", "recomputed AIC"),
+    "bmd_bmdl_fixed_target": ("stats.doseresponse.bmd", "profile likelihood at lower bound"),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", "true optimum"),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", "resnorm equals"),
     "fir1_b_scaled": ("signal.design.fir1", "windowed-sinc truth"),

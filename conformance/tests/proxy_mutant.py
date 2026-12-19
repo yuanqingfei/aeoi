@@ -653,6 +653,133 @@ def m_bmd_aic_wrong(r):                    # perturb one model's AIC
             break
 
 
+_LAST_ARGS = None
+
+
+def m_bmd_bmdl_fixed_target(r):            # v0.5.3 regression: pin BMR target at the MLE value
+    """Recompute BMDL/BMDU using the buggy v0.5.3 fixed-target profile likelihood."""
+    req = _LAST_ARGS
+    if not isinstance(req, dict):
+        return
+    bmr = r.get("bmr") or {}
+    if bmr.get("type") not in ("relative", "absolute", "std_dev", "model_mean"):
+        return
+    sel = r.get("selected_model")
+    row = next((m for m in r.get("models", []) if m.get("name") == sel), None)
+    bmd_val = r.get("bmd")
+    if row is None or not isinstance(bmd_val, (int, float)):
+        return
+    import math
+    import numpy as np
+    from scipy.optimize import brentq, least_squares
+    from scipy.stats import norm
+    pnames = {
+        "Lin": ["g", "beta"], "Poly2": ["g", "beta1", "beta2"], "Power": ["g", "v", "n"],
+        "Hill": ["g", "v", "k", "n"], "Exp2": ["a", "b"], "Exp3": ["a", "b", "d"],
+        "Exp4": ["a", "b", "c"], "Exp5": ["a", "b", "c", "d"],
+    }
+    params = [float(row["parameters"][k]) for k in pnames[sel]]
+    dose = [float(v) for v in req["dose"]]
+    if "response" in req:
+        rr = [[float(v) for v in g] for g in req["response"]]
+        n = [float(len(g)) for g in rr]
+        mean = [float(np.mean(g)) for g in rr]
+        sd = [float(np.std(g, ddof=1)) if len(g) > 1 else 0.0 for g in rr]
+    else:
+        n = [float(v) for v in req["n"]]
+        mean = [float(v) for v in req["mean"]]
+        sd = [float(v) for v in req["sd"]]
+    sign = 1.0 if r.get("direction") == "increasing" else -1.0
+    target = float(bmr["target"])
+    within = sum((n[i] - 1.0) * sd[i] ** 2 for i in range(len(dose)))
+    N = float(sum(n))
+    conf = float(req.get("confidence_level", 0.95))
+    z = float(norm.ppf(conf))
+    ll_max = float(row["log_likelihood"])
+    thr = ll_max - 0.5 * z * z
+    big = 1e12
+    s_lo, s_hi = (0.0, big) if sign > 0 else (-big, 0.0)
+    b_lo, b_hi = (1e-9, 100.0) if sign > 0 else (-100.0, -1e-9)
+    c_lo, c_hi = (1.0 + 1e-9, 1e6) if sign > 0 else (1e-9, 1.0 - 1e-9)
+    lb, ub = {
+        "Lin": ([-big, s_lo], [big, s_hi]),
+        "Poly2": ([-big, s_lo, s_lo], [big, s_hi, s_hi]),
+        "Power": ([-big, s_lo, 1.0], [big, s_hi, 18.0]),
+        "Hill": ([-big, s_lo, 1e-6, 1.0], [big, s_hi, 5.0, 18.0]),
+        "Exp2": ([1e-12, b_lo], [big, b_hi]),
+        "Exp3": ([1e-12, b_lo, 1.0], [big, b_hi, 18.0]),
+        "Exp4": ([1e-12, 1e-9, c_lo], [big, 100.0, c_hi]),
+        "Exp5": ([1e-12, 1e-9, c_lo, 1.0], [big, 100.0, c_hi, 18.0]),
+    }[sel]
+
+    def meval(p, d):
+        if sel == "Lin": return p[0] + p[1] * d
+        if sel == "Poly2": return p[0] + p[1] * d + p[2] * d * d
+        if sel == "Power": return p[0] + p[1] * (d ** p[2])
+        if sel == "Hill":
+            dn = d ** p[3]
+            return p[0] + p[1] * (dn / (p[2] ** p[3] + dn) if d > 0 else 0.0)
+        if sel == "Exp2": return p[0] * math.exp(p[1] * d)
+        if sel == "Exp3": return p[0] * math.exp(sign * ((abs(p[1]) * d) ** p[2]))
+        if sel == "Exp4": return p[0] * (p[2] - (p[2] - 1.0) * math.exp(-p[1] * d))
+        return p[0] * (p[2] - (p[2] - 1.0) * math.exp(-((p[1] * d) ** p[3])))
+
+    def recon(b, free):
+        p = [0.0] + list(free)
+        if sel == "Lin": lv = target - p[1] * b
+        elif sel == "Poly2": lv = target - p[1] * b - p[2] * b * b
+        elif sel == "Power": lv = target - p[1] * (b ** p[2])
+        elif sel == "Hill":
+            dn = b ** p[3]
+            lv = target - p[1] * (dn / (p[2] ** p[3] + dn) if b > 0 else 0.0)
+        elif sel == "Exp2": lv = target / math.exp(p[1] * b)
+        elif sel == "Exp3": lv = target / math.exp(sign * ((abs(p[1]) * b) ** p[2]))
+        elif sel == "Exp4": lv = target / (p[2] - (p[2] - 1.0) * math.exp(-p[1] * b))
+        else: lv = target / (p[2] - (p[2] - 1.0) * math.exp(-((p[1] * b) ** p[3])))
+        if not math.isfinite(lv) or lv < lb[0] or lv > ub[0]:
+            return None
+        p[0] = lv
+        return p
+
+    def h(b):
+        x0 = [min(max(params[k], lb[k]), ub[k]) for k in range(1, len(params))]
+        def resid(free):
+            full = recon(b, free)
+            if full is None:
+                return np.full(len(dose), 1e6)
+            return np.sqrt(n) * (np.array([meval(full, d) for d in dose]) - np.array(mean))
+        try:
+            res = least_squares(resid, x0, bounds=(lb[1:], ub[1:]), method="trf", x_scale="jac", xtol=1e-12, ftol=1e-12, gtol=1e-12)
+        except Exception:
+            return -1e100
+        sse = float(np.sum(res.fun ** 2))
+        sig = (within + sse) / N
+        return -0.5 * N * (math.log(2 * math.pi) + math.log(sig) + 1.0) - thr
+
+    h0 = h(0.0)
+    if h0 >= 0.0:
+        bmdl_bad = 0.0
+    else:
+        try:
+            bmdl_bad = float(brentq(h, 0.0, float(bmd_val), xtol=1e-10 * max(1.0, bmd_val)))
+        except Exception:
+            return
+    r["bmdl"] = bmdl_bad
+    row["bmdl"] = bmdl_bad
+    if isinstance(r.get("profile"), dict):
+        r["profile"]["bmdl_at_zero"] = (bmdl_bad == 0.0)
+    hi = max(float(bmd_val) * 2.0, float(bmd_val) + 1.0)
+    while h(hi) > 0.0 and hi < 1e12 * max(dose):
+        hi *= 2.0
+    if h(hi) <= 0.0:
+        try:
+            bmdu_bad = float(brentq(h, float(bmd_val), hi, xtol=1e-10 * max(1.0, hi)))
+            r["bmdu"] = bmdu_bad
+            row["bmdu"] = bmdu_bad
+        except Exception:
+            pass
+
+
 def m_lsqlin_x_scaled(r):
     r["x"][0] = r["x"][0] * (1 + 1e-6) + 1e-6
 
@@ -1414,6 +1541,7 @@ MUTANTS = {
     "bmd_bmdl_wrong": ("stats.doseresponse.bmd", m_bmd_bmdl_wrong),
     "bmd_lof_wrong": ("stats.doseresponse.bmd", m_bmd_lof_wrong),
     "bmd_aic_wrong": ("stats.doseresponse.bmd", m_bmd_aic_wrong),
+    "bmd_bmdl_fixed_target": ("stats.doseresponse.bmd", m_bmd_bmdl_fixed_target),
     "lsqlin_x_scaled": ("optim.lsq.lsqlin", m_lsqlin_x_scaled),
     "lsqlin_resnorm_wrong": ("optim.lsq.lsqlin", m_lsqlin_resnorm_wrong),
     "fir1_b_scaled": ("signal.design.fir1", m_fir1_b_scaled),
@@ -1545,7 +1673,14 @@ def main():
     p = subprocess.Popen([impl], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1)
 
     def pump_in():
+        global _LAST_ARGS
         for line in sys.stdin:
+            try:
+                msg = json.loads(line)
+                if isinstance(msg, dict) and msg.get("method") == "tools/call":
+                    _LAST_ARGS = (msg.get("params") or {}).get("arguments")
+            except ValueError:
+                pass
             p.stdin.write(line); p.stdin.flush()
         p.stdin.close()
     threading.Thread(target=pump_in, daemon=True).start()

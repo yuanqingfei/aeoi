@@ -613,12 +613,81 @@ def reconstruct_fixed(name, sign, target, bmd, free, lb, ub):
     return [float(level)] + free
 
 
-class Profiler:
-    """Profile log-likelihood at a fixed BMD for one fitted model / BMR target."""
+def _check_bound_tol(v, lo, hi):
+    if not math.isfinite(v):
+        return None
+    tol_lo = 1e-12 * max(1.0, abs(lo))
+    tol_hi = 1e-12 * max(1.0, abs(hi))
+    if v < lo - tol_lo or v > hi + tol_hi:
+        return None
+    return min(max(v, lo), hi)
 
-    def __init__(self, fit, target, sign, data, confidence):
+
+def _exp45_u_bounds(sign, f, c_lo, c_hi):
+    if sign > 0:
+        u_lo, u_hi = f / (c_hi - 1.0), f / (c_lo - 1.0)
+    else:
+        u_lo, u_hi = f / (1.0 - c_lo), f / (1.0 - c_hi)
+    if not math.isfinite(u_lo) or u_lo < 0.0 or u_lo >= 1.0:
+        return None
+    u_hi = u_hi if math.isfinite(u_hi) and u_hi > 0.0 else float("inf")
+    return u_lo, u_hi
+
+
+def profile_sse_slsqp(name, sign, data, mode, param, bmd, mle_params, lb, ub):
+    """Completely independent SLSQP check with raw nonlinear equality constraint m_theta(b) = T(theta)."""
+    dose = np.asarray(data.dose, float)
+    mean = np.asarray(data.mean, float)
+    n_arr = np.asarray(data.n, float)
+    lb_a = np.asarray(lb, float)
+    ub_a = np.asarray(ub, float)
+
+    def obj(p):
+        r = model_eval_vec(name, sign, p, dose) - mean
+        return float(np.sum(n_arr * r * r))
+
+    def constr(p):
+        m0 = model_eval(name, sign, p, 0.0)
+        mb = model_eval(name, sign, p, bmd)
+        if mode == "fixed_target":
+            return mb - param
+        elif mode == "relative":
+            return mb - (m0 + sign * param * abs(m0))
+        else:
+            return mb - (m0 + param)
+
+    # Scale objective and constraint so SLSQP handles arbitrary parameter magnitudes cleanly.
+    s_obj = max(1.0, obj(np.asarray(mle_params, float)) + data.within_ss)
+    s_con = max(1.0, abs(model_eval(name, sign, mle_params, bmd)))
+    p_scale = np.maximum(1.0, np.abs(np.asarray(mle_params, float)))
+    x0 = np.asarray(mle_params, float) / p_scale
+    bnds = [(float(lb_a[k] / p_scale[k]), float(ub_a[k] / p_scale[k])) for k in range(len(lb_a))]
+    res = optimize.minimize(
+        lambda u: obj(u * p_scale) / s_obj,
+        x0,
+        method="SLSQP",
+        bounds=bnds,
+        constraints=[{"type": "eq", "fun": lambda u: constr(u * p_scale) / s_con}],
+        options={"ftol": 1e-13, "maxiter": 500},
+    )
+    if not res.success:
+        return None
+    p = res.x * p_scale
+    if abs(constr(p)) > 1e-6 * s_con:
+        return None
+    if not (np.all(p >= lb_a - 1e-9 * np.maximum(1.0, np.abs(lb_a))) and np.all(p <= ub_a + 1e-9 * np.maximum(1.0, np.abs(ub_a)))):
+        return None
+    return float(obj(p))
+
+
+class Profiler:
+    """Profile log-likelihood at a fixed BMD enforcing m_theta(b) = T(theta) per BMD-2 / BMD-7."""
+
+    def __init__(self, fit, bmr_kind, bmr_val, rsd_mle, target, sign, data, confidence):
         self.fit = fit
         self.name = fit["model"]
+        self.bmr_kind = bmr_kind
+        self.bmr_val = float(bmr_val)
         self.target = float(target)
         self.sign = sign
         self.data = data
@@ -626,45 +695,386 @@ class Profiler:
         self.mle_ll = float(fit["log_likelihood"])
         self.mle_bmd = float(fit["bmd"])
         self.lb, self.ub = model_bounds(self.name, sign)
-        self.flb = self.lb[1:]
-        self.fub = self.ub[1:]
         self.z = float(stats.norm.ppf(confidence))
         self.threshold = self.mle_ll - 0.5 * self.z * self.z
         self.cache = {}
+        if bmr_kind in ("point", "control_quantile", "sample_mean"):
+            self.mode = "fixed_target"
+            self.param = float(target)
+        elif bmr_kind == "relative":
+            self.mode = "relative"
+            self.param = float(bmr_val)
+        elif bmr_kind == "absolute":
+            self.mode = "fixed_shift"
+            self.param = float(sign * bmr_val)
+        elif bmr_kind == "std_dev":
+            self.mode = "fixed_shift"
+            self.param = float(sign * bmr_val * data.sd[0])
+        elif bmr_kind == "model_mean":
+            self.mode = "fixed_shift"
+            self.param = float(sign * bmr_val * rsd_mle)
+        else:
+            raise ValueError(bmr_kind)
+
+    def _run_ls(self, starts, flb, fub, build, bmd):
+        G = self.data.G
+        dose = np.asarray(self.data.dose, float)
+        mean = np.asarray(self.data.mean, float)
+        w = np.sqrt(np.asarray(self.data.n, float))
+        flb_a = np.asarray(flb, float)
+        fub_a = np.asarray(fub, float)
+        best = None
+        for s in starts:
+            x0 = np.clip(np.asarray(s, float), flb_a, fub_a)
+            if build(x0) is None:
+                continue
+
+            def resid(free):
+                full = build(free)
+                if full is None:
+                    return np.full(G, 1e12)
+                vals = w * (model_eval_vec(self.name, self.sign, full, dose) - mean)
+                if not np.all(np.isfinite(vals)):
+                    return np.full(G, 1e12)
+                return vals
+
+            try:
+                res = optimize.least_squares(
+                    resid, x0, bounds=(flb_a, fub_a), method="trf", x_scale="jac",
+                    ftol=1e-13, xtol=1e-13, gtol=1e-13, max_nfev=2000,
+                )
+            except Exception:
+                continue
+            full = build(res.x)
+            if full is None:
+                continue
+            r = w * (model_eval_vec(self.name, self.sign, full, dose) - mean)
+            if not np.all(np.isfinite(r)):
+                continue
+            sse = float(np.sum(r * r))
+            if best is None or sse < best[0]:
+                best = (sse, full)
+        return best
 
     def _fit_at(self, bmd):
-        """Minimise SSE over the free mean parameters with BMD fixed."""
-        x0 = np.clip(np.asarray(self.mle_params[1:], float), np.asarray(self.flb, float), np.asarray(self.fub, float))
-        G = self.data.G
+        """Minimise SSE over candidate parameters at fixed BMD enforcing m_theta(b) = T(theta)."""
+        if bmd < 0.0 or not math.isfinite(bmd):
+            return None
+        name, sign, lb, ub, mp = self.name, self.sign, self.lb, self.ub, self.mle_params
+        dose = np.asarray(self.data.dose, float)
+        mean = np.asarray(self.data.mean, float)
+        n_arr = np.asarray(self.data.n, float)
 
-        def resid(free):
-            full = reconstruct_fixed(self.name, self.sign, self.target, bmd, free, self.lb, self.ub)
-            if full is None:
-                return np.full(G, 1e6)
-            return np.sqrt(np.asarray(self.data.n)) * (model_eval_vec(self.name, self.sign, full, self.data.dose) - np.asarray(self.data.mean))
+        if self.mode == "fixed_target":
+            target = self.param
+            if name == "Lin":
+                blo, bhi = lb[1], ub[1]
+                if bmd > 0.0:
+                    blo = max(blo, (target - ub[0]) / bmd)
+                    bhi = min(bhi, (target - lb[0]) / bmd)
+                elif _check_bound_tol(target, lb[0], ub[0]) is None:
+                    return None
+                if blo > bhi:
+                    return None
+                u = dose - bmd
+                suu = float(np.sum(n_arr * u * u))
+                beta = float(np.sum(n_arr * u * (mean - target)) / suu) if suu > 0.0 else mp[1]
+                beta = min(max(beta, blo), bhi)
+                g = _check_bound_tol(target - beta * bmd, lb[0], ub[0])
+                if g is None:
+                    return None
+                full = [g, beta]
+                sse = float(np.sum(n_arr * (model_eval_vec(name, sign, full, dose) - mean) ** 2))
+                return ll_from_sse(sse, self.data.within_ss, self.data.N), full, sse
+            flb, fub = lb[1:], ub[1:]
+            build = lambda f: reconstruct_fixed(name, sign, target, bmd, list(f), lb, ub)
+            starts = [mp[1:]]
+            if build(starts[0]) is None:
+                starts.append([0.5 * mp[1]] + mp[2:])
+            best = self._run_ls(starts, flb, fub, build, bmd)
+        elif self.mode == "relative":
+            f = self.param
+            if name == "Lin":
+                gs = 1.0 if mp[0] >= 0.0 else -1.0
+                k = gs * sign * bmd / f
+                blo, bhi = lb[1], ub[1]
+                if abs(k) > 0.0:
+                    lim = min(abs(ub[0]), abs(lb[0])) / abs(k)
+                    blo, bhi = max(blo, -lim), min(bhi, lim)
+                if blo > bhi:
+                    return None
+                u = k + dose
+                suu = float(np.sum(n_arr * u * u))
+                beta = float(np.sum(n_arr * u * mean) / suu) if suu > 0.0 else mp[1]
+                beta = min(max(beta, blo), bhi)
+                g = _check_bound_tol(beta * k, lb[0], ub[0])
+                if g is None:
+                    return None
+                full = [g, beta]
+                sse = float(np.sum(n_arr * (model_eval_vec(name, sign, full, dose) - mean) ** 2))
+                return ll_from_sse(sse, self.data.within_ss, self.data.N), full, sse
+            elif name in ("Poly2", "Power", "Hill"):
+                gs = 1.0 if mp[0] >= 0.0 else -1.0
+                flb, fub = lb[1:], ub[1:]
 
-        try:
-            res = optimize.least_squares(
-                resid,
-                x0,
-                bounds=(np.asarray(self.flb, float), np.asarray(self.fub, float)),
-                method="trf",
-                x_scale="jac",
-                ftol=1e-13,
-                xtol=1e-13,
-                gtol=1e-13,
-                max_nfev=2000,
-            )
-        except Exception:
+                def build(free):
+                    if name == "Poly2":
+                        dm = free[0] * bmd + free[1] * bmd * bmd
+                    elif name == "Power":
+                        dm = free[0] * (bmd ** free[1])
+                    else:
+                        if bmd == 0.0:
+                            h = 0.0
+                        else:
+                            dn = bmd ** free[2]
+                            h = dn / (free[1] ** free[2] + dn)
+                        dm = free[0] * h
+                    g = _check_bound_tol(gs * sign * dm / f, lb[0], ub[0])
+                    if g is None:
+                        return None
+                    return [g] + [float(v) for v in free]
+
+                starts = [mp[1:]]
+                if name == "Power":
+                    starts.append([mp[1], 1.5])
+                elif name == "Hill":
+                    starts.append([mp[1], mp[2], 1.5])
+                best = self._run_ls(starts, flb, fub, build, bmd)
+            elif name == "Exp2":
+                if bmd <= 0.0 or 1.0 + sign * f <= 0.0:
+                    return None
+                br = _check_bound_tol(math.log1p(sign * f) / bmd, lb[1], ub[1])
+                if br is None:
+                    return None
+                r = np.exp(br * dose)
+                if not np.all(np.isfinite(r)):
+                    return None
+                srr = float(np.sum(n_arr * r * r))
+                if srr <= 0.0 or not math.isfinite(srr):
+                    return None
+                a = min(max(float(np.sum(n_arr * r * mean) / srr), lb[0]), ub[0])
+                full = [a, br]
+                sse = float(np.sum(n_arr * (model_eval_vec(name, sign, full, dose) - mean) ** 2))
+                return ll_from_sse(sse, self.data.within_ss, self.data.N), full, sse
+            elif name == "Exp3":
+                if bmd <= 0.0 or 1.0 + sign * f <= 0.0:
+                    return None
+                L = sign * math.log1p(sign * f)
+                if L <= 0.0:
+                    return None
+                lnL = math.log(L)
+                p_lo, p_hi = lb[2], ub[2]
+                ln_lo, ln_hi = math.log(1e-9 * bmd), math.log(100.0 * bmd)
+                if lnL > 0.0:
+                    if ln_hi <= 0.0:
+                        return None
+                    p_lo = max(p_lo, lnL / ln_hi)
+                    if ln_lo > 0.0:
+                        p_hi = min(p_hi, lnL / ln_lo)
+                elif lnL < 0.0:
+                    if ln_lo >= 0.0:
+                        return None
+                    p_lo = max(p_lo, lnL / ln_lo)
+                    if ln_hi < 0.0:
+                        p_hi = min(p_hi, lnL / ln_hi)
+                if p_lo > p_hi:
+                    return None
+
+                def build(free):
+                    a, p = float(free[0]), float(free[1])
+                    br = _check_bound_tol(sign * math.exp(lnL / p) / bmd, lb[1], ub[1])
+                    if br is None or not (lb[0] <= a <= ub[0]):
+                        return None
+                    return [a, br, p]
+
+                starts = [[mp[0], min(max(mp[2], p_lo), p_hi)], [mp[0], p_lo], [mp[0], 0.5 * (p_lo + p_hi)]]
+                best = self._run_ls(starts, [lb[0], p_lo], [ub[0], p_hi], build, bmd)
+            elif name == "Exp4":
+                if bmd <= 0.0 or 1.0 + sign * f <= 0.0:
+                    return None
+                ubd = _exp45_u_bounds(sign, f, lb[2], ub[2])
+                if ubd is None:
+                    return None
+                u_lo, u_hi = ubd
+                b_lo = max(lb[1], -math.log1p(-u_lo) / bmd)
+                b_hi = min(ub[1], -math.log1p(-u_hi) / bmd) if u_hi < 1.0 else ub[1]
+                if b_lo > b_hi:
+                    return None
+
+                def build(free):
+                    a, br = float(free[0]), float(free[1])
+                    denom = math.expm1(-br * bmd)
+                    if denom == 0.0 or not math.isfinite(denom):
+                        return None
+                    c = _check_bound_tol(1.0 - (sign * f) / denom, lb[2], ub[2])
+                    if c is None:
+                        return None
+                    return [a, br, c]
+
+                starts = [[mp[0], min(max(mp[1], b_lo), b_hi)], [mp[0], 0.5 * (b_lo + b_hi)]]
+                best = self._run_ls(starts, [lb[0], b_lo], [ub[0], b_hi], build, bmd)
+            elif name == "Exp5":
+                if bmd <= 0.0 or 1.0 + sign * f <= 0.0:
+                    return None
+                ubd = _exp45_u_bounds(sign, f, lb[2], ub[2])
+                if ubd is None:
+                    return None
+                u_lo, u_hi = ubd
+                w_lo = max(1e-15, -math.log1p(-u_lo))
+                w_hi = min(700.0, -math.log1p(-u_hi)) if u_hi < 1.0 else 700.0
+                if w_lo > w_hi:
+                    return None
+
+                def build(free):
+                    a, w, p = float(free[0]), float(free[1]), float(free[2])
+                    if w <= 0.0 or not math.isfinite(w) or not math.isfinite(p):
+                        return None
+                    denom = math.expm1(-w)
+                    if denom == 0.0 or not math.isfinite(denom):
+                        return None
+                    c = _check_bound_tol(1.0 - (sign * f) / denom, lb[2], ub[2])
+                    br = _check_bound_tol(math.exp(math.log(w) / p) / bmd, lb[1], ub[1])
+                    if c is None or br is None:
+                        return None
+                    return [a, br, c, p]
+
+                w_mle = min(max((mp[1] * bmd) ** mp[3], w_lo), w_hi)
+                starts = []
+                for p_try in (mp[3], 1.0, 2.0, 4.0):
+                    pw = min(max(p_try, lb[3]), ub[3])
+                    lo = max(w_lo, (lb[1] * bmd) ** pw)
+                    hi = min(w_hi, (ub[1] * bmd) ** pw)
+                    if math.isfinite(lo) and math.isfinite(hi) and lo <= hi:
+                        wc = min(max(w_mle, lo), hi)
+                        if build([mp[0], wc, pw]) is not None:
+                            starts.append([mp[0], wc, pw])
+                if not starts:
+                    return None
+                best = self._run_ls(starts, [lb[0], w_lo, lb[3]], [ub[0], w_hi, ub[3]], build, bmd)
+            else:
+                raise KeyError(name)
+        else:  # fixed_shift
+            delta = self.param
+            if bmd <= 0.0 or delta == 0.0:
+                return None
+            if name == "Lin":
+                beta = _check_bound_tol(delta / bmd, lb[1], ub[1])
+                if beta is None:
+                    return None
+                g = min(max(float(np.sum(n_arr * (mean - beta * dose)) / self.data.N), lb[0]), ub[0])
+                full = [g, beta]
+                sse = float(np.sum(n_arr * (model_eval_vec(name, sign, full, dose) - mean) ** 2))
+                return ll_from_sse(sse, self.data.within_ss, self.data.N), full, sse
+            elif name == "Poly2":
+                l1 = (delta / bmd - ub[1]) / bmd
+                l2 = (delta / bmd - lb[1]) / bmd
+                b2_lo = max(lb[2], min(l1, l2))
+                b2_hi = min(ub[2], max(l1, l2))
+                if b2_lo > b2_hi:
+                    return None
+
+                def build(free):
+                    g, b2 = float(free[0]), float(free[1])
+                    b1 = _check_bound_tol(delta / bmd - b2 * bmd, lb[1], ub[1])
+                    return None if b1 is None else [g, b1, b2]
+
+                starts = [[mp[0], min(max(mp[2], b2_lo), b2_hi)], [mp[0], 0.5 * (b2_lo + b2_hi)]]
+                best = self._run_ls(starts, [lb[0], b2_lo], [ub[0], b2_hi], build, bmd)
+            elif name == "Power":
+                n_lo, n_hi = lb[2], ub[2]
+                v_max = max(abs(lb[1]), abs(ub[1]))
+                if bmd < 1.0 and abs(delta) < v_max:
+                    n_hi = min(n_hi, math.log(abs(delta) / v_max) / math.log(bmd))
+                elif bmd > 1.0 and abs(delta) > v_max:
+                    n_lo = max(n_lo, math.log(abs(delta) / v_max) / math.log(bmd))
+                if n_lo > n_hi:
+                    return None
+
+                def build(free):
+                    g, n_exp = float(free[0]), float(free[1])
+                    bn = bmd ** n_exp
+                    if bn <= 0.0 or not math.isfinite(bn):
+                        return None
+                    v = _check_bound_tol(delta / bn, lb[1], ub[1])
+                    return None if v is None else [g, v, n_exp]
+
+                starts = [[mp[0], min(max(mp[2], n_lo), n_hi)], [mp[0], n_lo]]
+                best = self._run_ls(starts, [lb[0], n_lo], [ub[0], n_hi], build, bmd)
+            elif name == "Hill":
+                def build(free):
+                    g, k, n_exp = float(free[0]), float(free[1]), float(free[2])
+                    v = _check_bound_tol(delta * (1.0 + (k / bmd) ** n_exp), lb[1], ub[1])
+                    return None if v is None else [g, v, k, n_exp]
+
+                starts = [[mp[0], mp[2], mp[3]], [mp[0], min(mp[2], bmd), 1.5]]
+                best = self._run_ls(starts, [lb[0], lb[2], lb[3]], [ub[0], ub[2], ub[3]], build, bmd)
+            elif name == "Exp2":
+                q_lo, q_hi = delta / ub[0], delta / lb[0]
+                b_lo, b_hi = lb[1], ub[1]
+                if sign > 0:
+                    if math.isfinite(q_lo) and q_lo > 0.0:
+                        b_lo = max(b_lo, math.log1p(q_lo) / bmd)
+                    if math.isfinite(q_hi) and q_hi > 0.0:
+                        b_hi = min(b_hi, math.log1p(q_hi) / bmd)
+                else:
+                    if q_lo <= -1.0:
+                        return None
+                    b_hi = min(b_hi, math.log1p(q_lo) / bmd)
+                    if q_hi > -1.0:
+                        b_lo = max(b_lo, math.log1p(q_hi) / bmd)
+                if b_lo > b_hi:
+                    return None
+
+                def build(free):
+                    br = float(free[0])
+                    denom = math.expm1(br * bmd)
+                    if denom == 0.0 or not math.isfinite(denom):
+                        return None
+                    a = _check_bound_tol(delta / denom, lb[0], ub[0])
+                    return None if a is None else [a, br]
+
+                starts = [[min(max(mp[1], b_lo), b_hi)], [0.5 * (b_lo + b_hi)]]
+                best = self._run_ls(starts, [b_lo], [b_hi], build, bmd)
+            elif name == "Exp3":
+                def build(free):
+                    br, p = float(free[0]), float(free[1])
+                    denom = math.expm1(sign * ((abs(br) * bmd) ** p))
+                    if denom == 0.0 or not math.isfinite(denom):
+                        return None
+                    a = _check_bound_tol(delta / denom, lb[0], ub[0])
+                    return None if a is None else [a, br, p]
+
+                starts = [[mp[1], mp[2]], [mp[1], 1.5]]
+                best = self._run_ls(starts, [lb[1], lb[2]], [ub[1], ub[2]], build, bmd)
+            elif name == "Exp4":
+                def build(free):
+                    br, c = float(free[0]), float(free[1])
+                    denom = -(c - 1.0) * math.expm1(-br * bmd)
+                    if denom == 0.0 or not math.isfinite(denom):
+                        return None
+                    a = _check_bound_tol(delta / denom, lb[0], ub[0])
+                    return None if a is None else [a, br, c]
+
+                starts = [[mp[1], mp[2]], [max(0.5 * mp[1], lb[1]), mp[2]]]
+                best = self._run_ls(starts, [lb[1], lb[2]], [ub[1], ub[2]], build, bmd)
+            elif name == "Exp5":
+                def build(free):
+                    br, c, p = float(free[0]), float(free[1]), float(free[2])
+                    denom = -(c - 1.0) * math.expm1(-((br * bmd) ** p))
+                    if denom == 0.0 or not math.isfinite(denom):
+                        return None
+                    a = _check_bound_tol(delta / denom, lb[0], ub[0])
+                    return None if a is None else [a, br, c, p]
+
+                starts = [[mp[1], mp[2], mp[3]], [mp[1], mp[2], 1.5]]
+                best = self._run_ls(starts, [lb[1], lb[2], lb[3]], [ub[1], ub[2], ub[3]], build, bmd)
+            else:
+                raise KeyError(name)
+
+        if best is None:
             return None
-        if not np.all(np.isfinite(res.fun)):
-            return None
-        full = reconstruct_fixed(self.name, self.sign, self.target, bmd, res.x, self.lb, self.ub)
-        if full is None:
-            return None
-        sse = float(np.sum(res.fun ** 2))
-        ll = ll_from_sse(sse, self.data.within_ss, self.data.N)
-        return ll, full, sse
+        sse, full = best
+        return ll_from_sse(sse, self.data.within_ss, self.data.N), full, sse
 
     def ll(self, b):
         b = float(b)
@@ -678,32 +1088,97 @@ class Profiler:
         return val
 
     def h(self, b):
-        """LL_profile(b) - LL_threshold; None when the profile is undefined."""
         ll = self.ll(b)
         return None if ll is None else ll - self.threshold
 
     def hval(self, b):
-        """Finite value for root-finding; undefined profile points are far below the threshold."""
         v = self.h(b)
         return -1e100 if v is None else v
 
     def interval(self):
         data = self.data
         bmd = self.mle_bmd
-        # ---- BMDL: 0 when the profile at b = 0 is already at/above the threshold.
-        h0 = self.h(0.0)
-        if h0 is not None and h0 >= 0.0:
-            bmdl = 0.0
-        else:
-            bmdl = self._first_upward_crossing(0.0, bmd)
-        # ---- BMDU: expand until the profile falls below the threshold, then find the crossing.
-        hi = max(bmd * 2.0, bmd + 1.0)
-        cap = 1e12 * data.dmax
-        while self.hval(hi) > 0.0 and hi < cap:
-            hi *= 2.0
+        # ---- BMDL: walk down from bmd to avoid singular 1/b at exact 0
+        bmdl = None
+        last_pos = (bmd, self.h(bmd))
+        if last_pos[1] is None:
+            last_pos = (bmd, 0.5 * self.z * self.z)
+        lower_bracket = None
+        lower_infeas = None
+        hit_stop = False
+        for fac in (0.95, 0.85, 0.7, 0.5, 0.35, 0.2, 0.1, 0.05, 0.02, 0.01, 1e-3, 1e-5, 1e-8, 1e-11):
+            b = bmd * fac
+            v = self.h(b)
+            if v is not None and v <= 0.0:
+                lower_bracket = (b, last_pos[0])
+                hit_stop = True
+                break
+            if v is None:
+                lower_infeas = (b, last_pos[0])
+                hit_stop = True
+                break
+            last_pos = (b, v)
+        if lower_bracket is not None:
+            bmdl = float(optimize.brentq(self.hval, lower_bracket[0], lower_bracket[1], xtol=1e-12 * max(bmd, 1e-300), rtol=1e-14, maxiter=500))
+        elif lower_infeas is not None:
+            lo, hi = lower_infeas
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                v = self.h(mid)
+                if v is not None and v <= 0.0:
+                    lower_bracket = (mid, hi)
+                    break
+                if v is None:
+                    lo = mid
+                else:
+                    hi = mid
+            if lower_bracket is not None:
+                bmdl = float(optimize.brentq(self.hval, lower_bracket[0], lower_bracket[1], xtol=1e-12 * max(bmd, 1e-300), rtol=1e-14, maxiter=500))
+        elif not hit_stop:
+            h0 = self.h(0.0)
+            if h0 is None or h0 >= 0.0:
+                bmdl = 0.0
+            else:
+                bmdl = float(optimize.brentq(self.hval, 0.0, last_pos[0], xtol=1e-12 * max(bmd, 1e-300), rtol=1e-14, maxiter=500))
+
+        # ---- BMDU: expand from bmd until below threshold or infeasible
         bmdu = None
-        if self.hval(hi) <= 0.0:
-            bmdu = self._first_downward_crossing(bmd, hi)
+        cap = 1e12 * max(data.dmax, bmd, 1.0)
+        last_pos = (bmd, self.h(bmd) if self.h(bmd) is not None else 0.5 * self.z * self.z)
+        upper_bracket = None
+        upper_infeas = None
+        cands = [bmd * 1.1, bmd * 1.25, bmd * 1.5, bmd * 2.0]
+        cur = bmd * 2.0
+        while cur < cap:
+            cur *= 2.0
+            cands.append(min(cur, cap))
+        for hi in cands:
+            if hi <= bmd:
+                continue
+            v = self.h(hi)
+            if v is not None and v <= 0.0:
+                upper_bracket = (last_pos[0], hi)
+                break
+            if v is None:
+                upper_infeas = (last_pos[0], hi)
+                break
+            last_pos = (hi, v)
+        if upper_bracket is not None:
+            bmdu = float(optimize.brentq(self.hval, upper_bracket[0], upper_bracket[1], xtol=1e-12 * max(upper_bracket[1], 1e-300), rtol=1e-14, maxiter=500))
+        elif upper_infeas is not None:
+            lo, hi = upper_infeas
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                v = self.h(mid)
+                if v is not None and v <= 0.0:
+                    upper_bracket = (lo, mid)
+                    break
+                if v is None:
+                    hi = mid
+                else:
+                    lo = mid
+            if upper_bracket is not None:
+                bmdu = float(optimize.brentq(self.hval, upper_bracket[0], upper_bracket[1], xtol=1e-12 * max(upper_bracket[1], 1e-300), rtol=1e-14, maxiter=500))
         return bmdl, bmdu
 
     def _first_upward_crossing(self, lo, hi, n=256):
@@ -777,8 +1252,21 @@ def reference_analysis(request):
     fit["bmdl"] = fit["bmdu"] = None
     fit["bmdl_at_zero"] = False
     fit["bmdu_bracketed"] = False
-    prof = Profiler(fit, target, sign, data, confidence)
+    prof = Profiler(fit, kind, value, rsd, target, sign, data, confidence)
     bmdl, bmdu = prof.interval()
+    # Independent SLSQP cross-check (raw nonlinear equality constraint, no algebraic elimination)
+    for b_chk in (bmdl, bmdu):
+        if b_chk is not None and b_chk > 0.0:
+            r_alg = prof._fit_at(b_chk)
+            sse_slsqp = profile_sse_slsqp(fit["model"], sign, data, prof.mode, prof.param, b_chk, fit["params"], prof.lb, prof.ub)
+            if r_alg is not None and sse_slsqp is not None:
+                ll_alg = r_alg[0]
+                ll_slsqp = ll_from_sse(sse_slsqp, data.within_ss, data.N)
+                drop_alg = 2.0 * (fit["log_likelihood"] - ll_alg)
+                drop_slsqp = 2.0 * (fit["log_likelihood"] - ll_slsqp)
+                assert abs(drop_alg - drop_slsqp) <= 1e-4 * max(1.0, abs(drop_alg)), (
+                    f"SLSQP cross-check failed for {fit['model']} {kind} at b={b_chk}: alg={drop_alg} vs slsqp={drop_slsqp}"
+                )
     fit["bmdl"] = bmdl
     fit["bmdu"] = bmdu
     fit["bmdl_at_zero"] = bool(bmdl == 0.0)
@@ -928,6 +1416,8 @@ def build(saver):
     # 1-4: BMR definitions on the same increasing line
     success_case(saver, "lin_relative_exact", lin_req([1, 2, 3, 4], {"type": "relative", "value": 0.1}),
                  analytic=(1.1, 0.1), note="relative 0.1 on g=1, beta=1: target 1.1 -> BMD 0.1")
+    success_case(saver, "lin_relative_005", lin_req([1, 2, 3, 4], {"type": "relative", "value": 0.05}),
+                 analytic=(1.05, 0.05), note="relative 0.05 on g=1, beta=1: target 1.05 -> BMD 0.05; BMDL must be positive and half of relative 0.1")
     success_case(saver, "lin_absolute_exact", lin_req([1, 2, 3, 4], {"type": "absolute", "value": 0.5}),
                  analytic=(1.5, 0.5), note="absolute 0.5: target 1.5 -> BMD 0.5")
     success_case(saver, "lin_std_dev_exact", lin_req([1, 2, 3, 4], {"type": "std_dev", "value": 1.0}),
@@ -969,6 +1459,32 @@ def build(saver):
                   "bmr": {"type": "relative", "value": 0.1}},
                  analytic=(1.1, exp4_bmd),
                  note="means exactly Exp4(a=1,b=0.6,c=4); all 8 models fitted; Exp4 selected (Exp5 can also fit exactly at p=1 but has one more mean parameter); BMD=-ln(2.9/3)/0.6")
+    # 10b-10d: same Exp4 data under absolute, std_dev, and point BMRs (candidate-dependent vs fixed target)
+    exp4_abs_bmd = -math.log(2.7 / 3.0) / 0.6
+    success_case(saver, "exp4_absolute_exact",
+                 {"dose": dose5, "n": [8] * 5, "mean": exp4_mean, "sd": [0.08] * 5,
+                  "models": ["Exp4"], "bmr": {"type": "absolute", "value": 0.3}},
+                 analytic=(1.3, exp4_abs_bmd),
+                 note="Exp4(a=1,b=0.6,c=4) absolute 0.3: target 1.3 -> BMD=-ln(2.7/3)/0.6")
+    exp4_sd_bmd = -math.log(2.92 / 3.0) / 0.6
+    success_case(saver, "exp4_std_dev_exact",
+                 {"dose": dose5, "n": [8] * 5, "mean": exp4_mean, "sd": [0.08] * 5,
+                  "models": ["Exp4"], "bmr": {"type": "std_dev", "value": 1.0}},
+                 analytic=(1.08, exp4_sd_bmd),
+                 note="Exp4(a=1,b=0.6,c=4) std_dev 1.0 (SD=0.08): target 1.08 -> BMD=-ln(2.92/3)/0.6")
+    exp4_pt_bmd = -math.log(2.0 / 3.0) / 0.6
+    success_case(saver, "exp4_point_exact",
+                 {"dose": dose5, "n": [8] * 5, "mean": exp4_mean, "sd": [0.08] * 5,
+                  "models": ["Exp4"], "bmr": {"type": "point", "value": 2.0}},
+                 analytic=(2.0, exp4_pt_bmd),
+                 note="Exp4(a=1,b=0.6,c=4) point 2.0: fixed target 2.0 -> BMD=-ln(2/3)/0.6")
+    # 10e: decreasing Exp5 relative 0.1
+    exp5_dose = [0.0, 1.0, 3.0, 6.0, 12.0]
+    exp5_mean = [10.0, 9.8, 8.6, 5.8, 3.4]
+    success_case(saver, "exp5_decreasing_relative",
+                 {"dose": exp5_dose, "n": [10] * 5, "mean": exp5_mean, "sd": [0.4] * 5,
+                  "models": ["Exp5"], "bmr": {"type": "relative", "value": 0.1}},
+                 note="decreasing Exp5 relative 0.1 profile likelihood (eliminates c, reparameterized in w=(b*d)^p)")
     # 11: Power-generated data, Exp5 omitted (Rust Exp5 fails on this data)
     pow_mean = [1.0 + 2.0 * (d ** 1.5) for d in dose5]
     success_case(saver, "multi_model_power_relative",

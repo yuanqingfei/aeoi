@@ -2,34 +2,38 @@
  "spec": "aeoi/0.4",
  "operator": "stats.doseresponse.bmd",
  "operator_version": "0.4.0",
- "case_family": "lin_decreasing_relative",
+ "case_family": "exp5_decreasing_relative",
  "request": {
   "dose": [
-   0,
-   1,
-   2,
-   3
+   0.0,
+   1.0,
+   3.0,
+   6.0,
+   12.0
   ],
   "n": [
-   5,
-   5,
-   5,
-   5
+   10,
+   10,
+   10,
+   10,
+   10
   ],
   "mean": [
-   4,
-   3,
-   2,
-   1
+   10.0,
+   9.8,
+   8.6,
+   5.8,
+   3.4
   ],
   "sd": [
-   0.2,
-   0.2,
-   0.2,
-   0.2
+   0.4,
+   0.4,
+   0.4,
+   0.4,
+   0.4
   ],
   "models": [
-   "Lin"
+   "Exp5"
   ],
   "bmr": {
    "type": "relative",
@@ -45,47 +49,47 @@
   "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
  },
  "expected": {
-  "selected_model": "Lin",
+  "selected_model": "Exp5",
   "direction": "decreasing",
   "direction_source": "auto",
   "bmr_type": "relative",
   "bmr_value": 0.1,
-  "bmr_target": 3.6,
-  "bmr_base": 4.0,
-  "model_control": 4.0,
-  "residual_sd": 0.1885618083164127,
-  "bmd": 0.3999999999999999,
-  "bmdl": 0.3001297046950499,
-  "bmdu": 0.49168174920428603,
+  "bmr_target": 8.983733906185872,
+  "bmr_base": 9.981926562428747,
+  "model_control": 9.981926562428747,
+  "residual_sd": 0.3958965541776796,
+  "bmd": 2.5149781262989848,
+  "bmdl": 2.1960253370301945,
+  "bmdu": 2.836531848543793,
   "bmdl_at_zero": false,
   "bmdu_bracketed": true,
   "bmd_within_observed_range": true,
-  "selected_aic": -6.082846195461299,
-  "selected_log_likelihood": 6.041423097730649,
-  "selected_lof_chi2": 0.0,
-  "selected_lof_df": 2,
-  "selected_lof_pvalue": 1.0,
+  "selected_aic": 55.06454000577793,
+  "selected_log_likelihood": -22.532270002888964,
+  "selected_lof_chi2": 0.0677856556174703,
+  "selected_lof_df": 1,
+  "selected_lof_pvalue": 0.7945885741044569,
   "selected_parameters": {
-   "g": 4.0,
-   "beta": -1.0
+   "a": 9.981926562428747,
+   "b": 0.16503831661016022,
+   "c": 0.32970553266319785,
+   "d": 2.0730401308858544
   },
   "eligible_models": [
-   "Lin"
+   "Exp5"
   ],
   "model_fits": {
-   "Lin": {
+   "Exp5": {
     "status": "fitted",
-    "aic": -6.082846195461299,
-    "log_likelihood": 6.041423097730649,
-    "lof_chi2": 0.0,
-    "lof_df": 2,
-    "lof_pvalue": 1.0,
+    "aic": 55.06454000577793,
+    "log_likelihood": -22.532270002888964,
+    "lof_chi2": 0.0677856556174703,
+    "lof_df": 1,
+    "lof_pvalue": 0.7945885741044569,
     "lof_pass": true,
-    "bmd": 0.3999999999999999
+    "bmd": 2.5149781262989848
    }
   },
-  "analytic_target": 3.6,
-  "analytic_bmd": 0.4,
-  "note": "auto direction decreasing; g=4, beta=-1, target 3.6 -> BMD 0.4"
+  "note": "decreasing Exp5 relative 0.1 profile likelihood (eliminates c, reparameterized in w=(b*d)^p)"
  }
 }

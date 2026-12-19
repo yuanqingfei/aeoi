@@ -1,6 +1,6 @@
 {
   "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2144,
+  "golden_successes": 2154,
   "golden_errors": 605,
   "claims_by_operator": {
     "calculus.diff.gradient": {
@@ -110,7 +110,7 @@
       "verified": 41
     },
     "fit.nonlinear.lsqcurvefit": {
-      "verified": 14
+      "verified": 17
     },
     "fit.poly.deconv": {
       "verified": 17
@@ -234,7 +234,7 @@
       "verified": 8
     },
     "optim.lsq.lsqnonlin": {
-      "verified": 25
+      "verified": 27
     },
     "optim.quadratic.quadprog": {
       "verified": 7
@@ -311,7 +311,7 @@
       "verified": 37
     },
     "stats.doseresponse.bmd": {
-      "verified": 12
+      "verified": 17
     },
     "stats.multivariate.pca": {
       "verified": 10

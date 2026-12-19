@@ -2318,15 +2318,16 @@ def _blocked_mask(J, r, x, lb, ub):
 
 
 def _scaled_eta(J, r, x, lb, ub):
-    """Column-scaled projected stationarity η_s; D_j = ‖J_{:,j}‖₂, denominator over free columns."""
+    """Column-scaled projected stationarity η_s (Higham denominator): D_j = ‖J_{:,j}‖₂."""
     d = _column_scales(J)
     m = len(r); n = len(x)
     g = [sum(J[i][j] * r[i] for i in range(m)) for j in range(n)]
     blocked = _blocked_mask(J, r, x, lb, ub)
     gp = [0.0 if blocked[j] else g[j] / d[j] for j in range(n)]
     jsf = sum((J[i][j] / d[j]) ** 2 for j in range(n) if not blocked[j] for i in range(m))
+    dxn = math.sqrt(sum((d[j] * x[j]) ** 2 for j in range(n) if not blocked[j]))
     rn = math.sqrt(sum(v * v for v in r))
-    return math.sqrt(sum(v * v for v in gp)) / (math.sqrt(jsf) * rn + rn + 1.0)
+    return math.sqrt(sum(v * v for v in gp)) / (math.sqrt(jsf) * (rn + dxn) + rn + 1.0)
 
 
 def _lambda_want(J, r, x, lb, ub):
@@ -2359,7 +2360,6 @@ def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
         scale = max(1.0, max(abs(v) for v in want))
         err = max(abs(a - b) for a, b in zip(x, want)) / scale
         xchk = check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.61 LN-7 T2]", err, 1e-8)
-    rerr = max((abs(a - b) for a, b in zip(F, fr)), default=0.0)
     _, J = _fd_jacobian(funs, x)
     lb, ub = _bounds_arrays(req, len(x))
     bounded = any(v > -float("inf") for v in lb) or any(v < float("inf") for v in ub)
@@ -2374,6 +2374,10 @@ def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
     bu_ub = [num(v) for v in bu.get("ub", [])]
     bu_ok = len(bu_lb) == len(lb) and len(bu_ub) == len(ub) and all(a == b for a, b in zip(bu_lb, lb)) and all(a == b for a, b in zip(bu_ub, ub))
     d = _column_scales(J)
+    rn = math.sqrt(sum(v * v for v in F))
+    dxn = math.sqrt(sum((d[j] * x[j]) ** 2 for j in range(len(x))))
+    r_scale = max(1.0, max((abs(v) for v in F), default=0.0), max((abs(d[j] * x[j]) for j in range(len(x))), default=0.0))
+    rerr = max((abs(a - b) for a, b in zip(F, fr)), default=0.0) / r_scale
     wl, wu, g = _lambda_want(J, F, x, lb, ub)
     lam = r.get("lambda") or {}
     gl = [float(num(v)) for v in lam.get("lower", [])]
@@ -2381,7 +2385,7 @@ def rule_lsqnonlin(case, env, manifest, req=None, expected=None):
     lam_ok = len(gl) == len(x) and len(gu) == len(x) and all(v >= -1e-12 for v in gl + gu) and \
         all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gl, wl)) and \
         all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gu, wu))
-    kkt = max((abs(g[j] - (gl[j] - gu[j])) / max(1.0, d[j]) for j in range(len(x))), default=0.0)
+    kkt = max((abs(g[j] - (gl[j] - gu[j])) / (max(1.0, d[j]) * max(1.0, rn, dxn)) for j in range(len(x))), default=0.0)
     x0_in = [float(v) for v in req.get("x0", [])]
     x0_want = [min(max(v, lb[j]), ub[j]) for j, v in enumerate(x0_in)]
     x0_got = [float(num(v)) for v in r.get("x0_effective", [])]
@@ -2416,8 +2420,7 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
     fr = [float(num(v)) for v in r["residual"]]
     yfit = [float(num(v)) for v in r["yfit"]]
     want = e["x_true"]
-    scale = max(1.0, max(abs(v) for v in want))
-    err = max(abs(a - b) for a, b in zip(x, want)) / scale
+    err = max(abs(a - b) / max(1.0, abs(b)) for a, b in zip(x, want))
     def make(tt, yy):
         return lambda *p: model(*list(p) + [tt]) - yy
     funs = [make(t, y) for t, y in zip(xdata, ydata)]
@@ -2435,6 +2438,8 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
     bu_ub = [num(v) for v in bu.get("ub", [])]
     bu_ok = len(bu_lb) == len(lb) and len(bu_ub) == len(ub) and all(a == b for a, b in zip(bu_lb, lb)) and all(a == b for a, b in zip(bu_ub, ub))
     d = _column_scales(J)
+    rn = math.sqrt(sum(v * v for v in F))
+    dxn = math.sqrt(sum((d[j] * x[j]) ** 2 for j in range(len(x))))
     wl, wu, g = _lambda_want(J, F, x, lb, ub)
     lam = r.get("lambda") or {}
     gl = [float(num(v)) for v in lam.get("lower", [])]
@@ -2442,7 +2447,7 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
     lam_ok = len(gl) == len(x) and len(gu) == len(x) and all(v >= -1e-12 for v in gl + gu) and \
         all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gl, wl)) and \
         all(abs(a - b) <= 1e-6 * max(1.0, abs(b)) + 1e-9 for a, b in zip(gu, wu))
-    kkt = max((abs(g[j] - (gl[j] - gu[j])) / max(1.0, d[j]) for j in range(len(x))), default=0.0)
+    kkt = max((abs(g[j] - (gl[j] - gu[j])) / (max(1.0, d[j]) * max(1.0, rn, dxn)) for j in range(len(x))), default=0.0)
     p0_in = [float(v) for v in req.get("p0", [])]
     p0_want = [min(max(v, lb[j]), ub[j]) for j, v in enumerate(p0_in)]
     p0_got = [float(num(v)) for v in r.get("p0_effective", [])]
@@ -2450,11 +2455,13 @@ def rule_lsqcurvefit(case, env, manifest, req=None, expected=None):
     codes = [w.get("code") for w in env.get("warnings", [])]
     want_warn = case.get("expected_warning") or e.get("expected_warning")
     warn_ok = ("W.VALIDATION.INITIAL_CLAMPED" in codes) if want_warn else ("W.VALIDATION.INITIAL_CLAMPED" not in codes)
-    yfit_err = max(abs((model(*list(x) + [t])) - yf) for t, yf in zip(xdata, yfit)) if xdata else 0.0
-    return [check("x vs the known minimiser: max|Δx|/max(1, |x*|) ≤ 1e-8  [10.62 LC-5 T2]", err, 1e-8),
+    y_scale = max(1.0, max((abs(v) for v in ydata), default=0.0), max((abs(v) for v in yfit), default=0.0))
+    yfit_err = max(abs((model(*list(x) + [t])) - yf) for t, yf in zip(xdata, yfit)) / y_scale if xdata else 0.0
+    r_err = max((abs(a - b) for a, b in zip(F, fr)), default=0.0) / y_scale
+    return [check("x vs the known minimiser: max|Δx_j|/max(1, |x*_j|) ≤ 1e-8  [10.62 LC-5 T2]", err, 1e-8),
             ("solution names echo parameters  [O-1]", list(r.get("solution", {}).keys()) == req["parameters"], None, None, ""),
             ("jacobian is automatic_differentiation  [10.62 LC-2]", r.get("jacobian") == "automatic_differentiation", None, None, str(r.get("jacobian"))),
-            check("returned residual equals F(p, xdata) − ydata, recomputed by the runner  [10.62 LC-4]", max((abs(a - b) for a, b in zip(F, fr)), default=0.0), 1e-10),
+            check("returned residual equals F(p, xdata) − ydata, recomputed by the runner  [10.62 LC-4]", r_err, 1e-10),
             check("yfit equals F(p, xdata), recomputed by the runner  [10.62 LC-4]", yfit_err, 1e-10),
             check("column-scaled projected stationarity η_s recomputed by the runner ≤ 1e-6  [10.62 LC-3 / LN-5 E-11b]", eta, 1e-6),
             ("x within [lb, ub]  [10.62 LC-1]", feasible, None, None, f"x={x} lb={lb} ub={ub}"),

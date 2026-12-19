@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "optim.lsq.lsqnonlin",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lsqnonlin-001",
@@ -61,14 +61,14 @@
       "applicable": true,
       "converged": true,
       "iterations": 37,
-      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与 g_s 同时相对 x0 下降（r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞），或逐变量 |δ_j| ≤ 1e-10·|x_j| 且 ‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
+      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与逐分量 g_s 同时相对 x0 下降（‖r‖₂ ≤ 1e-12·‖r₀‖₂ 且 |g_s,j| ≤ gtol·|g_s,j(x₀)|），或 MINPACK 步长 ‖Dδ‖∞ ≤ 1e-11·‖Dx‖∞ 且逐变量 |δ_j| ≤ 1e-11·|x_j|，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
       "residual_2": 1.8501915837595066e-12,
       "resnorm": 3.423208896614511e-24,
-      "stationarity": 6.536025357494119e-14,
+      "stationarity": 2.001576707456454e-15,
       "grad_inf": 4.690384073878397e-14,
-      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
+      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·(‖r‖₂ + ‖D_F x_F‖₂) + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结），见 e-11b"
     },
     "condition": {
       "jacobian_kappa2": 40.02498439442686,
@@ -97,7 +97,7 @@
     "method": {
       "id": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.8.0/manifest#/provenance"
+      "provenance": "aeoi://operators/optim.lsq.lsqnonlin/0.9.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -154,11 +154,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:624be8ac5f98931a80660dbceda03f01ac0297b080b2edbabdfa8f2a5db93f0b",
-      "result": "sha256:792c303269975f2bc0b7973ded1319e8822834273388797702eb4861c4c26976",
+      "request": "sha256:38e6c4ea6a660953b593f7a504d804b20072e58d6e2fb4fe5a97935871b05a6c",
+      "result": "sha256:dff2c7321217d15425a17d4085f4dcd593573b1e72cd4c4808d4ec45323e2050",
       "output_hash": "sha256:b8fb06bbc0eabe586c5fa41dfecea3a97d56a40894be61bf03e4f9ca0ecfca29",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of optim.lsq.lsqnonlin@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -191,6 +191,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 39.061923
+    "wall_ms": 5.086602
   }
 }

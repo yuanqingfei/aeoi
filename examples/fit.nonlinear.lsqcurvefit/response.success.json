@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "fit.nonlinear.lsqcurvefit",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lsqcurvefit-001",
@@ -69,14 +69,14 @@
       "applicable": true,
       "converged": true,
       "iterations": 6,
-      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与 g_s 同时相对 x0 下降（r ≤ 1e-12·r0 且 ‖D⁻¹g^P‖∞ ≤ gtol·‖D⁻¹g^P(x0)‖∞），或逐变量 |δ_j| ≤ 1e-10·|x_j| 且 ‖Dδ‖∞ ≤ 1e-10·max(1,‖r‖∞)，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
+      "criterion": "尺度不变停止：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F‖r‖₂) ≤ gtol，或 r 与逐分量 g_s 同时相对 x0 下降（‖r‖₂ ≤ 1e-12·‖r₀‖₂ 且 |g_s,j| ≤ gtol·|g_s,j(x₀)|），或 MINPACK 步长 ‖Dδ‖∞ ≤ 1e-11·‖Dx‖∞ 且逐变量 |δ_j| ≤ 1e-11·|x_j|，或 r = 0；D_j = ‖J_{:,j}‖₂，g^P 为投影梯度"
     },
     "residual": {
       "residual_2": 6.532023991077884e-12,
       "resnorm": 4.2667337420017045e-23,
-      "stationarity": 4.870635765460508e-12,
+      "stationarity": 9.958693093273906e-13,
       "grad_inf": 4.7079881422109945e-12,
-      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结）；无界时即 ‖D⁻¹Jᵀr‖₂ / (‖J D⁻¹‖_F‖r‖₂+‖r‖₂+1)，见 e-11b"
+      "definition": "η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·(‖r‖₂ + ‖D_F x_F‖₂) + ‖r‖₂ + 1)，D_j = ‖J_{:,j}‖₂（零列取 1），F 为自由列（未冻结），见 e-11b"
     },
     "condition": {
       "jacobian_kappa2": 1.8366849469444926,
@@ -105,7 +105,7 @@
     "method": {
       "id": "aeoi:lsqcurvefit:levenberg-marquardt-ad-jacobian",
       "routine": "lsq::levenberg_marquardt (kernels::lsq + kernels::svd)",
-      "provenance": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.8.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.nonlinear.lsqcurvefit/0.9.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -167,11 +167,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:7ce9aab5afbf6536c837d3805473fae349180cd7042569e1607c0e58fbc6377d",
-      "result": "sha256:9d5c110be4cac2d23e5bd51e081533ab726b55b4d3ceefebe42a8a07669d3dcb",
+      "request": "sha256:3f290ded3ff847245cd73cbf55861ad71f3c66ac80a8fd75441e9623abaaa7e3",
+      "result": "sha256:339de5fa6a2e55b07d87b1fbe23b9d3e1ad64c045869f8e3fb86a8a7e978f8e0",
       "output_hash": "sha256:a21d2a8e519865d9bd7b140fed81ab26dab4f2d61297e2e54178508d715d02c6",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.nonlinear.lsqcurvefit@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.nonlinear.lsqcurvefit@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -204,6 +204,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 54.581293
+    "wall_ms": 0.188812
   }
 }

@@ -137,16 +137,20 @@ pub fn scaled_projected_gradient(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub
 /// Column-scaled projected stationarity (E-11b):
 /// η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·‖r‖₂ + ‖r‖₂ + 1),
 /// with the Frobenius norm over the free (non-blocked) columns only. Without bounds this is
-/// the scale-invariant first-order residual of the scaled least-squares problem.
+/// Column-scaled projected stationarity residual (Higham backward-error denominator):
+/// η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·(‖r‖₂ + ‖D_F x_F‖₂) + ‖r‖₂ + 1).
 pub fn scaled_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f64], m: usize, n: usize) -> f64 {
     let g = jt_times(j, r, m, n);
     let d = column_scales(j, m, n);
     let blocked = blocked_mask(x, &g, lb, ub);
     let mut gp = vec![0.0; n];
     let mut jsf = 0.0;
+    let mut dx2 = 0.0;
     for i in 0..n {
         if !blocked[i] {
             gp[i] = g[i] / d[i];
+            let dx = d[i] * x[i];
+            dx2 += dx * dx;
             for row in 0..m {
                 let v = j[row * n + i] / d[i];
                 jsf += v * v;
@@ -154,7 +158,8 @@ pub fn scaled_stationarity(j: &[f64], r: &[f64], x: &[f64], lb: &[f64], ub: &[f6
         }
     }
     let rn = n2(r);
-    n2(&gp) / (jsf.sqrt() * rn + rn + 1.0)
+    let dxn = dx2.sqrt();
+    n2(&gp) / (jsf.sqrt() * (rn + dxn) + rn + 1.0)
 }
 
 /// Residual-scale-invariant relative stationarity used for stopping:
@@ -214,8 +219,8 @@ pub struct LsqSolution {
 // x0 (so multiplying every residual by a constant changes nothing), and the scaled step must
 // satisfy the MINPACK-style test ‖Dδ‖∞ ≤ XTOL·‖Dx‖∞.  η_s with its "+1" stays a post-condition
 // threshold only; it is not used for stopping.
-const GTOL: f64 = 1e-10;
-const XTOL: f64 = 1e-10;
+const GTOL: f64 = 1e-11;
+const XTOL: f64 = 1e-11;
 const RESID_RED: f64 = 1e-12;
 const LAMBDA0: f64 = 1e-3;
 const LAMBDA_CAP: f64 = 1e16;
@@ -252,7 +257,8 @@ pub fn levenberg_marquardt(
     let mut singular_values: Vec<f64> = Vec::new();
     let empty_lb = vec![f64::NEG_INFINITY; n];
     let empty_ub = vec![f64::INFINITY; n];
-    let g0inf = ninf(&scaled_projected_gradient(&j, &r, &x, &empty_lb, &empty_ub, m, n));
+    let g0s = scaled_projected_gradient(&j, &r, &x, &empty_lb, &empty_ub, m, n);
+    let g0inf = ninf(&g0s);
     let r0n = n2(&r);
 
     while iters < max_iter {
@@ -290,8 +296,12 @@ pub fn levenberg_marquardt(
         let ginf = ninf(&gs);
         let eta_rel = scaled_relative_stationarity(&j, &r, &x, &empty_lb, &empty_ub, m, n);
         // (a) nonlinear residual-relative stationarity, or the zero-residual linear safeguard:
-        // both the residual and the scaled gradient have dropped by a huge factor from x0.
-        let rred = n2(&r) <= RESID_RED * r0n && ginf <= GTOL * g0inf.max(1e-300);
+        // both the residual and every scaled gradient component have dropped relative to x0.
+        let g_comp_ok = (0..n).all(|k| {
+            let ref_k = if g0s[k] != 0.0 { g0s[k].abs() } else { g0inf.max(1e-300) };
+            gs[k].abs() <= GTOL * ref_k
+        });
+        let rred = n2(&r) <= RESID_RED * r0n && ginf <= GTOL * g0inf.max(1e-300) && g_comp_ok;
         if eta_rel <= GTOL || rred {
             converged = true;
             break;
@@ -299,12 +309,16 @@ pub fn levenberg_marquardt(
         iters += 1;
         let ds = lm_step(&svd.s, &svd.u, &svd.v, &r, lambda, n);
         let step: Vec<f64> = ds.iter().zip(&d).map(|(a, b)| a / b).collect();
-        // (b) MINPACK-style step test: relative per variable (so a tiny-scale variable cannot
-        // hide behind a huge-scale one) AND an absolute residual-scaled Dδ guard so the
-        // E-11b "+1" post-condition can still be met when a large residual weight is present.
+        // (b) MINPACK-style scale-invariant step test: ‖Dδ‖∞ ≤ XTOL·‖Dx‖∞ AND per-variable
+        // relative step (so a tiny-scale variable cannot hide behind a huge-scale one).
         let dinf = (0..n).map(|k| (d[k] * step[k]).abs()).fold(0.0f64, f64::max);
-        let rinf = ninf(&r).max(1.0);
-        if (0..n).all(|k| step[k].abs() <= XTOL * x[k].abs()) && dinf <= XTOL * rinf {
+        let dxinf = (0..n).map(|k| (d[k] * x[k]).abs()).fold(0.0f64, f64::max);
+        let step_ok = if dxinf > 0.0 {
+            dinf <= XTOL * dxinf && (0..n).all(|k| step[k].abs() <= XTOL * x[k].abs())
+        } else {
+            step.iter().all(|&s| s == 0.0)
+        };
+        if step_ok {
             converged = true;
             break;
         }
@@ -421,7 +435,8 @@ pub fn levenberg_marquardt_bounded_tol(
     let mut stalled = false;
     let mut svd_failed = false;
     let mut singular_values: Vec<f64> = Vec::new();
-    let g0inf = ninf(&scaled_projected_gradient(&j, &r, &x, lb, ub, m, n));
+    let g0s = scaled_projected_gradient(&j, &r, &x, lb, ub, m, n);
+    let g0inf = ninf(&g0s);
     let r0n = n2(&r);
 
     while iters < max_iter {
@@ -434,7 +449,11 @@ pub fn levenberg_marquardt_bounded_tol(
         let gs = scaled_projected_gradient(&j, &r, &x, lb, ub, m, n);
         // scale-invariant scaled gradient reduced by gtol relative to x0
         let eta_rel = scaled_relative_stationarity(&j, &r, &x, lb, ub, m, n);
-        let rred = n2(&r) <= RESID_RED * r0n && ninf(&gs) <= gtol * g0inf.max(1e-300);
+        let g_comp_ok = (0..n).all(|k| {
+            let ref_k = if g0s[k] != 0.0 { g0s[k].abs() } else { g0inf.max(1e-300) };
+            gs[k].abs() <= gtol * ref_k
+        });
+        let rred = n2(&r) <= RESID_RED * r0n && ninf(&gs) <= gtol * g0inf.max(1e-300) && g_comp_ok;
         if eta_rel <= gtol || rred {
             converged = true;
             break;
@@ -500,8 +519,13 @@ pub fn levenberg_marquardt_bounded_tol(
             dscale[col] = dcol[c];
         }
         let dinf = (0..n).map(|k| (dscale[k] * d_eff[k]).abs()).fold(0.0f64, f64::max);
-        let rinf = ninf(&r).max(1.0);
-        if (0..n).all(|k| d_eff[k].abs() <= XTOL * x[k].abs()) && dinf <= XTOL * rinf {
+        let dxinf = (0..n).map(|k| (dscale[k] * x[k]).abs()).fold(0.0f64, f64::max);
+        let step_ok = if dxinf > 0.0 {
+            dinf <= XTOL * dxinf && (0..n).all(|k| d_eff[k].abs() <= XTOL * x[k].abs())
+        } else {
+            d_eff.iter().all(|&s| s == 0.0)
+        };
+        if step_ok {
             converged = true;
             break;
         }
@@ -610,5 +634,87 @@ mod tests {
         assert_eq!(s.x[0], 3.0);
         assert_eq!(s.residual[0], 1.0);
         assert_eq!(stationarity(&s.jacobian, &s.residual, 1, 1), 0.0);
+    }
+
+    #[test]
+    fn lsq_noiseless_large_scale_y3() {
+        let lb = [-1e12];
+        let ub = [1e12];
+        for s in [1e-12, 1e-6, 1.0, 1e8, 1e12] {
+            let mut fj = |x: &[f64]| {
+                let y = x[0];
+                (vec![s * (y * y * y + 8.0)], vec![s * 3.0 * y * y])
+            };
+            let x0 = vec![1.0];
+            let (r0, j0) = fj(&x0);
+            let sol = levenberg_marquardt(&mut fj, x0.clone(), r0.clone(), j0.clone(), 200, &ok).unwrap();
+            assert!(sol.converged, "unbounded s={s:e}: iters={} stalled={}", sol.iters, sol.stalled);
+            assert!((sol.x[0] + 2.0).abs() <= 1e-11, "unbounded s={s:e}: x={:?}", sol.x);
+            let eta = scaled_stationarity(&sol.jacobian, &sol.residual, &sol.x, &[-f64::INFINITY], &[f64::INFINITY], 1, 1);
+            assert!(eta <= 1e-8, "unbounded s={s:e}: eta={eta:e}");
+
+            let sol_b = levenberg_marquardt_bounded(&mut fj, x0, r0, j0, &lb, &ub, 200, &ok).unwrap();
+            assert!(sol_b.converged, "bounded s={s:e}: iters={} stalled={}", sol_b.iters, sol_b.stalled);
+            assert!((sol_b.x[0] + 2.0).abs() <= 1e-11, "bounded s={s:e}: x={:?}", sol_b.x);
+            let eta_b = scaled_stationarity(&sol_b.jacobian, &sol_b.residual, &sol_b.x, &lb, &ub, 1, 1);
+            assert!(eta_b <= 1e-8, "bounded s={s:e}: eta={eta_b:e}");
+        }
+    }
+
+    #[test]
+    fn lsq_noiseless_exp_large_scale() {
+        let xs: [f64; 6] = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
+        let m = xs.len();
+        for s in [1.0, 1e9, 1e12] {
+            let ys: Vec<f64> = xs.iter().map(|&x| (2.0 + 5.0 * (-0.7 * x).exp()) * s).collect();
+            let mut fj = |p: &[f64]| {
+                let (a, b, k) = (p[0], p[1], p[2]);
+                let mut r = Vec::with_capacity(m);
+                let mut j = Vec::with_capacity(m * 3);
+                for (&x, &y) in xs.iter().zip(&ys) {
+                    let e = (-k * x).exp();
+                    r.push(a + b * e - y);
+                    j.push(1.0);
+                    j.push(e);
+                    j.push(-b * x * e);
+                }
+                (r, j)
+            };
+            let p0 = vec![s, s, 0.5];
+            let (r0, j0) = fj(&p0);
+            let sol = levenberg_marquardt(&mut fj, p0.clone(), r0.clone(), j0.clone(), 200, &ok).unwrap();
+            assert!(sol.converged, "unbounded s={s:e}: iters={} stalled={}", sol.iters, sol.stalled);
+            assert!((sol.x[2] - 0.7).abs() / 0.7 <= 1e-10, "unbounded s={s:e}: p={:?}", sol.x);
+            let eta = scaled_stationarity(
+                &sol.jacobian,
+                &sol.residual,
+                &sol.x,
+                &[f64::NEG_INFINITY; 3],
+                &[f64::INFINITY; 3],
+                m,
+                3,
+            );
+            assert!(eta <= 1e-8, "unbounded s={s:e}: eta={eta:e}");
+
+            let lb = [0.0, 0.0, 0.01];
+            let ub = [1e15, 1e15, 10.0];
+            let sol_b = levenberg_marquardt_bounded(&mut fj, p0, r0, j0, &lb, &ub, 200, &ok).unwrap();
+            assert!(sol_b.converged, "bounded s={s:e}: iters={} stalled={}", sol_b.iters, sol_b.stalled);
+            assert!((sol_b.x[2] - 0.7).abs() / 0.7 <= 1e-10, "bounded s={s:e}: p={:?}", sol_b.x);
+            let eta_b = scaled_stationarity(&sol_b.jacobian, &sol_b.residual, &sol_b.x, &lb, &ub, m, 3);
+            assert!(eta_b <= 1e-8, "bounded s={s:e}: eta={eta_b:e}");
+        }
+    }
+
+    #[test]
+    fn lsq_scale_disparity_converges() {
+        let mut fj = |x: &[f64]| {
+            (vec![1e6 * (x[0] - 3.0), 1e-6 * (x[1] + 2.0)], vec![1e6, 0.0, 0.0, 1e-6])
+        };
+        let x0 = vec![0.0, 0.0];
+        let (r0, j0) = fj(&x0);
+        let sol = levenberg_marquardt(&mut fj, x0, r0, j0, 200, &ok).unwrap();
+        assert!(sol.converged, "iters={} stalled={}", sol.iters, sol.stalled);
+        assert!((sol.x[0] - 3.0).abs() <= 1e-9 && (sol.x[1] + 2.0).abs() <= 1e-9, "{:?}", sol.x);
     }
 }

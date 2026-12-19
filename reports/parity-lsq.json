@@ -1,8 +1,8 @@
 {
   "optim.lsq.lsqnonlin": {
-    "cases": 29,
+    "cases": 31,
     "error_cases": 4,
-    "worst_error_over_tolerance": 0.00739672767480215,
+    "worst_error_over_tolerance": 0.0018491763675854145,
     "cases_detail": [
       {
         "family": "already_zero",
@@ -14,7 +14,7 @@
       },
       {
         "family": "bounded_interior",
-        "error_over_tolerance": 0.003698363837401075
+        "error_over_tolerance": 1.3322676295501878e-7
       },
       {
         "family": "bounded_lower_active",
@@ -34,7 +34,7 @@
       },
       {
         "family": "bounded_x0_clamped",
-        "error_over_tolerance": 0.003698363837401075
+        "error_over_tolerance": 1.3322676295501878e-7
       },
       {
         "family": "constant_residual",
@@ -42,7 +42,7 @@
       },
       {
         "family": "cubic_unique",
-        "error_over_tolerance": 0.0012352452394281954
+        "error_over_tolerance": 4.440892098500626e-8
       },
       {
         "family": "exp_decay_residual",
@@ -54,7 +54,7 @@
       },
       {
         "family": "params_scaled",
-        "error_over_tolerance": 0.0018491819187005376
+        "error_over_tolerance": 6.661338147750939e-8
       },
       {
         "family": "rosenbrock_classic",
@@ -85,6 +85,14 @@
         "error_over_tolerance": 7.327471962526033e-7
       },
       {
+        "family": "scale_invariance_y_1e+08",
+        "error_over_tolerance": 7.327471962526033e-7
+      },
+      {
+        "family": "scale_invariance_y_1e+12",
+        "error_over_tolerance": 7.327471962526033e-7
+      },
+      {
         "family": "scale_invariance_y_1e-06",
         "error_over_tolerance": 7.327471962526033e-7
       },
@@ -102,14 +110,14 @@
       },
       {
         "family": "underdetermined_line",
-        "error_over_tolerance": 0.00739672767480215
+        "error_over_tolerance": 2.6645352591003757e-7
       }
     ]
   },
   "fit.nonlinear.lsqcurvefit": {
-    "cases": 18,
+    "cases": 21,
     "error_cases": 4,
-    "worst_error_over_tolerance": 0.3638108731516654,
+    "worst_error_over_tolerance": 0.23559262256647295,
     "cases_detail": [
       {
         "family": "already_exact",
@@ -137,27 +145,39 @@
       },
       {
         "family": "line_exact",
-        "error_over_tolerance": 0.0013732348591588561
+        "error_over_tolerance": 1.6283271027835627e-7
       },
       {
         "family": "michaelis_menten",
         "error_over_tolerance": 1.674216321134736e-6
       },
       {
+        "family": "noiseless_scale_1",
+        "error_over_tolerance": 0.0001226929668973753
+      },
+      {
+        "family": "noiseless_scale_1e+09",
+        "error_over_tolerance": 0.00012268543243408201
+      },
+      {
+        "family": "noiseless_scale_1e+12",
+        "error_over_tolerance": 0.00012270019531249998
+      },
+      {
         "family": "scale_invariance_ydata_0.001",
-        "error_over_tolerance": 0.3638108731516654
+        "error_over_tolerance": 0.2235001762647178
       },
       {
         "family": "scale_invariance_ydata_1000",
-        "error_over_tolerance": 0.10652962013355355
+        "error_over_tolerance": 0.03790373407559357
       },
       {
         "family": "scale_invariance_ydata_1",
-        "error_over_tolerance": 0.10655199064936399
+        "error_over_tolerance": 0.06217698033238902
       },
       {
         "family": "scale_invariance_ydata_1e-06",
-        "error_over_tolerance": 0.3517184269209305
+        "error_over_tolerance": 0.23559262256647295
       },
       {
         "family": "sine_offset",
@@ -165,7 +185,7 @@
       },
       {
         "family": "with_param",
-        "error_over_tolerance": 0.0018491874698156607
+        "error_over_tolerance": 6.661338147750939e-8
       }
     ]
   },

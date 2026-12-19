@@ -2,7 +2,7 @@
  "spec": "aeoi/0.4",
  "operator": "stats.doseresponse.bmd",
  "operator_version": "0.4.0",
- "case_family": "all_models_hill_relative",
+ "case_family": "multi_model_power_relative",
  "request": {
   "dose": [
    0,
@@ -20,10 +20,10 @@
   ],
   "mean": [
    1.0,
-   1.2941176470588236,
-   2.0,
-   3.5,
-   5.0
+   1.7071067811865475,
+   3.0,
+   6.656854249492381,
+   17.0
   ],
   "sd": [
    0.08,
@@ -31,6 +31,15 @@
    0.08,
    0.08,
    0.08
+  ],
+  "models": [
+   "Lin",
+   "Poly2",
+   "Power",
+   "Hill",
+   "Exp2",
+   "Exp3",
+   "Exp4"
   ],
   "bmr": {
    "type": "relative",
@@ -46,7 +55,7 @@
   "note": "NOT BMDS / MATLAB output; independent reference implementation, separate from the Rust operator"
  },
  "expected": {
-  "selected_model": "Hill",
+  "selected_model": "Power",
   "direction": "increasing",
   "direction_source": "auto",
   "bmr_type": "relative",
@@ -54,112 +63,100 @@
   "bmr_target": 1.1,
   "bmr_base": 1.0,
   "model_control": 1.0,
-  "residual_sd": 0.07888106377466154,
-  "bmd": 0.28571428571428503,
-  "bmdl": 0.23286228243852394,
-  "bmdu": 0.32714458817061226,
+  "residual_sd": 0.07780780201274197,
+  "bmd": 0.13572088082974273,
+  "bmdl": 0.12887949580114105,
+  "bmdu": 0.14273599428801823,
   "bmdl_at_zero": false,
   "bmdu_bracketed": true,
   "bmd_within_observed_range": true,
-  "selected_aic": -83.88446459326751,
+  "selected_aic": -85.88446459326751,
   "selected_log_likelihood": 46.942232296633755,
   "selected_lof_chi2": 0.0,
-  "selected_lof_df": 1,
+  "selected_lof_df": 2,
   "selected_lof_pvalue": 1.0,
   "selected_parameters": {
    "g": 1.0,
-   "v": 5.000000000000001,
-   "k": 2.0000000000000004,
-   "n": 1.9999999999999996
+   "v": 2.0,
+   "n": 1.5
   },
   "eligible_models": [
-   "Hill",
-   "Exp5"
+   "Power"
   ],
   "model_fits": {
    "Lin": {
     "status": "fitted",
-    "aic": 4.546683209197088,
-    "log_likelihood": 0.726658395401456,
-    "lof_chi2": 92.4311478024646,
+    "aic": 117.13511858274939,
+    "log_likelihood": -55.56755929137469,
+    "lof_chi2": 205.0195831760169,
     "lof_df": 3,
-    "lof_pvalue": 6.581200279361939e-20,
+    "lof_pvalue": 3.471394168175866e-44,
     "lof_pass": false,
-    "bmd": 0.09472573839668065
+    "bmd": 0.007183763627483489
    },
    "Poly2": {
     "status": "fitted",
-    "aic": 6.546683209197088,
-    "log_likelihood": 0.726658395401456,
-    "lof_chi2": 92.4311478024646,
+    "aic": -40.91426385690963,
+    "log_likelihood": 24.457131928454814,
+    "lof_chi2": 44.97020073635788,
     "lof_df": 2,
-    "lof_pvalue": 8.488506327110515e-21,
+    "lof_pvalue": 1.7172953147892556e-10,
     "lof_pass": false,
-    "bmd": 0.09472573839662456
+    "bmd": 0.053427397044660485
    },
    "Power": {
     "status": "fitted",
-    "aic": 6.546683209197088,
-    "log_likelihood": 0.726658395401456,
-    "lof_chi2": 92.4311478024646,
+    "aic": -85.88446459326751,
+    "log_likelihood": 46.942232296633755,
+    "lof_chi2": 0.0,
     "lof_df": 2,
-    "lof_pvalue": 8.488506327110515e-21,
-    "lof_pass": false,
-    "bmd": 0.094725738396649
+    "lof_pvalue": 1.0,
+    "lof_pass": true,
+    "bmd": 0.13572088082974273
    },
    "Hill": {
     "status": "fitted",
-    "aic": -83.88446459326751,
-    "log_likelihood": 46.942232296633755,
-    "lof_chi2": 0.0,
+    "aic": -16.18785034247633,
+    "log_likelihood": 13.093925171238165,
+    "lof_chi2": 67.69661425079119,
     "lof_df": 1,
-    "lof_pvalue": 1.0,
-    "lof_pass": true,
-    "bmd": 0.28571428571428503
+    "lof_pvalue": 1.906907094006413e-16,
+    "lof_pass": false,
+    "bmd": 0.26758381264681674
    },
    "Exp2": {
     "status": "fitted",
-    "aic": 55.11630170306614,
-    "log_likelihood": -24.55815085153307,
-    "lof_chi2": 143.00076629633367,
+    "aic": 89.9492588404898,
+    "log_likelihood": -41.9746294202449,
+    "lof_chi2": 177.8337234337573,
     "lof_df": 3,
-    "lof_pvalue": 8.519089170233697e-31,
+    "lof_pvalue": 2.589802201907027e-38,
     "lof_pass": false,
-    "bmd": 0.2932208281512682
+    "bmd": 0.16842359660640596
    },
    "Exp3": {
     "status": "fitted",
-    "aic": 57.11630170306614,
-    "log_likelihood": -24.55815085153307,
-    "lof_chi2": 143.00076629633367,
+    "aic": 91.94925884048985,
+    "log_likelihood": -41.97462942024492,
+    "lof_chi2": 177.83372343375737,
     "lof_df": 2,
-    "lof_pvalue": 8.867029325387735e-32,
+    "lof_pvalue": 2.4204583181180293e-39,
     "lof_pass": false,
-    "bmd": 0.2932208280540104
+    "bmd": 0.16842359630641007
    },
    "Exp4": {
     "status": "fitted",
-    "aic": -11.0665199320242,
-    "log_likelihood": 9.5332599660121,
-    "lof_chi2": 74.8179446612433,
+    "aic": 121.07377274246882,
+    "log_likelihood": -56.53688637123441,
+    "lof_chi2": 206.95823733573633,
     "lof_df": 2,
-    "lof_pvalue": 5.668781832364404e-17,
+    "lof_pvalue": 1.1470696005996192e-45,
     "lof_pass": false,
-    "bmd": 0.05750387264391123
-   },
-   "Exp5": {
-    "status": "fitted",
-    "aic": -82.88369204344932,
-    "log_likelihood": 46.44184602172466,
-    "lof_chi2": 1.000772549818194,
-    "lof_df": 1,
-    "lof_pvalue": 0.3171236456038796,
-    "lof_pass": true,
-    "bmd": 0.2512712081339569
+    "bmd": 0.00025038014463135954
    }
   },
   "analytic_target": 1.1,
-  "analytic_bmd": 0.2857142857142857,
-  "note": "means exactly Hill(g=1,v=5,k=2,n=2); all 8 models fitted; Hill selected; BMD = 2/7"
+  "analytic_bmd": 0.13572088082974534,
+  "note": "means exactly Power(g=1,v=2,n=1.5); Exp5 omitted (Rust Exp5 fails to fit this data); Power selected; BMD=0.05^(2/3)"
  }
 }

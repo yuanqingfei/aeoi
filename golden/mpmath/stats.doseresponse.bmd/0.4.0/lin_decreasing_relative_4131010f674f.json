@@ -2,7 +2,7 @@
  "spec": "aeoi/0.4",
  "operator": "stats.doseresponse.bmd",
  "operator_version": "0.4.0",
- "case_family": "lin_std_dev_exact",
+ "case_family": "lin_decreasing_relative",
  "request": {
   "dose": [
    0,
@@ -17,10 +17,10 @@
    5
   ],
   "mean": [
-   1,
-   2,
+   4,
    3,
-   4
+   2,
+   1
   ],
   "sd": [
    0.2,
@@ -32,8 +32,8 @@
    "Lin"
   ],
   "bmr": {
-   "type": "std_dev",
-   "value": 1.0
+   "type": "relative",
+   "value": 0.1
   }
  },
  "reference_env": {
@@ -46,17 +46,17 @@
  },
  "expected": {
   "selected_model": "Lin",
-  "direction": "increasing",
+  "direction": "decreasing",
   "direction_source": "auto",
-  "bmr_type": "std_dev",
-  "bmr_value": 1.0,
-  "bmr_target": 1.2,
-  "bmr_base": 1.0,
-  "model_control": 1.0,
+  "bmr_type": "relative",
+  "bmr_value": 0.1,
+  "bmr_target": 3.6,
+  "bmr_base": 4.0,
+  "model_control": 4.0,
   "residual_sd": 0.1885618083164127,
-  "bmd": 0.19999999999999996,
-  "bmdl": 0.09044126721518067,
-  "bmdu": 0.2998813601203976,
+  "bmd": 0.3999999999999999,
+  "bmdl": 0.3841966933138195,
+  "bmdu": 0.41766433989087703,
   "bmdl_at_zero": false,
   "bmdu_bracketed": true,
   "bmd_within_observed_range": true,
@@ -66,8 +66,8 @@
   "selected_lof_df": 2,
   "selected_lof_pvalue": 1.0,
   "selected_parameters": {
-   "g": 1.0,
-   "beta": 1.0
+   "g": 4.0,
+   "beta": -1.0
   },
   "eligible_models": [
    "Lin"
@@ -81,11 +81,11 @@
     "lof_df": 2,
     "lof_pvalue": 1.0,
     "lof_pass": true,
-    "bmd": 0.19999999999999996
+    "bmd": 0.3999999999999999
    }
   },
-  "analytic_target": 1.2,
-  "analytic_bmd": 0.2,
-  "note": "std_dev 1.0 with control SD 0.2: target 1.2 -> BMD 0.2"
+  "analytic_target": 3.6,
+  "analytic_bmd": 0.4,
+  "note": "auto direction decreasing; g=4, beta=-1, target 3.6 -> BMD 0.4"
  }
 }

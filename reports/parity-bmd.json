@@ -1,17 +1,17 @@
 {
-  "cases": 23,
+  "cases": 28,
   "error_cases": 11,
-  "worst_error_over_tolerance": 3.393366199144765e-6,
+  "worst_error_over_tolerance": 0.0002652891940798326,
   "cases_detail": [
     {
       "family": "all_models_exp4_relative",
       "bmd_error_over_tol": 1.0495077029659683e-7,
-      "ci_error_over_tol": 7.040756866416586e-10
+      "ci_error_over_tol": 1.2727666143241834e-9
     },
     {
       "family": "all_models_hill_relative",
       "bmd_error_over_tol": 1.1102230246251565e-10,
-      "ci_error_over_tol": 4.0624725805571416e-9
+      "ci_error_over_tol": 2.8660407380698416e-10
     },
     {
       "family": "bad_bmr",
@@ -24,7 +24,7 @@
     {
       "family": "bmd_out_of_range",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 3.0949154874420054e-8
+      "ci_error_over_tol": 5.76024166926377e-10
     },
     {
       "family": "both_forms",
@@ -43,53 +43,78 @@
       "error": "E.VALIDATION.RANGE"
     },
     {
+      "family": "exp4_absolute_exact",
+      "bmd_error_over_tol": 1.5709655798445965e-7,
+      "ci_error_over_tol": 1.5709655798445965e-11
+    },
+    {
       "family": "exp4_asymptote_bmd_not_found",
       "error": "E.DOMAIN.BMD_NOT_FOUND"
     },
     {
+      "family": "exp4_point_exact",
+      "bmd_error_over_tol": 1.2064793608601576e-6,
+      "ci_error_over_tol": 1.6579848605147163e-8
+    },
+    {
+      "family": "exp4_std_dev_exact",
+      "bmd_error_over_tol": 4.003741782554471e-8,
+      "ci_error_over_tol": 4.163336342344337e-14
+    },
+    {
+      "family": "exp5_decreasing_relative",
+      "bmd_error_over_tol": 0.0002652891940798326,
+      "ci_error_over_tol": 8.088963316800867e-13
+    },
+    {
       "family": "lin_absolute_exact",
       "bmd_error_over_tol": 1.1102230246251565e-10,
-      "ci_error_over_tol": 1.2838370366807794e-6
+      "ci_error_over_tol": 3.0664359940146824e-10
     },
     {
       "family": "lin_control_quantile_raw",
       "bmd_error_over_tol": 2.220446049250313e-10,
-      "ci_error_over_tol": 4.547251464259716e-9
+      "ci_error_over_tol": 2.7755575615628914e-13
     },
     {
       "family": "lin_decreasing_relative",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 3.393366199144765e-6
+      "ci_error_over_tol": 0.0
     },
     {
       "family": "lin_model_mean",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 3.653471969400357e-8
+      "ci_error_over_tol": 1.1568523916594131e-10
     },
     {
       "family": "lin_point_exact",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 3.5259756408250813e-7
+      "ci_error_over_tol": 0.0
+    },
+    {
+      "family": "lin_relative_005",
+      "bmd_error_over_tol": 0.0,
+      "ci_error_over_tol": 5.850944728713614e-10
     },
     {
       "family": "lin_relative_exact",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 6.2935490152682405e-9
+      "ci_error_over_tol": 1.1701889457427228e-9
     },
     {
       "family": "lin_sample_mean",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 3.653471969400357e-8
+      "ci_error_over_tol": 5.375921929839933e-9
     },
     {
       "family": "lin_std_dev_exact",
       "bmd_error_over_tol": 0.0,
-      "ci_error_over_tol": 1.2710658914283357e-7
+      "ci_error_over_tol": 1.226796442210798e-10
     },
     {
       "family": "multi_model_power_relative",
       "bmd_error_over_tol": 2.7755575615628914e-11,
-      "ci_error_over_tol": 4.824991517438093e-7
+      "ci_error_over_tol": 1.6653345369377348e-13
     },
     {
       "family": "no_lof_pass",
