@@ -27,6 +27,17 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+- **v0.5.4 复核（本会话，2026-12-20）——两个退回的错误都确认修好，通过。**
+  - **BMDL / BMDU 正确。** 用本会话独立重写的 profile 参考（每个候选点按 BMD-2 重算 target，用数值求根消去参数、Nelder-Mead 对每个可消去的槽位各优化一次，完全不参考实现的消元式）核对：上一轮出错的 7 组（hill-ish / linear / linear 0.05 / shallow / decreasing-Exp5 × relative、linear × absolute / std_dev / point）现在 BMDL、BMDU 相对差 ≤ 1.4e-13，而且把实现给的 BMDL / BMDU 代回独立 profile，`2(LL_max − LL_profile)` 都正好等于阈值 2.7055（上一轮是 4.56 / 2.15）。上次返回 `bmdl = 0` 的那例现在给 0.19959366697，与参考差 1.4e-16。BMDL / BMDU 对响应单位不变（mean、sd 同乘 1e-6…1e9，相对差 ≤ 4e-14）；置信水平 0.9 / 0.95 / 0.99 区间单调变宽。
+  - **lsq 的回归修好且尺度完全不变。** 无噪声拟合 `a + b·exp(−k·x)` 在单位 1e-12…1e15 全部成功，k 的相对误差都是 1.1e-12、迭代数都是 6；lsqnonlin `s·(y³+8)` 在 s = 1e-12…1e12 全部收敛，误差都是 4.42e-12、迭代数都是 22。如实失败的路径仍在（`NON_FINITE_EVALUATION`；BMD 里 Exp4 对近线性数据仍报 no_convergence）。
+  - **一致性规则已独立化。** `rules_bmd.py` 的 `_bmd_profile_ll` 按 BMR 类型自行分类（固定目标 / 相对 / 固定增量）推导约束，不再照抄实现的固定 target；新增代理变异 `bmd_bmdl_fixed_target` 复刻 v0.5.3 的错误，全量变异运行中被抓到（26 个用例失败）。
+  - 新增 golden：BMD 16 例覆盖全部七种 BMR（relative / absolute / std_dev / point / model_mean / sample_mean / control_quantile）+ 多模型与越界用例，真值用实现者自己的独立 SciPy 实现；lsq 9 例覆盖 ydata × 1e-6…1e12。版本 bmd 0.7.0、lsqnonlin / lsqcurvefit 0.9.0（行为变化升 MINOR，符合 G-3）。
+  - 全套验证：cargo test 0、write_manifests 无改动、validate_examples 0、一致性 5781 通过 / 0 失败 / 386 跳过、231 个代理变异全部按预期失败、spec 花括号 0。
+  - **列给作者的约定问题（都不是实现错误）：**
+    ① **结果依赖剂量单位。** Hill 的 `k ∈ (0,5]`、Exp 系的 `b ∈ (0,100]` 是剂量单位下的绝对数值；同一组数据改用更小的剂量单位（×1e-3）时 Exp4 被 `b = 100` 顶住（AIC 从 201.2 恶化到 245.8），选模从 Exp4 变成 Hill，BMD 差 22%；剂量 ×1e3 时 Hill 被 `k = 5`、`n = 1` 顶住（AIC 293.8）而退出竞争。本会话查过 EPA BMDS 2024 用户指南 Table 7，这两个界确实是 BMDS 自己的规定（连续 Hill `0 < k < 5`、`0 < n < 18`；Exponential `0 < b < 100`、`1 < d < 18`、increasing `c > 1`），所以实现是忠实的，profile 的出处声明属实。但后果是“单位换了结论就变”，与规范别处“阈值与尺度无关”（X-4a）的原则相悖。BMDExpress 的做法是另加一条与剂量范围相关的护栏（k 小于最低正剂量的 1/3 时给 Hill 打 flag）。建议：保持 BMDS 的界不变，但当剂量范围使这两个界成为硬约束时（例如最高剂量 > 5 使 Hill 的 k 无法取到合理值、或所需速率 > 100）发一条警告，让调用方知道模型集被单位选择限制了。
+    ② **边界参数的 LOF 自由度。** BMDS 在参数顶到界时把自由度加 1（同时影响拟合优度 p 值与 AIC）；本算子 `df = G − p_mean` 不做这个调整。BMD-4 / BMD-9 只声明了 AIC 的偏离（计全部参数），没有声明自由度这一处。实测剂量 ×1e3 的 Hill 顶住 k 与 n，本算子 `lof_df = 2`，按 BMDS 应为 4，p 值与是否进入候选集都可能因此不同。建议把它加进 BMD-9 的“有意偏离”清单。
+    ③ BMD-8 的措辞是“参数落在边界时给 `W.DOMAIN.PARAMETER_ON_BOUND`”，实现只对**选中**模型发（`doseresponse.rs:451`），实测未选中的模型顶界时不发警告。实现的做法合理，建议把条款改成“选中模型的参数落在边界时”。
+  - **尚未复核：** v0.5.5（griddata、ode15s）、v0.5.6（bvp4c、pdepe）、v0.5.7–v0.5.9（规范按实现任务重排、需求索引、覆盖率与方法选择收据）。
 
 ### v0.5.9-d（草案）— 覆盖报告与 CI 验收
 
