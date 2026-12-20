@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 ROOT = Path(__file__).resolve().parent
 
 
@@ -82,6 +82,13 @@ def load_cases(golden, examples, schemas, operators=None, engines=None, root=ROO
         m = manifests[op] = contracts[f"examples/{op}/manifest.json"]
         if (m["id"], m["version"]) != (op, selected[op]["version"]):
             raise ValueError(f"review reference compatibility for {op}@{m['version']}")
+    if not engines and root == ROOT:
+        import domain_cases
+        for case in domain_cases.cases(manifests):
+            cid = case_id("contract", case)
+            dataset[cid] = cid
+            cases.append(dict(case, _engine="contract", _id=cid))
+        unique({"case_id": c["_id"]} for c in cases)
     parts = dict(suite_version=VERSION, dataset_hash=digest(dataset),
                  schema_hash=digest(contracts), rules_hash=digest(rules))
     return cases, manifests, dict(parts, suite_hash=digest(parts))

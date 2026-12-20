@@ -70,7 +70,11 @@ impl Operator for Place {
         if poles.len() != n {
             return Err(OpError::new("E.VALIDATION.SHAPE", format!("poles 的个数应等于状态维数 n = {n}，得到 {}。", poles.len()), "为每个状态给出一个期望极点（复极点成对给出）。").path("/poles"));
         }
-        check_conjugate(&poles, "/poles")?;
+        // Appending another pole would violate the fixed state dimension.
+        check_conjugate(&poles, "/poles").map_err(|mut e| {
+            e.remediation.clear();
+            e.remedy(aeoi_core::error::ask_user("pair", "请确认极点列表，保持极点数量与状态维数相同并成对给出复共轭极点"))
+        })?;
         // B full column rank
         let sv = aeoi_core::kernels::nalg::singular_values(&b);
         let smax = sv.iter().cloned().fold(0.0, f64::max);

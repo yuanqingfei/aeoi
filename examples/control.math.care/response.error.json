@@ -17,7 +17,7 @@
     "category": "domain",
     "retryable": true,
     "message": "Hamiltonian 矩阵在虚轴上（或数值上极接近虚轴）有特征值（平衡后 min|Re λ| / ‖H̃‖₁ = 0.00e0；符号函数迭代失败），不存在稳定化解。（Q 不定时这不一定意味着有不被 Q 观测的模态；Hamiltonian / 辛矩阵束的特征值落在稳定边界上，本身就说明不存在稳定化解。）",
-    "agent_hint": "在 Q 中给这些模态加权（例如 Q 加一个小的正定项 εI），或检查系统是否有纯虚极点未被 Q 观测。",
+    "agent_hint": "权重不定时，给 Q 加小正则项不能保证稳定化解存在。请核对权重和方程。",
     "details": {
       "path": "/Q",
       "min_abs_real_rel": 0.0,
@@ -27,27 +27,11 @@
     },
     "remediation": [
       {
-        "id": "regularize_q",
-        "kind": "modify_input",
-        "description": "Q ← Q + 1e-6·I（小正则项，改变优化目标，需确认）",
-        "confidence": "medium",
-        "requires_user_confirmation": true,
-        "patch": [
-          {
-            "op": "replace",
-            "path": "/Q",
-            "value": {
-              "dtype": "f64",
-              "shape": [
-                1,
-                1
-              ],
-              "data": [
-                -0.999999
-              ]
-            }
-          }
-        ]
+        "id": "ask_existence",
+        "kind": "ask_user",
+        "description": "请确认 Q、S 的符号和来源，以及是否要求稳定化解",
+        "confidence": "high",
+        "requires_user_confirmation": true
       }
     ]
   },

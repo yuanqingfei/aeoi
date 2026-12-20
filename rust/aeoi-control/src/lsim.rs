@@ -148,7 +148,11 @@ impl Operator for Lsim {
                 .path("/x0")
                 .detail("conflicting_fields", json!(["x0"]))
                 .detail("system_kind", json!(sys.kind()))
-                .remedy(modify_input("drop_x0", "去掉 x0（零初始状态）", "medium", true, json!([{"op": "remove", "path": "/x0"}]))));
+                .remedy(if has_u {
+                    modify_input("drop_x0", "去掉 x0（零初始状态）", "medium", true, json!([{"op": "remove", "path": "/x0"}]))
+                } else {
+                    aeoi_core::error::ask_user("realization", "请提供状态空间实现及其对应的初始状态")
+                }));
             }
             let xa = parse_array(&args["x0"], "/x0", host, false)?;
             let xm = to_real_matrix(&xa, "/x0", &mut w, 1_000_000)?;

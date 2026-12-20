@@ -107,7 +107,7 @@ pub(crate) fn segment_params(args: &Value, n: usize, complex_input: bool, whole:
                 .detail("mode", json!("periodogram"))
                 .detail("mode_given", json!(true))
                 .remedy(modify_input(&format!("drop_{field}"), &format!("删除 {field}"), "high", false, json!([{"op": "remove", "path": format!("/{field}")}])))
-                .remedy(modify_input("welch", "改用 Welch 分段平均（结果含义不同）", "low", true, json!([{"op": "replace", "path": "/method", "value": "welch"}])))
+                .remedy(aeoi_core::error::ask_user("welch", "若要改用 Welch 分段平均，请同时确认窗长与重叠点数"))
         };
         if whole && present(args, "noverlap") {
             return Err(conflict("noverlap", "没有重叠可言。"));

@@ -89,7 +89,13 @@ impl Operator for Fminunc {
                 return Err(OpError::new("E.NUMERICAL.NO_CONVERGENCE", format!("{} 次迭代后一阶最优性 ‖∇f‖∞ 仍未降到容差以内（f = {:.6e}）。", o.iters, o.f), "增大 max_iterations，或换初值；目标函数可能无下界。")
                     .path("/x0")
                     .detail("best", best(&o))
-                    .remedy(modify_input("more_iterations", "把 max_iterations 加到 4 倍", "medium", false, json!([{"op": "add", "path": "/max_iterations", "value": (i.o.max_iter * 4).min(100_000)}])))
+                    .remedy(if i.o.max_iter < 100_000 {
+                        let limit = (i.o.max_iter * 4).clamp(400, 100_000);
+                        modify_input("more_iterations", &format!("把 max_iterations 提高到 {limit}"), "medium", false,
+                                     json!([{"op": "add", "path": "/max_iterations", "value": limit}]))
+                    } else {
+                        ask_user("start", "迭代次数已达上限，请确认变量尺度和初值")
+                    })
                     .remedy(ask_user("unbounded", "目标函数是否可能无下界？能否换一个初值？")));
             }
             Err(Fail::MaxEvals(o)) => {

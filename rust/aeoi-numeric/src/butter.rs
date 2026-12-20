@@ -89,13 +89,20 @@ fn validate_iir(meta: &aeoi_core::OperatorMeta, args: &Value, proto: Proto) -> R
             let why = if analog { "模拟滤波器的截止频率用 cutoff_rad_s 或 cutoff_hz（不是归一化频率）" } else { "数字滤波器的截止频率用 cutoff_hz（加 sample_rate_hz）或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist）；cutoff_rad_s 只用于模拟滤波器" };
             return Err(OpError::new("E.VALIDATION.OPTION_CONFLICT", format!("{bad} 不适用于 domain = {}：{why}。", if analog { "analog" } else { "digital" }), "删掉这个字段，或改 domain。")
                 .path(&format!("/{bad}"))
-                .remedy(modify_input("drop_field", &format!("删除 {bad}"), "medium", true, json!([{"op": "remove", "path": format!("/{bad}")}]))));
+                .remedy(ask_user("cutoff_and_unit", "请确认截止频率和单位，按目标滤波器类型重新指定频率")));
         }
         if present.len() != 1 {
             let msg = if present.is_empty() { "没有给出截止频率。".to_string() } else { format!("同时给出了 {}；截止频率只能用一种写法。", present.join(" 和 ")) };
             let mut e = OpError::new("E.VALIDATION.OPTION_CONFLICT", format!("{msg}本算子要求显式二选一：{}。", if analog { "cutoff_rad_s 或 cutoff_hz" } else { "cutoff_hz（加 sample_rate_hz）或 cutoff_normalized（MATLAB 的 Wn，0 < Wn < 1，1 = Nyquist）" }), "问清用户的截止频率与单位，不要猜（Hz、rad/s、归一化频率经常被混淆）。").path("/");
             for k in &present {
-                e = e.remedy(modify_input(&format!("keep_other_than_{k}"), &format!("删除 {k}"), "low", true, json!([{"op": "remove", "path": format!("/{k}")}])));
+                let mut patch = vec![json!({"op": "remove", "path": format!("/{k}")})];
+                let has_fs = args.get("sample_rate_hz").is_some();
+                if *k == "cutoff_hz" && has_fs {
+                    patch.push(json!({"op": "remove", "path": "/sample_rate_hz"}));
+                } else if *k == "cutoff_normalized" && !has_fs {
+                    continue;
+                }
+                e = e.remedy(modify_input(&format!("keep_other_than_{k}"), "只保留另一种截止频率及其适用的采样率", "low", true, json!(patch)));
             }
             return Err(e.remedy(ask_user("cutoff_and_unit", "截止频率是多少，单位是什么（Hz、rad/s，还是相对 Nyquist 的归一化频率）？")));
         }

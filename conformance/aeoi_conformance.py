@@ -33,7 +33,10 @@ import rules_numeric as RN  # noqa: E402
 
 import suite_identity as SI  # noqa: E402
 
-RUNNER_VERSION = "0.4.0"
+from remediation import apply_json_patch
+from error_coverage import inventory
+
+RUNNER_VERSION = "0.5.0"
 CLASS_RTOL = {"T0": 0.0, "T1": 1e-12, "T2": 1e-10, "T3": 1e-9, "T4": 1e-6, "T5": 1e-6}   # spec 7.2
 # CF-11: a golden case is "same backend" when a library routine named in its reference_env.engine also appears
 # in the implementation's backend (library or routine) as a whole token. Engine names that stand for a family
@@ -262,44 +265,6 @@ def null_checks_are_allowed(manifest, env):
 
 
 
-def _pointer_get_parent(doc, path):
-    if not path or path[0] != "/":
-        raise ValueError(f"bad JSON pointer: {path}")
-    parts = [p.replace("~1", "/").replace("~0", "~") for p in path.split("/")[1:]]
-    if not parts:
-        raise ValueError("cannot patch the document root")
-    cur = doc
-    for p in parts[:-1]:
-        if isinstance(cur, list):
-            cur = cur[int(p)]
-        else:
-            cur = cur[p]
-    return cur, parts[-1]
-
-
-def apply_json_patch(doc, patch):
-    """Minimal RFC 6902 add/replace/remove for CF-9 (paths on the request arguments)."""
-    import copy
-    out = copy.deepcopy(doc)
-    for step in patch:
-        op, path = step["op"], step["path"]
-        parent, key = _pointer_get_parent(out, path)
-        if isinstance(parent, list):
-            idx = int(key)
-            if op == "remove":
-                parent.pop(idx)
-            elif op == "add":
-                parent.insert(idx if key != "-" else len(parent), step["value"])
-            else:
-                parent[idx] = step["value"]
-        else:
-            if op == "remove":
-                del parent[key]
-            else:
-                parent[key] = step["value"]
-    return out
-
-
 _TOL_PATHS = ("/rel_tol", "/abs_tol", "/rtol", "/atol")
 
 
@@ -317,32 +282,42 @@ def is_relax_remediation(r):
     return False
 
 
-def check_relax_remediations(add, case, env, call, manifest):
-    """CF-9 / IN-5 (v0.4.27): a offered relax-tolerance patch must yield refinement_consistent."""
-    rem = (env.get("error") or {}).get("remediation") or []
-    for r in rem:
-        if not is_relax_remediation(r) or not r.get("patch"):
+def check_remediations(add, case, env, call, manifest, validators):
+    """Replay each suggested change independently on the original fixture."""
+    for r in env["error"].get("remediation") or []:
+        relax = is_relax_remediation(r)
+        if r.get("kind") != "modify_input" and not (relax and r.get("patch")):
             continue
-        rid = r.get("id", "relax")
+        rid = r.get("id", "patch")
+        record = {"id": rid, "result": "fail"}
+        case.setdefault("_replays", []).append(record)
         try:
             req = apply_json_patch(case["request"], r["patch"])
-        except Exception as e:
-            add(f"relax remediation {rid} applies as a JSON Patch  [CF-9]", False, str(e))
+            if req == case["request"]:
+                raise ValueError("no change to request")
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError) as e:
+            add(f"remediation {rid} applies as a JSON Patch [CF-9]", False, str(e))
             continue
-        e2, _, prob = call(req)
-        if e2 is None:
-            add(f"relax remediation {rid} can be re-invoked  [CF-9]", False, prob or "no envelope")
+        e2, flag, prob = call(req)
+        if e2 is None or not validators["envelope"].is_valid(e2):
+            add(f"remediation {rid} returns an envelope [CF-9]", False, prob or "invalid envelope")
             continue
-        ok = e2.get("status") in ("ok", "ok_with_warnings")
-        need = "refinement_consistent" in (manifest.get("receipt", {}).get("postconditions") or [])
-        rc = ((e2.get("trust") or {}).get("checks") or {}).get("refinement_consistent")
-        if need:
-            add(f"relax remediation {rid} yields refinement_consistent  [IN-5, CF-9]",
-                ok and rc is True,
-                f"status={e2.get('status')} refinement_consistent={rc} code={(e2.get('error') or {}).get('code')}")
-        else:
-            add(f"relax remediation {rid} yields a successful result  [CF-9, X-9]",
-                ok, f"status={e2.get('status')} code={(e2.get('error') or {}).get('code')}")
+        code = (e2.get("error") or {}).get("code")
+        record.update(status=e2["status"], code=code)
+        meta = e2["operator"]
+        ok = flag == (e2["status"] == "error") and (meta["id"], meta["version"]) == (manifest["id"], manifest["version"])
+        success = e2["status"] in ("ok", "ok_with_warnings")
+        # A new mathematical failure can follow a valid input. Do not call it a successful solve.
+        passed = success or (not relax and code in manifest["errors"] and code != env["error"]["code"]
+                             and code.startswith(("E.DOMAIN.", "E.NUMERICAL.")))
+        ok = ok and passed
+        add(f"remediation {rid} passes validation [CF-9]", ok, str(record))
+        if relax and "refinement_consistent" in manifest["receipt"]["postconditions"]:
+            rc = ((e2.get("trust") or {}).get("checks") or {}).get("refinement_consistent")
+            ok = ok and rc is True
+            add(f"relax remediation {rid} yields refinement_consistent  [IN-5, CF-9]", ok, str(rc))
+        if ok:
+            record["result"] = "success" if success else "validated_only"
 
 
 def judge(case, env, is_error, manifest, validators, call):
@@ -357,12 +332,12 @@ def judge(case, env, is_error, manifest, validators, call):
     codes = ([env["error"]["code"]] if env.get("error") else []) + [w["code"] for w in env.get("warnings", [])]
     undeclared = [c for c in codes if not declared_ok(c, manifest)]
     add("every emitted E./W. code is declared in the manifest  [CF-8]", not undeclared, f"undeclared: {undeclared}")
+    if env["status"] == "error":
+        check_remediations(add, case, env, call, manifest, validators)
     exp_err = case.get("expected_error")
     if exp_err:
         add(f"expected error {exp_err}  [CF-4]", env["status"] == "error" and env["error"]["code"] == exp_err,
             f"got status={env['status']} code={(env.get('error') or {}).get('code')}")
-        if env.get("status") == "error":
-            check_relax_remediations(add, case, env, call, manifest)
         return checks
     add("status is not error  [CF-4]", env["status"] != "error", f"error={(env.get('error') or {}).get('code')}: {(env.get('error') or {}).get('message', '')[:100]}")
     if env["status"] == "error":
@@ -528,6 +503,8 @@ def main():
             res = "pass_with_deviation"
         errs = [x[2] for x in checks if x[2] is not None and x[0] in ("X",)]
         results.append({"case_id": c["_id"], "operator": op, "engine": c["_engine"], "result": res,
+                        "error_code": (env.get("error") or {}).get("code"),
+                        "replays": c.get("_replays", []),
                         "engine_detail": (c.get("reference_env") or {}).get("engine"),
                         "method": (env.get("receipt") or {}).get("method", {}).get("id"),
                         "max_error": max(errs) if errs else None, "tolerance": next((x[3] for x in checks if x[3]), None),
@@ -627,6 +604,7 @@ def main():
     report = {"runner_version": RUNNER_VERSION, "suite": "golden", **identity, "deviations_hash": SI.digest(deviations),
               "impl": {"command": a.impl, "serverInfo": info, "form": "wire"},
               "results": [{"operator": k[0], "version": k[1], "method": k[2], **v} for k, v in groups.items()],
+              "error_coverage": inventory(contracts, cases, results, manifests),
               "known_deviations": list(deviations.values()), "notes": sorted(notes), "cases": results}
     if a.report:
         json.dump(report, open(a.report, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

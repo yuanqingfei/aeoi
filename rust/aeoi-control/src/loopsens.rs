@@ -102,8 +102,20 @@ impl Operator for LoopSens {
         // forward = G·C, L = H·G·C, T = feedback(G·C, H), S = feedback(1, L)   (spec K-2, I-5)
         let fwd = series_lti(&i.controller, &i.plant, &mut warnings)?;
         let l = if i.sensor_implicit { fwd.clone() } else { series_lti(&fwd, &i.sensor, &mut warnings)? };
-        let (t, rcond) = feedback_lti(&fwd, &i.sensor, &mut warnings)?;
-        let (s, _) = feedback_lti(&unity_siso(ts), &l, &mut warnings)?;
+        // The shared feedback kernel suggests changing /sign. This operator
+        // fixes negative feedback and has neither /sign nor /sys2.
+        let adapt = |mut e: OpError| {
+            if e.code == "E.DOMAIN.ALGEBRAIC_LOOP" {
+                e.remediation.clear();
+                e.agent_hint = "负反馈互联不可逆，请核对各环节的直通项。".into();
+                e = e.path("/controller").remedy(aeoi_core::error::ask_user(
+                    "loop", "请确认被控对象、控制器与传感器的直通项",
+                ));
+            }
+            e
+        };
+        let (t, rcond) = feedback_lti(&fwd, &i.sensor, &mut warnings).map_err(adapt)?;
+        let (s, _) = feedback_lti(&unity_siso(ts), &l, &mut warnings).map_err(adapt)?;
         ctx.check()?;
         let (ok_t, n1, w1) = feedback_identity(&t, &fwd, &i.sensor);
         let (ok_l, n2, w2) = if i.sensor_implicit { (true, 0, 0.0) } else { series_identity(&l, &fwd, &i.sensor) };

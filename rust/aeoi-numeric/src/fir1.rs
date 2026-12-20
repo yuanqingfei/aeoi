@@ -154,13 +154,20 @@ impl Operator for Fir1 {
                 "改用 cutoff_hz（加 sample_rate_hz）或 cutoff_normalized（= MATLAB 的 Wn，1 = Nyquist）。",
             )
             .path("/cutoff_rad_s")
-            .remedy(modify_input("drop_rads", "删除 cutoff_rad_s", "medium", true, json!([{"op": "remove", "path": "/cutoff_rad_s"}]))));
+            .remedy(ask_user("cutoff_and_unit", "请确认截止频率和单位，按目标滤波器类型重新指定频率")));
         }
         if present.len() != 1 {
             let msg = if present.is_empty() { "没有给出截止频率。".to_string() } else { format!("同时给出了 {}；截止频率只能用一种写法。", present.join(" 和 ")) };
             let mut e = OpError::new("E.VALIDATION.OPTION_CONFLICT", format!("{msg}本算子要求显式二选一：cutoff_hz（加 sample_rate_hz）或 cutoff_normalized（MATLAB 的 Wn，0 < Wn < 1，1 = Nyquist）。"), "问清用户的截止频率与单位，不要猜（Hz 与归一化频率经常被混淆）。").path("/");
             for k in &present {
-                e = e.remedy(modify_input(&format!("keep_other_than_{k}"), &format!("删除 {k}"), "low", true, json!([{"op": "remove", "path": format!("/{k}")}])));
+                let mut patch = vec![json!({"op": "remove", "path": format!("/{k}")})];
+                let has_fs = args.get("sample_rate_hz").is_some();
+                if *k == "cutoff_hz" && has_fs {
+                    patch.push(json!({"op": "remove", "path": "/sample_rate_hz"}));
+                } else if *k == "cutoff_normalized" && !has_fs {
+                    continue;
+                }
+                e = e.remedy(modify_input(&format!("keep_other_than_{k}"), "只保留另一种截止频率及其适用的采样率", "low", true, json!(patch)));
             }
             return Err(e.remedy(ask_user("cutoff_and_unit", "截止频率是多少，单位是什么（Hz，还是相对 Nyquist 的归一化频率）？")));
         }

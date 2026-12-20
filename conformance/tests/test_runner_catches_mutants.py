@@ -268,6 +268,7 @@ def failed_text(rep):
 def main():
     bad = 0
     subprocess.run([sys.executable, "-I", "conformance/tests/test_suite_identity.py"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "-I", "conformance/tests/test_contracts.py"], cwd=ROOT, check=True)
     baseline = {"control.math.lyap", "optim.scalar.fminbnd", "signal.spectral.fft"}
     rc, rep = run(f"{sys.executable} -I {SERVER}", operators=",".join(sorted(baseline)))
     ok = rc == 0 and {c["operator"] for c in rep["cases"] if c["result"] == "pass"} == baseline

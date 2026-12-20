@@ -62,7 +62,9 @@ fn adapt_err(e: OpError, weight_psd: bool) -> OpError {
         let mut e = e.detail("weight_indefinite", json!(true));
         e.message = e.message.replace("等价于 (Q, A) 在虚轴上有不可观模态，", "");
         e.message.push_str("（Q 不定时这不一定意味着有不被 Q 观测的模态；Hamiltonian / 辛矩阵束的特征值落在稳定边界上，本身就说明不存在稳定化解。）");
-        return e;
+        e.remediation.retain(|r| r["kind"] != "modify_input");
+        e.agent_hint = "权重不定时，给 Q 加小正则项不能保证稳定化解存在。请核对权重和方程。".into();
+        return e.remedy(ask_user("ask_existence", "请确认 Q、S 的符号和来源，以及是否要求稳定化解"));
     }
     if !e.code.starts_with("E.NUMERICAL.") {
         return e;

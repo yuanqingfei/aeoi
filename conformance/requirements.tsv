@@ -246,7 +246,7 @@ id	digest	mode	evidence
 5.1/X-4c/1	9634312a276390683c3a	manual	构造错误请求，核对错误分类与修复是否改变物理模型，验收点 -4c **解同一个数学问题的算子，存在性判定 MUST 一致。** 两个算子在某些输入上解的是同一个方程（`lqr` 与权重半正定时的 `care`，`dl
 5.1/X-4c/2	9634312a276390683c3a	manual	构造错误请求，核对错误分类与修复是否改变物理模型，验收点 些输入：一个报 `DOMAIN` 错误，另一个 MUST NOT 返回成功，反之亦然；两者都成功时，解 MUST 在各自的容差类内一致。错误码可以按各自的输入
 5.1/X-4c/3	9634312a276390683c3a	manual	构造错误请求，核对错误分类与修复是否改变物理模型，验收点  NOT 返回成功，反之亦然；两者都成功时，解 MUST 在各自的容差类内一致。错误码可以按各自的输入改名（KF-6）。原因：模型会在两个算子之间换用（“lq
-5.2/X-5/1	75ed2b9668b7e62013e6	gap	待补全方法选择与补丁回放
+5.2/X-5/1	75ed2b9668b7e62013e6	auto	conformance/remediation.py#def apply_json_patch
 5.2/X-5/2	75ed2b9668b7e62013e6	manual	构造错误请求，核对错误分类与修复是否改变物理模型，验收点 larize`、`call_operator`（MUST 带 `operator`，参数用 `arguments_from` 以 JSON Pointer 引
 5.2/X-6/1	52e5aa108537c5e35758	manual	构造错误请求，核对错误分类与修复是否改变物理模型，验收点 修复（改 A/B、改系统阶次、加滤波器、改 Q）MUST 设 `requires_user_confirmation: true`。只影响数值处理或输出规模的
 5.2/X-7/1	27c760ff8c864997b349	manual	构造错误请求，核对错误分类与修复是否改变物理模型，验收点 -7 `remediation` 按推荐度排序；MUST 至少一条（实在无建议时给 `ask_user`）。
@@ -333,7 +333,7 @@ id	digest	mode	evidence
 9.4/CF-8/2	ecc0970102c69611e158	auto	conformance/aeoi_conformance.py#receipt claim equals
 9.4/CF-8/3	4344605bcea6825920ac	auto	conformance/aeoi_conformance.py#receipt.method.id is a registered method
 9.4/CF-9/1	b868fb99b6864eff634f	gap	待核对逐算子错误触发清单
-9.4/CF-9/2	b868fb99b6864eff634f	gap	待补全方法选择与补丁回放
+9.4/CF-9/2	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#passes validation [CF-9]
 9.4/CF-9/3	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#yields refinement_consistent
 9.4/CF-10/1	b664e2b3ac027d51615d	gap	待补全方法选择与补丁回放
 9.4/CF-10/2	b664e2b3ac027d51615d	gap	待补全方法选择与补丁回放
