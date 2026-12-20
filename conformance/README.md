@@ -1,8 +1,8 @@
-# AEOI 跨实现一致性套件（v0.4）
+# AEOI 跨实现一致性套件（v0.5）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.4 是套件格式的版本，规范本身已到 v0.5.8-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.5 是套件格式的版本，规范本身已到 v0.5.9-draft。
 
-**状态（2026-12-19，规范 v0.5.8-draft）**
+**状态（2026-12-20，规范 v0.5.9-draft）**
 
 - 94 / 105 个算子（89.5%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`d2c`、`minreal`、`rlocus`、`lsim`（含 initial）、`nichols`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`、`balreal`
@@ -13,9 +13,9 @@
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`intlinprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`fitlm`、`distribution.eval`、`ttest`、`pca`
   - 领域：`stats.doseresponse.bmd`（连续终点 BMDS 8 模型、LOF、AIC、BMD 与 profile BMDL/BMDU；规则在 `rules_bmd.py`）
-- 参考实现（Rust）：3124 通过 / 0 失败 / 204 跳过（3328 例）。
-- 变异测试：第二实现 8 种缺陷；参考实现 219 种改写。
-- Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。后续增加 lstsq、care、dare、kalman、quadprog、nyquist，共 25 个算子。已实现范围内 969 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
+- 参考实现（Rust）：5781 通过 / 0 失败 / 386 跳过（6167 例）。
+- 变异测试：第二实现 8 种缺陷；参考实现 222 种改写。
+- Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。后续增加 lstsq、care、dare、kalman、quadprog、nyquist，共 25 个算子。已实现范围内 1837 通过 / 0 失败 / 3 跳过。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
 
@@ -27,7 +27,7 @@
 | `rules_control.py` | `poles_zeros`、`bode`、`step`、`lqr`、`c2d` 的数值规则（v0.2），`lsim`（规范 v0.4.5；v0.4.67 含 initial 的 u 省略 / time.n / time.t_final 用例）、`pidtune`（规范 v0.4.6，含运行器用返回的控制器重算 L(jωc)）、`convert`（规范 v0.4.21，运行器由请求重算被测结果与输入系统的响应差）；`lyap` 的规则在运行器里；`care`、`dare`、`kalman`（规范 v0.4.31：运行器由请求重算方程残差，核对增益与 X/P 一致、闭环或估计器稳定、`weight_psd`，以及离散 Kalman 的 M、Z）；`dlqr`（规范 v0.4.34，与 `dare` 同一组不变量）；`balreal`（规范 v0.4.62：g 对 golden、TL·TR=I、相似关系、分块、运行器由返回的 ss 重算稳定 Gramian；TL/TR 不唯一）；`minreal`（规范 v0.4.64：removed/tolerance/kind、响应、最小性、U 正交与相似关系、tf/zpk 对消参考）；`d2c`（规范 v0.4.64：方法/effective_ts、连续参考的响应/极点/D、tf/zpk 系数与根、连续极点映回离散极点）；`rlocus`（规范 v0.4.65：gains、roots 形状与逐列匹配、排序、重算特征残差）；`nichols`（规范 v0.4.67：w / magnitude_db / phase_deg / h 对 numpy golden、相位约定、零响应警告、critical_point）；E-11b：`lqr`、`dlqr`、`lyap`、`care`、`dare`、`kalman` 都检查 `residual_small` 已声明并报告，且报 true 时与运行器重算的残差（≤ 1e-8）一致 |
 | `aeoi_grounding.py`、`tests/test_grounding.py` | F-5(c) 来源核对的 Python 第二实现（SI 词头与数组按元素引用；含 AV_03 用例）。不属于算子实现（CF-12） |
 | `impls/python_scipy/` | 第二实现：Python + numpy/scipy，线级（MCP stdio）。`server.py` 提供 25 个工具；共享层 `aeoi_common.py`（信封、收据、指纹、method_policy、数组编码）、表达式语言 `aeoi_expr.py`、LTI 表示 `aeoi_lti.py`、自写数值内核 `aeoi_kernels.py`、数字滤波层 `aeoi_iir.py`、每个算子一个 `op_*.py`；`SPEC_FINDINGS.md` 是只读规范时发现的问题及处理结果 |
-| `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 219 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`；v0.4.55 加了 `sqrtm_X_transposed`、`sqrtm_branch_conjugate`、`logm_L_scaled`、`logm_branch_conjugate`；v0.4.57 加了 `geig_value_wrong`、`geig_vectors_swapped`、`geig_beta_negative`、`fitlm_b_wrong`、`fitlm_se_wrong`、`fitlm_r2_wrong`；v0.4.58 加了 `geig_pair_flipped`；v0.4.59 加了 `intlinprog_fval_wrong`、`intlinprog_x_infeasible`、`intlinprog_overclaim`；v0.4.60 加了 `deconv_q_wrong`、`deconv_r_wrong`、`residue_r_wrong`、`residue_p_wrong`、`residue_k_wrong`、`residue_overclaim`；v0.4.62 加了 `balreal_g_wrong`、`balreal_TL_wrong`、`balreal_unbalanced`；v0.4.63 加了 `residue_small_r_wrong`；v0.4.64 加了 `minreal_removed_wrong`、`minreal_U_wrong`、`minreal_system_wrong`、`d2c_A_wrong`、`d2c_method_wrong`、`d2c_tf_num_wrong`；v0.4.65 加了 `rlocus_gains_wrong`、`rlocus_roots_wrong`、`decimate_y_wrong`、`decimate_r_wrong`、`decimate_filter_order_wrong`；v0.4.66 加了 `ellip_z_wrong`、`ellip_k_wrong`、`ellip_stopband_wrong`、`ellip_transition_wrong`；v0.4.67 加了 `nichols_mag_wrong`、`nichols_phase_wrong`、`nichols_h_wrong`、`nichols_critical_wrong`；v0.5.1 加了 `lsqnonlin_active_wrong`、`lsqnonlin_bounds_wrong`、`lsqcurvefit_active_wrong`、`lsqcurvefit_bounds_wrong`；v0.5.2 加了 `lsqnonlin_lambda_wrong`、`lsqnonlin_x0_effective_wrong`、`lsqcurvefit_lambda_wrong`、`lsqcurvefit_p0_effective_wrong`；v0.5.3 加了 `bmd_selected_wrong`、`bmd_bmd_wrong`、`bmd_bmdl_wrong`、`bmd_lof_wrong`、`bmd_aic_wrong`；v0.5.4 加了 `bmd_bmdl_fixed_target`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
+| `tests/test_runner_catches_mutants.py` | 证明规则既不太松也不太严：对第二实现注入 8 种缺陷，再经 `proxy_mutant.py` 对参考实现做 222 种改写（v0.4.8 加了 `ode_y_wrong`、`ode_states_reordered`、`ode_overclaims`；v0.4.10 加了 `linsolve_x_wrong`、`linsolve_overclaims`、`interp1_one_ulp`、`interp1_count_wrong`；v0.4.11 加了 `polyfit_coef_wrong`、`polyfit_mu_wrong`、`eig_vectors_swapped`、`eig_pair_order`、`eig_value_wrong`、`svd_u_sign_only`、`svd_both_signs`；v0.4.12 加了 `butter_pole_wrong`、`butter_warning_dropped`、`filter_y_wrong`、`filter_state_dropped`；v0.4.13 加了 `fzero_x_wrong`、`fzero_warning_dropped`、`fsolve_x_wrong`、`fsolve_residual_zeroed`；v0.4.14 加了 `linprog_lambda_sign`、`fmincon_x_wrong`、`fmincon_lambda_dropped`、`fminsearch_x_shifted`；v0.4.15 加了 `integral_value_wrong`、`integral_error_understated`、`trapz_value_ulps`；v0.4.55 加了 `sqrtm_X_transposed`、`sqrtm_branch_conjugate`、`logm_L_scaled`、`logm_branch_conjugate`；v0.4.57 加了 `geig_value_wrong`、`geig_vectors_swapped`、`geig_beta_negative`、`fitlm_b_wrong`、`fitlm_se_wrong`、`fitlm_r2_wrong`；v0.4.58 加了 `geig_pair_flipped`；v0.4.59 加了 `intlinprog_fval_wrong`、`intlinprog_x_infeasible`、`intlinprog_overclaim`；v0.4.60 加了 `deconv_q_wrong`、`deconv_r_wrong`、`residue_r_wrong`、`residue_p_wrong`、`residue_k_wrong`、`residue_overclaim`；v0.4.62 加了 `balreal_g_wrong`、`balreal_TL_wrong`、`balreal_unbalanced`；v0.4.63 加了 `residue_small_r_wrong`；v0.4.64 加了 `minreal_removed_wrong`、`minreal_U_wrong`、`minreal_system_wrong`、`d2c_A_wrong`、`d2c_method_wrong`、`d2c_tf_num_wrong`；v0.4.65 加了 `rlocus_gains_wrong`、`rlocus_roots_wrong`、`decimate_y_wrong`、`decimate_r_wrong`、`decimate_filter_order_wrong`；v0.4.66 加了 `ellip_z_wrong`、`ellip_k_wrong`、`ellip_stopband_wrong`、`ellip_transition_wrong`；v0.4.67 加了 `nichols_mag_wrong`、`nichols_phase_wrong`、`nichols_h_wrong`、`nichols_critical_wrong`；v0.5.1 加了 `lsqnonlin_active_wrong`、`lsqnonlin_bounds_wrong`、`lsqcurvefit_active_wrong`、`lsqcurvefit_bounds_wrong`；v0.5.2 加了 `lsqnonlin_lambda_wrong`、`lsqnonlin_x0_effective_wrong`、`lsqcurvefit_lambda_wrong`、`lsqcurvefit_p0_effective_wrong`；v0.5.3 加了 `bmd_selected_wrong`、`bmd_bmd_wrong`、`bmd_bmdl_wrong`、`bmd_lof_wrong`、`bmd_aic_wrong`；v0.5.4 加了 `bmd_bmdl_fixed_target`），错误答案（含相位整体加 360°）必须失败，等价答案（换极点顺序、相似变换、tf 分子分母同乘常数）必须通过 |
 | `tests/proxy_mutant.py` | 包住参考实现的 MCP 代理，按 `$AEOI_MUTANT` 改写一个算子的结果并重算 `output_hash` |
 
 ## 运行
@@ -46,7 +46,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 ## 套件升级与报告迁移
 
 - 运行 `python3 -I conformance/tests/test_suite_identity.py` 校验全库。增加算子、升级契约或增加参考目录时，按 V-3a 核对兼容性，再更新 `reference_versions.json` 的 version 和 stores，以及 parity.yaml 的 golden_store。新目录每行使用 `golden_store: "golden/<engine>/<op>/<ver>/*.json"`。运行器只核对该声明，数值规则由 Python 执行。
-- 套件 0.4.0 对 JSON 使用 Python json.dumps（sort_keys=True、ensure_ascii=False、allow_nan=False、紧凑分隔符），UTF-8 后取完整 SHA-256。原始 ID 以引擎、算子、版本、族为前缀，摘要覆盖整个文件对象。重排键或改缩进保持 ID。派生摘要输入为 [组名, 父 ID, ...参数]。旧报告的 12 字符文件名前缀可能冲突，须按原请求与参考值重新确认偏差。仅传入当前筛选范围的原始 ID，拒绝未知、重复和旧 ID。
+- 套件 0.5.0 对 JSON 使用 Python json.dumps（sort_keys=True、ensure_ascii=False、allow_nan=False、紧凑分隔符），UTF-8 后取完整 SHA-256。原始 ID 以引擎、算子、版本、族为前缀，摘要覆盖整个文件对象。重排键或改缩进保持 ID。派生摘要输入为 [组名, 父 ID, ...参数]。旧报告的 12 字符文件名前缀可能冲突，须按原请求与参考值重新确认偏差。仅传入当前筛选范围的原始 ID，拒绝未知、重复和旧 ID。
 - 数据摘要绑定相对路径与 ID。规则摘要含本目录顶层 Python 源码、所选算子 parity.yaml 和版本登记，文本统一换行。schema 摘要含公共 JSON 和所选算子的 manifest、输入、输出 schema。suite_hash 对三个带名称的摘要与 suite_version 组成的对象取摘要。偏差按 ID 映射另算 deviations_hash。对比报告时同时核对筛选范围、偏差、实现版本与跳过项。
 - 参考目录记录于 engine，具体方法见 reference_engine 与 by_engine。报告区分 reference_version、contract_version、operator_version。跨实现版本不同时在 notes 标出，不据此推断语义兼容。
 
@@ -64,15 +64,25 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 默认值用例（v0.3，规范 9.4 CF-2）：运行器从成功的 golden 用例派生“省略默认值”与“写出默认值”的变体（默认值取自套件的 `examples/<op>/input.schema.json`，不取被测实现的 manifest；每个算子、字段、方向至多 3 个），结果必须与原请求逐位相同。写出的字段在该模式下不适用（F-8 的 `OPTION_CONFLICT` 点名该字段）时跳过。
 
-另有一个方法选择用例（CF-10 里今天就能跑的部分）：请求 `exec.method_policy.require` 一个不可能存在的方法 id，实现 MUST NOT 成功（返回 `E.VALIDATION.SCHEMA` 或 `E.VALIDATION.METHOD_UNAVAILABLE` 都可以）。
+### CF-9 与 CF-10
+
+- 默认全量选择包括 21 个由契约直接推出的领域反例。指定 `--engines` 只选择对应存储目录。每个 `modify_input` 补丁独立回放，`replays` 区分成功、通过输入校验但出现新数学错误、回放失败。通过与预期错误码匹配的测试才计入 `error_coverage.observed`。领域例外见 `domain_cases.py`，需要理由，出现新缺口或例外过期时 CI 失败。
+- 对注册表的每个算子和方法执行全部原始用例及领域反例。缺省执行和强制 `require` 走相同数值规则，另检查策略回显、所用方法和后端例程。未登记方法必须明确拒绝并给出可用方法，多个方法时再构造无解的后端约束。协议不支持策略的旧实现仅返回 schema 错误无法证明 CF-10 合规。
+- `method_coverage` 单列强制执行结果。计数中的 skip 包含缺少数值规则的成功输入。使用规则的参考实现不根据自报误差放宽跨实现验收。
+
+### 更新追踪矩阵
+
+1. 用 `python3 -I scripts/trace_requirements.py --list` 查看当前 ID、文本摘要、位置和要求。复核 `conformance/requirements.tsv` 的新增、删除及改写项，逐项选择 `auto`（文件路径#检查标记）、`manual`（人工步骤）、`na`（不适用理由）或 `gap`（具体缺口）。按原文审查同一段内的每次出现。
+2. 运行 `python3 -I scripts/trace_requirements.py --write` 生成[验证覆盖报告](../reports/verification.md)和[错误触发清单](../reports/error-coverage.tsv)。生成器不会自动批准新条款。
+3. CI 的示例校验调用 `--check`。完整 Rust 一致性运行后，变异测试入口执行 `--run-report conformance-report.json`，检查套件指纹、每个预期错误是否真正触发，以及方法和用例是否逐一配对。
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.8-draft，x86_64-linux 上 3124 通过 / 0 失败 / 204 跳过，共 3328 个用例。
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.9-draft，x86_64-linux 上 5781 通过 / 0 失败 / 386 跳过，共 6167 个用例。
 
 - 1734 个来自 `golden/python-control`，参考值出自 python-control、NumPy、SciPy 或 mpmath。
 - 1063 个来自 `golden/mpmath`，具体参考方法见各算子的 parity.yaml。
-- 531 个由运行器派生，其中 426 个默认值用例、105 个方法选择用例。
+- 21 个来自领域契约，2818 个强制方法变体、426 个默认值变体、105 个方法拒绝用例由运行器派生。
 
 94 个算子有数值规则。下表按算子列出历史用例数，当前结果以全量报告为准。
 
@@ -127,7 +137,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 跳过的 204 个用例，是其余 11 个算子的 golden 成功用例，以及少数只对某种模式适用的默认值用例（F-8，例如 PID 的 `Ti`/`Td`、离散系统上的 `interpolation`）。没有数值规则的算子，错误码、警告、指纹、收据照样检查。
 
-第二实现（Python，`impls/python_scipy/`）覆盖 25 个算子。全库运行 969 通过、0 失败、1934 跳过，其中 1931 个用例未实现对应算子，另 3 个是 F-8 模式冲突。跨实现比较时同时查看 notes 中的版本差异。
+第二实现（Python，`impls/python_scipy/`）覆盖 25 个算子。全库运行 1837 通过、0 失败、1954 跳过，其中 1951 个用例未实现对应算子，另 3 个是 F-8 模式冲突。跨实现比较时同时查看 notes 中的版本差异。
 
 - `fft`、`linalg.system.solve`、`interp1`、`integral` 是 v0.4.19 由一个只读规范的子 agent 写的：它不能看 Rust 代码、golden 生成脚本和本套件的规则文件，manifest 也是自己写的。FFT 是自写的混合基加 Bluestein，没有用 numpy 的 pocketfft；线性方程组是自写的 LU 与 Householder QR，残差用正确舍入内积；积分用自写的表达式解析器与 Gauss–Kronrod。按 CF-11 的机械判定，这四个算子的通过都算独立通过。
 - `bode`、`step`、`convert`、`roots` 是 v0.4.21 第二轮，条件相同：共享层 `aeoi_lti.py`，数值内核自写（Parlett–Reinsch 平衡、Householder Hessenberg、Francis 双位移 QR、Padé 缩放平方 expm），结果路径上没有 python-control、scipy.signal、numpy.roots 或 LAPACK 特征值。第一次运行就全部通过，但其中两处靠的是 profile 正文以外的东西（step 的指标细节、convert 的 MIMO 警告），已写回 profile（ST-6、CV-3）。
@@ -135,10 +145,10 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 已知限制
 
-- 90 个算子有数值规则；其余 11 个算子（`ctrb_obsv`、`margin`、`impulse`、`place`、`series`、`parallel`、`feedback`、`pid`、`stepinfo`、`pade`、`loopsens`）的成功用例是 `skip`。
+- 94 个算子有数值规则；其余 11 个算子（`ctrb_obsv`、`margin`、`impulse`、`place`、`series`、`parallel`、`feedback`、`pid`、`stepinfo`、`pade`、`loopsens`）的成功用例是 `skip`。
 - 25 个算子有第二实现检验。其余 80 个算子仍需独立实现验证。
 - 哈希只支持 `json` 编码的稠密数组；`b64` / `ref` / 稀疏数组的请求不重算指纹。
-- 没有 CF-10 的逐方法运行：参考实现已实现 `method_policy`（v0.4），但还没有哪个算子在 `receipt.alternatives` 里登记第二个方法。
+- 当前参考实现每个算子登记一个方法。替代方法和无解约束由双方法测试夹具覆盖。
 - 第二实现里 `lyap` 的 manifest 复用参考实现的 manifest，只替换了方法、后端、构建与精度等级，不是在“只看规范”的条件下写出来的；其余 13 个是自己写的。
 - E-11a（profile 点名的后置条件是最小集合）还没有机械检查。
 

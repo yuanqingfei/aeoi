@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Independent (python-jsonschema) validation of all v0.3 examples (12 operators) against the schemas —
+"""Independent (python-jsonschema) validation of all examples against the schemas —
 cross-checks the Rust validator. Exit code 1 on any failure."""
 import os, json, glob, sys, hashlib
+import subprocess
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 L = lambda p: json.load(open(p))
@@ -107,4 +108,5 @@ for g in gold:
         bad += 1
         print("FAIL golden", op, g.split("/")[-1][:12], errs[0].message[:150])
 print(f"golden requests validated: {ng}")
+subprocess.run([sys.executable, "-I", "scripts/trace_requirements.py", "--check"], check=True)
 sys.exit(1 if bad else 0)

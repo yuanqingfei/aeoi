@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.5.8-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.5.9-draft
 
-> 状态：v0.5.8-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.5.9-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
@@ -839,7 +839,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 
 ### 9.4 跨实现一致性
 
-**如何解读报告。** 先核对套件指纹、实现版本和方法，再检查失败、已知偏差及跳过原因。跳过项没有通过对应的验收。运行器的实际能力、用例迁移和覆盖数字见[套件说明](conformance/README.md)。CF-9、CF-10 的部分检查及 CF-12 的独立套件仍在[开发计划](roadmap/v1.md)中。
+**如何解读报告。** 先核对套件指纹、实现版本和方法，再检查失败、已知偏差及跳过原因。跳过项没有通过对应的验收。运行器的实际能力、用例迁移和覆盖数字见[套件说明](conformance/README.md)。[验证覆盖报告](reports/verification.md)列出逐条验收入口及缺口。CF-12 的独立套件见[开发计划](roadmap/v1.md)。
 
 9.1 的合规等级评价一个算子实现自身的质量（schema、信封、可复现、凭证）。本节回答另一个问题：**换一个实现，行为是否等价于参考实现。** 两者独立：一个实现可以是 L2 却通不过本节的套件，反过来也一样。本节规定判定规则和套件的组成；套件 v0.2（`conformance/`：运行器、独立的哈希重算、只含 `lyap` 的 Python 第二实现）有 6 个算子的数值规则（`lyap`、`poles_zeros`、`bode`、`step`、`lqr`、`c2d`），参考实现全部通过（`conformance/README.md`）。
 
@@ -884,7 +884,8 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
   - 收据的 `method.id` MUST 属于 manifest 允许的方法集合（MS-1）。
   - （推荐）对 `lyap`、`lqr`、`place`、`poles_zeros` 等，运行器用与被测实现不同的代码路径独立复核后置条件（残差、闭环极点位置），做法参照 `scripts/validate_examples.py` 对 E-12、E-13 的独立核对。v0.4.2 已对 `lqr` 做了：由返回的 S、K 重算 CARE 残差、K 与 S 的一致性、S 的对称性、A − BK 的稳定性。残差按各项大小归一（后向误差形式），不对 R 求逆：否则 cond(R) 到 1e12 时运行器自身的舍入就会造成误判。
 - CF-9 **错误、边界与 remediation。** 套件除正常路径外 MUST 包含：manifest 声明的每个错误码至少一个触发用例（`parity.yaml` 的 `expect`）；保护性拒绝（如 `series` 的相对阶上限，I-7）；带 `modify_input` remediation 的错误，运行器把补丁套到请求上重新调用，结果 MUST 通过校验（X-9）。放宽已声明容差的补丁套用后，若该算子声明了 `refinement_consistent`，该项 MUST 为 true；否则该用例失败（实现不该给出这个补丁，X-9、IN-5）。
-- CF-10 **方法用例。** 对 manifest 里每个已登记的方法（MS-1），运行器 MUST 以 `exec.method_policy = {"require": ["<该方法 id>"]}` 跑该算子的全部用例，每个方法单独计数（MS-3）；声明了方法却没被检验的实现不能通过。方法选择另有用例：缺省选 `default`；`require` 已登记的方法成功且 `method_selection.used` 相符；`require` 未登记的 id、无解的 `constraints` 返回 `E.VALIDATION.METHOD_UNAVAILABLE` 且 `details` 列出可用方法；含 `method_policy` 的请求发给不支持它的实现得到 `E.VALIDATION.SCHEMA`（MS-8）。只有一个方法的算子只需通过缺省、`require` 未登记 id、`require` 该唯一方法这三项。这些用例用 golden 同样的文件格式，`request.exec` 带 `method_policy`；**不同方法的结果都 MUST 落在同一个验收容差内**，这正是对“换方法不改变结果”的检验。
+  - **运行器边界。** 每个补丁单独作用于原始测试输入，遵守 error schema 的 add、remove、replace 子集。通过校验后出现新的领域或数值错误记作 `validated_only`，保留错误码，不能宣称计算成功。原错误未消除、出现校验或资源错误、补丁非法均失败。放宽容差仍须满足上述更严格的成功要求。仅回放套件测试输入。用户会话中的修改遵守 §5.2 X-6。
+- CF-10 **方法用例。** 对 manifest 里每个已登记的方法（MS-1），运行器 MUST 以 `exec.method_policy = {"require": ["<该方法 id>"]}` 跑该算子的全部用例，每个方法单独计数（MS-3）；声明了方法却没被检验的实现不能通过。方法选择另有用例：缺省选 `default`；`require` 已登记的方法成功且 `method_selection.used` 相符；`require` 未登记的 id、无解的 `constraints` 返回 `E.VALIDATION.METHOD_UNAVAILABLE` 且 `details` 列出可用方法；含 `method_policy` 的请求发给不支持它的实现得到 `E.VALIDATION.SCHEMA`（MS-8）。只有一个方法的算子只需通过缺省、`require` 未登记 id、`require` 该唯一方法这三项。方法用例可从原始用例派生，沿用 golden 结构，记录父 ID 并在 `request.exec` 中加入 `method_policy`；**不同方法的结果都 MUST 落在同一个验收容差内**，这正是对“换方法不改变结果”的检验。
 
 #### 报告与绑定层
 
@@ -1087,9 +1088,9 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 和 v0.5.8 已完成抽查可信度和套件身份两项修订。下一阶段的工作如下。
+[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 至 v0.5.9 已收紧抽查声明，增加套件指纹、追踪矩阵、补丁回放与逐方法执行。下一阶段的工作如下。
 
-1. 补齐错误码覆盖、修复补丁回放和已登记方法的验收（§9.4 CF-9、CF-10）。
+1. 按[错误清单](reports/error-coverage.tsv)复核例外，补非领域触发用例及缺失的数值比较规则。
 2. 定义多步计算的来源、单位与不确定度传播，建立独立绑定层套件（CF-12）。
 3. 用[第二实现](conformance/impls/python_scipy/)检验第三方能否依据契约独立实现算子。数值规则覆盖率的开发下限为 30%，当前数字见[套件说明](conformance/README.md)。
 

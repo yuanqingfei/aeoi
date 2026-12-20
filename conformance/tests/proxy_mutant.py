@@ -90,7 +90,10 @@ def m_c2d_equivalent(r):                    # similarity transform (ss) or num, 
     if s["kind"] == "ss":
         _ss_similarity(s)
     else:
-        s["num"] = [3.0 * x for x in s["num"]]; s["den"] = [3.0 * x for x in s["den"]]
+        # A replayed tf_out remedy may return a MIMO coefficient array.
+        def scale(x):
+            return [scale(v) for v in x] if isinstance(x, list) else 3.0 * x
+        s["num"], s["den"] = scale(s["num"]), scale(s["den"])
 
 
 def m_lsim_y_wrong(r):                      # y scaled by 1 + 1e-8
