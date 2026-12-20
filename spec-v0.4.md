@@ -1,21 +1,34 @@
 # AI Engineering Operator Interface Spec（AEOI）v0.5.8-draft
 
-> 状态：v0.5.8-draft（v0.5.0 之后的草案）· 2026-12-19 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.5.8-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
->
-> 定位：叠加在 MCP 之上的“工程计算语义层”。MCP 负责传输与工具调用；AEOI 规定工程算子如何描述自己、如何表达带物理意义的输入输出、如何报告结果可信度、如何报错、如何复现、如何证明与参考实现一致。
->
-> 冻结条件：v0.x 期间任何条款都可能被修改。v0.5.0 在 v0.5 的 111 个目标函数全部完成后发布（2026-12-16；另 4 个大项 griddata、ode15s、bvp4c、pdepe 推迟到 v0.5 之后）；经第二实现与真实使用反馈修订后冻结 v1.0。线协议标识仍是 `aeoi/0.4`（v0.4 以来协议本身没有不兼容的改动，新增的只是算子），规范文件名仍为 `spec-v0.4.md`。
 
-**文档结构**（v0.4.18 起拆分；只读本文与 `profiles/` 就应能写出一个实现）
+AEOI 为工程计算规定一套可核对的调用契约。调用方可以从同一次返回中区分计算是否完成、哪些数值检查通过、哪些结果字段不能继续使用，以及如何复现这次计算。MCP 提供工具调用与传输。
 
-| 文档 | 内容 | 性质 |
+| 要做的事 | 阅读顺序 |
+|---|---|
+| 调用一个算子 | [选择算子](#sec-10) → [准备输入](#sec-3) → [判断结果能否使用](#sec-4) → [处理错误](#sec-5) |
+| 实现一个算子 | [术语](#sec-1) → [接入清单](#sec-9-3) → [manifest](#sec-2) → [输入输出](#sec-3) → [复现](#sec-6) |
+| 接入 MCP、模型或浏览器 | [工具映射](#sec-8) → [函数调用限制](#sec-3-11) → [方法选择](#sec-3-14) → [收据](#sec-4-3) |
+| 验收独立实现 | [参考数据与容差](#sec-7) → [合规等级](#sec-9-1) → [一致性套件](#sec-9-4) |
+| 查实现和计划 | [参考实现](#sec-11) · [开放问题与计划](#sec-12) · [变更历史](#sec-13) · [文件清单](#files) |
+
+## 版本与适用范围
+
+| 对象 | 在哪里查看 | 用途 |
 |---|---|---|
-| 本文 | 约定、manifest、类型、信封与收据、错误、可复现性、凭证、MCP 与绑定、治理与一致性、开放问题 | 规范性 |
-| [`profiles/`](profiles/) | 第 10 章：每个算子一份契约（条款、示例、parity 规格） | 规范性 |
-| [`docs/reference-impl.md`](docs/reference-impl.md) | Rust 参考实现：结构、运行、内核复用（RI-1 – RI-3）、各绑定的实现、评测结果 | 说明性 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 每个版本的起因、改动与结果；已解决的开放问题 | 说明性 |
+| 规范草案 | 本文标题 | 追踪本次编辑采用的规则。v0.x 条款仍可修订 |
+| 线协议 | `spec: "aeoi/0.4"`、schema 的 `$id` | 协商消息结构。[构建版](spec-v0.4.md) 的文件名沿用线协议版本 |
+| 算子契约 | manifest 的 `id` 与 `version` | 确定计算语义与请求指纹，见 §4.3 R-3 和 §9.2 |
+| 参考数据 | golden 的 `operator_version` | 标记生成时的算子版本。历史版本复用条件见 §7.1 V-3a |
+| 一致性套件 | 报告的 `suite_version` 和 `suite_hash` | 确定所用测试数据、规则和 schema，见 §9.4 CF-11a |
+
+**规范范围。** 第 0–9 章规定通用契约，第 10 章的 [profiles](profiles/) 规定算子语义，公共 [schema](schemas/) 与各算子的 [输入输出 schema](examples/) 规定消息结构。[§12.3 TG-1、TG-2](#sec-12-3) 约束本项目的目标映射。参考实现、路线图、历史和阅读示例用于说明。实现与条款不一致时，记录差异并对照相应契约核查。
+
+**引用方式。** 跨节引用使用“节号 + 条款号”。例如 [§3.3 R-1](#sec-3-3) 规定输入范围，[§3.10 R-1](#sec-3-10) 规定多输出结构，[§4.3 R-1](#sec-4-3) 规定收据的静态部分。同节内可只写短号。算子条款同理，例如 [§10.17 FT-3](profiles/10.17-fft.md)。
+
+<a id="sec-0"></a>
 
 ## 0. 约定
 
@@ -33,9 +46,11 @@
 >
 > - 从 MATLAB 生成 AEOI 数据 MUST 先转置再展平：`data = reshape(A.', 1, [])`；N 维数组用 `reshape(permute(X, ndims(X):-1:1), 1, [])`。
 > - 从 NumPy 生成 MUST 使用 `A.ravel(order="C")`（或 `A.tolist()` 后按行展平）；Fortran 序数组（`A.flags.f_contiguous`）MUST 先 `np.ascontiguousarray`。
-> - 二进制编码（`data_b64`、`MatrixRef`）同样是 row-major，`order` 字段 MUST 为 `"C"`（v0.2 不接受 `"F"`）。
+> - 二进制编码（`data_b64`、`MatrixRef`）同样是 row-major，`order` 字段 MUST 为 `"C"`（不接受 `"F"`）。
 > - 每个**输入里含有矩阵或状态空间**的算子，其 parity 测试集 MUST 至少包含一个**非对称矩阵**用例（case family `memory_order_nonsymmetric`），并 MUST 断言：把同一矩阵按 column-major 展平的请求，其结果与参考值的偏差远超容差（v0.3 参考实现 12 个算子实测为容差的 4.3×10⁸ – 1.0×10¹³ 倍；`margin` 的错误请求直接得到不同的交越点集合；`place` 的 MIMO 用例只能通过在测试中用参考请求重算 eig(A − BK) 来检出，见 V-5a）。对称矩阵（如 Q = I）无法暴露这类错误。输入里根本没有矩阵的算子（v0.3.5 的 `control.design.pid`、`control.lti.pade`）MUST 在 parity.yaml 写明 `memory_order_nonsymmetric: not_applicable` 以及原因，而不是造一个无关的矩阵参数。
 > - 生成脚本 SHOULD 对每个矩阵做往返自检（见 `matlab/gen_golden_bode.m` 中的 `aeoi_dense_check`）。
+
+<a id="sec-1"></a>
 
 ## 1. 架构与术语
 
@@ -52,11 +67,23 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 | Manifest | 算子的自描述文档（第 2 章） |
 | Envelope（信封） | 每次调用的统一返回结构（第 4 章） |
 | Trust metadata | 结果可信度信息：收敛、残差、条件数、误差估计、精度等级 |
-| Golden file | 参考实现（MATLAB / python-control / 解析解）生成的对照数据 |
+| Golden file | 包含请求、预期结果或错误及参考来源的对照数据，来源见 §7.1 V-1 |
 | Credential（验证凭证） | 某算子版本的 parity 测试记录与精度等级（第 7 章） |
 | Data root | 宿主为 `file://` 引用配置的唯一可读目录（3.6、3.8） |
 
+### 一次调用的阅读示例
+
+以连续时间 LQR 为例，调用方给出系统矩阵 A、B 和权重 Q、R，求控制律 u = −Kx。下列链接使用同一份 [算子契约](profiles/10.03-lqr.md)。
+
+1. 从 [manifest](examples/control.design.lqr/manifest.json) 确认算子、版本、输入限制与后置条件。按 [请求](examples/control.design.lqr/request.json) 传入 A。其 `shape=[2,2]`、`data=[0,1,0,0]` 表示第一行为 [0,1]，第二行为 [0,0]。
+2. 在 [成功信封](examples/control.design.lqr/response.success.json) 里先看 `status` 和 `dry_run`，再检查 `receipt.evidence` 与 `trust.checks`，最后读取 `result.K`。本例的 `verified` 仅覆盖已声明的检查。
+3. 换用 [不可镇定的请求](examples/control.design.lqr/request.error.json)，[错误信封](examples/control.design.lqr/response.error.json) 给出 `E.DOMAIN.NOT_STABILIZABLE`。调整 Q 或 R 无法改变可镇定性。改变 B 涉及执行器配置，按 §5.2 X-6 先取得用户确认。
+
+<a id="sec-2"></a>
+
 ## 2. Operator Manifest
+
+<a id="sec-2-1"></a>
 
 ### 2.1 规则
 
@@ -84,28 +111,24 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - M-10 **编码与上限**：manifest MUST 含 `encodings {input: [...], output: [...]}`（取值 `json`、`b64`、`ref`），以及 `limits`（算子特有的规模上限，如 `max_grid_points`、`max_states`）。上限检查 MUST 在主计算前完成。
 - M-11 **方法登记**：`receipt`（4.3 R-1）的现有字段描述 `default` 方法；同一算子的其他计算方法登记在可选的 `receipt.alternatives[]`（3.14 MS-1）。没有 `alternatives` 的算子只有一个方法，manifest 与行为和 v0.3 完全相同。
 
-### 2.2 片段（`control.design.lqr` 0.3.0 实际 manifest 节选）
+<a id="sec-2-2"></a>
 
-```json
-{
-  "spec": "aeoi/0.4",
-  "id": "control.design.lqr",
-  "version": "0.3.0",
-  "determinism": "platform_bitwise",
-  "tolerance_class": "T2",
-  "provenance": {
-    "algorithm": "消去交叉项后构造 Hamiltonian 矩阵；虚轴检验在辛平衡后的 H̃ 上做并用 PBH 确认；带行列式缩放的 Newton 迭代计算矩阵符号函数，由 sign(H)+I 的零空间最小二乘解出 S；随后在原坐标做 K 形式 Newton–Kleinman 缺陷校正（补偿残差）",
-    "references": [{ "type": "paper", "cite": "R. Byers, Solving the algebraic Riccati equation with the matrix sign function, LAA 85, 1987", "doi": "10.1016/0024-3795(87)90222-9" }, "…"],
-    "clean_room": { "declared": true }
-  },
-  "backend": { "library": "aeoi-control (pure Rust) + nalgebra 0.33", "routine": "lqr::solve_care", "version": "0.2.0", "binding": "native", "license": "MIT OR Apache-2.0" },
-  "sparse_support": { "/A": { "policy": "densify", "max_dense_elements": 1000000 }, "…": "…" },
-  "encodings": { "input": ["json", "b64", "ref"], "output": ["json", "b64"] },
-  "limits": { "max_states": 200, "max_states_for_refinement": 200, "max_sign_iterations": 100, "max_newton_iterations": 20 }
-}
-```
+### 2.2 如何读取 manifest
+
+以 [LQR 的完整 manifest](examples/control.design.lqr/manifest.json) 为例。先按 `id`、`version` 和 `spec` 识别契约，再按 `input_schema`、`limits` 和 `encodings` 判断请求是否可执行。用 `output_schema` 解释结果，按 `receipt` 核对后置条件。复现与验收还需读取 `determinism`、`backend` 和 `tolerance_class`。
+
+<a id="sec-3"></a>
 
 ## 3. 带物理意义的类型化输入输出
+
+| 任务 | 条款入口 |
+|---|---|
+| 表达数据 | [类型](#sec-3-1) · [单位](#sec-3-2) · [范围与非有限值](#sec-3-3) · [公共 schema](#sec-3-9) |
+| 传输与重放 | [内存序](#sec-3-4) · [稀疏矩阵](#sec-3-5) · [大矩阵](#sec-3-6) · [哈希](#sec-3-7) · [安全](#sec-3-8) |
+| 解释结果和调用选项 | [多输出与系统约定](#sec-3-10) · [模型调用](#sec-3-11) · [方法选择](#sec-3-14) · [表达式](#sec-3-15) |
+| 组合控制系统 | [跨调用与近似](#sec-3-12) · [回路与句柄](#sec-3-13) |
+
+<a id="sec-3-1"></a>
 
 ### 3.1 数据类型
 
@@ -116,20 +139,22 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 | 稠密数组（内联 JSON） | `{"dtype","shape","data"}` | `data` 为 **row-major (C order)** 展平一维数组 |
 | 稠密数组（二进制内联） | `{"dtype","shape","order":"C","byte_order":"little","data_b64","sha256"}` | 3.6 |
 | 稠密数组（外部引用） | `{"dtype","shape","order","byte_order","encoding":"raw","uri","sha256","byte_length"}` | 3.6 |
-| 稀疏矩阵 | `{"format":"csr"|"csc","dtype","shape","indptr","indices","data"}` | 3.5 |
+| 稀疏矩阵 | `format` 取 `csr` 或 `csc`，另含 `dtype`、`shape`、`indptr`、`indices`、`data` | 3.5 |
 | 物理量 | `{"unit": "<UCUM>", "value": <标量或数组>}` | 见 3.2 |
 | 多项式 | 实系数数组，**降幂** | `[1, 1.2, 4]` = s² + 1.2s + 4 |
-| LTI 系统 | `{"kind":"tf"|"ss"|"zpk", ..., "ts", "time_unit"}` | `ts=0` 连续，`ts>0` 离散；`ts` 必填，`time_unit` 可省略（缺省 `"s"`，v0.4 只有这一个取值）；返回的系统总是写出两者（R-5） |
+| LTI 系统 | `kind` 取 `tf`、`ss` 或 `zpk`，时间约定见 §3.10 | `ts=0` 连续，`ts>0` 离散；`ts` 必填，`time_unit` 可省略（缺省 `"s"`，v0.4 只有这一个取值）；返回的系统总是写出两者（§3.10 R-5） |
 
 `schemas/common.schema.json` 中 `Matrix` = `oneOf [DenseMatrix, DenseMatrixB64, MatrixRef, SparseMatrix]`，四个分支以必填字段（`data` / `data_b64` / `uri` / `format`）互斥区分。F-3 诊断 oneOf 失败时 MUST 用这些互斥必填字段选分支，MUST NOT 把仅出现在部分分支上的字符串常量（如 DenseMatrixB64 / MatrixRef 的 `order`）当成判别字段。`{dtype, shape, data}` 形式的矩阵若 `data` 不是展平的一维数组，MUST 报告 `data` 的形状问题（F-4 可给无损展平补丁），MUST NOT 报告缺少 `order`。
 
 规则：
 - T-1 矩阵 MUST 使用上表规范形式之一。绑定层 MAY 接受嵌套数组 `[[1,2],[3,4]]` 作为便捷输入，但 MUST 在校验前规范化；哈希只针对规范内容计算（3.7）。选择展平+shape 而非嵌套数组，是为了无歧义地表示空矩阵（如 `shape:[0,3]`）与高维数组，且与 Rust/NumPy 内存布局一致。
-- T-2 `dtype` 取 `f64`、`c128`、`i64`、`bool`。v0.2 不支持 f32 输入。复数元素 MUST 为 `[re, im]`。
+- T-2 `dtype` 取 `f64`、`c128`、`i64`、`bool`。当前协议不支持 f32 输入。复数元素 MUST 为 `[re, im]`。
 - T-3 元素个数 MUST 等于 `shape` 各维乘积（内联：`data.length`；二进制：解码字节数 = 元素数 × 元素字节数）；违反返回 `E.VALIDATION.SHAPE`。`dtype` 与算子要求不符返回 `E.VALIDATION.DTYPE`。
 - T-4 FFI 到 Fortran 列主序库时，转置 MUST 在 backend 包装层完成，且 MUST 有往返单元测试。（另见第 0 章内存序规则。）
-- T-5 LTI 表示：`tf` 支持 SISO（`num`/`den` 为一维多项式）与 MIMO（二维多项式数组）；`zpk` 中复数零极点 MUST 共轭成对，否则 `E.VALIDATION.NOT_CONJUGATE`（v0.4.21 起写明判定，PY-35：对每个值 c，容差 τ = 1e-12·max(1, |c|)；|Im c| ≤ τ 的值视为实数，不需要伙伴；其余每个值 MUST 有一个尚未配对的伙伴 w，|w − c̄| ≤ τ，一一配对）。SISO 与 MIMO 按维数区分：`num`/`den` 是 1×1 嵌套数组时按 SISO 处理，返回时用一维形式（PY-36）。tf/zpk 的系数与零极点在 schema 里是 `number`，非有限值在 schema 层就失败，得到 `E.VALIDATION.SCHEMA`；ss 的 `Matrix` 允许 `"NaN"` 等字符串，由 R-2 报 `E.VALIDATION.NON_FINITE`（PY-34：两条路径的码不同是有意的，修复方式相同）；`ss` 的 `A,B,C,D` 维数 MUST 一致。内部转换（如 tf→ss）MUST 在 trust 中注明所用 realization（v0.2：controllable canonical form，与 scipy `tf2ss` 约定一致；MIMO tf 为逐通道块对角实现）。
+- T-5 LTI 表示：`tf` 支持 SISO（`num`/`den` 为一维多项式）与 MIMO（二维多项式数组）；`zpk` 中复数零极点 MUST 共轭成对，否则 `E.VALIDATION.NOT_CONJUGATE`（v0.4.21 起写明判定，PY-35：对每个值 c，容差 τ = 1e-12·max(1, |c|)；|Im c| ≤ τ 的值视为实数，不需要伙伴；其余每个值 MUST 有一个尚未配对的伙伴 w，|w − c̄| ≤ τ，一一配对）。SISO 与 MIMO 按维数区分：`num`/`den` 是 1×1 嵌套数组时按 SISO 处理，返回时用一维形式（PY-36）。tf/zpk 的系数与零极点在 schema 里是 `number`，非有限值在 schema 层就失败，得到 `E.VALIDATION.SCHEMA`；ss 的 `Matrix` 允许 `"NaN"` 等字符串，由 §3.3 R-2 报 `E.VALIDATION.NON_FINITE`（PY-34：两条路径的码不同是有意的，修复方式相同）；`ss` 的 `A,B,C,D` 维数 MUST 一致。内部转换（如 tf→ss）MUST 在 trust 中注明所用 realization（v0.2：controllable canonical form，与 scipy `tf2ss` 约定一致；MIMO tf 为逐通道块对角实现）。
 - T-6 **多项式前导零**：前导零 MUST 被去除并返回 `W.VALIDATION.LEADING_ZEROS_STRIPPED`（v0.1 规定为报错，实践中前导零常来自数值计算，报错对 Agent 不友好）。分母全零返回 `E.VALIDATION.ZERO_DENOMINATOR`。
+
+<a id="sec-3-2"></a>
 
 ### 3.2 单位
 
@@ -139,6 +164,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - U-4 不得静默假设单位：缺少 `unit` 的物理量 MUST 被拒绝（schema 层 `required`），而不是默认 SI。
 - U-5 时间基准：LTI 系统 `time_unit` v0.2 固定为 `s`。
 
+<a id="sec-3-3"></a>
+
 ### 3.3 取值范围与 NaN/Inf
 
 - R-1 范围约束（正数、区间、整数）MUST 写入 JSON Schema；跨字段约束（`min < max`、`w < π/ts`、频点严格递增）由 `validate()` 检查（`E.VALIDATION.RANGE` / `E.VALIDATION.GRID` / `E.DOMAIN.ABOVE_NYQUIST`）。
@@ -147,12 +174,16 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - R-3 输出中出现非有限值 MUST 使用 R-2 编码，并 SHOULD 附一条 warning 说明含义（例：频点恰为传递函数零点时幅值为 `-Inf` dB，附 `W.NUMERICAL.ZERO_ON_GRID`）。
 - R-4 所有输入对象 MUST 设 `additionalProperties: false`：Agent 拼错参数名必须立刻得到错误，而不是被静默忽略。
 
+<a id="sec-3-4"></a>
+
 ### 3.4 内存序（MUST）
 
 见第 0 章醒目规则。补充：
 - O-1 对 N 维数组，row-major 即"最后一维变化最快"：`shape [d0,d1,d2]` 时 `data[(i·d1 + j)·d2 + k] = X(i,j,k)`。例：`bode` 输出 `magnitude` 的 `shape` 为 `[ny, nu, nw]`，频率维变化最快。
 - O-2 MATLAB 侧对 `[ny,nu,nw]` 数组的正确展平是 `reshape(permute(X,[3 2 1]),1,[])`。
 - O-3 实现 SHOULD 在错误提示中提醒内存序（v0.2 的 `E.DOMAIN.NOT_STABILIZABLE` 的 `agent_hint` 会提示"含行列顺序：row-major"），因为不可镇定、不稳定等"意外"结果常由转置错误引起。
+
+<a id="sec-3-5"></a>
 
 ### 3.5 稀疏矩阵
 
@@ -169,6 +200,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - S-5 算子按 manifest `sparse_support`（M-9）处理：`native` 直接使用；`densify` 稠密化并返回 warning；`reject` 返回 `E.VALIDATION.DTYPE` 并在 remediation 中给出稠密化补丁。
 - S-6 `structure`（`general`/`symmetric`/…）只是声明，算子 MUST NOT 据此跳过校验（例如 `lqr` 仍检查 Q 的对称性）。
 
+<a id="sec-3-6"></a>
+
 ### 3.6 大矩阵传输
 
 | 编码 | 字段 | 适用规模（SHOULD） |
@@ -184,11 +217,15 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - L-5 输出编码：`exec.output_encoding` ∈ `json`（默认）| `b64`。`b64` 时结果中的每个稠密数组替换为 `DenseMatrixB64`（含 `sha256`），标量与小型结构不变。`output_hash` 与编码无关（3.7）。
 - L-6 服务端上限（参考实现默认值，宿主可调）：单个数组解码后 ≤ 64 MiB；内联 JSON 数组 ≤ 10⁶ 元素。超限返回 `E.RESOURCE.INPUT_TOO_LARGE`，remediation 建议换用 `ref`。
 
+<a id="sec-3-7"></a>
+
 ### 3.7 哈希与编码无关性
 
 - H-1 计算 `input_hash` 前，每个数组 MUST 被替换为 `{"$array": {"dtype","shape","sparse": bool, "sha256"}}`，其中稠密数组的 `sha256` 是 row-major 小端原始缓冲区的 SHA-256（与 L-2 的 `sha256` 字段同值）。因此同一矩阵用 `json`、`b64`、`ref` 三种方式传入，`input_hash` 完全相同（参考实现有测试）。同一预处理步骤中，MUST 按该算子 input schema 的顶层 `properties` 补齐缺失字段的 `default`（只补顶层，不覆盖请求里已写出的值，范围与 9.4 CF-2 相同；嵌套对象内的默认值本规范版本不做）。因此“省略带默认值的顶层字段”与“写出该默认值”是同一个问题，`input_hash` 与 `fingerprint.request`（4.3 R-3）相同。`exec` 不进入哈希（P-2），补齐前后去掉均可。补齐是无条件的：某个默认值在该请求的模式下不适用时，合法请求本来就不会同时写出它（F-8 会拒绝）；冲突请求没有收据，不会与合法请求的指纹碰撞。
 - H-2 稀疏数组的摘要基于其规范 CSR 形式（排序、合并重复项后的 `indptr/indices/data`），`sparse: true`。**稀疏与稠密表示的同一矩阵 `input_hash` 不同**（有意如此：v0.2 不为哈希而稠密化大型稀疏矩阵）。
 - H-3 `structure` 与 `duplicates` 等纯声明字段不进入数组摘要。
+
+<a id="sec-3-8"></a>
 
 ### 3.8 安全注意事项
 
@@ -198,6 +235,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - SEC-4 未配置 data root 时 MUST 拒绝所有 `ref` 输入。宿主 SHOULD 为每个会话使用独立的 data root。
 - SEC-5 MUST NOT 跟随 `http(s)`、`ftp`、`smb` 等网络 URI（SSRF）；错误信息 MUST NOT 回显 data root 之外的文件内容或存在性细节。
 - SEC-6 `shape` 乘积 MUST 用带溢出检查的整数运算。
+
+<a id="sec-3-9"></a>
 
 ### 3.9 通用类型 schema（节选，完整见 `schemas/common.schema.json`）
 
@@ -225,6 +264,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - J-2 引用核心 schema 时，`$id` 中的版本 MUST 与 manifest 的 `spec` 一致（`aeoi/0.4` 对应 `aeoi://schemas/<name>/0.4`）。
 - J-3 J-1 管的是独立发布的 schema 文件（如 `examples/<id>/input.schema.json`）。M-1 要求通过 MCP 资源返回的 manifest 是内联后的形式，MCP 工具的 `inputSchema`、`outputSchema` 同样 SHOULD 内联，不含指向其他文档的 `$ref`：多数 MCP 客户端不会去取外部 schema。
 
+<a id="sec-3-10"></a>
+
 ### 3.10 多输出结果、系统输出与离散时间约定
 
 实现第二批算子时发现 v0.2 没有规定以下内容，各算子各写各的会让 Agent 无法泛化。以下条款为规范性要求。
@@ -244,7 +285,7 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 
 **离散时间**
 - D-1 `ts > 0` 为离散系统；频率一律 rad/s，离散系统的有效频段为 [0, π/ts]。
-- D-2 DC 增益：连续在 s = 0，离散在 z = 1；未对消的极点给 `±Inf` + `W.DOMAIN.INFINITE_DC_GAIN`，0/0 给 `NaN` + `W.DOMAIN.UNDEFINED_DC_GAIN`（非有限值按 R-2 写成字符串；`control.lti.dcgain`，10.55）。稳定性：连续 Re λ < 0，离散 |λ| < 1。负单位反馈的闭环稳定性（`margin`、`loopsens`、`nyquist` 的 `closed_loop_stable`，v0.4.36）另加边界带：距虚轴 / 单位圆 ≤ 1e-8（10.54 NQ-2）的根算不稳定，三个算子同一个判定（NQ-7，X-4c）。
+- D-2 DC 增益：连续在 s = 0，离散在 z = 1；未对消的极点给 `±Inf` + `W.DOMAIN.INFINITE_DC_GAIN`，0/0 给 `NaN` + `W.DOMAIN.UNDEFINED_DC_GAIN`（非有限值按 §3.3 R-2 写成字符串；`control.lti.dcgain`，10.55）。稳定性：连续 Re λ < 0，离散 |λ| < 1。负单位反馈的闭环稳定性（`margin`、`loopsens`、`nyquist` 的 `closed_loop_stable`，v0.4.36）另加边界带：距虚轴 / 单位圆 ≤ 1e-8（10.54 NQ-2）的根算不稳定，三个算子同一个判定（NQ-7，X-4c）。
 - D-3 离散脉冲响应的幅值约定 MUST 显式：`discrete_scaling = "unit_area"`（默认，u₀ = 1/ts，与 python-control 一致，使离散脉冲响应逼近连续冲激响应）或 `"unit_pulse"`（u₀ = 1，即 Kronecker δ）。
 - D-4 连续冲激响应 y(t) = C·e^{At}·B；D·δ(t) 项无法采样，MUST 去掉并在 `result.direct_feedthrough` 中返回 D，同时给 `W.DOMAIN.DIRECT_FEEDTHROUGH_IGNORED`。
 - D-5 离散化公式（与 scipy `cont2discrete` 一致，状态坐标相同）：zoh 为增广矩阵指数；foh 为 expm([[A·T, B·T, 0], [0, 0, I], [0, 0, 0]]) 的块组合（Ad = Φ, Bd = Γ₁ − Γ₂ + Φ·Γ₂, Cd = C, Dd = D + C·Γ₂）；tustin 取 α = T_w/2：Ad = (I−αA)⁻¹(I+αA)，Bd = (I−αA)⁻¹B·T_w，Cd = C(I−αA)⁻¹，Dd = D + ½·C·Bd。预畸变时 T_w = 2·tan(ω_p·T/2)/ω_p，否则 T_w = T。
@@ -254,6 +295,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - O-1 改变数学定义的选项 MUST 是 input schema 中带默认值的枚举，并在结果中回显（如 `c2d.method ∈ {zoh, foh, tustin}`、`lyap.type ∈ {continuous, discrete}`、`convert.to ∈ {tf, ss, zpk}`、`impulse.discrete_scaling ∈ {unit_area, unit_pulse}`、`c2d.output_kind ∈ {same, tf, ss, zpk}`）。
 - O-2 互相矛盾的选项组合 MUST 返回 `E.VALIDATION.OPTION_CONFLICT`，remediation 给出去掉冲突项的 patch（例：`prewarp_frequency` 只对 `tustin` 有意义）。MUST NOT 静默忽略选项。
 - O-3 方程约定 MUST 写清符号：`lyap` 连续为 A X + X Aᵀ + Q = 0，离散为 A X Aᵀ − X + Q = 0（= python-control `lyap(A, Q)` / `dlyap(A, Q)`，= scipy `solve_continuous_lyapunov(A, −Q)` / `solve_discrete_lyapunov(A, Q)`）；`dlqr` 的 u = −Kx，代价 Σ xᵀQx + uᵀRu + 2xᵀNu。
+
+<a id="sec-3-11"></a>
 
 ### 3.11 面向 LLM 函数调用的可消费性
 
@@ -280,12 +323,14 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
   - (c) 有物理含义的禁止值 MUST 用一句说明原因的话报错，而不是 schema 的比较句：`Ti = 0` 的含义是“没有积分项”，参考实现报 `OPTION_CONFLICT`，消息写明“没有积分项就省略 Ti，不要写 0”，补丁 `omit_integral` 去掉 `Ti`；负的 `Ti`/`Td`/`Tf` 报 `E.VALIDATION.RANGE`。因此 `pid` 0.4.0 的 input schema 去掉了 `Ti` 的 `exclusiveMinimum`，改由算子检查（G-2 MINOR：接受的输入集合不变，只是错误更具体）。
   - (d) 工具描述（F-1）MUST 在每个只属于某一模式的字段上写“只用于 form = …”，并写明“不需要的项直接省略，不要用 0 占位”。
 
+<a id="sec-3-12"></a>
+
 ### 3.12 系统的组合、跨调用与近似
 
 第二批算子能分析一个已经写好的 LTI 系统，但不能把它和另一个系统接起来。设计任务因此要手乘多项式。把“接起来”做成算子时，v0.3.4 有五处写不干净，下面是规范性要求（I = interconnection）。
 
 **返回的系统就是下一个调用的输入**
-- I-1 返回 LTI 系统的算子 MUST 把完整的 `LtiSystem` 放在 `result.system`（R-5）。它 MUST 能原样作为任何接受 `LtiSystem` 的算子的输入，包括另一个组合算子。MUST NOT 返回句柄或“对象 id”。
+- I-1 返回 LTI 系统的算子 MUST 把完整的 `LtiSystem` 放在 `result.system`（§3.10 R-5）。它 MUST 能原样作为任何接受 `LtiSystem` 的算子的输入，包括另一个组合算子。MUST NOT 返回句柄或“对象 id”。
 - I-2 `result.composition` MUST 给出 `operation`，以及每个操作数的 `sha256`（对该操作数在**本次请求里出现的 JSON 值**做 JCS-SHA-256，与 input_hash 同一套规范化）。不是系统的构造（`pid`、`pade`）改为 `parameters_sha256`，对回显的参数对象做同样的哈希。`minimal` 为 null：v0.3.5 不对消公共因子（与 `convert` 相同）。零增益把 PID 的某一项整个去掉，是定义的一部分，不是 minreal。
 - I-3 **收据不嵌套。** 下游收据的 `fingerprint.request` 已经绑住操作数的全部系数，这就是组合的机器可核验来源。可选输入 `lineage`（上游 `receipt.fingerprint.request` 的字符串数组）MUST 原样回显到 `composition.lineage`，`lineage_checked` MUST 为 false。算子 MUST NOT 核验 lineage，也 MUST NOT 因为它缺失而报错。收据的 `assumptions` 仍是 manifest 里的静态列表（校验器逐项比对），不得在运行时把 lineage 塞进 assumptions。
 - I-4 两个操作数的 `ts` MUST 完全相等（解析后的 f64 相等，没有容差）。连续与离散、或两个不同的采样周期 → `E.DOMAIN.SAMPLE_TIME_MISMATCH`，remediation 只有 `ask_user`（采样周期仍是 F-5 的 `user` 字段，组合算子不得挑一个）。
@@ -312,6 +357,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 **还没写成算子的整定**
 - A-4 不在 v0.3.5 提供 `pidtune`。一个能写进规范的整定算子必须事先声明：对象类（例如已经化成的一阶加时滞）、被最小化或被满足的指标、解的唯一性、以及失败时的错误码。缺任何一条，算法就只是“某个实现的默认行为”，不能当算子。v0.4.6 的 `control.design.pidtune` 按 10.16 PT-1 – PT-6 满足这四项。
 
+<a id="sec-3-13"></a>
+
 ### 3.13 回路的角色、一次性分析与句柄
 
 EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调用了正确的算子却得到错误的系统：XG_13 用 `feedback(sys1 = 对象, sys2 = 控制器)` 把控制器放进了反馈通路（得到 G/(1+CG)），又在闭环后多串了 1/s；Ziheng_03 把闭环 T 当成开环 L 送进 `margin`，并把因式乘积 (0.5s+1)(s+1)(2s+1) 心算展开错了；XG_11 手拼越来越高阶的分母，丢掉了对象里的 169；XG_02 要求约 85 Hz 的带宽，却没有办法读 plant×controller 的带宽，交了一个带宽为 0 的增益。工具本身都是对的，接口让这些错误很容易犯。下面是规范性要求（K = loop）。
@@ -323,6 +370,8 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - K-5 **频率字段写单位。** 返回频率的字段名 MUST 带单位后缀，并且两种单位都给：`gain_crossover_rad_s` / `gain_crossover_hz`（|L(jω)| = 1，开环穿越频率），`bandwidth_rad_s` / `bandwidth_hz`（闭环 T 的带宽）。`_hz` MUST 恰好等于 `_rad_s / 2π`。带宽的定义 MUST 回显在 `bandwidth_definition`：`{drop_db, reference: "dc_gain", of: "closed_loop", method}`，即第一个使 |T(jω)| < |T(0)|·10^{drop_db/20} 的频率；连续系统用 |T(jω)|² 在 ω² 上的偶多项式求根再二分精化，离散系统在 (0, π/ts) 的网格上找第一个跨越再二分。T 不稳定、T 不 proper、DC 增益为 0 或无穷时为 null 并给 `W.DOMAIN.ANALYSIS_SKIPPED`；T 稳定但在整个频率范围内都没有跌到阈值以下（例如双正则且高频增益不低于阈值）时为 `"Inf"`，与 python-control 的 `bandwidth` 一致。带宽算在 plant·controller 的闭环上，不是只算对象。
 - K-6 **系统靠原样传递，不靠手抄。** 返回的 `result.system`（以及 `open_loop` / `closed_loop` / `sensitivity`）就是 I-1 的句柄。绑定层回传给模型时 MUST NOT 抽样、截断或改写任何 `LtiSystem`（F-6 的 `_downsampled` 只适用于时间/频率数组）；系统提示词与工具描述 MUST 写明“把上一个工具返回的系统 JSON 原样作为下一个工具的参数，不要重新抄写或化简系数”，`input` 描述里的 `LtiSystem` 参数 MUST 带这句话。题目给出的因式乘积 SHOULD 用 `series` 相乘，而不是由模型展开。
 
+<a id="sec-3-14"></a>
+
 ### 3.14 方法的登记与选择
 
 到 v0.3.6 为止，一个算子版本只有一个方法：manifest 的 `receipt.method_id` 写死，收据的 `method.id` 回显它。于是“换一个实现”或“换一种算法”只能靠发布新的算子版本，用户也没有办法要求“只用经过审计的库”。v0.4 允许同一个算子登记多个方法，并让请求在这些方法之间选择。
@@ -332,7 +381,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 **登记**
 - MS-1 manifest 的 `receipt`（4.3 R-1）描述 `default` 方法，其 `method_id` 就是缺省方法的 id。同一算子的其他方法登记在可选的 `receipt.alternatives[]`，每项与 `receipt` 同形（`method_id`、`assumptions`、`exactness`、`postconditions`，以及可选的 `coverage`、`guards`），另加必填的 `backend`（M-6 的对象）与 `algorithm`（M-5 的一句话），可选的 `determinism`、`tolerance_class`（缺省继承算子级声明）。允许的方法集合 = `{receipt.method_id} ∪ {alternatives[].method_id}`。没有 `alternatives` 的算子只有一个方法，v0.3 的 manifest 不需要修改。
 - MS-2 方法 id 的命名空间：参考实现的方法 id 以 `aeoi:` 开头（已有，如 `aeoi:lqr:…`）；其他实现 MUST 用自己的前缀，写成 `<实现名>:<算子短名>:<算法>`，MUST NOT 使用 `aeoi:`。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
-- MS-3 **每个方法各自满足该算子的一切要求。** 每个已登记的方法 MUST 单独通过该算子的 parity（7.1、9.4）；`trust.accuracy_grade`、`reproducibility.determinism`、`tolerance_class`、凭证（V-7）都按**实际所用的方法**计。没有被检验过的方法不得登记。收据里的精确性类、误差界与前提 MUST 与所用方法的登记项一致。
+- MS-3 **每个方法各自满足该算子的一切要求。** 每个已登记的方法 MUST 单独通过该算子的 parity（7.1、9.4）；`trust.accuracy_grade`、`reproducibility.determinism`、`tolerance_class`、凭证（§7.4 V-7）都按**实际所用的方法**计。没有被检验过的方法不得登记。收据里的精确性类、误差界与前提 MUST 与所用方法的登记项一致。
 - MS-4 版本影响（9.2）：增加方法按 G-2（MINOR）；改变 `default` 会改变缺省请求的 `output_hash`，MUST 按 G-1“改变默认值导致结果变化”处理；删除方法也按 G-1 处理，因为已有请求可能用 `require` 指定了它。
 
 **选择**
@@ -353,6 +402,8 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 **谁来设置策略**
 - MS-10 策略有两个来源：宿主或部署层（用户或组织的规定，例如“只用经过审计的库”），以及模型生成的请求。生效策略 = 宿主策略与请求策略的交集：`require` 取交集，`constraints` 取更严的（`min_exactness` 取较高者，`backend_library_in` 取交集）。合并后候选集为空时按 MS-6 报错。请求 MUST NOT 能放宽宿主策略。宿主策略由绑定层在调用算子前合并进 `exec.method_policy`；这是请求的一部分，不是对结果的改写，所以不违反 B-1。算子只处理它实际收到的 `exec.method_policy`。
 - MS-11 LLM 绑定默认隐藏 `exec`（F-6），模型因此不能改策略；宿主策略仍按 MS-10 注入，当前被允许的方法集合 SHOULD 写进工具描述（F-1），让模型知道有哪些方法可用。绑定层若允许模型自己提出 `method_policy`，它只能收紧宿主策略。
+
+<a id="sec-3-15"></a>
 
 ### 3.15 表达式语言
 
@@ -396,7 +447,26 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
   - 参考实现在 `aeoi-numeric::expr::eval_grad`，所有需要导数的算子共用它（11.5 RI-1）。
   - 一致性运行器（测试工具）对套件自带的表达式用 Python 求值，这不受 EX-7 约束：被测的是实现，不是运行器。
 
+<a id="sec-4"></a>
+
 ## 4. 结果信封与可信度元数据
+
+| 先检查 | 如何处理 |
+|---|---|
+| `status=error` | 停止读取结果，按[第 5 章](#sec-5)处理 `error` |
+| 成功且 `dry_run=true` | 读取 `estimate`。没有计算结果或收据 |
+| 非预演成功 | 检查 `warnings`、`receipt.evidence.claim` 和 `unreliable`，再决定可使用的字段 |
+
+| `claim` | 对调用方的含义 |
+|---|---|
+| `unverified` | 有后置条件失败。检查 `failed`，不得引用或继续使用 `unreliable` 列出的字段 |
+| `unchecked` | 未声明后置条件，没有可供核对的检查结论 |
+| `spot_checked` | 适用检查均通过，至少一项是抽查。报告抽查范围 |
+| `verified` | 适用检查均通过，且无 sampled 项。仍受方法假设与检查范围限制 |
+
+执行状态、单次结果的证据、算子版本的[精度等级](#sec-7-3)和实现的[合规等级](#sec-9-1)分别判断。本章中的成功指 `ok` 或 `ok_with_warnings`。
+
+<a id="sec-4-1"></a>
 
 ### 4.1 规则
 
@@ -416,40 +486,35 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | `credentials` | L3 MUST，否则 MAY 为 `null` | 指向验证凭证的 URI |
 | `derived` | MAY | 计算中得到、对 Agent 有用的副产品（极点、DC 增益、实际 `dt`） |
 
+#### 误差与诊断
+
 - E-5 误差估计不得夸大：若只有启发式估计，`basis` MUST 写明"非严格上界"。没有估计时 MUST 写 `null`，MUST NOT 编造数字。
 - E-6 `trust_level: "summary"`（默认）只返回上表字段；`"full"` MAY 附加逐点诊断数组。
 - E-7 `warnings[]` 元素：`code`（`W.<CATEGORY>.<NAME>`）、`message`、`path`（JSON Pointer）、可选 `details` 与 `remediation`。算子 MUST 在 manifest `warnings[]` 中声明所有可能返回的 warning code。
+- E-7a **框架级码**：由框架而不是算子产生的码（目前只有 `W.EVIDENCE.POSTCONDITION_FAILED`）在 5.1 统一登记，不要求在每个 manifest 的 `warnings[]` 中重复声明；E-7 的"MUST 声明"只约束算子自己产生的码。
+
+#### 返回方式与预演
+
 - E-8 MCP 返回时，信封放入 `structuredContent`；`content` 中 MUST 给出一段简短文本摘要（status、精度等级、warning 列表），并 SHOULD 再给出信封的 JSON 文本，以兼容不读 `structuredContent` 的客户端。
 - E-9 **dry run**：`exec.dry_run = true` 时，算子完成全部校验（schema、语义、规模上限）后停止，返回 `dry_run: true`、`result: null`、`estimate`（如网格点数、flops 估计）；不得执行主计算。信封字段 `dry_run` 为必填。
 - E-10 **输出编码**：见 L-5。
-- E-11 **没有证据，不声称成功**：成功信封的 `receipt.evidence.claim` 只能是 `verified`（manifest `receipt.postconditions` 列出的 `trust.checks` 在适用项上全部为 true）、`spot_checked`（在上一款意义上全部成立，但至少一个只是抽样检查，E-12，v0.3.6 新增）、`unchecked`（算子没有声明后置条件）或 `unverified`。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。JSON `null` 仅当该名列入 `receipt.na_allowed`（且 profile 写明何时不适用）时表示“不适用”：不是失败，也不算“为 true”。未列入而出现的 `null` 与缺失同等，算作不成立。不得用恒为 true 表示不适用。`ok` 本身只表示"算子完成了计算"；只有 `verified` 才能被下游（含 LLM）表述为"已验证"。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
-- E-7a **框架级码**：由框架而不是算子产生的码（目前只有 `W.EVIDENCE.POSTCONDITION_FAILED`）在 5.1 统一登记，不要求在每个 manifest 的 `warnings[]` 中重复声明；E-7 的"MUST 声明"只约束算子自己产生的码。
+
+#### 证据与字段可用性
+
+- E-11 **后置条件与证据。** 非 dry-run 的成功信封的 `receipt.evidence.claim` 只能是 `verified`（manifest `receipt.postconditions` 列出的 `trust.checks` 在适用项上全部为 true）、`spot_checked`（在上一款意义上全部成立，但至少一个只是抽样检查，E-12，v0.3.6 新增）、`unchecked`（算子没有声明后置条件）或 `unverified`。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。JSON `null` 仅当该名列入 `receipt.na_allowed`（且 profile 写明何时不适用）时表示“不适用”：不是失败，也不算“为 true”。未列入而出现的 `null` 与缺失同等，算作不成立。不得用恒为 true 表示不适用。`ok` 本身只表示"算子完成了计算"；只有 `verified` 才能被下游（含 LLM）表述为"已验证"。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
 - E-11a **算子契约点名的后置条件是最小集合。** profile（第 10 章）里点名的后置条件（如 FT-6 的 `parseval`、`dft_spot_check`），每个实现 MUST 在 manifest 的 `receipt.postconditions` 里声明，并以同样的 `coverage` 报告；实现 MAY 另加。否则一个实现少列一项检查，就能更容易地声称 `verified`。
 - E-11b **解方程的算子 MUST 把方程本身的残差列为后置条件。** 算子的结果是某个方程的解（Riccati、Lyapunov、线性方程组、非线性方程）时，`receipt.postconditions` MUST 含一项按 profile 写明的缩放残差与阈值判定的检查（如 AR-5 的 `residual_small`），并且残差超出“结果不可用”的阈值时 MUST 报错而不是返回结果。只检稳定性、定号等性质不够：这些性质在错误的解上也可能成立。（v0.4.31 新增。起因：Q 不定的 CARE，Hamiltonian 在虚轴上有特征值，参考实现返回了残差 O(1) 的 X，闭环稳定，声明的后置条件全部为 true，`claim` 为 `verified`。）缩放残差 MUST 是后向误差形式（残差的范数除以方程各项范数之和），使阈值与问题尺度无关；profile MUST 写出它的精确定义（各项、范数种类），“类似”之类的写法不够：10.10 的离散残差原来只写“离散类似”，第二实现据此用了不同的分母（LY-1）。没有特别理由时，阈值取 `residual_small` ≤ 1e-8、超过 1e-6 报错（care、dare、kalman、lqr、dlqr、lyap，以及 v0.4.38 的 `expm` 交换残差与 `lstsq` 截断法方程残差、v0.4.40 的 `lsqnonlin` / `lsqcurvefit` 驻定残差 ‖Jᵀr‖，都用这两个值）。（v0.4.34：`lqr`（LQ-1）、`dlqr`（DL-1）、`lyap`（LY-1、LY-2，含 `type = "discrete"` 即 `dlyap`）补上了残差后置条件。）
 - E-11c **结果里未声明的非有限值是框架级的失败后置条件。**（v0.4.49 新增。起因：E-11 依赖每个算子自己声明 `all_finite` 一类检查；漏写或写错时，NaN / Inf 会以 `verified` 的身份交给下游。）manifest 的 `receipt.nonfinite_allowed` 列出结果中允许出现非有限值（`"NaN"`、`"Inf"`、`"-Inf"`）的位置：JSON Pointer，按段前缀匹配，`*` 匹配任意一段；类型化数组（`{dtype, data}`）以它自身的指针计。每一项 MUST 对应 profile 写明的正当情形，例如无穿越时裕度为 Inf（10.3）、带积分器的 DC 增益（10.55）、`extrapolation = nan`（IP-3）、`nanflag = includenan` 的统计量、回显的无穷积分限与界。成功信封的结果在其他位置出现非有限值时，框架 MUST：把后置条件 `result_finite` 记为 false，写入 `receipt.evidence.postconditions` 与 `failed`；追加 `W.EVIDENCE.POSTCONDITION_FAILED`，其 `details.nonfinite_fields` 列出这些位置；把这些位置并入 `evidence.unreliable`；`claim` 为 `unverified`。`result_finite` 只在失败时出现，因此不改变其他收据的字节。一致性运行器由响应自身重算这些位置（9.4），不采信实现的自报；数值规则因非有限值无法评判时，运行器同样按本款报告。v0.4.49 对全部 golden 请求与示例扫描了一遍，所有非有限值都属于上述正当情形，24 个算子据此声明了 `nonfinite_allowed`。
 - E-12 **抽样的检查只是抽查。** manifest 的 `receipt.coverage` 为每个后置条件声明它覆盖了多少结果：`full`（在整个结果上求值；缺省）、`test_points`（一个结果必须处处满足的恒等式，在算子事先固定、与结果无关的若干点上核对；结果本身由有限次精确形式的运算得到，例如组合算子的 I-9）、`sampled`（只在结果的子集、网格或压缩副本上求值，例如 `margin` 在频率网格上复查有没有漏掉穿越点）。迭代解的残差抽查、拟合结果的局部探测及只重算部分时间步的检查 MUST 标为 sampled，即使采样位置预先固定。仅对指定单点本身作出的断言可在核对该点后标 full。verified 只表示通过所声明的检查，不提供全局数学证明。所有后置条件为 true 但其中有 `sampled` 时，claim MUST 是 `spot_checked`，不是 `verified`。收据 `evidence.coverage` 抄录完整的映射（未声明者写 `full`）；没有声明 coverage 的算子 MUST NOT 出现这个字段（已发布收据字节不变）。绑定层抽样后的视图（F-6 的 `_downsampled`）、模型自己写的摘要都不是证据：MUST NOT 在它们上面计算任何后置条件。v0.3.6 声明 `sampled` 的有：`margin.grid_audit_clean`、`loopsens.sub_operator_checks`（因为裕度来自 `margin`）；声明 `test_points` 的有 `series`/`parallel`/`feedback`/`convert` 的 `response_consistent`、`pid.formula_matches`、`loopsens.closed_loop_identity`。
 - E-13 **失败的检查要指出哪些字段不能用。** EngDesign 的 XG_02 是 7 阶系统：Krylov 可控性矩阵的数值秩是 4，PBH 检验认为满秩，`pbh_agrees_ctrb` 为 false，claim 正确地为 `unverified`；但信封没有说哪些字段因此不能用，模型看到的又是被抽样的矩阵，`rank`、`full_rank`、`minimal` 看起来和正常结果一样。manifest 的 `receipt.guards` 把后置条件映射到它保护的结果字段（JSON Pointer）；某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。v0.3.6：`ctrb_obsv` 的 `pbh_agrees_ctrb` → `/ctrb/rank`、`/ctrb/full_rank`、`/minimal`（obsv 同理）；组合算子的 `response_consistent` → `/system`；`loopsens` 见其 manifest。
 
-### 4.2 信封骨架（字段取自参考实现的实际输出）
+<a id="sec-4-2"></a>
 
-```json
-{
-  "spec": "aeoi/0.4",
-  "status": "ok | ok_with_warnings | error",
-  "dry_run": false,
-  "operator": { "id": "control.lti.step", "version": "0.2.0", "build": "aeoi-control 0.2.0+<git sha|nogit> nalgebra-0.33 rustc-1.85" },
-  "request_id": "req-step-001",
-  "result": { "...": "由 output_schema 定义" },
-  "trust": { "convergence": {}, "residual": {}, "condition": {}, "error_estimate": {}, "checks": {}, "accuracy_grade": "B", "credentials": null, "derived": {} },
-  "warnings": [],
-  "error": null,
-  "estimate": null,
-  "reproducibility": { "determinism": "platform_bitwise", "tolerance_class": "T2", "input_hash": "sha256:…", "output_hash": "sha256:…",
-                       "platform": "x86_64-linux", "cpu_features": ["avx", "avx2", "fma", "avx512f"],
-                       "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply, single-threaded)", "threads": 1, "seed": null },
-  "timing": { "wall_ms": 0.4 }
-}
-```
+### 4.2 信封示例
+
+[完整 schema](schemas/envelope.schema.json) 定义三种路径的结构。可对照同一算子的 [成功信封](examples/control.design.lqr/response.success.json) 与 [错误信封](examples/control.design.lqr/response.error.json) 查看字段和空值。预演见 §4.1 E-9。
+
+<a id="sec-4-3"></a>
 
 ### 4.3 结果收据（Result Receipt）
 
@@ -489,7 +554,11 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 }
 ```
 
+<a id="sec-5"></a>
+
 ## 5. 结构化错误
+
+<a id="sec-5-1"></a>
 
 ### 5.1 错误码分类
 
@@ -505,7 +574,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 已登记的 warning（v0.3.3 新增框架级 `W.EVIDENCE.POSTCONDITION_FAILED`，见 E-7a、E-11）：`W.NUMERICAL.{NEAR_POLE, ZERO_ON_GRID, RANK_DEFICIENT_DATA, ILL_CONDITIONED, LARGE_RESIDUAL, NEAR_UNCONTROLLABLE, **RANK_AMBIGUOUS, CROSSING_RECOVERED, PLACEMENT_INACCURATE, CONVERSION_DISCREPANCY**, STIFF_PROBLEM, DET_NOT_SIGNIFICANT, DET_OUT_OF_RANGE, ZERO_PIVOT, **MAX_SQUARE_ROOTS**}`、`W.DOMAIN.{BRACKET_SEARCHED, UNSTABLE_SYSTEM, NOT_SETTLED, INFINITE_DC_GAIN, ZERO_DC_GAIN, **UNDEFINED_DC_GAIN, NONMINIMAL_REALIZATION, REALIZATION_DEPENDENT, GRAMIAN_UNDEFINED, CLOSED_LOOP_UNSTABLE, DIRECT_FEEDTHROUGH_IGNORED, ZERO_VARIANCE**, NO_CONSTANT, SADDLE_POINT, **MATRIX_SINGULAR, NON_PRINCIPAL_BRANCH**}`、`W.ACCURACY.{GRID_TOO_COARSE, AUTO_GRID, **ALIASING**, EXTRAPOLATED, CLUSTERED_ROOTS, BETTER_POINT_FOUND, WIDTH_CLIPPED}`、`W.VALIDATION.{LEADING_ZEROS_STRIPPED, SYMMETRIZED, ORDER_INCREMENTED, INITIAL_CLAMPED}`、`W.PERFORMANCE.SPARSE_DENSIFIED`（加粗为 v0.3 新增）。v0.5.3 新增 `W.DOMAIN.{MODEL_FAILED, BMD_NOT_FOUND, BMDL_NOT_BRACKETED, BMD_OUTSIDE_DOSE_RANGE, PARAMETER_ON_BOUND}`（10.97）。
 
-v0.3.1 新增码：`UNGROUNDED_INPUT` 由 LLM 绑定层（不是算子）返回，表示 `x-aeoi-provenance: "user"` 的输入没有用户原话作为来源（F-5(c)），`retryable: true`。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。v0.3 新增码的含义：`OPTION_CONFLICT` 选项组合矛盾（O-2）；`RANK_DEFICIENT` 输入矩阵列不满秩（`place` 的 B）；`MIMO_NOT_SUPPORTED` 该算子/表示只支持 SISO（R-8、`margin`）；`DEGENERATE_SYSTEM` 系统矩阵非满法秩，零点无定义（R-9）；`NOT_CONTINUOUS` 需要连续系统却给了离散系统（`c2d`）；`NOT_CONTROLLABLE` 有不可控模态，无法任意配置极点（`place`；与 `NOT_STABILIZABLE` 区分：后者只关心不稳定模态）；`POLE_MULTIPLICITY` 期望极点重数超过输入数 m；`LYAP_SINGULAR` Lyapunov 方程奇异（连续 λᵢ + λ̄ⱼ ≈ 0，离散 λᵢλ̄ⱼ ≈ 1）；`SYMPLECTIC_UNIT_CIRCLE_EIG` DARE 的辛矩阵束在单位圆上有特征值（单位圆上的模态不被 Q 观测）。这些都是 `DOMAIN`/`VALIDATION`：调数值参数无效（X-1）。
+v0.3.1 新增码：`UNGROUNDED_INPUT` 由 LLM 绑定层（不是算子）返回，表示 `x-aeoi-provenance: "user"` 的输入没有用户原话作为来源（F-5(c)），`retryable: true`。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。v0.3 新增码的含义：`OPTION_CONFLICT` 选项组合矛盾（§3.10 O-2）；`RANK_DEFICIENT` 输入矩阵列不满秩（`place` 的 B）；`MIMO_NOT_SUPPORTED` 该算子/表示只支持 SISO（R-8、`margin`）；`DEGENERATE_SYSTEM` 系统矩阵非满法秩，零点无定义（R-9）；`NOT_CONTINUOUS` 需要连续系统却给了离散系统（`c2d`）；`NOT_CONTROLLABLE` 有不可控模态，无法任意配置极点（`place`；与 `NOT_STABILIZABLE` 区分：后者只关心不稳定模态）；`POLE_MULTIPLICITY` 期望极点重数超过输入数 m；`LYAP_SINGULAR` Lyapunov 方程奇异（连续 λᵢ + λ̄ⱼ ≈ 0，离散 λᵢλ̄ⱼ ≈ 1）；`SYMPLECTIC_UNIT_CIRCLE_EIG` DARE 的辛矩阵束在单位圆上有特征值（单位圆上的模态不被 Q 观测）。这些都是 `DOMAIN`/`VALIDATION`：调数值参数无效（X-1）。
 
 v0.4.10 新增码：`UNDERDETERMINED` 方程个数少于未知数，解不唯一（LS-1）；`EXTRAPOLATION_REQUIRED` 查询点超出数据范围，而调用方没有说明怎么处理（IP-3）；警告 `W.ACCURACY.EXTRAPOLATED` 结果中有外推得到的值。
 
@@ -544,29 +613,21 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 - X-4b **规模类错误要区分**：`COMPUTE_LIMIT`（计算量超限，remediation 改粗网格）与 `OUTPUT_TOO_LARGE`（计算可做但返回体过大，remediation 抽样或只返回指标）MUST 分开，因为两者的有效修复不同。
 - X-4c **解同一个数学问题的算子，存在性判定 MUST 一致。** 两个算子在某些输入上解的是同一个方程（`lqr` 与权重半正定时的 `care`，`dlqr` 与 `dare`，`kalman` 与对偶的 `care` / `dare`）时，对这些输入：一个报 `DOMAIN` 错误，另一个 MUST NOT 返回成功，反之亦然；两者都成功时，解 MUST 在各自的容差类内一致。错误码可以按各自的输入改名（KF-6）。原因：模型会在两个算子之间换用（“lqr 报无解，那试试 care”）；判定不一致会让它得到一个不存在的“解”，或放弃一个有解的问题。参考实现靠共用同一条求解流程满足这一条（`docs/reference-impl.md` RI-1a）；一致性套件还没有跨算子的检查。（v0.4.34 新增。）
 
-### 5.2 错误对象（`control.design.lqr` 的实际错误输出，节选）
+<a id="sec-5-2"></a>
 
-```json
-{
-  "code": "E.DOMAIN.NOT_STABILIZABLE",
-  "category": "domain",
-  "retryable": false,
-  "message": "(A,B) 不可镇定：特征值 λ = 1.000000+0.000000j（Re ≥ 0）对应的模态不受输入影响……",
-  "agent_hint": "这是模型结构问题，调整 Q/R 无效。需要为该模态增加执行器（修改 B），或确认 A 是否录入有误（含行列顺序：row-major）。",
-  "details": { "path": "/B", "uncontrollable_eigenvalue": [1.0, 0.0], "pbh_min_singular_value_rel": 0.0, "pbh_test": "σ_min([A−λI, B]) / ‖[A, B]‖_F ≤ 1e-10" },
-  "remediation": [
-    { "id": "add_actuator", "kind": "modify_input", "patch": [{ "op": "replace", "path": "/B", "value": "…" }, { "op": "replace", "path": "/R", "value": "…" }],
-      "confidence": "low", "requires_user_confirmation": true, "description": "示例：为每个状态各加一路输入（B = I，R = I），仅用于确认问题出在执行器配置" },
-    { "id": "ask", "kind": "ask_user", "confidence": "high", "requires_user_confirmation": true, "description": "…" }
-  ]
-}
-```
+### 5.2 错误对象与修复建议
+
+[LQR 的错误信封](examples/control.design.lqr/response.error.json) 在 `error.details.path` 标出 `/B`，并给出不可控模态和判据。调用方可据此定位输入，在 `error.remediation` 中选择下一步。补丁的作用对象是[原始请求](examples/control.design.lqr/request.error.json)。
+
+#### 修复建议与确认
 
 - X-5 `remediation[].kind` ∈ `modify_input`（MUST 带 RFC 6902 `patch`，作用于原请求 arguments）、`relax_tolerance`、`regularize`、`call_operator`（MUST 带 `operator`，参数用 `arguments_from` 以 JSON Pointer 引用原请求）、`retry_same`、`ask_user`。
 - X-6 凡改变物理模型含义的修复（改 A/B、改系统阶次、加滤波器、改 Q）MUST 设 `requires_user_confirmation: true`。只影响数值处理或输出规模的修复（换网格、抽样、排序频点）MAY 为 false。
 - X-7 `remediation` 按推荐度排序；MUST 至少一条（实在无建议时给 `ask_user`）。
 - X-8 `details.path` SHOULD 用 JSON Pointer 指向出错的输入字段。
-- X-9 `call_operator` MUST 引用同一注册表中已存在的算子（v0.1 示例引用了不存在的 `control.lti.ctrb_decomp`，已删除）。`modify_input` 的 patch 应用后 SHOULD 能通过校验；参考实现对 `step` 的 `COMPUTE_LIMIT` 示例测试了"应用 patch 后调用成功"。放宽已声明容差的补丁（`relax_tolerance`，或把容差字段改大的 `modify_input`）MUST 只在套用后重新调用仍满足该算子声明的精化后置条件（积分是 `refinement_consistent`，IN-5）时给出；否则 MUST NOT 给出该补丁。套件按 CF-9 检查。
+- X-9 `call_operator` MUST 引用同一注册表中已存在的算子。`modify_input` 的 patch 应用后 SHOULD 能通过校验；参考实现对 `step` 的 `COMPUTE_LIMIT` 示例测试了"应用 patch 后调用成功"。放宽已声明容差的补丁（`relax_tolerance`，或把容差字段改大的 `modify_input`）MUST 只在套用后重新调用仍满足该算子声明的精化后置条件（积分是 `refinement_consistent`，IN-5）时给出；否则 MUST NOT 给出该补丁。套件按 CF-9 检查。
+
+<a id="sec-6"></a>
 
 ## 6. 可复现性
 
@@ -579,25 +640,31 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 - P-7 **重放**：同 `build` + 同平台（2.1，含 `libm`）+ 同 `input_hash` 的两次调用，`output_hash` MUST 相同。CI MUST 有"同机重放"测试（参考实现：`deterministic_repeat_calls_bitwise_equal`，以及示例响应的 `output_hash` 回归比对；另实测 debug 与 release 构建的三个示例 `output_hash` 相同）。
 - P-8 **无隐藏状态**：算子 MUST 是纯函数，不得读取环境变量、时钟（`timing` 除外）或全局可变状态影响结果；文件读取仅限 3.6 的 `ref` 输入，且受 data root 约束。
 
+<a id="sec-7"></a>
+
 ## 7. 验证凭证（Verification Credentials）
+
+<a id="sec-7-1"></a>
 
 ### 7.1 生成与存储 golden 数据
 
 - V-1 参考数据来源优先级：① MATLAB（ground truth，正版授权）② 解析解/高精度计算（如 mpmath）③ python-control/scipy、GNU Octave 等开源实现（开发阶段对照，不能单独授予 A 级）。
 - V-2 MATLAB 侧只运行公开 API 的生成脚本（`matlab/gen_golden_<op>.m`），固定 `rng(seed)`，记录 `version`、工具箱版本、`version('-blas')`、`version('-lapack')`、`computer('arch')`、`maxNumCompThreads`。脚本 MUST 遵守第 0 章内存序规则。
-- V-3 **** golden 目录包含参考引擎名：`golden/<engine>/<op>/<op_version>/<sha256>.json`（如 `golden/python-control/…`、`golden/MATLAB/…`），以免不同参考的数据混在一起被误当作 MATLAB 结果。文件名 = 内容 SHA-256。每个文件 MUST 带 `reference_env`（引擎与版本）。golden 文件 MUST 纳入版本库或制品仓库，MUST NOT 在 CI 中重新生成。
+- V-3 **存储与身份。** 目录为 `golden/<engine>/<op>/<op_version>/<name>.json`。文件名用于定位，既有文件包括完整摘要及用例族带短摘要两种命名。用例身份按 §9.4 CF-2 取完整内容摘要。每个文件 MUST 带 `reference_env`（引擎与版本）。判断实际来源时读取该字段，不能只看目录名。golden 文件 MUST 纳入版本库或制品仓库，MUST NOT 在 CI 中重新生成。
 - V-3a **golden 的版本归属**：`<op_version>` 是生成该 golden 时的算子版本。算子升级而 input schema 与输出语义不变时，新版本 MAY 继续使用旧版本目录下的 golden（参考值与算子版本无关，MUST NOT 为改目录名而重新生成或改写文件），parity.yaml MUST 列出实际使用的 `golden_store`；为新版本新增的用例写入新版本目录。套件 MUST 核对文件的 operator、operator_version 和所在目录，并显式登记当前契约版本可复用的引擎目录和历史版本。v0.3.6 补充：只**增加**可选输入或输出字段的 MINOR 升级（G-2），只要旧请求的结果在旧字段上逐位不变（参考实现：位置参数调用的 `series`/`feedback` 0.4.0），同样 MAY 沿用旧目录；新增输入形式（如具名角色）的用例 SHOULD 写入新版本目录或由单元测试覆盖。高精度参考（V-1 ②）用引擎名 `mpmath`：`golden/mpmath/<op>/<ver>/`，`reference_env` 写明 mpmath 版本、精度位数与求解方法。
 - V-4 parity 测试 MUST 使用显式输入（显式频点、显式时间网格），MUST NOT 依赖参考实现的自动网格/自动选择逻辑。
 - V-5 非唯一输出（特征向量、状态空间实现、Schur 基）MUST 比较不变量（特征值集合、传递函数、投影子），不得逐元素比较。
-- V-6 比较公式：|x − x_ref| ≤ atol + rtol·|x_ref|；矩阵 SHOULD 用范数形式。**（v0.2 细化）** 病态问题的容差 MAY 按以下两种方式放宽，且 MUST 写入 parity spec、MUST 在测试报告中单独统计被放宽的用例数：
+- V-6 比较公式：|x − x_ref| ≤ atol + rtol·|x_ref|；矩阵 SHOULD 用范数形式。在参考实现自身的 parity 测试中，病态问题的容差 MAY 按以下方式放宽，且 MUST 写入 parity spec、MUST 在测试报告中单独统计被放宽的用例数：
   - 条件数缩放：`rtol × max(1, κ/10²)`（`lqr` 用 κ = cond(S)）；
-  - 误差估计缩放：`max(class_tol, 10 × trust.error_estimate)`——只有当算子自报的误差估计本身已经较大时才放宽（如 `bode` 的近极点频点）。这同时检验了误差估计不是"夸大的好消息"：实际偏差必须落在算子自报估计的 10 倍以内。
+  - 误差估计缩放（仅限参考实现自身的 parity 测试，跨实现验收严禁按自报误差放宽，见 §9.4 CF-6）：`max(class_tol, 10 × trust.error_estimate)`——只有当算子自报的误差估计本身已经较大时才放宽（如 `bode` 的近极点频点）。这同时检验了误差估计不是"夸大的好消息"：实际偏差必须落在算子自报估计的 10 倍以内。
   - **根与系数的条件数缩放**：多项式根/特征值逐个按最近匹配比较，容差 = class_tol × max(1, κᵣ)，κᵣ = Σ|aₖ||r|^{n−k} / (max(1,|r|)·|p′(r)|)（参考多项式的 Wilkinson 相对条件数）；由特征值展开得到的多项式系数，容差 = class_tol × max(1, Π(1+|λᵢ|)/‖p‖₁)（系数对特征值扰动的一阶界）。DC 增益用 κ = Π(1+|p|)/Π|p|；Tustin 离散化用 κ = cond(I − αA)；zoh/foh 用 κ = e^{‖A‖₁·T}。
 - V-5a **非唯一的设计结果**：多输入极点配置的 K 不唯一，MUST NOT 与参考的 K 比较；parity 测试 MUST 用**参考请求中的 A、B**（而不是算子自报的 `achieved_poles`）重算 eig(A − B·K) 并与期望极点比较——否则把 A 按 column-major 传错的请求也会"成功配置极点"，内存序错误无法检出。闭环特征向量矩阵的条件数与参考（scipy YT）之比作为信息报告。
 - V-7 预期报错用例 MUST 比对错误码；预期 warning 用例 MUST 断言 warning 出现。
 - V-9 **参考值的后处理** MUST 写入 parity spec 并说明原因。例：python-control（无 slycot）用 scipy QZ 计算零点时，会把无穷远广义特征值返回成 ~10¹⁶–10¹⁸ 的有限数；参考生成器丢弃 |z| > 10¹⁰·(1+‖[A B; C D]‖_F) 的"零点"。
 - V-10 **参考本身是局部优化结果时**（python-control 离散 `stability_margins` 用 scipy L-BFGS-B 求 min|1+G|），比较规则为：在类容差内一致，或被测值更小（更好的极小值）且参考值与在参考频率处重新求值的 |1+G| 一致（≤ 1e-9）、差距 ≤ 1e-6；频率按优化器精度比较（rel 1e-3）。这类规则 MUST 在报告中单独标注。
-- V-11 **参考值入库前 MUST 验证。** 参考引擎正常返回不等于给出了所求的解。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（V-7）。（v0.4.31 新增。起因：Q 不定时 `scipy.linalg.solve_continuous_are` 不报错地返回非稳定化解或残差 O(1) 的矩阵；照样存为 golden，就会把正确报错的实现判为不一致。）
+- V-11 **参考值入库前 MUST 验证。** 参考引擎正常返回不等于给出了所求的解。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（§7.1 V-7）。（v0.4.31 新增。起因：Q 不定时 `scipy.linalg.solve_continuous_are` 不报错地返回非稳定化解或残差 O(1) 的矩阵；照样存为 golden，就会把正确报错的实现判为不一致。）
+
+<a id="sec-7-2"></a>
 
 ### 7.2 容差类
 
@@ -613,6 +680,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | T5 | 迭代优化 | KKT 残差 ≤ tol；目标值 rtol 1e-6 | `quadprog` 类、NLP |
 | T6 | 随机算法 | 统计检验或固定 seed 下的 T1–T5 | 蒙特卡洛 |
 
+<a id="sec-7-3"></a>
+
 ### 7.3 精度等级
 
 | 等级 | 条件 |
@@ -624,6 +693,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 
 等级要有凭证（7.4）支撑。没有凭证的实现（例如刚写成的第二实现）MUST 报 C 或 U，即使它已通过一致性套件：一致性证明的是与参考实现等价，不是等级本身。参考实现的算子当前都是 B 级，目标 A 级。
 
+<a id="sec-7-4"></a>
+
 ### 7.4 凭证记录
 
 参考实现的 parity 测试会写出 `reports/parity-python-control.json`（v0.2 算子）与 `reports/parity-python-control-b2.json`（v0.3 新增算子）（每个算子：用例数、通过数、各量的最大误差与容差、各 case family 统计、被放宽的用例数、内存序回归结果、build、cpu_features）。它是凭证的原始材料；正式凭证还需要 MATLAB golden 与 CI 签名。
@@ -631,7 +702,11 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 - V-7 凭证 MUST 与 `build` 绑定；任何后端或数值依赖升级 MUST 重新跑 parity 并生成新凭证。
 - V-8 凭证 SHOULD 由 CI 签名（如 Sigstore），平台展示"verified"标识前 MUST 校验签名。
 
+<a id="sec-8"></a>
+
 ## 8. 映射到 MCP 与绑定层
+
+<a id="sec-8-1"></a>
 
 ### 8.1 manifest → MCP tool
 
@@ -649,19 +724,25 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 - C-2 server SHOULD 暴露资源：`aeoi://operators`（目录）、`aeoi://operators/{id}/{version}/manifest`、`…/credentials`、`aeoi://schemas/{name}/{ver}`。（参考实现已提供目录、manifest 与 schema；credentials 资源尚未提供。）
 - C-3 大型输出 SHOULD 用 `exec.output_encoding = "b64"`（L-5）；超过 `limits` 时返回 `E.RESOURCE.OUTPUT_TOO_LARGE` 并给出抽样/只返回指标的 remediation。基于 resource link 的输出留待 v0.3。
 - C-4 工具数量多时，server SHOULD 支持按命名空间过滤（参考实现：`aeoi-mcp --namespace control.lti`）。
-- C-6 **** server SHOULD 提供只读工具 `aeoi_verify`（4.3 R-5/R-6），参数 `{operator, arguments, envelope}`，返回 verdict 对象（`structuredContent`；不通过时 `isError: true`）。它不是算子，没有 manifest；`tools/list` 中以 `_meta["aeoi/kind"] = "verifier"` 标出。
+- C-6 server SHOULD 提供只读工具 `aeoi_verify`（4.3 R-5/R-6），参数 `{operator, arguments, envelope}`，返回 verdict 对象（`structuredContent`；不通过时 `isError: true`）。它不是算子，没有 manifest；`tools/list` 中以 `_meta["aeoi/kind"] = "verifier"` 标出。
 - C-5 `initialize` 的 `protocolVersion` 协商：参考实现支持 `2025-06-18`、`2025-03-26`、`2024-11-05`，客户端请求其他版本时回落到 `2025-06-18`。
+
+<a id="sec-8-2"></a>
 
 ### 8.2 Rust 核心 trait
 
-见 `docs/reference-impl.md` 8.2。
+见[参考实现 §8.2](docs/reference-impl.md)。
+
+<a id="sec-8-3"></a>
 
 ### 8.3 绑定层
 
 - B-1 所有绑定 MUST 返回同一信封结构；绑定层 MUST NOT 自行改写数值或错误码。
 - B-2 Python 绑定 MUST 释放 GIL 执行长计算。
 
-各绑定的实现状态见 `docs/reference-impl.md` 8.3。
+各绑定的实现状态见[参考实现 §8.3](docs/reference-impl.md)。
+
+<a id="sec-8-4"></a>
 
 ### 8.4 LLM 函数调用绑定
 
@@ -687,7 +768,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | 数/复数/布尔/非有限值的标量联合 | 收窄为 `number` | 是 |
 | 其他关键字（`$schema`、`title`、扩展关键字） | 丢弃 | 是 |
 
-`required` 里的每个名字 MUST 出现在 `properties` 中。隐藏某个必填字段、却把它留在 `required` 里时，Gemini 会以 HTTP 400 拒绝整份函数声明（v0.4.28 在把 51 个算子一并交给模型时发现）。
+面向函数调用的投影中，`required` 里的每个名字 MUST 出现在同层 `properties` 中。这条要求作用于**投影后的工具声明**。原始 JSON Schema 的组合分支可引用外层字段。比如 [BMD 输入](examples/stats.doseresponse.bmd/input.schema.json) 用组合条件表达两种数据来源，绑定层向模型说明二选一约束，由算子按原 schema 校验。若直接把只含 `required` 的分支交给 Gemini，整个工具列表可能在调用前被拒绝。
 
 **回合预算（AL = agent loop）**：模型常在已经拿到结果后仍不提交，直到回合用完（v0.3.6 的真模型运行里 7 题有 4 题如此）。
 - AL-1 有回合上限、且只能通过某个工具提交答案的循环（设计评测的 `submit_design`）MUST 在系统提示词里写明上限（“最多 N 个模型回合，最后一个回合只能提交”）。
@@ -696,11 +777,24 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 
 **来源核对（F-5(c)）**：对 `x-aeoi-provenance: "user"` 的参数（v0.3.1 只有 `c2d.ts`），函数声明多一个必填参数 `_user_quote`，工具描述末尾写明"必须由用户给出、不得假设的参数：ts（用户没给时先询问，不要调用本工具）"。绑定层在调用算子前核对引用：把用户本人的消息（不含"（系统提示）"开头的注入提示）与引用都去掉空白、`$`、`{}` 等 LaTeX 符号后做子串匹配，并要求引用中有与参数相同的数值。数值核对 MUST 接受 SI 词头换算（`3.5kHz` 满足 3500），并在引用带显式单位、参数声明了单位（`x-aeoi-unit` 或 `_hz` / `_rad_s` 后缀）时按 2π 做 Hz ↔ rad/s 换算（`85 Hz` 满足 `wc_rad_s = 534.07`）；没有单位的引用不得做该换算。容差为相对 10^{-6}，或与把换算结果四舍五入到至多 8 位小数相符且相对误差不超过 10^{-4}（F-5(c)）；不得把原文中量级不同的数字（例如带宽下沿的 “0”）当成 0.1458 的来源。数组参数 MAY 按元素分别引用。不通过则返回 `E.VALIDATION.UNGROUNDED_INPUT`（`details.field/value/quote`，若无法唯一确定来源片段则加 `details.candidate_spans`）。若用户原话中有唯一相符片段，remediation MUST 给出把 `_user_quote` 改写成该片段的 `modify_input` 补丁（`replace_quote_with_source_span`），并附 `ask_user`；否则只有 `ask_user`。不调用算子。直接在网页上调用算子（`/api/call`）与 `rescore` 重算旧报告时不做核对，只移除 `_user_quote`。
 
+<a id="sec-8-5"></a>
+
 ### 8.5 浏览器绑定
 
 见 `docs/reference-impl.md` 8.5。
 
+<a id="sec-9"></a>
+
 ## 9. 治理
+
+| 判定对象 | 依据 | 结果 |
+|---|---|---|
+| 一次调用 | §4.1 E-11 至 E-13 | claim、抽查范围和不可依赖字段 |
+| 算子版本的参考对照 | §7.3、§7.4 | 精度等级和凭证 |
+| 实现的合规程度 | §9.1 | L1、L2 或 L3 |
+| 指定版本和方法的跨实现行为 | §9.4 CF-11 | 通过、带偏差通过、失败或跳过 |
+
+<a id="sec-9-1"></a>
 
 ### 9.1 合规等级
 
@@ -710,7 +804,9 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | L2 Trusted | L1 + 完整 trust 元数据 + 可复现性（第 6 章全部 MUST）+ 重放测试 | 生产注册表最低要求 |
 | L3 Verified | L2 + 验证凭证等级 A 或 B + CI 签名 + parity 测试持续运行 | 平台"verified"标识 |
 
-参考实现 18 个算子当前为 L2（缺 CI 签名与凭证资源，故未到 L3）。
+L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断实现已达到 L3。各实现的实测覆盖见[一致性报告说明](conformance/README.md)。
+
+<a id="sec-9-2"></a>
 
 ### 9.2 版本与弃用
 
@@ -721,6 +817,8 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 - G-5 弃用：manifest 设 `deprecated {since, replaced_by, removal_after}`；调用时 MUST 返回 `W.LIFECYCLE.DEPRECATED`；弃用期 ≥ 2 个 MINOR 版本或 90 天，取较长者。
 - G-6 注册表 MUST 允许同一 `id` 的多个 MAJOR 版本并存；MCP tool 默认指向最新稳定 MAJOR。
 
+<a id="sec-9-3"></a>
+
 ### 9.3 新算子接入清单
 
 1. 选定 `id`；写出数学定义与前提条件
@@ -728,16 +826,20 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 3. 写 manifest（含 `sparse_support`、`encodings`、`limits`）、input/output schema（`additionalProperties:false`、单位、范围）
 4. 列出全部错误码与 warning，每个错误码至少一条 remediation；数值判据与尺度无关（X-4a）
 5. 实现 `validate()`、`execute()`、`estimate()`
-6. 实现 trust 字段（残差/条件数/误差估计及其 basis；`checks` 只放布尔值）
-7. 写 parity spec：case families（MUST 含 `memory_order_nonsymmetric`）、容差类、比较模式、预期报错/warning 用例
-8. 用开源参考生成 `golden/<engine>/…` 开发数据；写 MATLAB 生成脚本，由有授权的机器运行生成 `golden/MATLAB/…`
+6. 实现 trust 字段（残差/条件数/误差估计及其 basis；`checks` 通常放布尔值，允许为 null 的条件见 §4.1 E-11）
+7. 写 parity spec：case families（输入含矩阵或状态空间时 MUST 含 `memory_order_nonsymmetric`，见 §0）、容差类、比较模式、预期报错/warning 用例
+8. 用开源参考生成 `golden/<engine>/…` 开发数据；登记参考版本与 golden_store（§7.1 V-3a）。需要 MATLAB 对照时，在有授权的机器上执行 §7.1 V-2
 9. CI：schema 校验（Rust 与独立的 Python 校验器）、单元测试、重放测试、parity 测试、MCP 端到端测试、跨平台测试
 10. 评审：数值评审 + 接口评审（错误信息与 remediation 是否可执行）
 11. 写算子契约 `profiles/10.NN-<op>.md`（语义、规范性条款、示例与 parity 规格的链接），在第 10 章的索引表里加一行；它逼出的通用规则写进本文相应章节
 12. 在 `CHANGELOG.md` 记一节（起因、规范改动、已做的改动、发现的问题、结果）
 13. 生成凭证、确定等级与合规等级、发布
 
+<a id="sec-9-4"></a>
+
 ### 9.4 跨实现一致性
+
+**如何解读报告。** 先核对套件指纹、实现版本和方法，再检查失败、已知偏差及跳过原因。跳过项没有通过对应的验收。运行器的实际能力、用例迁移和覆盖数字见[套件说明](conformance/README.md)。CF-9、CF-10 的部分检查及 CF-12 的独立套件仍在[开发计划](roadmap/v1.md)中。
 
 9.1 的合规等级评价一个算子实现自身的质量（schema、信封、可复现、凭证）。本节回答另一个问题：**换一个实现，行为是否等价于参考实现。** 两者独立：一个实现可以是 L2 却通不过本节的套件，反过来也一样。本节规定判定规则和套件的组成；套件 v0.2（`conformance/`：运行器、独立的哈希重算、只含 `lyap` 的 Python 第二实现）有 6 个算子的数值规则（`lyap`、`poles_zeros`、`bode`、`step`、`lqr`、`c2d`），参考实现全部通过（`conformance/README.md`）。
 
@@ -750,7 +852,13 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
   - **身份。** 同次运行所有 case_id MUST 唯一。原始 ID 含存储引擎、算子、参考版本、用例族及完整规范化内容摘要。派生 ID MUST 绑定父 ID、变换类型与参数。重复 ID、未选中的已知偏差或旧短 ID MUST 报错。
   - **默认值用例。** 运行器从成功的 golden 用例派生，不另存：对套件 input schema（`examples/<op>/input.schema.json`，不是被测实现的 manifest）里每个带 `default` 的顶层字段，显式写了默认值的用例派生“省略它”的变体，省略了的用例派生“写出默认值”的变体（每个算子、字段、方向至多 3 个）。两者问的是同一个问题（F-7、H-1），结果 MUST 与原请求逐位相同（`output_hash` 相等，`convention` 字段的回显也包括在内），且 `input_hash` 与 `fingerprint.request` MUST 相同。写出的字段在该请求的模式下不适用、实现按 F-8 报 `E.VALIDATION.OPTION_CONFLICT` 且 `conflicting_fields` 含该字段时，记为跳过。嵌套字段的默认值（如 `time` 内部）暂不派生。
 - CF-3 **通信与运行。** 运行器通过 MCP stdio 驱动被测实现，只做这一种（`initialize`、`tools/list`、`tools/call`、`resources/read`）；manifest 由资源 `aeoi://operators/{id}/{version}/manifest`（M-1）读取。非 MCP 的传统程序要通过线级套件，需要自带一层薄的 MCP stdio 适配。运行器命令（见 `conformance/README.md`）：`python3 conformance/aeoi_conformance.py run --impl "<启动命令>" --operators all|<id,…> --report report.json`。对声明 `bitwise`、`platform_bitwise` 或 `seeded` 的算子（M-7），运行器对每个请求运行两次，`output_hash` MUST 相同（P-7）。
-- CF-4 **必须相同的字段。** 信封的 operator.id 与 version MUST 匹配被测 manifest。 信封的 `status` 是否为 `error`；`error.code`（V-7）；用例 `expect_warning` 列出的 warning 码 MUST 出现（V-7）；算子 id 与版本；`fingerprint.request`。最后一项成立的原因：它是 `H({operator, version, input_hash})`，而 `input_hash` 与编码无关（H-1），所以任何实现对同一请求 MUST 算出相同的值。
+
+#### 信封与数值比较
+
+- CF-4 **必须相同的字段。**
+  - 信封的 `operator.id` 和 `operator.version` MUST 匹配被测 manifest。跨实现比较同一契约时，算子 id 和版本必须相同。
+  - `status` 是否为 `error` 必须符合用例预期。预期错误的 `error.code` 必须匹配，`expect_warning` 列出的警告码 MUST 出现（§7.1 V-7）。
+  - 对带收据的成功调用，各实现对同一算子、同一版本、同一规范化输入 MUST 得到相同的 `fingerprint.request`。计算公式见 §4.3 R-3，输入与编码无关的条件见 §3.7 H-1。不同算子版本的请求指纹不能直接比较。
 - CF-5 **不要求相同的字段。**
   - `ok` 与 `ok_with_warnings` 的区别。基于阈值的 warning 会在不同实现、不同平台上翻转（8.5），所以只核对 CF-4 列出的 warning，其余不作要求；E-2 保证 `status` 只由 warnings 是否为空决定，不需要另核。
   - `fingerprint.result` 与 `output_hash`。不同内核的末位舍入不同，不要求相同（4.3 R-3）；要求的是 P-7（同一实现、同一平台、同一请求，重复运行相同）。
@@ -760,11 +868,14 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
   - 沿用 `parity.yaml` 的 `compare`：对每个顶层输出字段按相对范数（`rel_fro`，标量退化为相对误差，向量为 2-范数）；字符串、布尔、键与数组长度必须完全相同。**多项式系数同样按范数比较，不逐元素。**
   - 某个字段在 `parity.yaml` 里有自己的写法时（如 `bode` 的 dB 与度按绝对差、相位模 360；`step` 的 y 按相对 max|y_ref| 的最大差），以 `parity.yaml` 为准，上一条的 `rel_fro` 只是没写时的默认。运行器实际执行的公式 MUST 写在该算子 `parity.yaml` 的 `conformance_compare` 里，使套件不必读运行器代码也能复现。
   - 无序量（极点、零点、特征值）按 V-5 与 3.10 R-2 做集合匹配；状态空间实现、特征向量、Schur 基比较不变量（V-5）；多输入 `place` 的 K 用 V-5a；`stepinfo` 的时间量按 I-10。
-  - 容差类与 κ 缩放由套件固定在 `parity.yaml`（7.2、V-6）；被测实现 manifest 里的 `tolerance_class` 只是它的自我声明，MUST NOT 用来决定验收容差（否则声明一个更宽的类就能通过）。**κ 由运行器用参考请求或参考值计算，不采信被测实现自报的任何量**（`trust.error_estimate`、`trust.condition`、`trust.derived` 都不用）。 V-6 中“`max(class_tol, 10 × trust.error_estimate)`”这种放宽只对参考实现开放；第二个实现自报的 `error_estimate` MUST NOT 用来放宽验收，否则它把估计报大就能通过任何用例。
+  - 容差类与 κ 缩放由套件固定在 `parity.yaml`（7.2、V-6）；被测实现 manifest 里的 `tolerance_class` 只是它的自我声明，MUST NOT 用来决定验收容差（否则声明一个更宽的类就能通过）。**κ 由运行器用参考请求或参考值计算，不采信被测实现自报的任何量**（`trust.error_estimate`、`trust.condition`、`trust.derived` 都不用）。§7.1 V-6 的自报误差缩放仅用于参考实现自身的 parity 测试。跨实现套件验收任何实现（包括参考实现）时，MUST NOT 使用被测方自报的 `error_estimate` 放宽容差。
   - 高精度参考（如 mpmath）与其他参考引擎用同一个 κ 缩放容差：它们提供更准的参考值，不提高要求。`parity.yaml` 中为参考实现自己写的更严目标（如“1e-12 不放宽”）不是一致性门槛；`conformance_compare` 写明一致性实际用的容差。
   - 状态空间实现的不变量（v0.4.2，以 `c2d` 为例）：运行器在自己选的点（离散系统取单位圆上若干点，避开参考极点）上比较传递函数值，再比较极点集合与 D；A、B、C 本身不比较，因为相似变换得到的实现同样正确。返回传递函数时，分子分母先同除以分母首项系数（二者只确定到一个公共因子）再比较系数。
   - 4.3 R-5 的 `verify` 用 ‖·‖∞ 做重放比较，`parity.yaml` 用 `rel_fro`；两种范数并存，一致性套件用后者（12.1 第 14 项）。
 - CF-7 **验收容差与自报误差界。** 验收容差由套件决定（CF-6），是“合规下限”。被测实现的收据里 `exactness.bound_kind` 为 `rigorous` 或 `a_priori` 且 `bound` 是数值时，`bound` MUST 不大于该用例的验收容差，否则声明本身不合规；`a_posteriori_heuristic` 与 `none` 只作信息记录，通过与否只看实际偏差。例外（v0.4.21，PY-64）：误差界是逐元素的包含区域（如 RT-4 的包含半径，`bound` 是半径而不是全局误差）时，不与验收容差比较大小，而是由规则核查声明本身：每个真值 MUST 落在声明的区域里（claim check）；这比“界不大于容差”更强，也适用于根簇这种半径本来就远大于容差的情形。个别用例上确有理由的更宽偏差 MUST 登记在声明的 `known_deviations`（用例、实际偏差、原因），记为“带偏差通过”，不计入“完全通过”。典型情形：病态问题上，没有精化的后向稳定算法的前向误差超出 κ 缩放容差，而运行器独立复核的后向误差（如 `lqr` 的 CARE 残差）合格（12.1 第 23 项）。运行器用 `--known-deviations` 读入；只有数值偏差可以登记，结构性失败（形状、错误码、指纹）不行。
+
+#### 契约、修复与方法选择
+
 - CF-8 **收据与 manifest 的机械核查。** 运行器不采信自报：
   - manifest 通过 `schemas/manifest.schema.json`（运行器逐个校验；不通过时该算子的全部用例判失败），`provenance.clean_room.declared` 为 true（第 0 章）；响应通过 envelope schema 与该算子的 output schema（`parity.yaml` 的 `pass_rule`）。
   - 响应里出现的每个 `E.*`、`W.*` 码 MUST 在该 manifest 中声明（E-7、5.1；框架级码见 E-7a）。
@@ -774,11 +885,16 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
   - （推荐）对 `lyap`、`lqr`、`place`、`poles_zeros` 等，运行器用与被测实现不同的代码路径独立复核后置条件（残差、闭环极点位置），做法参照 `scripts/validate_examples.py` 对 E-12、E-13 的独立核对。v0.4.2 已对 `lqr` 做了：由返回的 S、K 重算 CARE 残差、K 与 S 的一致性、S 的对称性、A − BK 的稳定性。残差按各项大小归一（后向误差形式），不对 R 求逆：否则 cond(R) 到 1e12 时运行器自身的舍入就会造成误判。
 - CF-9 **错误、边界与 remediation。** 套件除正常路径外 MUST 包含：manifest 声明的每个错误码至少一个触发用例（`parity.yaml` 的 `expect`）；保护性拒绝（如 `series` 的相对阶上限，I-7）；带 `modify_input` remediation 的错误，运行器把补丁套到请求上重新调用，结果 MUST 通过校验（X-9）。放宽已声明容差的补丁套用后，若该算子声明了 `refinement_consistent`，该项 MUST 为 true；否则该用例失败（实现不该给出这个补丁，X-9、IN-5）。
 - CF-10 **方法用例。** 对 manifest 里每个已登记的方法（MS-1），运行器 MUST 以 `exec.method_policy = {"require": ["<该方法 id>"]}` 跑该算子的全部用例，每个方法单独计数（MS-3）；声明了方法却没被检验的实现不能通过。方法选择另有用例：缺省选 `default`；`require` 已登记的方法成功且 `method_selection.used` 相符；`require` 未登记的 id、无解的 `constraints` 返回 `E.VALIDATION.METHOD_UNAVAILABLE` 且 `details` 列出可用方法；含 `method_policy` 的请求发给不支持它的实现得到 `E.VALIDATION.SCHEMA`（MS-8）。只有一个方法的算子只需通过缺省、`require` 未登记 id、`require` 该唯一方法这三项。这些用例用 golden 同样的文件格式，`request.exec` 带 `method_policy`；**不同方法的结果都 MUST 落在同一个验收容差内**，这正是对“换方法不改变结果”的检验。
+
+#### 报告与绑定层
+
 - CF-11 **声明与报告。** 运行器产生报告，实现发布机器可读的声明，至少包含：实现名称、版本、形态（线级或内核级）；套件版本与 `suite_hash`；逐（算子、版本、方法 id）的结果（`pass`、`pass_with_deviation`、`fail`、`skip`）；`known_deviations`；通过用例按 `reference_env.engine` 的计数，以及该引擎是否与被测方法的 `backend`（M-6）同源。同源的判定是机械的：用例 `reference_env.engine` 里出现的库例程名（带点的名字，如 `numpy.fft`、`scipy.integrate`；`python-control` 展开为 `python-control`、`scipy.linalg`、`slycot`；以及 `mpmath`、`matlab`），只要有一个作为完整词出现在被测方法的 `backend.library` 或 `backend.routine` 里，就算同源。因此实现 MUST 在 `backend` 里如实写出数值核心所用的库例程；所用内核与数值库及其版本。同源的参考值只能证明套件可移植，不能证明实现可替换，所以声明 MUST 把“同源通过”和“独立通过”（mpmath、解析解，V-1 ②）分开列出。
+
+  报告字段示意（省略逐例详情，完整字段见 CF-11a 和[运行器说明](conformance/README.md)）。
 
   ```json
   { "suite_version": "…", "suite_hash": "sha256:…",
-    "impl": { "name": "…", "version": "…", "form": "wire" },
+    "impl": { "serverInfo": { "name": "…", "version": "…" }, "form": "wire" },
     "results": [ { "operator": "control.math.lyap", "version": "0.4.0", "method": "<方法 id>",
                    "pass": 0, "pass_with_deviation": 0, "fail": 0, "skip": 0,
                    "by_engine": { "python-control": { "n": 0, "same_backend": true },
@@ -788,168 +904,202 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 - CF-11a **套件指纹。** suite_hash MUST 绑定套件版本、所选参考数据与相对路径、比较规则与容差、派生逻辑、兼容清单、公共 schema 及所选算子的 manifest 和输入输出 schema。报告分别列出 dataset_hash、rules_hash、schema_hash 和独立的 deviations_hash。每例记录参考版本、套件契约版本与实际被测版本（未提供时为 null），派生例记录 parent_id。存储目录不能单独证明参考方法或精度。
 - CF-12 **绑定层一致性。** 另立套件，不属于算子实现。检验：函数声明由 manifest 与 input schema 生成且有损映射可见（8.4）；F-5(c) 的来源核对与 `UNGROUNDED_INPUT`；F-7 的 `convention` 回显；F-8 与 K-6（系统不抽样）；AL-1 – AL-3；MS-10、MS-11 的策略合并。本节不展开。
 
+<a id="sec-10"></a>
+
 ## 10. 算子契约
 
-每个算子的语义、约定、规范性条款（如 FT-1、OD-1）、示例与 parity 规格各占一个文件，放在 `profiles/`。它们与本文同样是规范性的；条款编号在全规范内唯一，正文里写“10.17 FT-3”指 `profiles/10.17-fft.md` 的 FT-3。新算子接入时新增一个文件（9.3）。每个 profile MUST 在开头写明所含算子的版本号与容差类：版本号是线上契约的一部分（`fingerprint.request` 含版本号，4.3 R-3），只读规范的实现要能写出与参考实现相同的指纹。
+每个 profile MUST 在开头写明各算子的版本号与容差类。版本进入请求指纹（§4.3 R-3）。一个 profile 可以定义多个算子，例如 §10.13。表中的节号保持不变，按领域查找时可直接打开契约或示例目录。
 
 `bode` 与 `step` 使用同一被控对象，`lqr` 使用经典双积分器；v0.3 新增算子（10.4–10.12）的示例尽量复用同一被控对象，并都给出可手算核对的值。
 
 被控对象：G(s) = 4 / (s² + 1.2s + 4)（ωn = 2 rad/s，ζ = 0.3），极点 −0.6 ± 1.9079j。
 
-| 节 | 算子 | 文件 |
+[控制系统](#domain-control) · [线性代数](#domain-linalg) · [信号处理](#domain-signal) · [插值、拟合与多项式](#domain-interp) · [微积分与微分方程](#domain-calculus) · [非线性方程与优化](#domain-nonlinear) · [统计与剂量反应](#domain-stats)
+
+<a id="domain-control"></a>
+
+### 控制系统
+
+| 契约 | 算子与示例 | 说明 |
 |---|---|---|
-| 10.1 | `control.lti.bode` | [`profiles/10.01-bode.md`](profiles/10.01-bode.md) |
-| 10.2 | `control.lti.step` | [`profiles/10.02-step.md`](profiles/10.02-step.md) |
-| 10.3 | `control.design.lqr` | [`profiles/10.03-lqr.md`](profiles/10.03-lqr.md) |
-| 10.4 | `control.lti.convert` | [`profiles/10.04-convert.md`](profiles/10.04-convert.md) |
-| 10.5 | `control.lti.poles_zeros` | [`profiles/10.05-poles_zeros.md`](profiles/10.05-poles_zeros.md) |
-| 10.6 | `control.analysis.ctrb_obsv` | [`profiles/10.06-ctrb_obsv.md`](profiles/10.06-ctrb_obsv.md) |
-| 10.7 | `control.analysis.margin` | [`profiles/10.07-margin.md`](profiles/10.07-margin.md) |
-| 10.8 | `control.lti.c2d` | [`profiles/10.08-c2d.md`](profiles/10.08-c2d.md) |
-| 10.9 | `control.lti.impulse` | [`profiles/10.09-impulse.md`](profiles/10.09-impulse.md) |
-| 10.10 | `control.math.lyap` | [`profiles/10.10-lyap.md`](profiles/10.10-lyap.md) |
-| 10.11 | `control.design.place` | [`profiles/10.11-place.md`](profiles/10.11-place.md) |
-| 10.12 | `control.design.dlqr` | [`profiles/10.12-dlqr.md`](profiles/10.12-dlqr.md) |
-| 10.13 | 组合、PID、阶跃指标与 Padé | [`profiles/10.13-composition-pid-stepinfo-pade.md`](profiles/10.13-composition-pid-stepinfo-pade.md) |
-| 10.14 | 具名角色与 `control.analysis.loopsens` | [`profiles/10.14-loopsens.md`](profiles/10.14-loopsens.md) |
-| 10.15 | `control.lti.lsim`：任意输入的响应 | [`profiles/10.15-lsim.md`](profiles/10.15-lsim.md) |
-| 10.16 | `control.design.pidtune`：按穿越频率与相位裕度整定 PI/PID | [`profiles/10.16-pidtune.md`](profiles/10.16-pidtune.md) |
-| 10.17 | `signal.spectral.fft`：一维与二维离散傅里叶变换（fft / ifft；v0.4.53 起 `dimension = 2` 为 fft2 / ifft2） | [`profiles/10.17-fft.md`](profiles/10.17-fft.md) |
-| 10.18 | `ode.ivp.solve`：常微分方程初值问题（ode45；v0.4.47 起 `method = ode23`） | [`profiles/10.18-ode.md`](profiles/10.18-ode.md) |
-| 10.19 | `linalg.system.solve`：线性方程组 | [`profiles/10.19-linsolve.md`](profiles/10.19-linsolve.md) |
-| 10.20 | `interp.grid.interp1`：一维插值（含 pchip、makima、spline） | [`profiles/10.20-interp1.md`](profiles/10.20-interp1.md) |
-| 10.21 | `fit.poly.polyfit`：多项式拟合 | [`profiles/10.21-polyfit.md`](profiles/10.21-polyfit.md) |
-| 10.22 | `linalg.decomp.eig`：特征值与特征向量 | [`profiles/10.22-eig.md`](profiles/10.22-eig.md) |
-| 10.23 | `linalg.decomp.svd`：奇异值分解 | [`profiles/10.23-svd.md`](profiles/10.23-svd.md) |
-| 10.24 | `signal.design.butter`：巴特沃斯滤波器设计 | [`profiles/10.24-butter.md`](profiles/10.24-butter.md) |
-| 10.25 | `signal.filter.filter`：数字滤波 | [`profiles/10.25-filter.md`](profiles/10.25-filter.md) |
-| 10.26 | `nonlinear.root.fzero`：单变量求根 | [`profiles/10.26-fzero.md`](profiles/10.26-fzero.md) |
-| 10.27 | `nonlinear.system.fsolve`：非线性方程组 | [`profiles/10.27-fsolve.md`](profiles/10.27-fsolve.md) |
-| 10.28 | `optim.linear.linprog`：线性规划 | [`profiles/10.28-linprog.md`](profiles/10.28-linprog.md) |
-| 10.29 | `optim.local.fmincon`：带约束的非线性最小化 | [`profiles/10.29-fmincon.md`](profiles/10.29-fmincon.md) |
-| 10.30 | `optim.local.fminsearch`：无导数最小化 | [`profiles/10.30-fminsearch.md`](profiles/10.30-fminsearch.md) |
-| 10.31 | `calculus.quadrature.integral`：数值积分 | [`profiles/10.31-integral.md`](profiles/10.31-integral.md) |
-| 10.32 | `calculus.quadrature.trapz`：数据的梯形积分 | [`profiles/10.32-trapz.md`](profiles/10.32-trapz.md) |
-| 10.33 | `fit.poly.polyval`：多项式求值（补偿 Horner，逐点严格误差界） | [`profiles/10.33-polyval.md`](profiles/10.33-polyval.md) |
-| 10.34 | `fit.poly.roots`：多项式求根（包含半径、根簇） | [`profiles/10.34-roots.md`](profiles/10.34-roots.md) |
-| 10.35 | `linalg.matrix.inv`：逆矩阵（逐列精化、条件数、无有效数字时标为不可依赖） | [`profiles/10.35-inv.md`](profiles/10.35-inv.md) |
-| 10.36 | `linalg.matrix.det`：行列式（不溢出的 log/符号、误差估计、与零不可区分） | [`profiles/10.36-det.md`](profiles/10.36-det.md) |
-| 10.37 | `linalg.subspace.rank`：数值秩（阈值、秩不明确） | [`profiles/10.37-rank.md`](profiles/10.37-rank.md) |
-| 10.38 | `linalg.subspace.basis`：值域与零空间的标准正交基（orth、null） | [`profiles/10.38-basis.md`](profiles/10.38-basis.md) |
-| 10.39 | `linalg.matrix.pinv`：Moore–Penrose 伪逆 | [`profiles/10.39-pinv.md`](profiles/10.39-pinv.md) |
-| 10.40 | `linalg.matrix.norm`：向量与矩阵范数 | [`profiles/10.40-norm.md`](profiles/10.40-norm.md) |
-| 10.41 | `linalg.matrix.cond`：条件数 | [`profiles/10.41-cond.md`](profiles/10.41-cond.md) |
-| 10.42 | `linalg.decomp.lu`：LU 分解（0 起始的置换向量） | [`profiles/10.42-lu.md`](profiles/10.42-lu.md) |
-| 10.43 | `linalg.decomp.qr`：QR 分解（缺省经济型、R_ii ≥ 0） | [`profiles/10.43-qr.md`](profiles/10.43-qr.md) |
-| 10.44 | `linalg.decomp.chol`：Cholesky 分解（检查对称、指出失败的列） | [`profiles/10.44-chol.md`](profiles/10.44-chol.md) |
-| 10.45 | `optim.quadratic.quadprog`：凸二次规划（H 正定，全局最优，KKT 验证） | [`profiles/10.45-quadprog.md`](profiles/10.45-quadprog.md) |
-| 10.46 | `optim.scalar.fminbnd`：有界单变量极小（Brent，网格探测更深的谷） | [`profiles/10.46-fminbnd.md`](profiles/10.46-fminbnd.md) |
-| 10.47 | `control.math.care`：连续代数 Riccati 方程（Q 可不定、稳定化解、残差后置条件） | [`profiles/10.47-care.md`](profiles/10.47-care.md) |
-| 10.48 | `control.math.dare`：离散代数 Riccati 方程 | [`profiles/10.48-dare.md`](profiles/10.48-dare.md) |
-| 10.49 | `control.design.kalman`：稳态 Kalman 估计器（连续/离散，预测型与滤波型增益） | [`profiles/10.49-kalman.md`](profiles/10.49-kalman.md) |
-| 10.50 | `signal.filter.filtfilt`：零相位滤波（MATLAB 的奇延拓与稳态初值） | [`profiles/10.50-filtfilt.md`](profiles/10.50-filtfilt.md) |
-| 10.51 | `signal.design.freqz`：数字滤波器的频率响应（分子、分母分开的误差界） | [`profiles/10.51-freqz.md`](profiles/10.51-freqz.md) |
-| 10.52 | `signal.design.cheby1`：切比雪夫 I 型滤波器设计（通带波纹 Rp，截止频率为通带边缘） | [`profiles/10.52-cheby1.md`](profiles/10.52-cheby1.md) |
-| 10.53 | `signal.design.cheby2`：切比雪夫 II 型滤波器设计（阻带衰减 Rs，截止频率为阻带边缘） | [`profiles/10.53-cheby2.md`](profiles/10.53-cheby2.md) |
-| 10.54 | `control.lti.nyquist`：Nyquist 曲线与 Nyquist 稳定判据（N = Z − P，缩进围线，辐角原理核对） | [`profiles/10.54-nyquist.md`](profiles/10.54-nyquist.md) |
-| 10.55 | `control.lti.dcgain`：稳态（DC）增益（与 poles_zeros、step 同一内核，E-11b 残差） | [`profiles/10.55-dcgain.md`](profiles/10.55-dcgain.md) |
-| 10.56 | `linalg.func.expm`：矩阵指数（Higham 缩放平方 Padé-13，交换残差，溢出报错） | [`profiles/10.56-expm.md`](profiles/10.56-expm.md) |
-| 10.57 | `linalg.decomp.schur`：Schur 分解（实/复形式，dlanv2 标准 2×2 块，比较不变量） | [`profiles/10.57-schur.md`](profiles/10.57-schur.md) |
-| 10.58 | `linalg.system.lstsq`：最小范数最小二乘（MATLAB `lsqminnorm`，与 rank/pinv 同一秩阈值） | [`profiles/10.58-lstsq.md`](profiles/10.58-lstsq.md) |
-| 10.59 | `stats.describe.moments`：均值、标准差、方差、偏度、峰度与众数（补偿求和，NaN 缺省 includenan，样本标准差除以 N−1；偏度、峰度同 MATLAB） | [`profiles/10.59-moments.md`](profiles/10.59-moments.md) |
-| 10.60 | `stats.describe.quantile`：中位数、分位数与百分位（MATLAB 缺省 / Hyndman–Fan type 5） | [`profiles/10.60-quantile.md`](profiles/10.60-quantile.md) |
-| 10.61 | `optim.lsq.lsqnonlin`：无约束非线性最小二乘（Levenberg–Marquardt，自动微分雅可比） | [`profiles/10.61-lsqnonlin.md`](profiles/10.61-lsqnonlin.md) |
-| 10.62 | `fit.nonlinear.lsqcurvefit`：非线性曲线拟合（与 lsqnonlin 同一内核） | [`profiles/10.62-lsqcurvefit.md`](profiles/10.62-lsqcurvefit.md) |
-| 10.63 | `optim.lsq.lsqlin`：约束线性最小二乘（等价严格凸 QP，与 quadprog 同一内核） | [`profiles/10.63-lsqlin.md`](profiles/10.63-lsqlin.md) |
-| 10.64 | `signal.design.fir1`：窗函数法 FIR 设计（缺省 Hamming 对称窗） | [`profiles/10.64-fir1.md`](profiles/10.64-fir1.md) |
-| 10.65 | `signal.spectral.pwelch`：Welch 功率谱密度与周期图（缺省 Hamming 周期窗，FFT 走已有内核；method = periodogram） | [`profiles/10.65-pwelch.md`](profiles/10.65-pwelch.md) |
-| 10.66 | `calculus.diff.gradient`：离散数据的数值梯度（MATLAB 的差分公式，间距必须显式给出） | [`profiles/10.66-gradient.md`](profiles/10.66-gradient.md) |
-| 10.67 | `signal.measure.findpeaks`：信号的峰、prominence 与宽度（MATLAB 的定义与过滤次序） | [`profiles/10.67-findpeaks.md`](profiles/10.67-findpeaks.md) |
-| 10.68 | `signal.filter.conv`：实数序列的卷积（直接求和、Dot2、逐位可复现；same 同 MATLAB） | [`profiles/10.68-conv.md`](profiles/10.68-conv.md) |
-| 10.69 | `signal.spectral.xcorr`：互相关与自相关（MATLAB 约定，scale none / biased / unbiased / normalized） | [`profiles/10.69-xcorr.md`](profiles/10.69-xcorr.md) |
-| 10.70 | `signal.spectral.spectrogram`：短时傅里叶变换与时频谱（参数与缺省同 pwelch，返回 s、p、f、t） | [`profiles/10.70-spectrogram.md`](profiles/10.70-spectrogram.md) |
-| 10.71 | `signal.spectral.hilbert`：解析信号、包络与瞬时相位 / 频率 | [`profiles/10.71-hilbert.md`](profiles/10.71-hilbert.md) |
-| 10.72 | `stats.describe.cov`：协方差矩阵与相关系数矩阵（cov、corrcoef；行是观测） | [`profiles/10.72-cov.md`](profiles/10.72-cov.md) |
-| 10.73 | `stats.describe.histcounts`：直方图计数（nbins 或 edges，六种归一化） | [`profiles/10.73-histcounts.md`](profiles/10.73-histcounts.md) |
-| 10.74 | `calculus.quadrature.integral2`：二重积分（嵌套一维自适应；y 的积分限可以是 x 的表达式） | [`profiles/10.74-integral2.md`](profiles/10.74-integral2.md) |
-| 10.75 | `interp.grid.spline`：分段三次插值多项式（MATLAB spline / pchip / makima 的 pp 形式、端点斜率、导数） | [`profiles/10.75-spline.md`](profiles/10.75-spline.md) |
-| 10.76 | `interp.grid.interp2`：二维网格插值（meshgrid 布局；linear / nearest / cubic / spline） | [`profiles/10.76-interp2.md`](profiles/10.76-interp2.md) |
-| 10.77 | `stats.regression.regress`：多元线性回归（MATLAB regress 全套统计量，t / F 分布内核） | [`profiles/10.77-regress.md`](profiles/10.77-regress.md) |
-| 10.78 | `optim.local.fminunc`：无约束光滑最小化（BFGS + 强 Wolfe 线搜索，自动微分梯度，鞍点检查） | [`profiles/10.78-fminunc.md`](profiles/10.78-fminunc.md) |
-| 10.79 | `stats.distribution.eval`：九种概率分布的 pdf / cdf / 分位数（两侧概率各自保持相对精度） | [`profiles/10.79-distribution.md`](profiles/10.79-distribution.md) |
-| 10.80 | `stats.test.ttest`：Student t 检验（MATLAB ttest / ttest2：单样本、成对、两样本与 Welch） | [`profiles/10.80-ttest.md`](profiles/10.80-ttest.md) |
-| 10.81 | `signal.rate.resample`：有理倍数重采样（MATLAB resample：firls × Kaiser 滤波器、upfirdn、延迟补偿） | [`profiles/10.81-resample.md`](profiles/10.81-resample.md) |
-| 10.82 | `stats.multivariate.pca`：主成分分析（MATLAB pca：coeff、score、latent、tsquared、explained、mu） | [`profiles/10.82-pca.md`](profiles/10.82-pca.md) |
-| 10.83 | `linalg.func.sqrtm`：矩阵平方根（MATLAB sqrtm：主平方根、residual；负实轴上侧分支） | [`profiles/10.83-sqrtm.md`](profiles/10.83-sqrtm.md) |
-| 10.84 | `linalg.func.logm`：矩阵对数（MATLAB logm：主对数、exitflag；逆缩放平方与 Padé 部分分式） | [`profiles/10.84-logm.md`](profiles/10.84-logm.md) |
-| 10.85 | `linalg.decomp.geig`：广义特征值与右特征向量（MATLAB eig(A,B)；QZ 对角对 alpha/beta，奇异 B 的无穷/不定值） | [`profiles/10.85-geig.md`](profiles/10.85-geig.md) |
-| 10.86 | `stats.regression.fitlm`：线性回归模型摘要（MATLAB fitlm；自动截距、无截距约定、NaN 行、系数推断与 F 检验） | [`profiles/10.86-fitlm.md`](profiles/10.86-fitlm.md) |
-| 10.87 | `optim.linear.intlinprog`：混合整数线性规划（MATLAB intlinprog；纯分支定界、整数容差、相对间隙、节点 / 时间上限） | [`profiles/10.87-intlinprog.md`](profiles/10.87-intlinprog.md) |
-| 10.88 | `fit.poly.residue`：部分分式展开（MATLAB residue 正向形式；重极点低次到高次、簇标记、后验重构） | [`profiles/10.88-residue.md`](profiles/10.88-residue.md) |
-| 10.89 | `fit.poly.deconv`：多项式长除法（MATLAB deconv(u,v)；前导 0、长度 / 补零、构造性后验残差） | [`profiles/10.89-deconv.md`](profiles/10.89-deconv.md) |
-| 10.90 | `control.lti.balreal`：平衡状态空间实现（MATLAB balreal；稳定 / 不稳定分离、Hankel 奇异值、TL/TR、非最小实现报错） | [`profiles/10.90-balreal.md`](profiles/10.90-balreal.md) |
-| 10.91 | `control.lti.minreal`：最小实现 / 零极点对消（MATLAB minreal；ss 的 SVD Kalman 分解、SISO tf/zpk 对消、MIMO tf→ss、U/removed/tolerance） | [`profiles/10.91-minreal.md`](profiles/10.91-minreal.md) |
-| 10.92 | `control.lti.d2c`：离散 → 连续（MATLAB d2c 的 zoh/foh/tustin；主对数、预畸变、负实轴 / 零特征值报错） | [`profiles/10.92-d2c.md`](profiles/10.92-d2c.md) |
-| 10.93 | `control.analysis.rlocus`：SISO 根轨迹（MATLAB rlocus 的 [r,k] 数据形式；缺省系统尺度自适应增益、可选 k；不做 breakaway / asymptotes） | [`profiles/10.93-rlocus.md`](profiles/10.93-rlocus.md) |
-| 10.94 | `signal.rate.decimate`：整数因子抽取（MATLAB decimate 缺省 IIR；Cheby1 8 阶 0.05 dB 0.8/r + 零相位 filtfilt + r≥2） | [`profiles/10.94-decimate.md`](profiles/10.94-decimate.md) |
-| 10.95 | `signal.design.ellip`：椭圆（Cauer）滤波器设计（MATLAB ellip 的四带型 / 数字 / 模拟；cutoff=通带边缘；导出 stopband_edge / transition_ratio；新内核 ellipfn） | [`profiles/10.95-ellip.md`](profiles/10.95-ellip.md) |
-| 10.96 | `control.lti.nichols`：SISO Nichols 图数据（频点 / 求值 / 相位约定同 bode；magnitude_db / phase_deg / h / critical_point） | [`profiles/10.96-nichols.md`](profiles/10.96-nichols.md) |
-| 10.97 | `stats.doseresponse.bmd`：连续剂量反应与基准剂量 | [`profiles/10.97-bmd.md`](profiles/10.97-bmd.md) |
-| 10.98 | `interp.scattered.griddata`：二维散点插值（linear、nearest） | [`profiles/10.98-griddata.md`](profiles/10.98-griddata.md) |
-| 10.99 | `ode.bvp.solve`：两点常微分方程边值问题 | [`profiles/10.99-bvp.md`](profiles/10.99-bvp.md) |
-| 10.100 | `pde.parabolic.pdepe`：一维标量抛物型方程 | [`profiles/10.100-pdepe.md`](profiles/10.100-pdepe.md) |
+| [10.1](profiles/10.01-bode.md) | [`control.lti.bode`](examples/control.lti.bode/) | 伯德图频率响应 |
+| [10.2](profiles/10.02-step.md) | [`control.lti.step`](examples/control.lti.step/) | 阶跃响应 |
+| [10.3](profiles/10.03-lqr.md) | [`control.design.lqr`](examples/control.design.lqr/) | 连续时间线性二次调节器 |
+| [10.4](profiles/10.04-convert.md) | [`control.lti.convert`](examples/control.lti.convert/) | 线性时不变系统表示转换 |
+| [10.5](profiles/10.05-poles_zeros.md) | [`control.lti.poles_zeros`](examples/control.lti.poles_zeros/) | 极点、零点与直流增益 |
+| [10.6](profiles/10.06-ctrb_obsv.md) | [`control.analysis.ctrb_obsv`](examples/control.analysis.ctrb_obsv/) | 可控性与可观性 |
+| [10.7](profiles/10.07-margin.md) | [`control.analysis.margin`](examples/control.analysis.margin/) | 增益、相位与稳定裕度 |
+| [10.8](profiles/10.08-c2d.md) | [`control.lti.c2d`](examples/control.lti.c2d/) | 连续系统离散化 |
+| [10.9](profiles/10.09-impulse.md) | [`control.lti.impulse`](examples/control.lti.impulse/) | 冲激响应 |
+| [10.10](profiles/10.10-lyap.md) | [`control.math.lyap`](examples/control.math.lyap/) | Lyapunov 方程 |
+| [10.11](profiles/10.11-place.md) | [`control.design.place`](examples/control.design.place/) | 极点配置 |
+| [10.12](profiles/10.12-dlqr.md) | [`control.design.dlqr`](examples/control.design.dlqr/) | 离散时间线性二次调节器 |
+| [10.13](profiles/10.13-composition-pid-stepinfo-pade.md) | [`control.lti.series`](examples/control.lti.series/)、[`control.lti.parallel`](examples/control.lti.parallel/)、[`control.lti.feedback`](examples/control.lti.feedback/)、[`control.design.pid`](examples/control.design.pid/)、[`control.lti.stepinfo`](examples/control.lti.stepinfo/)、[`control.lti.pade`](examples/control.lti.pade/) | 串联、并联、反馈、PID、阶跃指标与 Padé 近似 |
+| [10.14](profiles/10.14-loopsens.md) | [`control.analysis.loopsens`](examples/control.analysis.loopsens/) | 回路灵敏度与具名角色 |
+| [10.15](profiles/10.15-lsim.md) | [`control.lti.lsim`](examples/control.lti.lsim/) | 任意输入的响应 |
+| [10.16](profiles/10.16-pidtune.md) | [`control.design.pidtune`](examples/control.design.pidtune/) | 按穿越频率与相位裕度整定 PI/PID |
+| [10.47](profiles/10.47-care.md) | [`control.math.care`](examples/control.math.care/) | 连续代数 Riccati 方程（Q 可不定、稳定化解、残差后置条件） |
+| [10.48](profiles/10.48-dare.md) | [`control.math.dare`](examples/control.math.dare/) | 离散代数 Riccati 方程 |
+| [10.49](profiles/10.49-kalman.md) | [`control.design.kalman`](examples/control.design.kalman/) | 稳态 Kalman 估计器（连续/离散，预测型与滤波型增益） |
+| [10.54](profiles/10.54-nyquist.md) | [`control.lti.nyquist`](examples/control.lti.nyquist/) | Nyquist 曲线与 Nyquist 稳定判据 |
+| [10.55](profiles/10.55-dcgain.md) | [`control.lti.dcgain`](examples/control.lti.dcgain/) | 稳态增益（直流增益） |
+| [10.90](profiles/10.90-balreal.md) | [`control.lti.balreal`](examples/control.lti.balreal/) | 平衡状态空间实现 |
+| [10.91](profiles/10.91-minreal.md) | [`control.lti.minreal`](examples/control.lti.minreal/) | 最小实现 / 零极点对消 |
+| [10.92](profiles/10.92-d2c.md) | [`control.lti.d2c`](examples/control.lti.d2c/) | 离散 → 连续 |
+| [10.93](profiles/10.93-rlocus.md) | [`control.analysis.rlocus`](examples/control.analysis.rlocus/) | SISO 根轨迹 |
+| [10.96](profiles/10.96-nichols.md) | [`control.lti.nichols`](examples/control.lti.nichols/) | SISO Nichols 图数据 |
+
+<a id="domain-linalg"></a>
+
+### 线性代数
+
+| 契约 | 算子与示例 | 说明 |
+|---|---|---|
+| [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | 线性方程组 |
+| [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | 特征值与特征向量 |
+| [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | 奇异值分解 |
+| [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | 逆矩阵（逐列精化、条件数、无有效数字时标为不可依赖） |
+| [10.36](profiles/10.36-det.md) | [`linalg.matrix.det`](examples/linalg.matrix.det/) | 行列式（不溢出的 log/符号、误差估计、与零不可区分） |
+| [10.37](profiles/10.37-rank.md) | [`linalg.subspace.rank`](examples/linalg.subspace.rank/) | 数值秩（阈值、秩不明确） |
+| [10.38](profiles/10.38-basis.md) | [`linalg.subspace.basis`](examples/linalg.subspace.basis/) | 值域与零空间的标准正交基（orth、null） |
+| [10.39](profiles/10.39-pinv.md) | [`linalg.matrix.pinv`](examples/linalg.matrix.pinv/) | Moore–Penrose 伪逆 |
+| [10.40](profiles/10.40-norm.md) | [`linalg.matrix.norm`](examples/linalg.matrix.norm/) | 向量与矩阵范数 |
+| [10.41](profiles/10.41-cond.md) | [`linalg.matrix.cond`](examples/linalg.matrix.cond/) | 条件数 |
+| [10.42](profiles/10.42-lu.md) | [`linalg.decomp.lu`](examples/linalg.decomp.lu/) | LU 分解（0 起始的置换向量） |
+| [10.43](profiles/10.43-qr.md) | [`linalg.decomp.qr`](examples/linalg.decomp.qr/) | QR 分解（缺省经济型、R_ii ≥ 0） |
+| [10.44](profiles/10.44-chol.md) | [`linalg.decomp.chol`](examples/linalg.decomp.chol/) | Cholesky 分解（检查对称、指出失败的列） |
+| [10.56](profiles/10.56-expm.md) | [`linalg.func.expm`](examples/linalg.func.expm/) | 矩阵指数（Higham 缩放平方 Padé-13，交换残差，溢出报错） |
+| [10.57](profiles/10.57-schur.md) | [`linalg.decomp.schur`](examples/linalg.decomp.schur/) | Schur 分解（实/复形式，dlanv2 标准 2×2 块，比较不变量） |
+| [10.58](profiles/10.58-lstsq.md) | [`linalg.system.lstsq`](examples/linalg.system.lstsq/) | 最小范数最小二乘 |
+| [10.83](profiles/10.83-sqrtm.md) | [`linalg.func.sqrtm`](examples/linalg.func.sqrtm/) | 矩阵平方根 |
+| [10.84](profiles/10.84-logm.md) | [`linalg.func.logm`](examples/linalg.func.logm/) | 矩阵对数 |
+| [10.85](profiles/10.85-geig.md) | [`linalg.decomp.geig`](examples/linalg.decomp.geig/) | 广义特征值与右特征向量 |
+
+<a id="domain-signal"></a>
+
+### 信号处理
+
+| 契约 | 算子与示例 | 说明 |
+|---|---|---|
+| [10.17](profiles/10.17-fft.md) | [`signal.spectral.fft`](examples/signal.spectral.fft/) | 一维与二维离散傅里叶变换（fft、ifft、fft2、ifft2） |
+| [10.24](profiles/10.24-butter.md) | [`signal.design.butter`](examples/signal.design.butter/) | 巴特沃斯滤波器设计 |
+| [10.25](profiles/10.25-filter.md) | [`signal.filter.filter`](examples/signal.filter.filter/) | 数字滤波 |
+| [10.50](profiles/10.50-filtfilt.md) | [`signal.filter.filtfilt`](examples/signal.filter.filtfilt/) | 零相位滤波（MATLAB 的奇延拓与稳态初值） |
+| [10.51](profiles/10.51-freqz.md) | [`signal.design.freqz`](examples/signal.design.freqz/) | 数字滤波器的频率响应（分子、分母分开的误差界） |
+| [10.52](profiles/10.52-cheby1.md) | [`signal.design.cheby1`](examples/signal.design.cheby1/) | 切比雪夫 I 型滤波器设计（通带波纹 Rp，截止频率为通带边缘） |
+| [10.53](profiles/10.53-cheby2.md) | [`signal.design.cheby2`](examples/signal.design.cheby2/) | 切比雪夫 II 型滤波器设计（阻带衰减 Rs，截止频率为阻带边缘） |
+| [10.64](profiles/10.64-fir1.md) | [`signal.design.fir1`](examples/signal.design.fir1/) | 窗函数法 FIR 设计（缺省 Hamming 对称窗） |
+| [10.65](profiles/10.65-pwelch.md) | [`signal.spectral.pwelch`](examples/signal.spectral.pwelch/) | Welch 功率谱密度与周期图 |
+| [10.67](profiles/10.67-findpeaks.md) | [`signal.measure.findpeaks`](examples/signal.measure.findpeaks/) | 信号的峰、prominence 与宽度（MATLAB 的定义与过滤次序） |
+| [10.68](profiles/10.68-conv.md) | [`signal.filter.conv`](examples/signal.filter.conv/) | 实数序列的卷积（直接求和、Dot2、逐位可复现；same 同 MATLAB） |
+| [10.69](profiles/10.69-xcorr.md) | [`signal.spectral.xcorr`](examples/signal.spectral.xcorr/) | 互相关与自相关 |
+| [10.70](profiles/10.70-spectrogram.md) | [`signal.spectral.spectrogram`](examples/signal.spectral.spectrogram/) | 短时傅里叶变换与时频谱（参数与缺省同 pwelch，返回 s、p、f、t） |
+| [10.71](profiles/10.71-hilbert.md) | [`signal.spectral.hilbert`](examples/signal.spectral.hilbert/) | 解析信号、包络与瞬时相位 / 频率 |
+| [10.81](profiles/10.81-resample.md) | [`signal.rate.resample`](examples/signal.rate.resample/) | 有理倍数重采样 |
+| [10.94](profiles/10.94-decimate.md) | [`signal.rate.decimate`](examples/signal.rate.decimate/) | 整数因子抽取 |
+| [10.95](profiles/10.95-ellip.md) | [`signal.design.ellip`](examples/signal.design.ellip/) | 椭圆滤波器设计 |
+
+<a id="domain-interp"></a>
+
+### 插值、拟合与多项式
+
+| 契约 | 算子与示例 | 说明 |
+|---|---|---|
+| [10.20](profiles/10.20-interp1.md) | [`interp.grid.interp1`](examples/interp.grid.interp1/) | 一维插值（含 pchip、makima、spline） |
+| [10.21](profiles/10.21-polyfit.md) | [`fit.poly.polyfit`](examples/fit.poly.polyfit/) | 多项式拟合 |
+| [10.33](profiles/10.33-polyval.md) | [`fit.poly.polyval`](examples/fit.poly.polyval/) | 多项式求值（补偿 Horner，逐点严格误差界） |
+| [10.34](profiles/10.34-roots.md) | [`fit.poly.roots`](examples/fit.poly.roots/) | 多项式求根（包含半径、根簇） |
+| [10.62](profiles/10.62-lsqcurvefit.md) | [`fit.nonlinear.lsqcurvefit`](examples/fit.nonlinear.lsqcurvefit/) | 非线性曲线拟合（与 lsqnonlin 同一内核） |
+| [10.75](profiles/10.75-spline.md) | [`interp.grid.spline`](examples/interp.grid.spline/) | 分段三次插值多项式 |
+| [10.76](profiles/10.76-interp2.md) | [`interp.grid.interp2`](examples/interp.grid.interp2/) | 二维网格插值 |
+| [10.88](profiles/10.88-residue.md) | [`fit.poly.residue`](examples/fit.poly.residue/) | 部分分式展开 |
+| [10.89](profiles/10.89-deconv.md) | [`fit.poly.deconv`](examples/fit.poly.deconv/) | 多项式长除法 |
+| [10.98](profiles/10.98-griddata.md) | [`interp.scattered.griddata`](examples/interp.scattered.griddata/) | 二维散点插值（linear、nearest） |
+
+<a id="domain-calculus"></a>
+
+### 微积分与微分方程
+
+| 契约 | 算子与示例 | 说明 |
+|---|---|---|
+| [10.18](profiles/10.18-ode.md) | [`ode.ivp.solve`](examples/ode.ivp.solve/) | 常微分方程初值问题（ode45、ode23、ode15s） |
+| [10.31](profiles/10.31-integral.md) | [`calculus.quadrature.integral`](examples/calculus.quadrature.integral/) | 数值积分 |
+| [10.32](profiles/10.32-trapz.md) | [`calculus.quadrature.trapz`](examples/calculus.quadrature.trapz/) | 数据的梯形积分 |
+| [10.66](profiles/10.66-gradient.md) | [`calculus.diff.gradient`](examples/calculus.diff.gradient/) | 离散数据的数值梯度（MATLAB 的差分公式，间距必须显式给出） |
+| [10.74](profiles/10.74-integral2.md) | [`calculus.quadrature.integral2`](examples/calculus.quadrature.integral2/) | 二重积分（嵌套一维自适应；y 的积分限可以是 x 的表达式） |
+| [10.99](profiles/10.99-bvp.md) | [`ode.bvp.solve`](examples/ode.bvp.solve/) | 两点常微分方程边值问题（bvp4c） |
+| [10.100](profiles/10.100-pdepe.md) | [`pde.parabolic.pdepe`](examples/pde.parabolic.pdepe/) | 一维标量抛物型方程（pdepe） |
+
+<a id="domain-nonlinear"></a>
+
+### 非线性方程与优化
+
+| 契约 | 算子与示例 | 说明 |
+|---|---|---|
+| [10.26](profiles/10.26-fzero.md) | [`nonlinear.root.fzero`](examples/nonlinear.root.fzero/) | 单变量求根 |
+| [10.27](profiles/10.27-fsolve.md) | [`nonlinear.system.fsolve`](examples/nonlinear.system.fsolve/) | 非线性方程组 |
+| [10.28](profiles/10.28-linprog.md) | [`optim.linear.linprog`](examples/optim.linear.linprog/) | 线性规划 |
+| [10.29](profiles/10.29-fmincon.md) | [`optim.local.fmincon`](examples/optim.local.fmincon/) | 带约束的非线性最小化 |
+| [10.30](profiles/10.30-fminsearch.md) | [`optim.local.fminsearch`](examples/optim.local.fminsearch/) | 无导数最小化 |
+| [10.45](profiles/10.45-quadprog.md) | [`optim.quadratic.quadprog`](examples/optim.quadratic.quadprog/) | 凸二次规划（H 正定，全局最优，KKT 验证） |
+| [10.46](profiles/10.46-fminbnd.md) | [`optim.scalar.fminbnd`](examples/optim.scalar.fminbnd/) | 有界单变量极小（Brent，网格探测更深的谷） |
+| [10.61](profiles/10.61-lsqnonlin.md) | [`optim.lsq.lsqnonlin`](examples/optim.lsq.lsqnonlin/) | 无约束非线性最小二乘（Levenberg–Marquardt，自动微分雅可比） |
+| [10.63](profiles/10.63-lsqlin.md) | [`optim.lsq.lsqlin`](examples/optim.lsq.lsqlin/) | 约束线性最小二乘（等价严格凸 QP，与 quadprog 同一内核） |
+| [10.78](profiles/10.78-fminunc.md) | [`optim.local.fminunc`](examples/optim.local.fminunc/) | 无约束光滑最小化（BFGS + 强 Wolfe 线搜索，自动微分梯度，鞍点检查） |
+| [10.87](profiles/10.87-intlinprog.md) | [`optim.linear.intlinprog`](examples/optim.linear.intlinprog/) | 混合整数线性规划 |
+
+<a id="domain-stats"></a>
+
+### 统计与剂量反应
+
+| 契约 | 算子与示例 | 说明 |
+|---|---|---|
+| [10.59](profiles/10.59-moments.md) | [`stats.describe.moments`](examples/stats.describe.moments/) | 均值、标准差、方差、偏度、峰度与众数 |
+| [10.60](profiles/10.60-quantile.md) | [`stats.describe.quantile`](examples/stats.describe.quantile/) | 中位数、分位数与百分位 |
+| [10.72](profiles/10.72-cov.md) | [`stats.describe.cov`](examples/stats.describe.cov/) | 协方差矩阵与相关系数矩阵（cov、corrcoef；行是观测） |
+| [10.73](profiles/10.73-histcounts.md) | [`stats.describe.histcounts`](examples/stats.describe.histcounts/) | 直方图计数（nbins 或 edges，六种归一化） |
+| [10.77](profiles/10.77-regress.md) | [`stats.regression.regress`](examples/stats.regression.regress/) | 多元线性回归（MATLAB regress 全套统计量，t / F 分布内核） |
+| [10.79](profiles/10.79-distribution.md) | [`stats.distribution.eval`](examples/stats.distribution.eval/) | 九种概率分布的 pdf / cdf / 分位数（两侧概率各自保持相对精度） |
+| [10.80](profiles/10.80-ttest.md) | [`stats.test.ttest`](examples/stats.test.ttest/) | Student t 检验 |
+| [10.82](profiles/10.82-pca.md) | [`stats.multivariate.pca`](examples/stats.multivariate.pca/) | 主成分分析 |
+| [10.86](profiles/10.86-fitlm.md) | [`stats.regression.fitlm`](examples/stats.regression.fitlm/) | 线性回归模型摘要 |
+| [10.97](profiles/10.97-bmd.md) | [`stats.doseresponse.bmd`](examples/stats.doseresponse.bmd/) | 连续剂量反应与基准剂量 |
+
+<a id="sec-11"></a>
 
 ## 11. 参考实现
 
 Rust 参考实现的结构、运行方式、已知限制与内核复用规则（11.1 – 11.5，含 RI-1 – RI-3）见 [`docs/reference-impl.md`](docs/reference-impl.md)。那些规则约束的是参考实现本身，不是其他实现必须满足的协议。
 
+<a id="sec-12"></a>
+
 ## 12. 开放问题与下一步
+
+<a id="sec-12-1"></a>
 
 ### 12.1 开放问题
 
-编号沿用历史编号；已解决的问题移到 CHANGELOG 的附录。
+问题按主题列在[开放问题清单](roadmap/open-questions.md)中。沿用原编号，例如 Q6 表示上游数值误差与证据如何传给下游。已解决项目的决定和依据见 [CHANGELOG](CHANGELOG.md)。
 
-1. ~~大数组传输~~（v0.2 已定义 b64 与 file:// 引用）；剩余：网络引用（HTTP/对象存储）的 SSRF 防护与凭据模型，以及基于 resource link 的大输出。
-2. **单位的深度**：v0.2 只做声明与校验，不做量纲推导。是否需要状态/输入/输出逐通道单位？
-3. **时滞系统**：`InputDelay`/`OutputDelay`/内部时滞的表示与 Padé 近似策略未定义。
-4. ~~相位分支约定~~（v0.2 已用 `branch_center_deg` + numpy 一致的 unwrap 规则定义）；剩余：MATLAB `bode` 的分支选择与此是否一致，需 MATLAB golden 验证。
-5. **κ 缩放的容差**：v0.2 给出了 `lqr` 的 cond(S) 缩放与"自报估计 × 10"两种规则；v0.3 增加了根（Wilkinson κ）、系数（Π(1+|λ|)）、DC 增益、离散化的缩放（V-6）。实测误差都远低于缩放后的容差，说明这些界偏保守；其合理性还需 MATLAB golden 与更大规模、更病态的用例标定。
-12. **（v0.3 新）参考实现自身的约定是否应成为规范**：例如 python-control 不报告恰在 Nyquist 频率的相位交越、离散 SM 用局部优化。v0.3 为了 parity 采用了相同约定并写明（D-6、V-10），但数学上更完整的定义可能不同；待 MATLAB golden 对照后再决定。
-6. **组合调用的可信度传播**：Agent 串联 `lqr → step` 时，上游误差如何传递到下游 trust？未处理。v0.3.6 只做了一件事：`loopsens` 把子算子的检查汇总成 `sub_operator_checks`，并按 E-12 把 claim 降为 `spot_checked`；跨调用（下游收据引用上游 claim）仍未定义。
-13. v0.5.7 已按 E-12 收紧 test_points 并审计现有声明。恒等式检查点数量与系统阶次的关系仍待规定。
-7. **会话/对象句柄**：是否允许"创建系统对象、返回句柄、后续按句柄调用"？会破坏纯函数性。v0.3.6 的结论（K-6）：句柄就是完整的系统 JSON，绑定层保证不改写它；服务端对象 id 仍不引入。
-8. **MATLAB 版本漂移**：建议凭证中锁定参考版本，并做版本间 diff 报告。
-9. **许可合规**：MATLAB 许可条款对"用输出做对比测试"本身是否有限制，需要法务确认。
-10. **Agent 可用性评估**：建立一组 Agent 回归任务（故意给错输入，测自我修复成功率）。
-11. **稀疏 vs 稠密的哈希等价**（新）：是否应让同一矩阵的稀疏/稠密表示 `input_hash` 相同？代价是哈希大型稀疏矩阵时需要逻辑稠密化。
-14. **（v0.4 新）两种范数并存**：`parity.yaml` 的 `compare` 用相对 Frobenius 范数，4.3 R-5 的 `verify` 用 ‖·‖∞（近零字段另有下限）。一致性套件沿用前者（9.4 CF-6）。是否统一？统一会改变已发布 `verify` 的判定，需要重跑已有测试。
-16. **（v0.4 新）`method_policy` 的细节**：~~`prefer` 是否保留~~ 已决定去掉（3.14 MS-5），以后若有“偏好但不强制”的需求再加，届时要同时定义回退顺序与收据里的回显。仍待定：字段名；`constraints` 还需要哪些键（例如对 `bound_kind` 的要求）；`METHOD_UNAVAILABLE` 归 `VALIDATION` 还是 `DOMAIN`；`receipt.alternatives` 是否要求 `backend` 与 `algorithm` 必填。
-17. **（v0.4 新）内核级接入的接口**：数值内核如何挂到宿主（输入输出是否限于数值数组加元数据、错误如何跨 ABI 表达、内存归属、收据由哪一层生成）。需要先对照 `aeoi-core` 现有的 `validate`/`execute` 分层（8.2）再设计；它不是 8.3 的 `aeoi-capi`。
-18. **（v0.4 新）宿主策略的表达与注入**：3.14 MS-10 规定了合并语义，但宿主策略从哪里来（配置文件、MCP 客户端、会话参数）、如何审计，属于绑定层设计，尚未写。参考实现的 `Bridge::with_method_policy` 只提供合并这一步，策略的来源（目前只能由嵌入方在代码里设置）、持久化与审计都没有设计。
-28. **（v0.4.19 新，第二实现发现）尚未规定的细节**：见 `conformance/impls/python_scipy/SPEC_FINDINGS.md`。未处理的有：未配置 data root 时拒绝 `ref` 的码（PY-5，参考实现用 `REF_FORBIDDEN` / `REF_UNSUPPORTED`）；缺必填字段时违规 path 指向哪里（PY-6）；各 `DOMAIN` 码的 `retryable`（PY-8）；dry-run 信封的 `status` 等字段（PY-9）；manifest 的 `bound_kind: none` 与收据 `none_reported` 的关系（PY-10）；一般语法错误给不出补丁时 EX-6 与 X-5 的冲突（PY-13）；`variable`/`params` 的名字错误该填哪个 path 与 position（PY-14）。
-30. **（v0.4.19 新，PY-15）用估计常数写成的“先验界”**：FT-6 把 c = 10 的估计归为 `bound_kind = a_priori`，强于实际（对 Bluestein 与混合基没有证明）。可选：改为 `a_posteriori_heuristic`，或给出有证明的常数。
-31. **（v0.4.21 新，第二实现第二轮）尚未规定的细节**：bode、step、convert、roots 的 profile 与 3.1/3.10 已按第二轮发现改写（BD-1 – BD-8、ST-1 – ST-9、CV-1 – CV-8、T-5、R-6、R-8、R-9、CF-7，处理表见 `SPEC_FINDINGS.md`）。仍未处理的有：零 DC 增益与稳定性用算出的值、不设容差（ST-5，PY-39/40：确定但不与尺度无关，X-4a 要求的阈值留待以后）；R-7 的 `normalize = false` 对 ss→tf 无意义（PY-43 后半）；roots 的 golden 目录名不符合 V-3（PY-65，与 PY-30 同类，等统一迁移 golden 时处理）。
-32. **（v0.4.25 新，第二实现第三轮）尚未处理的细节**：校验顺序只定为 SHOULD（R-2a，PY-66）；秩不明确的判定依赖实现的舍入（RK-3 允许多报，PY-70），是否改用与实现无关的判据（例如按 SV-5 的残差放宽区间下沿）留待以后；第二实现内部有两份 QR（第一轮 linsolve 与本轮 qr），对第二实现而言不满足 RI-1，暂不处理。
-33. **（v0.4.31 新，care / dare / kalman；v0.4.34 原 (a) 已解决：lqr、dlqr、lyap 补上残差后置条件，见 E-11b）**：(a) 权重不定的 DARE 在辛矩阵束有单位圆特征值时，参考实现报 `E.NUMERICAL.NO_CONVERGENCE`（`retryable: false`）而不是 `E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG`（DR-3），直接检验需要广义特征值；CARE 的不定情形也只能部分区分“解不存在”与数值失败（AR-3）；(b) 广义（descriptor，E ≠ I）Riccati 方程、MATLAB `icare` 的 G 项（R 不定的 H∞ 形式）、量测含过程噪声直通的 Kalman（H ≠ 0）与时变 Kalman 不在本版本范围内；(c) 第二实现（`conformance/impls/python_scipy/`）在 v0.4.42 / 第五轮已覆盖 care、dare、kalman（及 lstsq、quadprog、nyquist）；(d) X-4c 的跨算子一致性还没有机械检查（例如由 lqr 的 golden 请求派生 care 请求，比较两者的成败与解）。
-34. **（v0.4.32 新）频率响应在零点附近的警告不统一**：`signal.design.freqz`（FZ-3、FZ-4）把分子、分母的误差界分开，分子的界 ≥ 1/2 就发 `W.NUMERICAL.ZERO_ON_GRID`；`control.lti.bode`（BD-4、BD-5）只有合并的界，ZERO_ON_GRID 只在响应恰为 0 时发，数值上为零（例如 e^{jπ} 不精确）的点得到的是 NEAR_POLE 或什么都没有。是否把 bode 改成 freqz 的做法（会改变已有的 golden 警告集合）留待以后。
+[数据、单位与传输](roadmap/open-questions.md#q1) · [数值判断与可信度](roadmap/open-questions.md#q4) · [实现、绑定与合规](roadmap/open-questions.md#q3) · [第二实现反馈](roadmap/open-questions.md#q28)
 
-36. **（v0.4.42 新，PY-105）稳定边界带宽不统一**：`control.lti.nyquist` 的 NQ-2（以及 v0.4.36 起 margin / loopsens 经 `freq_pipeline::strictly_stable` 共用的）边界带是 τ = 1e-8；step 等其它 LTI 路径与第二实现里已有的 `aeoi_lti.asymptotically_stable` 用的是 100u ≈ 1.11e-14。落在 (100u, 1e-8] 内的根，两个算子会对「是否严格稳定 / 是否在边界上」给出不同结论。是否把所有 LTI 稳定判据统一到 NQ-2 的 τ（会改变已有 step / 其它 golden 的稳定判定），还是写明各算子使用各自条款的带宽，留待以后决定。
-37. **（v0.4.45 新）展开相位的比较约定**：bode（BD-6）、freqz（ZP-*）与 hilbert（HB-4）都按“相邻点 atan2 之差折到 (−π, π]”展开相位。差值在舍入范围内接近 ±π 时，两个正确的实现可能各折到一边，展开结果从该点起差 2π。hilbert 的 profile 已写明按模 2π 比较（补零段的包络很小、相位旋转快，golden 里实际遇到）；bode 与 freqz 的一致性规则仍按绝对值比较，只是 golden 避开了这种点。是否在核心规范里统一规定“展开相位一律按模 2π 比较，另查每步 |Δφ| ≤ π”，留待以后决定。
+<a id="sec-12-2"></a>
 
 ### 12.2 下一步
 
-[v1.0 开发路线](roadmap/v1.md) 列出两个 P0、后续里程碑及冻结评审条件。
+[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 和 v0.5.8 已完成抽查可信度和套件身份两项修订。下一阶段的工作如下。
 
-1. 按 12.3 的依赖层自底向上实现目标函数；同一层内按 MATLAB 使用频率排。v0.4.55 完成了 `linalg.func.sqrtm` / `linalg.func.logm`；v0.4.56 修正了它们共用的 Schur 内核（收缩判据同 LAPACK dlahqr、极端量级按 2 的幂缩放）；v0.4.57 完成了 `linalg.decomp.geig`（新内核 qz，EISPACK QZ）与 `stats.regression.fitlm`（复用 `linreg` / `dist` / `sum`，不从 `regress` 算子转发）；v0.4.58 按复核修正了 `geig`：`A`、`B` 分别缩放（‖A‖/‖B‖ 极端的一般铅笔不再上溢或丢失特征向量），共轭对精确共轭；v0.4.59 完成了 `optim.linear.intlinprog`（新内核 milp，复用 lp 的两阶段单纯形；纯分支定界，根 LP 无界时先用目标 0 的可行性分支定界区分无界与不可行）；v0.4.60 完成了 `fit.poly.residue`（正向；极点按 roots 顺序、重复极点低次到高次的留数；非精确重极点簇照常返回但 `residues_resolved = false`）与 `fit.poly.deconv`（两输入长除法；前导 0、长度与补零约定）。v0.4.61 按复核修正了 `residue`：单极点的留数直接按 `N(p)/Π(p−p_g)^{m_g}` 求（每个留数都有分量相对精度），重构后置条件改为相对于被求和项的大小。v0.4.62 完成了 `control.lti.balreal`（按 MATLAB 当前文档输出 `[sysb,g,TL,TR]`；稳定 / 不稳定分离、不稳定与边界模态 g = Inf；要求最小实现，非最小报 `E.DOMAIN.NONMINIMAL_REALIZATION`；稳定 / 不稳定子空间放进 `kernels::schur`）。v0.4.63 按作者决定（2026-12-16）改用 MATLAB 约定：`intlinprog` 接受空 `intcon`（按 LP 求解）；`deconv` 保留 `u` 的前导 0，q、r 的长度同 MATLAB；`residue` 按 MATLAB `mpoles`（相对 1e-3）分组重极点并用 Laurent 展开求留数，删去 `residues_resolved`；一致性规则对留数按分量相对误差比较。v0.4.64 完成了 `control.lti.minreal`（保持 ss→ss、SISO tf/zpk→同类型、MIMO tf→ss；SVD Kalman 分解与零极点对消；输出 `U`/`removed`/`tolerance`；`tol` 缺省 sqrt(eps)、相对）与 `control.lti.d2c`（zoh/foh/tustin、预畸变、负实轴 / 零特征值报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`；连续输入报 `E.DOMAIN.NOT_DISCRETE`）。v0.4.65 完成了 `control.analysis.rlocus`（SISO 根轨迹；`roots` 为 c128 `[n,m]`，列对应增益；缺省 0 + 200 个系统尺度自适应对数增益，可选 `k`；不做 breakaway / asymptotes）与 `signal.rate.decimate`（MATLAB 缺省 Chebyshev I 8 阶、0.05 dB、0.8/r + 零相位 filtfilt + 每 r 点取一；r≥2；回显滤波器描述）。v0.4.66 完成了 `signal.design.ellip`（新内核 `ellipfn`：AGM 完全椭圆积分、theta 级数 Jacobi 椭圆函数、阶数方程与逆 sc；`ellipap` 原型 + 共用频率变换；`cutoff` = 通带边缘；导出 `stopband_edge` / `transition_ratio`；四种带型、数字 / 模拟，与 `cheby1` 对齐）。v0.4.67 完成了 `control.lti.lsim` 的 `initial` 形式（省略 `u` + `x0` = 零输入；`time.n` / `time.t_final` 给出网格；`lsim` 升 0.6.0）与 `control.lti.nichols`（SISO Nichols 数据；频点 / 求值 / 相位约定同 bode；`w` / `magnitude_db` / `phase_deg` / `h` / `critical_point`）。**v0.5 的 111 个目标已全部覆盖（111 / 111）。** v0.4.68 按发布前的复核修正了 `balreal` / `minreal` 的最小性判定（改用与尺度无关的可控性阶梯形）、`logm` 对接近 I 的实矩阵返回复数（`d2c` 因而在小采样周期下误报）、增广矩阵指数在 B 块主导时丢失 A（c2d / lsim / step 等共用）以及 `ctrb_obsv` 溢出时 panic。 大项（griddata、ode15s、bvp4c、pdepe）已推迟到 v0.5 之后（作者 2026-12-15）。
-2. 用只读规范的第二实现（`conformance/impls/python_scipy/`）检验规范是否足以定义行为；目前覆盖的算子与结果数字见 `conformance/README.md`，下一轮由作者决定。
-3. 一致性套件（9.4）：有数值规则的算子不低于全部算子的 30%（v0.4.17：24 / 37）。
-4. 发布：**v0.5.0 已发布（2026-12-16，作者同意）**：111 / 111 个目标、101 个算子，发布前复核见 v0.4.68。之后的版本号继续按 v0.5.x 草案递增；v0.5.1 给 `lsqnonlin` / `lsqcurvefit` 加上 `lb` / `ub`、活动集与投影 KKT 后置条件；v0.5.2 按稽核意见补上 Marquardt 列缩放、`x0`/`p0` 越界投影与 `lambda`（两算子 0.7.0）；v0.5.3 实现剂量-反应 / BMD 领域算子 `stats.doseresponse.bmd`（10.97，102 个算子）并按 v0.5.2 复核修掉收敛判据的残差尺度依赖；**v0.5.4 按 v0.5.3 复核修正 BMD-7 候选参数依赖 profile likelihood（`bmd` 0.6.0 → 0.7.0，加 `bmd_bmdl_fixed_target` 变异）与 `lsq` 大尺度无噪声回归（MINPACK 步长去掉 `.max(1.0)`、`η_s` 补入 `‖D_F x_F‖₂`，`lsq` 0.8.0 → 0.9.0）**。v0.5.5 完成 griddata 和 ode15s，v0.5.6 完成 bvp4c 和 pdepe。另按 12.2 的待办取得 BMDS 3.x 实际输出后补 golden 对照。
-5. 在有授权的机器上运行 `matlab/` 下的 golden 脚本；PyO3 与 C ABI 绑定（8.3）。
-6. 根据以上反馈修订，冻结 v1.0。
+1. 补齐错误码覆盖、修复补丁回放和已登记方法的验收（§9.4 CF-9、CF-10）。
+2. 定义多步计算的来源、单位与不确定度传播，建立独立绑定层套件（CF-12）。
+3. 用[第二实现](conformance/impls/python_scipy/)检验第三方能否依据契约独立实现算子。数值规则覆盖率的开发下限为 30%，当前数字见[套件说明](conformance/README.md)。
+
+独立参考仍待补充。BMD 需要 BMDS 3.x 或 pybmds 的实际输出。MATLAB 对照依赖有授权的运行环境。PyO3 与 C ABI 绑定见 §8.3。
+
+<a id="sec-12-3"></a>
 
 ### 12.3 目标算子清单与依赖
 
-本项目的目标是覆盖工程计算中最常用的约 100 个 MATLAB 函数（作者决定，v0.4.11）。逐元素运算、绘图、文件读写、字符串和数据结构不在其中，它们不需要 AEOI 的信任信息。清单是作者与 Claude 的判断，不是统计结果。2026-12-13 复查清单时发现漏了 pca 等常用函数：作者决定加入 13 个，目标由 102 个变为 115 个；2026-12-15 又把 griddata、ode15s、bvp4c、pdepe 四个大项推迟到 v0.5 之后，目标变为 111 个。其中 8 个是新算子（pca、分布函数、ttest、广义特征值 eig(A, B)、sqrtm / logm、residue、intlinprog、ellip），5 个是已有算子的选项（TG-1：skewness / kurtosis / mode、periodogram、initial、makima、fft2）。另有 10 个中等常用的函数（kmeans、anova1、movmean、medfilt1、sgolayfilt、tfestimate、lsqnonneg、H2 / H∞ 范数、interpn、integral3）留到 v0.5 之后再评估。随机算法（ga、particleswarm）、系统辨识、大规模稀疏方法与符号计算不收。v0.5 在 111 个全部完成后发布。
+v0.5.0 发布时覆盖 111 项。后续完成 griddata、ode15s、bvp4c 和 pdepe。下表仅统计 MATLAB 函数映射。领域算子 [BMD](profiles/10.97-bmd.md) 单独计入算子总数，故全库比下表多一个算子。原始取舍与候选见[设计记录](roadmap/design-notes.md)。
 
 完整清单在 [`roadmap/layers.md`](roadmap/layers.md)（由唯一来源 `roadmap/targets.py` 生成）：每个 MATLAB 函数对应的 AEOI 算子、状态、依赖的共享内核（11.5）与依赖层，以及依赖图：[`roadmap/deps.md`](roadmap/deps.md) 按类别分成 7 张图，每张画出该类已完成的算子调用了哪些内核与算子（算子与内核用不同形状和颜色区分），`roadmap/deps.mmd` 只画内核之间的依赖。实现按依赖层自底向上。
 
@@ -973,38 +1123,22 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 115 个 MATLAB 函�
 | 统计 | 12 | 12 |
 | 合计 | 115 | 115（100%） |
 
-**v0.5 之后（作者 2026-12-15 记录）**
+完整统计见[生成的分类汇总](roadmap/summary.md)。
 
-- **v0.5 发布后**：已完成 griddata（二维散点）和 ode15s（刚性显式形式 ODE）。bvp4c 采用三阶段 Lobatto 配置，pdepe 采用有限体积并复用 ode15s 的刚性内核。当前共覆盖 115 项。历史发布范围保持 111 项。
-
-**候选：剂量-反应 / BMD**（不在 v0.5 的 111 个目标内；**v0.5.3 已实现**，见 10.97）
-
-- **剂量-反应建模与基准剂量（BMD）**，建议做成一个领域算子（暂名 `stats.doseresponse.bmd`），不拆成单个模型。
-  - 来源：毒理学与组学的 BMD 分析（EPA BMDS、NTP 流程；fastbmdR 是一个 R 实现，github.com/jessica-ewald/fastbmdR，MIT）。
-  - 候选模型：Exp2、Exp3、Exp4、Exp5、Poly2、Lin、Power、Hill。单个模型的拟合用现有的 `fit.nonlinear.lsqcurvefit` 已经能做；这个算子的价值在整条流程：拟合全部候选模型、lack-of-fit 检验、按 AIC 选模型、按 BMR 定义求 BMD，并用 profile likelihood 求 BMDL / BMDU。
-  - 不放进 v0.5 目标的原因：这是领域专用模型，MATLAB 核心里没有对应函数；拆成 8 个算子粒度不对。
-  - 适合 AEOI 的原因：收敛与否、区间宽度、BMD 是否超出剂量范围、候选模型之间的差距，都直接影响监管结论，正是收据和后置条件要表达的东西。
-  - 实现要点（2026-12-15 读 fastbmdR 源码时记下）：
-    - golden 按 EPA BMDS 3.x 的定义；fastbmdR 只作交叉核对（它在初值、约束、lack-of-fit 检验上各有自己的选择）。2026-12-18 查证：BMDS 3.x / pybmds 在本机装不起来，因此 golden 是独立的 Python/SciPy 复算，不是 BMDS 实际输出；取得 BMDS 输出后补对照。
-    - 复用 lsqnonlin / lsqcurvefit 内核（RI-1）。
-    - 把 fastbmdR 里静默吞掉的失败都变成明确的警告或错误码：初值不可算、拟合不收敛、BMD 无正根，以及用 9999 表示失败的做法。
-    - 不要把 AIC 先舍入再比较。
-    - 各模型的 lack-of-fit 检验要统一口径。
-    - 把 BMR 的定义（对照均值 ± k·SD、模型值、分位数）回显在结果里（O-1）。
-  - **前置条件（v0.5.1 / v0.5.2 已完成）**：给 `optim.lsq.lsqnonlin` 与 `fit.nonlinear.lsqcurvefit` 加边界约束 `lb` / `ub`；内核 `kernels::lsq` 加投影 Levenberg–Marquardt + 活动集、Marquardt 列缩放、`x0`/`p0` 越界投影、`lambda` 乘子与投影 KKT 后置条件。
-  - **v0.5.3 已完成**：`stats.doseresponse.bmd`（10.97）——连续终点 8 个 BMDS 受限单调模型、正态等方差 MLE、LOF χ²、全参数 AIC 选模、BMDS + fastbmdR 两套 BMR、BMD 正根、单侧 profile likelihood BMDL/BMDU；复用 `kernels::lsq`，新增共享内核 `kernels::bmd`（第 44 个内核）。**BMDS 3.x / pybmds 在本机装不起来**：golden 是独立 Python/SciPy 复算，不是 BMDS 实际输出，已在 10.97 / parity 如实写明；取得 BMDS 输出后应补对照。fastbmdR 只作 BMR 约定与源码交叉核对。
-  - 其他内核已具备：F / t / χ² 分布（`kernels::dist`）、求根（`bracket`）、线性回归（`kernels::linreg`）、表达式语言；另新增共享内核 `kernels::bmd`（8 个受限模型的拟合 / LOF / AIC / BMD 根 / profile likelihood）。BMD 与推迟的 ode15s、pdepe、bvp4c、griddata 没有共用的内核，它们带不带进 v0.5 不影响 BMD。
+<a id="sec-13"></a>
 
 ## 13. Changelog
 
 见 [`CHANGELOG.md`](CHANGELOG.md)。
 
+<a id="files"></a>
+
 ## 附录 A：文件清单
 
 ```
-spec-src.md / spec-v0.4.md     核心规范（第 0 – 9、12 章）；scripts/build_spec.py 由源稿生成，并检查 profiles/ 里的链接
+spec-src.md / spec-v0.4.md     核心规范与算子索引；scripts/build_spec.py 由源稿生成，并检查 profiles/ 里的链接
 profiles/10.NN-<op>.md         算子契约（第 10 章，规范性）
-docs/reference-impl.md         参考实现说明（8.2 – 8.5、第 11 章，含 RI-1 – RI-3）
+docs/reference-impl.md         参考实现说明（第 11 章，含 RI-1 – RI-3）
 CHANGELOG.md                   改动历史（原第 13 章）与已解决的开放问题
 roadmap/                       目标函数与内核清单、依赖层（12.3）
 schemas/                       common / manifest / envelope / error（/0.4）

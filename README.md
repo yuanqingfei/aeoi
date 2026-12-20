@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-[v1.0 开发路线](roadmap/v1.md)
+[规范导读](spec-v0.4.md) · [算子契约索引](spec-v0.4.md#sec-10) · [v1.0 开发路线](roadmap/v1.md)
 
 AEOI 是面向 AI Agent 的工程计算接口规范（v0.5.8-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
