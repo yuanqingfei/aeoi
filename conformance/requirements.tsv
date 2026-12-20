@@ -177,9 +177,9 @@ id	digest	mode	evidence
 3.14/MS-4/1	84498ad340036b28fccd	manual	构造边界输入与反例，核对 schema、算子和绑定结果，验收点  会改变缺省请求的 `output_hash`，MUST 按 G-1“改变默认值导致结果变化”处理；删除方法也按 G-1 处理，因为已有请求可能用 `requ
 3.14/MS-5/1	ef58fbf8d377cd40b18b	manual	构造边界输入与反例，核对 schema、算子和绑定结果，验收点  > `approximate`，所用方法的类 MUST 不低于它）与 `backend_library_in`（库名数组，所用方法的 `backend.li
 3.14/MS-5/2	ef58fbf8d377cd40b18b	manual	构造边界输入与反例，核对 schema、算子和绑定结果，验收点 所用方法的 `backend.library` MUST 属于其中，用来表达“只用这个经过审计的库”）。
-3.14/MS-6/1	f941253218440f830655	gap	待补全方法选择与补丁回放
-3.14/MS-6/2	f941253218440f830655	gap	待补全方法选择与补丁回放
-3.14/MS-7/1	b685de4b405cb6df6029	gap	待补全方法选择与补丁回放
+3.14/MS-6/1	f941253218440f830655	auto	conformance/method_cases.py#method rejection lists available methods
+3.14/MS-6/2	f941253218440f830655	auto	conformance/aeoi_conformance.py#hard constraint not honoured
+3.14/MS-7/1	b685de4b405cb6df6029	auto	conformance/method_cases.py#method_selection echoes policy
 3.14/MS-8/1	f0855b7b72cfa6969746	manual	构造边界输入与反例，核对 schema、算子和绑定结果，验收点 E.VALIDATION.SCHEMA`。实现 MUST NOT 为了兼容而忽略 `method_policy`：硬约束被静默忽略比报错更危险。
 3.14/MS-9/1	16b3f95cb2b0292cad90	manual	构造边界输入与反例，核对 schema、算子和绑定结果，验收点 `method_selection` 时，重放 MUST 以 `exec.method_policy = {"require": [<used>]}` 重新运
 3.14/MS-10/1	2b0a9568576ae8c58883	manual	构造边界输入与反例，核对 schema、算子和绑定结果，验收点 ）。合并后候选集为空时按 MS-6 报错。请求 MUST NOT 能放宽宿主策略。宿主策略由绑定层在调用算子前合并进 `exec.method_policy`
@@ -332,11 +332,11 @@ id	digest	mode	evidence
 9.4/CF-8/1	c7185da43d5fc4df8d22	auto	conformance/aeoi_conformance.py#every emitted E./W. code
 9.4/CF-8/2	ecc0970102c69611e158	auto	conformance/aeoi_conformance.py#receipt claim equals
 9.4/CF-8/3	4344605bcea6825920ac	auto	conformance/aeoi_conformance.py#receipt.method.id is a registered method
-9.4/CF-9/1	b868fb99b6864eff634f	gap	待核对逐算子错误触发清单
+9.4/CF-9/1	b868fb99b6864eff634f	gap	部分覆盖，逐项见错误清单。未触发的声明须补反例或审核声明范围
 9.4/CF-9/2	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#passes validation [CF-9]
 9.4/CF-9/3	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#yields refinement_consistent
-9.4/CF-10/1	b664e2b3ac027d51615d	gap	待补全方法选择与补丁回放
-9.4/CF-10/2	b664e2b3ac027d51615d	gap	待补全方法选择与补丁回放
+9.4/CF-10/1	b664e2b3ac027d51615d	auto	conformance/method_cases.py#for mid in entries:
+9.4/CF-10/2	b664e2b3ac027d51615d	gap	运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage
 9.4/CF-11/1	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告，验收点 nd.routine` 里，就算同源。因此实现 MUST 在 `backend` 里如实写出数值核心所用的库例程；所用内核与数值库及其版本。同源的参考值只能证
 9.4/CF-11/2	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告，验收点 能证明套件可移植，不能证明实现可替换，所以声明 MUST 把“同源通过”和“独立通过”（mpmath、解析解，V-1 ②）分开列出。
 9.4/CF-11a/1	9fe2b5c2e5ea07b6b59a	auto	conformance/tests/test_suite_identity.py#test_component_sensitivity

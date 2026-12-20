@@ -18,6 +18,9 @@ REF = os.path.join(ROOT, "rust", "target", "release", "aeoi-mcp")
 # proxy mutants over the reference implementation (rules_control.py): needle that must appear among the failed
 # checks, or None for an equivalent answer that must pass on every case
 PROXY_EXPECT = {
+    "selection_lie": ("control.math.lyap", "method_selection echoes policy"),
+    "policy_missing": ("control.math.lyap", "method_selection echoes policy"),
+    "broken_patch": ("control.math.lyap", "applies as a JSON Patch"),
     "pz_pole_wrong": ("control.lti.poles_zeros", "poles: matched set"),
     "pz_reordered": ("control.lti.poles_zeros", None),
     "bode_mag_wrong": ("control.lti.bode", "magnitude"),

@@ -1464,7 +1464,19 @@ def m_nichols_critical_wrong(r):         # wrong critical point
         cp["phase_deg"] = -170.0
 
 
+def m_selection_lie(r, env):
+    if "method_selection" in env["receipt"]:
+        env["receipt"]["method_selection"]["used"] = "wrong"
+
+
+def m_policy_missing(r, env):
+    env["receipt"].pop("method_selection", None)
+
+
 MUTANTS = {
+    "selection_lie": ("control.math.lyap", m_selection_lie),
+    "policy_missing": ("control.math.lyap", m_policy_missing),
+    "broken_patch": ("control.math.lyap", None),
     "pz_pole_wrong": ("control.lti.poles_zeros", m_pz_pole_wrong),
     "pz_reordered": ("control.lti.poles_zeros", m_pz_reordered),
     "bode_mag_wrong": ("control.lti.bode", m_bode_mag_wrong),
@@ -1694,6 +1706,13 @@ def rewrite(line, op, f):
         return line
     res = msg.get("result") if isinstance(msg, dict) else None
     env = res.get("structuredContent") if isinstance(res, dict) else None
+    if f is None:
+        if isinstance(env, dict) and (env.get("operator") or {}).get("id") == op:
+            for remedy in (env.get("error") or {}).get("remediation", []):
+                if remedy["kind"] == "modify_input":
+                    remedy["patch"] = [{"op": "remove", "path": "/missing"}]
+                    return json.dumps(msg, ensure_ascii=False) + "\n"
+        return line
     if not (isinstance(env, dict) and env.get("status") in ("ok", "ok_with_warnings") and (env.get("operator") or {}).get("id") == op):
         return line
     f(env["result"], env) if f.__code__.co_argcount == 2 else f(env["result"])

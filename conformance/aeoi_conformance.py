@@ -33,6 +33,7 @@ import rules_numeric as RN  # noqa: E402
 
 import suite_identity as SI  # noqa: E402
 
+import method_cases as methods
 from remediation import apply_json_patch
 from error_coverage import inventory
 
@@ -335,6 +336,11 @@ def judge(case, env, is_error, manifest, validators, call):
     if env["status"] == "error":
         check_remediations(add, case, env, call, manifest, validators)
     exp_err = case.get("expected_error")
+    if case.get("_negative"):
+        add("hard constraint not honoured [CF-10]", env["status"] == "error" and
+            env["error"]["code"] == exp_err, str(case["_negative"]))
+        if env.get("error"):
+            methods.check_rejection(add, env["error"], manifest)
     if exp_err:
         add(f"expected error {exp_err}  [CF-4]", env["status"] == "error" and env["error"]["code"] == exp_err,
             f"got status={env['status']} code={(env.get('error') or {}).get('code')}")
@@ -349,6 +355,7 @@ def judge(case, env, is_error, manifest, validators, call):
         oe = sorted(validators["output"].iter_errors(env["result"]), key=lambda e: list(e.path))
         add("result validates against the output schema  [CF-8]", not oe, "; ".join(e.message[:80] for e in oe[:2]))
     rc = env.get("receipt") or {}
+    methods.check_selection(add, case, rc, manifest)
     # fingerprints recomputed by the runner (CF-4: request fingerprint must be identical across implementations)
     if not H.has_unsupported_arrays(case["request"]):
         ih = H.input_hash(case["request"], manifest.get("input_schema")); rfp = H.request_fingerprint(manifest["id"], manifest["version"], ih)
@@ -473,7 +480,18 @@ def main():
             return envelope_of(resp)
         return call
 
-    for c in cases:
+    registrations = {}
+    for op, m in manifests.items():
+        if op in ref_problems:
+            continue
+        try:
+            registrations[op] = methods.registered(m)
+        except ValueError as e:
+            ref_problems[op] = str(e)
+    # Materialize before execution so a previous replay never leaks into a variant.
+    trials = list(methods.variants(cases, registrations))
+    derivatives = {c["_id"]: c for c in trials}
+    for c in cases + trials:
         op = c["operator"]
         if op not in by_id:
             results.append({"case_id": c["_id"], "operator": op, "engine": c["_engine"], "result": "skip", "detail": "operator not implemented by the implementation"}); continue
@@ -483,12 +501,13 @@ def main():
             results.append({"case_id": c["_id"], "operator": op, "engine": c["_engine"], "result": "fail", "detail": ref_problems[op]}); continue
         call = make_call(op)
         env, is_err, prob = call(c["request"])
-        if env is not None and env.get("status") in ("ok", "ok_with_warnings") and "expected" in c:
+        if "_parent" not in c and env is not None and env.get("status") in ("ok", "ok_with_warnings") and "expected" in c:
             ok_envs.setdefault(op, []).append((c, env))
         if env is None:
             results.append({"case_id": c["_id"], "operator": op, "engine": c["_engine"], "result": "fail", "detail": prob}); continue
         try:
-            checks = judge(c, env, is_err, manifests[op], validators[op], call)
+            effective = registrations[op][c["_required"]] if "_required" in c else manifests[op]
+            checks = judge(c, env, is_err, effective, validators[op], call)
         except Exception as e:                                             # a malformed envelope must be a failure, not a crash
             checks = [("envelope could be judged", False, None, None, f"{type(e).__name__}: {e}")]
             nf = nonfinite_outside(manifests[op], env.get("result")) if isinstance(env, dict) else []
@@ -510,19 +529,6 @@ def main():
                         "max_error": max(errs) if errs else None, "tolerance": next((x[3] for x in checks if x[3]), None),
                         "failed_checks": [{"check": x[0], "detail": x[4]} for x in failed],
                         "detail": "no numeric comparison rule for this operator" if res == "skip" else ""})
-
-    # CF-10 (what can run today): a hard method constraint that cannot be met must never succeed (MS-6, MS-8)
-    for op, m in manifests.items():
-        base = next((c for c in cases if c["operator"] == op and "expected" in c), None)
-        if not base:
-            continue
-        req = json.loads(json.dumps(base["request"])); req.setdefault("exec", {})["method_policy"] = {"require": ["conformance:unregistered:method"]}
-        env, _, prob = make_call(op)(req)
-        ok = env is not None and env["status"] == "error" and env["error"]["code"] in ("E.VALIDATION.SCHEMA", "E.VALIDATION.METHOD_UNAVAILABLE")
-        results.append({"case_id": SI.derived_id("method-policy", base, "unregistered-require"), "parent_id": base["_id"], "operator": op, "engine": "conformance", "result": "pass" if ok else "fail",
-                        "detail": "" if ok else f"hard constraint not honoured: {prob or (env or {}).get('status')}"})
-        if m["receipt"].get("alternatives"):
-            notes.add(f"{op}: manifest declares alternatives; per-method runs (CF-10) are not implemented")
 
     # CF-2 / H-1 (v0.4.27, closed Q24): default values. Derived from the golden cases, not stored: for each top-level
     # input field with a default in the SUITE's input schema (examples/<op>/input.schema.json, not the implementation's
@@ -579,6 +585,12 @@ def main():
     SI.unique(results)
     originals = {c["_id"]: c for c in cases}
     for row in results:
+        if row["case_id"] in derivatives:
+            trial = derivatives[row["case_id"]]
+            row["parent_id"] = trial["_parent"]
+            row["group"] = "require" if "_required" in trial else "method-policy"
+            row["requested_method"] = trial.get("_required")
+            row["policy"] = trial["request"]["exec"]["method_policy"]
         original = originals[row.get("parent_id", row["case_id"])]
         op = row["operator"]
         row["reference_version"] = original["operator_version"]
@@ -593,11 +605,12 @@ def main():
         if x["engine"] == "conformance":
             key = (x["operator"], manifests[x["operator"]]["version"], x.get("group", "method-policy"))
         else:
-            key = (x["operator"], manifests.get(x["operator"], {}).get("version"), next((y.get("method") for y in results if y["operator"] == x["operator"] and y.get("method")), None))
+            default = manifests.get(x["operator"], {}).get("receipt", {}).get("method_id")
+            key = (x["operator"], x["operator_version"], x.get("requested_method") or default)
         g = groups.setdefault(key, {"pass": 0, "pass_with_deviation": 0, "fail": 0, "skip": 0, "by_engine": {}})
         g[x["result"]] += 1
         if x["engine"] != "conformance" and x["result"] in ("pass", "pass_with_deviation"):
-            be = manifests.get(x["operator"], {}).get("backend", {})
+            be = registrations[x["operator"]][key[2]]["backend"]
             e = g["by_engine"].setdefault(x.get("reference_engine") or x["engine"], {"n": 0, "same_backend": False})
             e["n"] += 1
             e["same_backend"] = e["same_backend"] or same_backend(x.get("engine_detail") or x["engine"], be)
@@ -605,6 +618,7 @@ def main():
               "impl": {"command": a.impl, "serverInfo": info, "form": "wire"},
               "results": [{"operator": k[0], "version": k[1], "method": k[2], **v} for k, v in groups.items()],
               "error_coverage": inventory(contracts, cases, results, manifests),
+              "method_coverage": list(methods.coverage(registrations, cases, results)),
               "known_deviations": list(deviations.values()), "notes": sorted(notes), "cases": results}
     if a.report:
         json.dump(report, open(a.report, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -9,6 +9,7 @@ from aeoi_conformance import check_remediations
 from domain_cases import EXCEPTIONS, fixtures
 from error_coverage import inventory
 from suite_identity import ROOT, load_cases
+from method_cases import registered, variants, check_selection, check_rejection
 
 
 class Patches(unittest.TestCase):
@@ -54,6 +55,45 @@ class Patches(unittest.TestCase):
                 if row["code"].startswith("E.DOMAIN.") and not row["expected"]}
         self.assertEqual(gaps, set(EXCEPTIONS))
         self.assertTrue(all(reason.strip() for reason in EXCEPTIONS.values()))
+
+
+class Methods(unittest.TestCase):
+    def setUp(self):
+        self.alt = dict(method_id="two", backend=dict(routine="r2", library="b"))
+        self.manifest = dict(receipt=dict(method_id="one", alternatives=[self.alt]),
+                             backend=dict(routine="r1", library="a"))
+        self.entries = registered(self.manifest)
+        self.base = dict(_id="parent", operator="op", expected={}, request={"exec": {"request_id": "x"}})
+
+    def test_every_case_every_method(self):
+        failed = dict(_id="bad", operator="op", expected_error="E.VALIDATION.SHAPE", request={})
+        rows = list(variants([self.base, failed], {"op": self.entries}))
+        self.assertEqual(len({c["_id"] for c in rows}), 6)
+        self.assertEqual({c["_negative"] for c in rows if "_negative" in c},
+                         {"unregistered-require", "unsatisfiable"})
+        for parent in ("bad", "parent"):
+            self.assertEqual({c["_required"] for c in rows if c["_parent"] == parent and "_required" in c},
+                             {"one", "two"})
+        self.assertEqual(self.base["request"], {"exec": {"request_id": "x"}})
+        self.alt["method_id"] = "one"
+        with self.assertRaises(ValueError):
+            registered(self.manifest)
+
+    def test_alternative_receipt(self):
+        case = next(c for c in variants([self.base], {"op": self.entries}) if c.get("_required") == "two")
+        receipt = dict(method=dict(id="two", routine="r2"), method_selection=dict(used="two", policy={"require": ["two"]}))
+        failures = []
+        def add(name, ok, detail):
+            if not ok:
+                failures.append(name)
+        check_selection(add, case, receipt, self.entries["two"])
+        self.assertFalse(failures)
+        receipt["method_selection"]["used"] = "one"
+        receipt["method"]["routine"] = "r1"
+        check_selection(add, case, receipt, self.entries["two"])
+        self.assertEqual(len(failures), 2)
+        check_rejection(add, {"details": {}}, self.manifest)
+        self.assertEqual(len(failures), 4)
 
 
 if __name__ == "__main__":
