@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.6.1-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.6.2-draft
 
-> 状态：v0.6.1-draft（v0.5.0 之后的草案）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.6.2-draft（v0.5.0 之后的草案）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
@@ -970,7 +970,13 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
     "known_deviations": [] }
   ```
 - CF-11a **套件指纹。** suite_hash MUST 绑定套件版本、所选参考数据与相对路径、比较规则与容差、派生逻辑、兼容清单、公共 schema 及所选算子的 manifest 和输入输出 schema。报告分别列出 dataset_hash、rules_hash、schema_hash 和独立的 deviations_hash。每例记录参考版本、套件契约版本与实际被测版本（未提供时为 null），派生例记录 parent_id。存储目录不能单独证明参考方法或精度。
-- CF-12 **绑定层一致性。** 另立套件，不属于算子实现。检验：函数声明由 manifest 与 input schema 生成且有损映射可见（8.4）；F-5(c) 的来源核对与 `UNGROUNDED_INPUT`；F-7 的 `convention` 回显；F-8 与 K-6（系统不抽样）；AL-1 – AL-3；MS-10、MS-11 的策略合并。本节不展开。
+- CF-12 **绑定层一致性。** 另立套件，不属于算子实现。检验：函数声明由 manifest 与 input schema 生成且有损映射可见（8.4）；F-5(c) 的来源核对与 `UNGROUNDED_INPUT`；F-7 的 `convention` 回显；F-8 与 K-6（系统不抽样）；AL-1 – AL-3；MS-10、MS-11 的策略合并。
+
+[CF-12/1 绑定层套件](conformance/binding/README.md)通过 JSON Lines 适配器观察实际绑定。离线运行使用固定输入，核对两种提供商的声明、选组与增量加载、引文与补丁回放、默认值回显、结果视图、方法策略和回合预算。每组同时运行一项反例。报告记录套件指纹、适配器指纹及各组结果。任一组失败或未能识别反例，整次运行失败。
+
+当缺少整个 `_user_quote` 对象时，修复补丁用 `add` 创建对象。父对象存在而字段缺失时在对象内新增字段。仅在目标字段存在时使用 `replace`。方法策略求交产生空集合时按 MS-6 处理，避免把内部空集合当作调用方传入的非法数组。仅一个回合时，该回合也是最后一回合。
+
+脚本演练和真实模型端到端评测分别标记为 `rehearsal` 和 `live`。真实评测记录提供商、模型、题目指纹、完成状态和逐题结果，配额中断或服务错误记为未完成。两者与离线一致性分开发布，不合并为算子通过率。
 
 <a id="sec-10"></a>
 
@@ -1155,10 +1161,10 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 至 v0.5.9 已收紧抽查声明，增加套件指纹、追踪矩阵、补丁回放与逐方法执行。v0.5.10 补充配置方程病态诊断、严格抛物性检查和空间网格加密比较。v0.6.0 提供可重放的字段依赖与可信度传播。v0.6.1 在 BMD、PDEPE、LQR 和 step 中引入可选单位声明、组合换算和五类不确定度记录。下一阶段的工作如下。
+[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 至 v0.5.9 已收紧抽查声明，增加套件指纹、追踪矩阵、补丁回放与逐方法执行。v0.5.10 补充配置方程病态诊断、严格抛物性检查和空间网格加密比较。v0.6.0 提供可重放的字段依赖与可信度传播。v0.6.1 在 BMD、PDEPE、LQR 和 step 中引入可选单位声明、组合换算和五类不确定度记录。v0.6.2 已实现独立的 CF-12 绑定层套件。下一阶段的工作如下。
 
 1. 按[错误清单](reports/error-coverage.tsv)复核例外，补非领域触发用例及缺失的数值比较规则。
-2. 按 v0.6.2 计划建立独立绑定层套件（CF-12）。
+2. 按 v0.7.0 计划提供第三方 SDK 示例与能力协商，扩展跨实现验证。
 3. 用[第二实现](conformance/impls/python_scipy/)检验第三方能否依据契约独立实现算子。数值规则覆盖率的开发下限为 30%，当前数字见[套件说明](conformance/README.md)。
 
 独立参考仍待补充。BMD 需要 BMDS 3.x 或 pybmds 的实际输出。MATLAB 对照依赖有授权的运行环境。PyO3 与 C ABI 绑定见 §8.3。

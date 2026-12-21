@@ -205,7 +205,7 @@ pub async fn run_task(provider: &dyn Provider, bridge: &Bridge, task: &Value, ma
     let mut nudges = 0;
     for step in 1..=max_steps {
         let remaining = max_steps - step + 1;
-        let last = max_steps >= 2 && remaining == 1;
+        let last = remaining == 1;
         if max_steps >= 3 && remaining == 2 {
             hist.push(Msg::user(&format!("{}还剩 2 个回合（含这一回合）。如果设计已经可以交，现在就调用 {SUBMIT}；下一回合是最后一回合，只能提交。", aeoi_bridge::llm::NUDGE_PREFIX)));
             run.budget_notices += 1;
@@ -269,6 +269,10 @@ pub async fn run_task(provider: &dyn Provider, bridge: &Bridge, task: &Value, ma
                 run.stopped = "submitted".into();
                 on_turn(&run);
                 return run;
+            }
+            if last {
+                // A provider can return a tool outside the offered final-turn set.
+                continue;
             }
             let (env, ms) = bridge.call_grounded(&c.name, &c.args, Some(&prompt));
             let err = is_error(&env);

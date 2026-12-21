@@ -99,3 +99,38 @@ jobs:
           name: conformance-report
           path: conformance-report.json
           if-no-files-found: ignore
+
+  binding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: cf12
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build CF-12 adapter and evaluation harness
+        working-directory: rust
+        run: cargo build --locked --release -p aeoi-web --example cf12 --bin aeoi-web
+      - name: Check binding without network providers
+        run: python3 -I conformance/binding/run.py --adapter rust/target/release/examples/cf12 --report binding-offline.json
+      - name: Rehearse end-to-end scenarios with scripted replies
+        run: python3 -I conformance/binding/model.py --web rust/target/release/aeoi-web --rehearse --report binding-rehearsal.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: binding-offline
+          path: binding-offline.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: binding-rehearsal
+          path: binding-rehearsal.json
+          if-no-files-found: warn
