@@ -2351,7 +2351,7 @@ pde=man(PDE,"One-dimensional parabolic PDE","求解一维标量抛物型方程 c
  [{"type":"textbook","cite":"R. J. LeVeque, Finite Volume Methods for Hyperbolic Problems, Cambridge University Press, 2002, Ch. 17"},
   {"type":"paper","cite":"L. F. Shampine, M. W. Reichelt, The MATLAB ODE Suite, SIAM J. Sci. Comput. 18, 1997","doi":"10.1137/S1064827594276424"}],
  "parabolic::Mesh + stiff::bdf","T4",{"max_steps":20000,"max_nodes":101,"max_times":501,"tolerance_consistency_factor":100},
- ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.STEP_SIZE_TOO_SMALL","E.RESOURCE.COMPUTE_LIMIT"],
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.DOMAIN.NON_PARABOLIC","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.STEP_SIZE_TOO_SMALL","E.RESOURCE.COMPUTE_LIMIT"],
  [],sparse={},ver=V53,backend=BACK_NUM("kernels::parabolic + stiff::bdf"))
 pde_num={"type":"number"}
 pde_expr={"type":"string","minLength":1,"maxLength":10000}
@@ -2984,6 +2984,7 @@ for op,(m,i,o) in ALL_OPS.items():
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])
+    if op == PDE: m["version"]=_bump_minor_reset(m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

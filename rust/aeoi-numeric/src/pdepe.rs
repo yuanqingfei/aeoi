@@ -37,7 +37,14 @@ impl Problem {
         u
     }
 
-    fn system(&self, t: f64, y: &[f64], out: &mut [f64], jac: bool) -> bool {
+    fn system(
+        &self,
+        t: f64,
+        y: &[f64],
+        out: &mut [f64],
+        jac: bool,
+        invalid: &std::cell::Cell<Option<(f64, f64, f64)>>,
+    ) -> bool {
         let v = self.values(t, y);
         if !v.iter().all(|z| z.is_finite()) {
             return false;
@@ -59,8 +66,18 @@ impl Problem {
                 Field::Right => 4,
             };
             let e = &self.fields[k];
-            if jac {
+            let flux = k == 1;
+            if jac || flux {
                 let (f, g) = eval_grad(e, &vars, &seed, 2);
+                if flux && f.is_finite() {
+                    if !g[1].is_finite() {
+                        return [f64::NAN; 3];
+                    }
+                    if g[1] <= 0. {
+                        invalid.set(Some((x, t, g[1])));
+                        return [f64::NAN; 3];
+                    }
+                }
                 [f, g[0], g[1]]
             } else {
                 [eval(e, &vars), 0., 0.]
@@ -189,9 +206,10 @@ impl Operator for Pdepe {
         let n = y0.len();
         let nt = p.times.len();
         let solve = |factor: f64| {
-            stiff::bdf(
-                &mut |t, y, out| p.system(t, y, out, false),
-                &mut |t, y, out| p.system(t, y, out, true),
+            let invalid = std::cell::Cell::new(None);
+            let integrated = stiff::bdf(
+                &mut |t, y, out| p.system(t, y, out, false, &invalid),
+                &mut |t, y, out| p.system(t, y, out, true, &invalid),
                 n,
                 y0,
                 p.times[0],
@@ -203,8 +221,19 @@ impl Operator for Pdepe {
                 None,
                 self.meta.manifest["limits"]["max_steps"].as_u64().unwrap() as usize,
                 &|| ctx.check(),
-            )
-            .map_err(|f| match f {
+            );
+            if let Some((x, t, d)) = invalid.get() {
+                return Err(OpError::new(
+                    "E.DOMAIN.NON_PARABOLIC",
+                    "内部面通量对梯度的导数非正，超出严格抛物型范围。",
+                    "请核对通量符号和扩散系数。",
+                )
+                .path("/f")
+                .detail("x", json!(x))
+                .detail("t", json!(t))
+                .detail("df_dux", json!(d)));
+            }
+            integrated.map_err(|f| match f {
                 Fail::Cancelled(e) => e,
                 Fail::StepLimit { .. } => OpError::new(
                     "E.RESOURCE.COMPUTE_LIMIT",
@@ -279,7 +308,7 @@ mod tests {
         // At u=1 the spherical origin has divergence 6*(u1-u0).
         // The outer half-cell has volume (2^3-1.5^3)/3 = 37/24.
         let mut j = [0.; 9];
-        assert!(p.system(0., &p.initial, &mut j, true));
+        assert!(p.system(0., &p.initial, &mut j, true, &std::cell::Cell::new(None)));
         assert_eq!(j[..3], [-2.75, 3., 0.]);
         assert!((j[7] - 27. / 37.).abs() < 1e-14);
         assert!((j[8] - (0.25 - 51. / 37.)).abs() < 1e-14);

@@ -26,8 +26,13 @@ def case(family, req, expected=None, error=None):
         doc["expected_error"] = error
     else:
         doc["expected"] = {"u": expected.tolist()}
+    dest = OUT
+    if error == "E.DOMAIN.NON_PARABOLIC":
+        doc["operator_version"] = "0.8.0"
+        dest = OUT.parent / "0.8.0"
+        dest.mkdir(exist_ok=True)
     key = hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()[:12]
-    dump(OUT / f"{family}_{key}.json", doc)
+    dump(dest / f"{family}_{key}.json", doc)
 
 
 def reference(t, rhs, y0, linear=False):
@@ -70,6 +75,9 @@ def nonlinear(time, y):
 case("nonlinear_robin", q, np.column_stack((1+np.array(t), reference(t, nonlinear, np.ones(10)))))
 dump(EX / "request.robin.json", q)
 for name, changes, code in [
+        ("backward", dict(f="-ux", t=[0,0.01]), "DOMAIN.NON_PARABOLIC"),
+        ("degenerate", dict(f="0"), "DOMAIN.NON_PARABOLIC"),
+        ("sign_change", dict(f="(0.005-t)*ux", t=[0,0.01]), "DOMAIN.NON_PARABOLIC"),
         ("duplicate", dict(x=[0, 0.5, 0.5]), "VALIDATION.GRID"),
         ("time_order", dict(t=[1, 0]), "VALIDATION.GRID"),
         ("radial_origin", dict(m=2), "VALIDATION.RANGE"),

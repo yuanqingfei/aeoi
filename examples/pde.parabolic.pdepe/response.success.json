@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "pde.parabolic.pdepe",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -95,10 +95,10 @@
       ]
     },
     "method": "finite_volume_bdf",
-    "time_error_estimate": 1.345094897908794e-06,
+    "time_error_estimate": 1.345094897908794e-6,
     "n_steps": 46,
-    "rtol": 1e-06,
-    "atol": 1e-09
+    "rtol": 1e-6,
+    "atol": 1e-9
   },
   "trust": {
     "convergence": {
@@ -106,12 +106,12 @@
     },
     "residual": {
       "definition": "同一空间网格两次时间积分的最大绝对差及按 atol + rtol·|u| 归一化后的最大差",
-      "time_difference": 1.345094897908794e-06,
+      "time_difference": 1.345094897908794e-6,
       "time_scaled": 2.9670132154954265
     },
     "condition": {},
     "error_estimate": {
-      "time_abs": 1.345094897908794e-06,
+      "time_abs": 1.345094897908794e-6,
       "basis": "时间容差缩小十倍后重解，未估计空间离散误差。"
     },
     "checks": {
@@ -131,7 +131,7 @@
     "method": {
       "id": "aeoi:pdepe:finite-volume-bdf",
       "routine": "kernels::parabolic + stiff::bdf",
-      "provenance": "aeoi://operators/pde.parabolic.pdepe/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/pde.parabolic.pdepe/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -149,7 +149,7 @@
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic",
       "bound": {
-        "time_abs": 1.345094897908794e-06
+        "time_abs": 1.345094897908794e-6
       },
       "basis": "时间容差缩小十倍后重解，未估计空间离散误差。"
     },
@@ -172,11 +172,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:956e6e0cd38756c3b5485f4e6331b1b7d265d0eb2c1c1efc9b58499d30b391ef",
-      "result": "sha256:ab640496fd57f098def2e4688d3dc327a504ce013cdf15c10a8b1fcf45ebe9f2",
+      "request": "sha256:11e600ce6604458ce54472fee39e5453b0275e5bff5183ddf5a93ea8a6f1bf80",
+      "result": "sha256:d1cfcce985eff9f15590092c83e67ebe0cf81d4de6e52277e84d9f6fa522f565",
       "output_hash": "sha256:46afe5a0cdc2ab9b4a04d8c8b8652f6067cb9a57115a6fbd8d385ff096c9fcf1",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -209,6 +209,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.45297000000000004
+    "wall_ms": 0.495464
   }
 }

@@ -1,0 +1,42 @@
+{
+  "spec": "aeoi/0.4",
+  "operator": "pde.parabolic.pdepe",
+  "operator_version": "0.8.0",
+  "case_family": "backward",
+  "request": {
+    "x": [
+      0.0,
+      0.1,
+      0.2,
+      0.30000000000000004,
+      0.4,
+      0.5,
+      0.6000000000000001,
+      0.7000000000000001,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "t": [
+      0,
+      0.01
+    ],
+    "c": "1",
+    "f": "-ux",
+    "s": "0",
+    "initial": "sin(pi*x)",
+    "left": {
+      "kind": "value",
+      "expr": "0"
+    },
+    "right": {
+      "kind": "value",
+      "expr": "0"
+    }
+  },
+  "reference_env": {
+    "engine": "SciPy Radau / mpmath",
+    "dps": 60
+  },
+  "expected_error": "E.DOMAIN.NON_PARABOLIC"
+}

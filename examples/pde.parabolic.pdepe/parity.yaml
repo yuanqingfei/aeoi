@@ -3,6 +3,7 @@ references:
   - {engine: python, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_pdepe.py,
      golden_store: "golden/mpmath/pde.parabolic.pdepe/0.6.0/*.json",
      note: "SciPy Radau on the specified mesh, plus mpmath 60-digit matrix exponential for linear systems"}
+  - {engine: python, role: dev_reference, status: active, generator: scripts/golden/gen_golden_pdepe.py, golden_store: "golden/mpmath/pde.parabolic.pdepe/0.8.0/*.json", note: "Strict parabolicity diagnostics"}
 runner: "cargo test --release -p aeoi-numeric --test parity_pdepe"
 tolerance_class: T4
 compare:
@@ -10,4 +11,4 @@ compare:
 conformance_compare:
   u: "shape [nt,nx], absolute error <= 1e-5, initial values within 1e-12"
   conservation: "insulated radial weighted mass drift <= 1e-10"
-case_families: [heat, insulated_m0, insulated_m1, insulated_m2, nonlinear_robin, duplicate, time_order, radial_origin, incompatible, unknown, zero_c]
+case_families: [heat, insulated_m0, insulated_m1, insulated_m2, nonlinear_robin, duplicate, time_order, radial_origin, incompatible, unknown, zero_c, backward, degenerate, sign_change]

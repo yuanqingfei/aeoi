@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.5.9-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.5.10-draft
 
-> 状态：v0.5.9-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.5.10-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 

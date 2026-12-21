@@ -42,5 +42,17 @@
   {
     "family": "zero_c",
     "error": "E.NUMERICAL.NON_FINITE_EVALUATION"
+  },
+  {
+    "family": "backward",
+    "error": "E.DOMAIN.NON_PARABOLIC"
+  },
+  {
+    "family": "degenerate",
+    "error": "E.DOMAIN.NON_PARABOLIC"
+  },
+  {
+    "family": "sign_change",
+    "error": "E.DOMAIN.NON_PARABOLIC"
   }
 ]

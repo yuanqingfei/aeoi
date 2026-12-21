@@ -1107,6 +1107,7 @@ optim.scalar.fminbnd	E.VALIDATION.EXPRESSION	covered	1	-
 optim.scalar.fminbnd	E.VALIDATION.METHOD_UNAVAILABLE	covered	1	-
 optim.scalar.fminbnd	E.VALIDATION.RANGE	covered	2	-
 optim.scalar.fminbnd	E.VALIDATION.SCHEMA	covered	1	-
+pde.parabolic.pdepe	E.DOMAIN.NON_PARABOLIC	covered	3	-
 pde.parabolic.pdepe	E.NUMERICAL.NON_FINITE_EVALUATION	covered	1	-
 pde.parabolic.pdepe	E.NUMERICAL.STEP_SIZE_TOO_SMALL	gap	0	-
 pde.parabolic.pdepe	E.RESOURCE.COMPUTE_LIMIT	gap	0	-

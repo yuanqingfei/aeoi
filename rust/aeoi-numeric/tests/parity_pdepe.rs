@@ -8,8 +8,7 @@ fn parity_pdepe() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let reg = aeoi_numeric::registry();
     let op = aeoi_numeric::find(&reg, id).unwrap();
-    let mut paths: Vec<_> = fs::read_dir(root.join(format!("golden/mpmath/{id}/0.6.0")))
-        .unwrap()
+    let mut paths: Vec<_> = ["0.6.0","0.8.0"].iter().flat_map(|v| fs::read_dir(root.join(format!("golden/mpmath/{id}/{v}"))).unwrap())
         .map(|x| x.unwrap().path())
         .collect();
     paths.sort();
@@ -44,7 +43,7 @@ fn parity_pdepe() {
         assert!(values.next().is_none() && worst <= 1e-5, "{fam}: {worst}");
         rows.push(json!({"family":fam,"max_abs":worst}));
     }
-    assert_eq!(rows.len(), 11);
+    assert_eq!(rows.len(), 14);
     fs::write(
         root.join("reports/parity-pdepe.json"),
         serde_json::to_string_pretty(&rows).unwrap() + "\n",
