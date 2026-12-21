@@ -133,6 +133,8 @@ PROXY_EXPECT = {
     "griddata_values": ("interp.scattered.griddata", "griddata values"),
     "griddata_count": ("interp.scattered.griddata", "griddata method and outside_count"),
     "bvp_condition": ("ode.bvp.solve", "BVP condition diagnostic"),
+    "pde_conflated": ("pde.parabolic.pdepe", "PDE refinement uncertainty"),
+    "profile_sides": ("stats.doseresponse.bmd", "BMD conditional profile limits"),
     "pde_space": ("pde.parabolic.pdepe", "PDE grid refinement difference"),
     "pde_guard": ("pde.parabolic.pdepe", "PDE spatial consistency reporting"),
     "pde_value": ("pde.parabolic.pdepe", "PDE solution vs Radau"),
@@ -279,7 +281,7 @@ def main():
     subprocess.run([sys.executable, "-I", "conformance/tests/test_suite_identity.py"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "-I", "conformance/tests/test_traceability.py"], cwd=ROOT, check=True)
     subprocess.run([sys.executable, "-I", "conformance/tests/test_contracts.py"], cwd=ROOT, check=True)
-    baseline = {"control.math.lyap", "optim.scalar.fminbnd", "signal.spectral.fft"}
+    baseline = {"control.lti.step", "control.math.lyap", "optim.scalar.fminbnd", "signal.spectral.fft"}
     rc, rep = run(f"{sys.executable} -I {SERVER}", operators=",".join(sorted(baseline)))
     ok = rc == 0 and {c["operator"] for c in rep["cases"] if c["result"] == "pass"} == baseline
     print(("ok   " if ok else "FAIL ") + "unmodified implementation passes"); bad += not ok

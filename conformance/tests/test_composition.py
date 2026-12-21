@@ -88,6 +88,41 @@ class Composition(unittest.TestCase):
         q["steps"][1]["arguments"]["time"]["dt"] = 0.5
         self.call(q, "chain_mismatch")
 
+    def test_dose_units_and_profile_limits(self):
+        plan = example("stats.doseresponse.bmd/compose.units.json")
+        src, dst = self.call(plan)["steps"]
+        r = src["envelope"]["result"]
+        self.assertAlmostEqual(r["bmd"], 2/7, places=9)
+        self.assertAlmostEqual(dst["arguments"]["dose"][1], 2000/7, places=8)
+        transfer = dst["dependencies"][0]["unit_transfer"]
+        self.assertEqual(transfer["factor"], 1000)
+        interval = transfer["input_statistical"]
+        self.assertEqual(interval["unit"], "ug/kg")
+        self.assertEqual(interval["scope"], "/dose/1")
+        self.assertEqual(interval["lower"], r["bmdl"]*1000)
+        self.assertEqual(interval["upper"], r["bmdu"]*1000)
+        self.assertEqual(interval["confidence_level"], r["confidence_level"])
+        self.assertEqual(interval["sidedness"], "one_sided_each")
+        for code, err in [("mg/kg/d","unit_mismatch"),("1","unit_mismatch"),("unknown","unit_unknown")]:
+            plan["steps"][1]["arguments"]["units"]["dose"] = code
+            self.call(plan, err)
+
+    def test_state_basis(self):
+        plan = example("control.design.lqr/compose.units.json")
+        v = self.call(plan)
+        step = v["steps"][1]
+        transfer = step["dependencies"][0]["unit_transfer"]
+        self.assertEqual(transfer["factors"], [100, 1])
+        np.testing.assert_allclose(step["arguments"]["system"]["A"]["data"],
+                                   [0, 100, -0.01, -np.sqrt(3)], atol=1e-12, rtol=0)
+        y = step["envelope"]["result"]["y"]
+        self.assertEqual(y["unit"], "m")
+        golden = self.call(example("control.design.lqr/compose.step.json"))
+        reference = golden["steps"][1]["envelope"]["result"]["y"]["value"]["data"]
+        np.testing.assert_allclose(y["value"]["data"], reference, atol=1e-11, rtol=0)
+        plan["steps"][1]["arguments"]["units"]["state"][1] = "kg"
+        self.call(plan, "unit_mismatch")
+
     def test_block_and_recheck(self):
         q = example("pde.parabolic.pdepe/compose.blocked.json")
         self.assertEqual(len(self.call(q, "unreliable_source")["steps"]), 1)

@@ -637,6 +637,16 @@ def m_griddata_count(r):
     r["outside_count"] += 1
 
 
+def m_pde_conflated(r, env):
+    for section in (env["trust"], env["receipt"]["evidence"]):
+        section["uncertainty"]["discretization"]["unit"] = "s"
+
+
+def m_profile_sides(r, env):
+    for section in (env["trust"], env["receipt"]["evidence"]):
+        section["uncertainty"]["statistical"]["sidedness"] = "two_sided"
+
+
 def m_sample_overclaims(r, env):
     env["receipt"]["evidence"]["claim"] = "verified"
 
@@ -1609,6 +1619,8 @@ MUTANTS = {
     "griddata_values": ("interp.scattered.griddata", m_griddata_values),
     "griddata_count": ("interp.scattered.griddata", m_griddata_count),
     "bvp_condition": ("ode.bvp.solve", m_bvp_condition),
+    "pde_conflated": ("pde.parabolic.pdepe", m_pde_conflated),
+    "profile_sides": ("stats.doseresponse.bmd", m_profile_sides),
     "pde_space": ("pde.parabolic.pdepe", m_pde_space),
     "pde_guard": ("pde.parabolic.pdepe", m_pde_guard),
     "pde_value": ("pde.parabolic.pdepe", m_pde_value),

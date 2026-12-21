@@ -372,6 +372,33 @@ def judge(case, env, is_error, manifest, validators, call):
         add("undeclared NaN / Inf in the result: result_finite failed and the fields listed as unreliable  [E-11c]",
             "result_finite" in (ev.get("failed") or []) and all(p in (ev.get("unreliable") or []) for p in nf),
             f"non-finite outside receipt.nonfinite_allowed: {nf}; evidence.failed={ev.get('failed')}")
+    if "units" in manifest.get("input_schema", {}).get("properties", {}):
+        u = env["trust"].get("uncertainty") or {}
+        add("uncertainty categories and receipt [UN-1]", set(u) == {
+            "numerical","measurement","statistical","discretization","model"
+        } and u == rc["evidence"].get("uncertainty"))
+        r = env["result"]
+        add("declared unit coordinates [U-7]", r.get("units") == case["request"].get("units"))
+        if meta["id"] == "pde.parabolic.pdepe":
+            d = u.get("discretization", {})
+            add("PDE refinement uncertainty [UN-1]", d.get("scope") == "/u"
+                and d.get("time_abs") == r["time_error_estimate"]
+                and d.get("space_abs") == r["space_error_estimate"]
+                and d.get("unit") == r.get("units", {}).get("u","unknown"))
+        if meta["id"] == "stats.doseresponse.bmd":
+            interval = u.get("statistical", {})
+            if any(isinstance(r.get(k), (int,float)) for k in ("bmdl","bmdu")):
+                add("BMD conditional profile limits [UN-2]", interval.get("lower") == r.get("bmdl")
+                    and interval.get("upper") == r.get("bmdu")
+                    and interval.get("sidedness") == "one_sided_each"
+                    and interval.get("model") == r["selected_model"]
+                    and interval.get("confidence_level") == r["confidence_level"])
+            values = [m["bmd"] for m in r["models"] if m.get("status") == "fitted" and
+                      m.get("lof_pass") and isinstance(m.get("bmd"),(int,float))]
+            model = u.get("model", {})
+            add("BMD candidate sensitivity [UN-1]", (model.get("status") == "diagnostic"
+                and (model.get("count"),model.get("min"),model.get("max")) ==
+                (len(values),min(values),max(values))) if len(values)>=2 else model.get("status")=="not_estimated")
     declared = manifest["receipt"].get("coverage")
     expected_cov = ({k: declared.get(k, "full") for k in manifest["receipt"]["postconditions"]}
                     if declared is not None else None)

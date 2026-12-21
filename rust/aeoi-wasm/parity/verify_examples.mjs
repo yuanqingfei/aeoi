@@ -16,6 +16,8 @@ for (const op of readdirSync(`${root}/examples`).sort()) {
 }
 // Exercise the exported composition entrypoint, including fail-closed behavior.
 for (const [file, stop] of [["control.design.lqr/compose.step.json", false],
+                            ["control.design.lqr/compose.units.json", false],
+                            ["stats.doseresponse.bmd/compose.units.json", false],
                             ["pde.parabolic.pdepe/compose.blocked.json", true],
                             ["pde.parabolic.pdepe/compose.boundary.json", false]]) {
   const plan = JSON.parse(readFileSync(`${root}/examples/${file}`, "utf8"));

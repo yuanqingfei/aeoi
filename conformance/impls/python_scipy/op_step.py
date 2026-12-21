@@ -99,6 +99,12 @@ class Step(C.Operator):
     OP_ID = OP_ID
     VERSION = VERSION
     MANIFEST = _manifest()
+    # This implementation still targets 0.3.0. The shared 0.4.0 schemas
+    # also describe typed coordinates and mixed-unit output channels.
+    MANIFEST["input_schema"]["properties"].pop("units")
+    MANIFEST["output_schema"]["properties"].pop("units")
+    _channels = MANIFEST["output_schema"]["properties"]["y"]["oneOf"]
+    _channels[:] = [v for v in _channels if "channel_units" not in v.get("properties", {})]
     MANIFEST["x-pyscipy-blas"] = (f"numpy matmul for small dense products (BLAS {_blas_name()}); "
                                   "threads pinned to 1 by server.py")
 

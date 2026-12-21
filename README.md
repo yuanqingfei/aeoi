@@ -71,6 +71,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。
 - **浏览器版，不用安装**：https://yuanqingfei.me/aeoi/ 。全部算子编译成 WebAssembly 在页面里运行；可以用自己的 Gemini / OpenRouter key 对话，也可以用"直接计算"模式输入 MATLAB 语句（`inv(A)`、`[V, D] = eig(A)`、`ttest(x, 5)` 等），不经过模型。
+- **单位与不确定度**。v0.6.1 草案支持 BMD、PDEPE、LQR 和 step。可从 [BMD 单次请求](examples/stats.doseresponse.bmd/request.units.json) 或[剂量换算计划](examples/stats.doseresponse.bmd/compose.units.json)开始。后者把第一步的 BMD 从 `mg/kg` 换成 `ug/kg`，作为第二步的一个剂量。查看 `trust.uncertainty` 时，请区分所选模型的单侧置信界和候选模型之间的差异，详见[规范 §4.5](spec-v0.4.md#sec-4-5)。
 - **多步计算**。v0.6.0 草案可用 MCP 工具 `aeoi_compose`、CLI `aeoi-call compose` 或 WASM 函数 `compose(plan_json)` 执行同一份计划。把 [LQR → 阶跃响应](examples/control.design.lqr/compose.step.json) 的 JSON 作为参数，读取 `steps[1].envelope.result.y`，先检查顶层 `effective_claim` 和每步警告。把返回的 `chain` 放到原计划的 `expected_chain` 再执行即可核对重放。详见[规范 §4.4](spec-v0.4.md#sec-4-4)。网页对话层没有自动把分开的调用合并为计划。
 - **从源码构建**：
 
@@ -80,6 +81,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
   ./target/release/aeoi-mcp                                              # MCP stdio 服务器
   ./target/release/aeoi-call linalg.matrix.inv ../examples/linalg.matrix.inv/request.ill.json   # 不经过 LLM，直接输出结果信封
   ./target/release/aeoi-call compose ../examples/control.design.lqr/compose.step.json
+  ./target/release/aeoi-call compose ../examples/stats.doseresponse.bmd/compose.units.json
   ./target/release/aeoi-call verify linalg.matrix.inv ../examples/linalg.matrix.inv/request.ill.json ../examples/linalg.matrix.inv/response.ill.json   # 重放收据
   ```
 
