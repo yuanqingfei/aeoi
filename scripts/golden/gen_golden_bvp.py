@@ -72,5 +72,6 @@ with mp.workdps(70):
     dest.mkdir(exist_ok=True)
     write(dest/"resonance.json", dict(spec="aeoi/0.4",operator=op,operator_version="0.8.0",
           case_family="resonance",request=resonance,reference_env=dict(engine="mpmath",dps=70),
+          expect_postcondition_failed=["well_conditioned"],
           expected=dict(well_conditioned=False),expected_warnings=["W.NUMERICAL.ILL_CONDITIONED"]))
     write(ex/"request.resonance.json",resonance)

@@ -26,8 +26,12 @@ def case(family, req, expected=None, error=None):
         doc["expected_error"] = error
     else:
         doc["expected"] = {"u": expected.tolist()}
+    # Independently predicted coarse-grid failures, including insulated geometries.
+    if family == "heat" or family.startswith("insulated_"):
+        doc["expect_postcondition_failed"] = ["space_consistent"]
+        doc["expected_warnings"] = ["W.NUMERICAL.SPATIAL_RESOLUTION"]
     dest = OUT
-    if error == "E.DOMAIN.NON_PARABOLIC" or family == "heat_refined":
+    if error == "E.DOMAIN.NON_PARABOLIC" or "expected_warnings" in doc or family == "heat_refined":
         doc["operator_version"] = "0.8.0"
         dest = OUT.parent / "0.8.0"
         dest.mkdir(exist_ok=True)
@@ -56,6 +60,7 @@ case("heat", base, np.pad(heat, ((0, 0), (1, 1))))
 xf = np.linspace(0, 1, 21)
 fine = reference(t, lambda _, y: np.diff(np.pad(y, 1), 2)*400, np.sin(np.pi*xf[1:-1]), True)
 case("heat_refined", dict(base,x=xf.tolist()), np.pad(fine, ((0,0),(1,1))))
+assert np.max(abs(fine[:, 1::2] - heat)) > 1e-3
 dump(EX / "request.json", base)
 dump(EX / "request.error.json", dict(base, x=[0, 0.5, 0.5]))
 dump(EX / "reference.scipy.json", {"u": np.pad(heat, ((0, 0), (1, 1))).tolist()})
@@ -68,7 +73,15 @@ for m in (0, 1, 2):
     def radial(_, y):
         return np.diff(edges**m * np.pad(np.diff(y)/np.diff(z), 1))/volume
     q = dict(base, x=z.tolist(), initial="1+x^2", left=wall, right=wall, m=m)
-    case(f"insulated_m{m}", q, reference(t, radial, 1+z**2, True))
+    coarse = reference(t, radial, 1+z**2, True)
+    doubled = np.sort(np.r_[z, edges[1:-1]])
+    faces = np.r_[0, (doubled[:-1]+doubled[1:])/2, 1]
+    volumes = np.diff(faces**(m+1))/(m+1)
+    def refined(_, y):
+        return np.diff(faces**m * np.pad(np.diff(y)/np.diff(doubled), 1))/volumes
+    fine = reference(t, refined, 1+doubled**2, True)
+    assert np.max(abs(fine[:, ::2]-coarse)/np.maximum(1,abs(coarse))) > 1e-3
+    case(f"insulated_m{m}", q, coarse)
 
 q = dict(base, left=dict(kind="value", expr="1+t"), right=dict(kind="flux", expr="-k*u"),
          initial="1", params={"k": 0.2}, c="1+u^2", f="(1+u)*ux", s="-u")

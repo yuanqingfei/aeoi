@@ -98,7 +98,7 @@ fn receipts_on_all_golden_requests() {
     }
     println!("receipts: {n_ok} successes, {n_err} errors; claims {claims:?}");
     assert!(n_ok > 600 && n_err >= 30);
-    let out = json!({"generated_by": "rust/aeoi-control/tests/receipt.rs", "golden_successes": n_ok, "golden_errors": n_err,
+    let out = json!({"generated_by": "rust/aeoi-ops/tests/receipt.rs", "golden_successes": n_ok, "golden_errors": n_err,
                      "claims_by_operator": claims, "replay_verdict": "bitwise_match on every golden success; error_reproduced on every error"});
     std::fs::write(spec_root().join("reports/receipts.json"), serde_json::to_string_pretty(&out).unwrap() + "\n").unwrap();
 }

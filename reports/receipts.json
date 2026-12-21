@@ -1,7 +1,7 @@
 {
-  "generated_by": "rust/aeoi-control/tests/receipt.rs",
-  "golden_successes": 2154,
-  "golden_errors": 605,
+  "generated_by": "rust/aeoi-ops/tests/receipt.rs",
+  "golden_successes": 2179,
+  "golden_errors": 623,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -70,7 +70,7 @@
       "verified": 27
     },
     "control.lti.lsim": {
-      "verified": 29
+      "spot_checked": 29
     },
     "control.lti.minreal": {
       "verified": 30
@@ -136,6 +136,9 @@
     },
     "interp.grid.spline": {
       "verified": 27
+    },
+    "interp.scattered.griddata": {
+      "verified": 8
     },
     "linalg.decomp.chol": {
       "verified": 7
@@ -209,9 +212,13 @@
     "nonlinear.system.fsolve": {
       "verified": 9
     },
+    "ode.bvp.solve": {
+      "spot_checked": 5,
+      "unverified": 1
+    },
     "ode.ivp.solve": {
       "unverified": 5,
-      "verified": 20
+      "verified": 25
     },
     "optim.linear.intlinprog": {
       "unverified": 1,
@@ -224,7 +231,7 @@
       "verified": 7
     },
     "optim.local.fminsearch": {
-      "verified": 5
+      "spot_checked": 5
     },
     "optim.local.fminunc": {
       "unverified": 1,
@@ -242,6 +249,10 @@
     "optim.scalar.fminbnd": {
       "spot_checked": 8,
       "unverified": 1
+    },
+    "pde.parabolic.pdepe": {
+      "spot_checked": 2,
+      "unverified": 4
     },
     "signal.design.butter": {
       "verified": 20

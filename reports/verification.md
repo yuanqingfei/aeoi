@@ -115,7 +115,7 @@
 | [9.4/CF-10/2](../spec-src.md#L888) | gap | 运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage |
 | [9.4/CF-11a/1](../spec-src.md#L905) | auto | [`test_component_sensitivity`](../conformance/tests/test_suite_identity.py#L63) |
 | [10.100/PD-3/1](../profiles/10.100-pdepe.md#L7) | auto | [`E.DOMAIN.NON_PARABOLIC`](../rust/aeoi-numeric/tests/parity_pdepe.rs#L24) |
-| [10.100/PD-5/1](../profiles/10.100-pdepe.md#L9) | auto | [`PDE spatial consistency reporting`](../conformance/rules_numeric.py#L37) |
+| [10.100/PD-5/1](../profiles/10.100-pdepe.md#L9) | auto | [`PDE spatial consistency reporting`](../conformance/rules_numeric.py#L39) |
 | [10.18/OD-6/1](../profiles/10.18-ode.md#L36) | auto | [`fn od6_failure_depends_on_last_trial`](../rust/aeoi-numeric/tests/examples_numeric.rs#L1371) |
 | [10.97/BMD-7/1](../profiles/10.97-bmd.md#L15) | auto | [`prof = _bmd_profile_ll`](../conformance/rules_bmd.py#L626) |
 | [10.99/BV-6/1](../profiles/10.99-bvp.md#L10) | auto | [`BVP condition diagnostic`](../conformance/rules_bvp.py#L24) |

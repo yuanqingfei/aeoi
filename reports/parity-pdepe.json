@@ -4,24 +4,8 @@
     "error": "E.VALIDATION.GRID"
   },
   {
-    "family": "heat",
-    "max_abs": 1.2707120019550544e-6
-  },
-  {
     "family": "incompatible",
     "error": "E.VALIDATION.RANGE"
-  },
-  {
-    "family": "insulated_m0",
-    "max_abs": 3.915065936110906e-6
-  },
-  {
-    "family": "insulated_m1",
-    "max_abs": 3.294962890532105e-6
-  },
-  {
-    "family": "insulated_m2",
-    "max_abs": 2.4279343646682605e-6
   },
   {
     "family": "nonlinear_robin",
@@ -52,8 +36,24 @@
     "error": "E.DOMAIN.NON_PARABOLIC"
   },
   {
+    "family": "heat",
+    "max_abs": 1.2707120019550544e-6
+  },
+  {
     "family": "heat_refined",
     "max_abs": 1.2452404880569645e-6
+  },
+  {
+    "family": "insulated_m0",
+    "max_abs": 3.915065936110906e-6
+  },
+  {
+    "family": "insulated_m1",
+    "max_abs": 3.294962890532105e-6
+  },
+  {
+    "family": "insulated_m2",
+    "max_abs": 2.4279343646682605e-6
   },
   {
     "family": "sign_change",

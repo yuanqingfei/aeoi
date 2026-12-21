@@ -3,7 +3,7 @@ references:
   - {engine: python, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_pdepe.py,
      golden_store: "golden/mpmath/pde.parabolic.pdepe/0.6.0/*.json",
      note: "SciPy Radau on the specified mesh, plus mpmath 60-digit matrix exponential for linear systems"}
-  - {engine: python, role: dev_reference, status: active, generator: scripts/golden/gen_golden_pdepe.py, golden_store: "golden/mpmath/pde.parabolic.pdepe/0.8.0/*.json", note: "Strict parabolicity diagnostics and refined Radau / mpmath heat reference"}
+  - {engine: python, role: high_precision_reference, status: active, generator: scripts/golden/gen_golden_pdepe.py, golden_store: "golden/mpmath/pde.parabolic.pdepe/0.8.0/*.json", note: "Strict parabolicity and grid diagnostics, Radau / mpmath heat and insulated references"}
 runner: "cargo test --release -p aeoi-numeric --test parity_pdepe"
 tolerance_class: T4
 compare:

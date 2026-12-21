@@ -34,6 +34,8 @@ def rule_pdepe(case, env, manifest, req=None, expected=None):
     trust = env["trust"]
     dx = r["space_error_estimate"]
     passed = trust["checks"]["space_consistent"]
+    out.append(("PDE spatial verdict vs reference", passed == ("space_consistent" not in
+                case.get("expect_postcondition_failed", [])), None, None, "incorrect grid verdict"))
     out.append(("PDE spatial consistency reporting",
                 np.isfinite(dx) and dx >= 0 and dx == trust["error_estimate"]["space_abs"]
                 and passed == (trust["residual"]["space_scaled"] <= 1e-3)

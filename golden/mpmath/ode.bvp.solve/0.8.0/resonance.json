@@ -76,6 +76,9 @@
     "engine": "mpmath",
     "dps": 70
   },
+  "expect_postcondition_failed": [
+    "well_conditioned"
+  ],
   "expected": {
     "well_conditioned": false
   },

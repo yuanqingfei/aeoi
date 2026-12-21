@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "operator": "pde.parabolic.pdepe",
-  "operator_version": "0.6.0",
+  "operator_version": "0.8.0",
   "case_family": "heat",
   "request": {
     "x": [
@@ -109,5 +109,11 @@
         0.0
       ]
     ]
-  }
+  },
+  "expect_postcondition_failed": [
+    "space_consistent"
+  ],
+  "expected_warnings": [
+    "W.NUMERICAL.SPATIAL_RESOLUTION"
+  ]
 }

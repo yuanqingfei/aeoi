@@ -40,6 +40,7 @@ fn parity_pdepe() {
             assert_eq!(env["receipt"]["evidence"]["unreliable"], json!(["/u"]));
             assert_eq!(env["receipt"]["evidence"]["claim"], "unverified");
         }
+        assert_eq!(!ok, c.get("expect_postcondition_failed").is_some(), "{fam}");
         if fam == "heat_refined" {
             assert!(ok);
         }

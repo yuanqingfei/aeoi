@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "operator": "pde.parabolic.pdepe",
-  "operator_version": "0.6.0",
+  "operator_version": "0.8.0",
   "case_family": "insulated_m0",
   "request": {
     "x": [
@@ -86,5 +86,11 @@
         1.3682180781299946
       ]
     ]
-  }
+  },
+  "expect_postcondition_failed": [
+    "space_consistent"
+  ],
+  "expected_warnings": [
+    "W.NUMERICAL.SPATIAL_RESOLUTION"
+  ]
 }
