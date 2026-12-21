@@ -68,7 +68,7 @@ id	digest	mode	evidence
 3.5/S-6/1	e953c02680a42abf236c	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- S-6 `structure`（`general`/`symmetric`/…）只是声明，算子 MUST NOT 据此跳过校验（例如 `lqr` 仍检查 Q 的对称性）。
 3.6/L-1/1	4fa012310253c465aa9d	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`order` MUST 为 `"C"`，`byte_order` MUST 为 `"little"`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。
 3.6/L-1/2	4fa012310253c465aa9d	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`order` MUST 为 `"C"`，`byte_order` MUST 为 `"little"`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。
-3.6/L-2/1	4a7b6f059d571f86b37f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。服务端 MUST 校验摘要，不符返回 `E.VALIDATION.DIGEST_MISMATCH`。
+3.6/L-2/1	8fb4181fe9bcb81bf67a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。服务端 MUST 校验摘要，不符返回 `E.VALIDATION.DIGEST_MISMATCH`。
 3.6/L-3/1	aca56456801d8be60be1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- L-3 `MatrixRef.uri`：v0.2 服务端只解析 `file://` URI，且路径 MUST 位于宿主配置的 data root 之下；其他 scheme（含 `http(s)`）返回 `E.VALIDATION.REF_UNSUPPORTED`，越界路径返回 `E.VALIDATION.REF_FORBIDDEN`。
 3.6/L-3/2	aca56456801d8be60be1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`byte_length` MUST 等于文件实际长度与 dtype×shape 推导的长度。
 3.7/H-1/1	d99c10032ee5927370c0	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- H-1 计算 `input_hash` 前，每个数组 MUST 被替换为 `{"$array": {"dtype","shape","sparse": bool, "sha256"}}`，其中稠密数组的 `sha256` 是 row-major 小端原始缓冲区的 SHA-256（与 L-2 的 `sha256` 字段同值）。
@@ -173,9 +173,9 @@ id	digest	mode	evidence
 3.13/K-6/1	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def compact(
 3.13/K-6/2	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def catalog(
 3.13/K-6/3	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def catalog(
-3.14/MS-2/1	4db01e58615168c32f40	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<实现名>:<算子短名>:<算法>`，MUST NOT 使用 `aeoi:`。
-3.14/MS-2/2	4db01e58615168c32f40	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<实现名>:<算子短名>:<算法>`，MUST NOT 使用 `aeoi:`。
-3.14/MS-2/3	4db01e58615168c32f40	manual	构造边界输入与反例，核对 schema、算子和绑定结果。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
+3.14/MS-2/1	337bff4edeb83ed0bf2b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<implementation>:<short operator name>:<algorithm>`，MUST NOT 使用 `aeoi:`。
+3.14/MS-2/2	337bff4edeb83ed0bf2b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<implementation>:<short operator name>:<algorithm>`，MUST NOT 使用 `aeoi:`。
+3.14/MS-2/3	337bff4edeb83ed0bf2b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
 3.14/MS-3/1	d33e9ad626f6f39c421a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。** 每个已登记的方法 MUST 单独通过该算子的 parity（7.1、9.4）；`trust.accuracy_grade`、`reproducibility.determinism`、`tolerance_class`、凭证（§7.4 V-7）都按**实际所用的方法**计。
 3.14/MS-3/2	d33e9ad626f6f39c421a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。收据里的精确性类、误差界与前提 MUST 与所用方法的登记项一致。
 3.14/MS-4/1	84498ad340036b28fccd	manual	构造边界输入与反例，核对 schema、算子和绑定结果。改变 `default` 会改变缺省请求的 `output_hash`，MUST 按 G-1“改变默认值导致结果变化”处理；删除方法也按 G-1 处理，因为已有请求可能用 `require` 指定了它。
@@ -183,7 +183,7 @@ id	digest	mode	evidence
 3.14/MS-5/2	ef58fbf8d377cd40b18b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- `constraints`：**硬约束**，当前定义两个键：`min_exactness`（精确性类有序，`exact` > `correctly_rounded` > `approximate`，所用方法的类 MUST 不低于它）与 `backend_library_in`（库名数组，所用方法的 `backend.library` MUST 属于其中，用来表达“只用这个经过审计的库”）。
 3.14/MS-6/1	f941253218440f830655	auto	conformance/method_cases.py#method rejection lists available methods
 3.14/MS-6/2	f941253218440f830655	auto	conformance/aeoi_conformance.py#hard constraint not honoured
-3.14/MS-7/1	b685de4b405cb6df6029	auto	conformance/method_cases.py#method_selection echoes policy
+3.14/MS-7/1	2eb76b8e841c74e9609a	auto	conformance/method_cases.py#method_selection echoes policy
 3.14/MS-8/1	f0855b7b72cfa6969746	manual	构造边界输入与反例，核对 schema、算子和绑定结果。实现 MUST NOT 为了兼容而忽略 `method_policy`：硬约束被静默忽略比报错更危险。
 3.14/MS-9/1	16b3f95cb2b0292cad90	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- MS-9 重放（4.3 R-5）：收据带 `method_selection` 时，重放 MUST 以 `exec.method_policy = {"require": [<used>]}` 重新运行，不使用原来的策略，因为策略可能来自当时的宿主（MS-10），重放时未必还有同样的宿主策略；`used` 才是结果实际来自的方法。
 3.14/MS-10/1	2b0a9568576ae8c58883	auto	conformance/binding/run.py#def policy(
@@ -230,7 +230,7 @@ id	digest	mode	evidence
 4.1/E-13/1	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
 4.1/E-13/2	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
 4.1/E-13/3	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
-4.3/R-2/1	72e6efec2fb82898774b	manual	对照成功、失败及不适用信封核对证据。12 个参考算子都是 `approximate`：即使 `lqr` 0.3.0 在 50 位真值上测得的误差为 0（10.3），也没有证明，MUST NOT 写成 `correctly_rounded`。
+4.3/R-2/1	07b6d46d92a110e43e5e	manual	对照成功、失败及不适用信封核对证据。即使 `lqr` 0.3.0 在 50 位真值上测得的误差为 0（10.3），也没有证明，MUST NOT 写成 `correctly_rounded`。
 4.3/R-3/1	19e3adedd90434b2a49d	manual	对照成功、失败及不适用信封核对证据。声明 `bitwise` 的算子在任何机器上同 build、同输入时 MUST 相同（M-7a）。
 4.3/R-5/1	9fc2ecbef5a07e49d01a	manual	对照成功、失败及不适用信封核对证据。即使容差比较会通过，verdict 也 MUST 是 `determinism_mismatch`，不得降为 `tolerance_match`；
 4.4/CP-1/1	dfa8c5e2489463aa4a27	auto	rust/aeoi-ops/tests/composition.rs#fn reject_forged_or_ambiguous_bindings
@@ -332,11 +332,11 @@ id	digest	mode	evidence
 9.4/CF-2/4	785b61b6f98c6ebb4ed8	auto	conformance/aeoi_conformance.py#unknown or unselected deviation IDs
 9.4/CF-2/5	56156767a9883c6508e3	auto	conformance/aeoi_conformance.py#same_out =
 9.4/CF-2/6	56156767a9883c6508e3	auto	conformance/aeoi_conformance.py#same_fp =
-9.4/CF-3/1	5759fbb856f549e88b93	auto	conformance/aeoi_conformance.py#repeat run gives the same output_hash
+9.4/CF-3/1	c473e70c0600d6813c46	auto	conformance/aeoi_conformance.py#repeat run gives the same output_hash
 9.4/CF-4/1	6cee17143144fc0541a9	auto	conformance/aeoi_conformance.py#operator identity matches manifest
 9.4/CF-4/2	958057f7cbb71f22b7ad	auto	conformance/aeoi_conformance.py#expected warning {w}
 9.4/CF-4/3	c0d65abda80af968e4e2	auto	conformance/aeoi_conformance.py#fingerprint.request equals
-9.4/CF-6/1	17f56de5fe088b2b156c	manual	复查注册、变更记录与一致性报告。运行器实际执行的公式 MUST 写在该算子 `parity.yaml` 的 `conformance_compare` 里，使套件不必读运行器代码也能复现。
+9.4/CF-6/1	b9ee0af15922840d58cd	manual	复查注册、变更记录与一致性报告。运行器实际执行的公式 MUST 写在该算子 `parity.yaml` 的 `conformance_compare` 里，使套件不必读运行器代码也能复现。
 9.4/CF-6/2	af97a83f22c6392927f7	manual	复查注册、变更记录与一致性报告。被测实现 manifest 里的 `tolerance_class` 只是它的自我声明，MUST NOT 用来决定验收容差（否则声明一个更宽的类就能通过）。
 9.4/CF-6/3	af97a83f22c6392927f7	manual	复查注册、变更记录与一致性报告。跨实现套件验收任何实现（包括参考实现）时，MUST NOT 使用被测方自报的 `error_estimate` 放宽容差。
 9.4/CF-7/1	a14becf65e5a8684abb0	manual	复查注册、变更记录与一致性报告。被测实现的收据里 `exactness.bound_kind` 为 `rigorous` 或 `a_priori` 且 `bound` 是数值时，`bound` MUST 不大于该用例的验收容差，否则声明本身不合规；`a_posteriori_heuristic` 与 `none` 只作信息记录，通过与否只看实际偏差。
@@ -348,14 +348,14 @@ id	digest	mode	evidence
 9.4/CF-9/1	b868fb99b6864eff634f	gap	部分覆盖，逐项见错误清单。未触发的声明须补反例或审核声明范围
 9.4/CF-9/2	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#passes validation [CF-9]
 9.4/CF-9/3	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#yields refinement_consistent
-9.4/CF-10/1	30433a6d171b53b01e02	auto	conformance/method_cases.py#for mid in entries:
-9.4/CF-10/2	30433a6d171b53b01e02	gap	运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage
+9.4/CF-10/1	576a70758520ea05bf1a	auto	conformance/method_cases.py#for mid in entries:
+9.4/CF-10/2	576a70758520ea05bf1a	gap	运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage
 9.4/CF-11/1	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告。因此实现 MUST 在 `backend` 里如实写出数值核心所用的库例程；所用内核与数值库及其版本。
 9.4/CF-11/2	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告。同源的参考值只能证明套件可移植，不能证明实现可替换，所以声明 MUST 把“同源通过”和“独立通过”（mpmath、解析解，V-1 ②）分开列出。
 9.4/CF-11a/1	9fe2b5c2e5ea07b6b59a	auto	conformance/tests/test_suite_identity.py#test_component_sensitivity
 10/text/1	ff0643f1bf7eb2284d6c	manual	核对契约对应的独立参考、边界算例及实际响应。每个 profile MUST 在开头写明各算子的版本号与容差类。
-12.3/TG-1/1	7b25efbfaddff419d1b2	manual	复核目标映射和 manifest 描述。- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。
-12.3/TG-1/2	7b25efbfaddff419d1b2	manual	复核目标映射和 manifest 描述。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
+12.3/TG-1/1	58bdabbfd0dc29341850	manual	复核目标映射和 manifest 描述。- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。
+12.3/TG-1/2	58bdabbfd0dc29341850	manual	复核目标映射和 manifest 描述。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 12.3/TG-2/1	38618ae454eaa8214c9a	manual	复核目标映射和 manifest 描述。- TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。
 12.3/TG-2/2	38618ae454eaa8214c9a	manual	复核目标映射和 manifest 描述。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 10.1/BD-1/1	8515a783f1269158a34d	manual	用独立参考或边界输入复核 10.01-bode。- `explicit`：`values` MUST 严格递增（相位展开依赖顺序），否则 `E.VALIDATION.GRID`，path 指向第一个不大于前一个点的位置；补丁把 `values` 换成升序排序并去重后的数组（去重后仍有问题，例如落在极点上，由后续检查另行报告）。

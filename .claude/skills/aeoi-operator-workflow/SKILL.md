@@ -22,7 +22,7 @@ AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程
 - 有真正的设计选择（指标、约定、语法）时用 AskUserQuestion 让作者选，给出推荐项。
 
 ## 仓库结构
-- 规范拆成四部分（v0.4.18）：核心协议 `spec-src.md` → `python3 scripts/build_spec.py` → `spec-v0.4.md`（构建后 grep `{{` 必须为 0，且脚本检查所有相对链接，退出码非 0 即有断链）；算子契约 `profiles/10.NN-<op>.md`（规范性，示例与 parity.yaml 用链接，不内联）；参考实现说明 `docs/reference-impl.md`；历史 `CHANGELOG.md`。核心协议里只放条款与简短理由，测量记录和版本历史写进 CHANGELOG。线协议标识 `aeoi/0.4`；每个算子发布一个补丁版本 v0.4.N-draft。
+- 规范拆成四部分（v0.4.18）：核心协议两份源稿 `spec-src.md` 和 `spec-src.en.md` 同步编辑，按 `docs/spec-editing.md` 审校后运行 `python3 scripts/build_spec.py --sync`，将双语源稿、`docs/spec-sync.json` 和两份构建版 `spec-v0.4.md`、`spec-v0.4.en.md` 一起提交（构建后 grep `{{` 必须为 0，且脚本检查所有相对链接，退出码非 0 即有断链）；算子契约 `profiles/10.NN-<op>.md`（规范性，示例与 parity.yaml 用链接，不内联）；参考实现说明 `docs/reference-impl.md`；历史 `CHANGELOG.md`。核心协议里只放条款与简短理由，测量记录和版本历史写进 CHANGELOG。线协议标识 `aeoi/0.4`；每个算子发布一个补丁版本 v0.4.N-draft。
 - `scripts/write_manifests.py`：manifest 与 I/O schema 的唯一来源，生成 `examples/<op>/{manifest,input.schema,output.schema}.json`。
 - `scripts/golden/gen_golden_<op>.py`：生成 `golden/<engine>/<op>/<ver>/*.json` 和示例请求、`reference.python-control.json`。参考值来自 python-control / numpy / scipy / mpmath，**不是 MATLAB**，到处都要这样标注。
 - `scripts/regen_examples.py`：用 Rust `aeoi-call` 重写 `examples/*/response*.json`。
@@ -48,7 +48,7 @@ AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程
 5. **Rust 测试**：`tests/parity_<op>.rs`，写出 `reports/parity-<op>.json`；在 `tests/examples_<crate>.rs` 里加示例测试（同平台逐位比较 hash、与参考值比较、错误示例的码与 remediation）。
 6. **示例**：`examples/<op>/request.json`、`request.error.json`，再加一两个有教育意义的（例如缺省容差被标为不可依赖）；跑 `scripts/regen_examples.py`；写 `parity.yaml`（references、compare、`conformance_compare`、case_families）。
 7. **一致性规则**（`rules_*.py` 的 `RULES` 字典）：容差来自套件，绝不来自实现自报的值（CF-6）；尽量加一项由运行器从请求独立重算的检查（Parseval、L(jωc)、对真值核查 claim 是否属实）。再加 2–3 个代理变异（改错数值、标签错位、虚报 claim），并在 `test_runner_catches_mutants.py` 的 `PROXY_EXPECT` 里写明预期原因。等价答案要能通过。
-8. **规范**：新建 `profiles/10.NN-<op>.md`（规范性条款编号如 FT-1…、OD-1…；每条说明原因；示例与 parity.yaml 用链接），在 `spec-src.md` 第 10 章索引表加一行；跨算子的机制写进核心协议相应章节（如 3.15 表达式语言）；新码登记到 5.1；更新 12.2；在 `CHANGELOG.md` 顶部加一节（起因 / 规范改动表 / 已做的改动表 / 开发中发现的错误 / 结果数字），并更新规范文件头的版本号。
+8. **规范**：新建 `profiles/10.NN-<op>.md`（规范性条款编号如 FT-1…、OD-1…；每条说明原因；示例与 parity.yaml 用链接），在 `spec-src.md` 和 `spec-src.en.md` 第 10 章索引表同步加一行；跨算子的机制写进核心协议相应章节（如 3.15 表达式语言）；新码登记到 5.1；更新 12.2；在 `CHANGELOG.md` 顶部加一节（起因 / 规范改动表 / 已做的改动表 / 开发中发现的错误 / 结果数字），并更新规范文件头的版本号。
 9. 更新 `conformance/README.md` 的覆盖率和结果数字。
 10. **使用者技能**：在 `.claude/skills/aeoi-engineering-compute/SKILL.md` 的算子目录里加一行（工具名 = id 的点换成下划线、对应的 MATLAB 函数、必填字段、要点），更新总数和分组标题里的数量；新算子带来与 MATLAB / numpy 不同的约定或新陷阱时，写进“常见陷阱”。用户账户里也有这个技能的副本：提交后用 propose_skills（kind = improvement，target = aeoi-engineering-compute）把同样的改动提给作者保存。
 
@@ -60,7 +60,7 @@ cd .. && python3 scripts/write_manifests.py && git status   # 不应产生意外
 python3 scripts/validate_examples.py; echo $?              # 必须 0（曾因只看汇总行漏掉 FAIL）
 python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --report /tmp/c.json; echo $?
 python3 -I conformance/tests/test_runner_catches_mutants.py; echo $?   # 含 Python 第二实现与全部变异
-python3 scripts/build_spec.py && grep -c '{{' spec-v0.4.md # 0
+python3 scripts/build_spec.py && python3 -I scripts/test_spec_sync.py
 git checkout reports/parity-python-control*.json   # 测试会改写它们；receipts.json 与 parity-<op>.json 是有意更新
 ```
 

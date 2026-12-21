@@ -6,6 +6,12 @@
 
 `scripts/write_manifests.py` 里约 2079 条人类可读字符串（说明、前提、算法注记、字段描述）改为英文，并重新生成 `examples/*/manifest.json` 与 I/O schema。共享 `schemas/common.schema.json`、桥接层拼进 Gemini/OpenAI 参数的说明、有损映射、`aeoi_load_tools`、schema 诊断和设计评测附加提示一并改为英文。schema 结构、默认值、枚举、数值和算子行为不变。中文 UI 文案与中文规范保留。算子运行时错误/警告/trust 正文仍为中文。六条过长的英文 description 收短到 schema 的 1024 字符上限以内。
 
+## 双语核心规范与同步检查（v0.6.2 草案，协议版本不变）
+
+[中文规范](spec-v0.4.md)与[英文规范](spec-v0.4.en.md)共用章节和条款编号、105 个算子的索引、契约及示例。补充 LQR 闭环调用路径、单位与不确定度入口、测试台语言说明。修复 §7.2 容差表中断，更新精确性示例、抽样视图格式、CF-12 入口及已实现算法状态。独立 profiles 正文仍以中文维护。
+
+以后改核心规范，在同一提交中更新 `spec-src.md` 和 `spec-src.en.md`，按[双语审校流程](docs/spec-editing.md)检查语义后运行 `python3 scripts/build_spec.py --sync`。一起提交两份构建版与 `docs/spec-sync.json`。CI 检查各节摘要、条款号、规范关键词、数字、行内代码、链接与结构，并重建两版。目标清单与两种语言的统计表均由 `roadmap/targets.py` 生成。核心规范与 profiles 的 486 条要求仍按同一份追踪矩阵计数。
+
 ## v0.6.2（草案）— CF-12 绑定层独立验收
 
 新增 conformance/binding 与 JSON Lines 适配器，检查 Gemini 和 OpenAI 兼容声明、选组、来源、默认回显、补丁回放、长数组与系统传递、宿主策略和回合限制。修复 BMD 选组、系统参数提示、缺失引用的补丁、空交集误报 SCHEMA、仅一回合与末轮越界调用。未修改代理或算子数值内核。

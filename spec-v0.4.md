@@ -1,19 +1,31 @@
 # AI Engineering Operator Interface Spec（AEOI）v0.6.2-draft
 
+**简体中文** · [English](spec-v0.4.en.md) · [双语维护](docs/spec-editing.md)
+
 > 状态：v0.6.2-draft（v0.5.0 之后的草案）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
-AEOI 为工程计算规定一套可核对的调用契约。调用方可以从同一次返回中区分计算是否完成、哪些数值检查通过、哪些结果字段不能继续使用，以及如何复现这次计算。MCP 提供工具调用与传输。
+AEOI 规定工程计算的调用契约，MCP 负责工具调用与传输。调用方可以从同一份响应判断计算是否完成、哪些数值检查通过、哪些字段不能继续使用，以及如何复现结果。
+
+**第一次调用**　从 [LQR 示例](#walkthrough) 开始。`status` 表示执行状态，`receipt.evidence.claim` 表示检查结论。要把某个字段传给下一步，还需核对 `receipt.evidence.unreliable` 以及[单位和量纲](#sec-3-2)。
+
+<a id="reading-paths"></a>
+
+## 按任务阅读
 
 | 要做的事 | 阅读顺序 |
 |---|---|
-| 串联计算并核验来源 | [组合计划、证据与重放](#sec-4-4) → [闭环响应算例](examples/control.design.lqr/compose.step.json) |
 | 调用一个算子 | [选择算子](#sec-10) → [准备输入](#sec-3) → [判断结果能否使用](#sec-4) → [处理错误](#sec-5) |
+| 判断误差与不确定度 | [结果检查](#sec-4-1) → [五类不确定度](#sec-4-5) → [BMD 请求](examples/stats.doseresponse.bmd/request.units.json)与[响应](examples/stats.doseresponse.bmd/response.units.json) |
+| 串联计算并核验来源 | [组合计划、证据与重放](#sec-4-4) → [闭环响应算例](examples/control.design.lqr/compose.step.json) |
 | 实现一个算子 | [术语](#sec-1) → [接入清单](#sec-9-3) → [manifest](#sec-2) → [输入输出](#sec-3) → [复现](#sec-6) |
 | 接入 MCP、模型或浏览器 | [工具映射](#sec-8) → [函数调用限制](#sec-3-11) → [方法选择](#sec-3-14) → [收据](#sec-4-3) |
 | 验收独立实现 | [参考数据与容差](#sec-7) → [合规等级](#sec-9-1) → [一致性套件](#sec-9-4) |
+| 验收模型绑定 | [绑定契约](#sec-8-4) → [CF-12 离线与真实模型评测](conformance/binding/README.md) |
 | 查实现和计划 | [参考实现](#sec-11) · [开放问题与计划](#sec-12) · [变更历史](#sec-13) · [文件清单](#files) |
+
+<a id="scope"></a>
 
 ## 版本与适用范围
 
@@ -27,6 +39,8 @@ AEOI 为工程计算规定一套可核对的调用契约。调用方可以从同
 
 **规范范围。** 第 0–9 章规定通用契约，第 10 章的 [profiles](profiles/) 规定算子语义，公共 [schema](schemas/) 与各算子的 [输入输出 schema](examples/) 规定消息结构。[§12.3 TG-1、TG-2](#sec-12-3) 约束本项目的目标映射。参考实现、路线图、历史和阅读示例用于说明。实现与条款不一致时，记录差异并对照相应契约核查。
 
+两版共用条款编号、算子契约与机器可读文件。第 10 章提供双语索引，链接的独立算子契约与项目说明以中文为主。发现译文差异时，请同时引用两版的节号和条款号。
+
 **引用方式。** 跨节引用使用“节号 + 条款号”。例如 [§3.3 R-1](#sec-3-3) 规定输入范围，[§3.10 R-1](#sec-3-10) 规定多输出结构，[§4.3 R-1](#sec-4-3) 规定收据的静态部分。同节内可只写短号。算子条款同理，例如 [§10.17 FT-3](profiles/10.17-fft.md)。
 
 <a id="sec-0"></a>
@@ -37,13 +51,13 @@ AEOI 为工程计算规定一套可核对的调用契约。调用方可以从同
 - JSON Schema 一律使用 Draft 2020-12。完整 schema 文件见 `schemas/`，`$id` 形如 `aeoi://schemas/common/0.4`。
 - 本文中 `spec` 版本标识写作 `aeoi/0.4`（v0.3.x 为 `aeoi/0.3`）。
 - **净室原则（normative）**：算子实现 MUST 仅依据公开文献、教科书、标准与开源许可兼容的代码；MUST NOT 反编译、反汇编、阅读或复制 MATLAB（或任何闭源软件）的实现代码、`.p` 文件、二进制或未公开文档。MATLAB 只作为黑盒 ground truth，通过其公开 API 生成对照数据。每个 manifest MUST 带 `provenance.clean_room.declared = true`。
-- **与 MATLAB 的关系**：算子的命名与分类沿用 MATLAB Control System Toolbox 的**公开函数名**（`series`、`feedback`、`margin`、`stepinfo`、`pade`、`loopsens` 等），以便工程师和模型按熟悉的名字找到算子；定义与方程写在本规范里，不依赖任何 MATLAB 文档。到 v0.3.6 为止，**所有参考数据都来自开源实现**（python-control、scipy、mpmath），没有一条由 MATLAB 生成；`matlab/` 目录下的脚本只是留给有 MATLAB 许可的第三方复核用的生成器。
-- **示例数值说明**：第 10 章（`profiles/`）示例的响应由 Rust 参考实现实际输出（`scripts/regen_examples.py`）；其数值另与 python-control 0.10.2 / scipy 1.18.1 / numpy 2.5.5 在 box 上的计算结果比对（`cargo test`）。**两者都不是 MATLAB 输出。** `timing` 为 box 上的实测值，仅供参考。
+- **与 MATLAB 的关系**。AEOI 沿用 MATLAB Control System Toolbox 的公开函数名（`series`、`feedback`、`margin`、`stepinfo`、`pade`、`loopsens` 等），方便检索。算子定义和方程由本规范独立给出。`matlab/` 中的脚本供有 MATLAB 许可的第三方生成对照数据。
+- **示例数值来源**。第 10 章（`profiles/`）示例响应由 Rust 参考实现生成（`scripts/regen_examples.py`）。参考对照使用 python-control、SciPy、NumPy 和 mpmath 等开源实现，各数据集的来源见 §7.1。示例不含 MATLAB 输出。`timing` 仅反映示例运行机器上的实测时间。
 
 > ### ⚠ 内存序（MUST，最常见的静默错误）
 >
 > **AEOI 的稠密数组一律是 row-major（C order）展平**：`shape [m,n]` 的矩阵，`data[i·n + j] = A(i,j)`。
-> **MATLAB 与 Fortran 是 column-major。** 在 MATLAB 中写 `A(:)` 或 `reshape(A,1,[])` 得到的是列主序；对非对称矩阵这等于静默传入 Aᵀ —— schema 校验、shape 校验都无法发现，结果错误但"看起来正常"。
+> **MATLAB 与 Fortran 是 column-major。** 在 MATLAB 中写 `A(:)` 或 `reshape(A,1,[])` 得到的是列主序；对非对称方阵这等于静默传入 Aᵀ —— schema 校验、shape 校验都无法发现，结果错误但"看起来正常"。
 >
 > - 从 MATLAB 生成 AEOI 数据 MUST 先转置再展平：`data = reshape(A.', 1, [])`；N 维数组用 `reshape(permute(X, ndims(X):-1:1), 1, [])`。
 > - 从 NumPy 生成 MUST 使用 `A.ravel(order="C")`（或 `A.tolist()` 后按行展平）；Fortran 序数组（`A.flags.f_contiguous`）MUST 先 `np.ascontiguousarray`。
@@ -56,21 +70,26 @@ AEOI 为工程计算规定一套可核对的调用契约。调用方可以从同
 ## 1. 架构与术语
 
 ```
-Agent ──MCP (JSON-RPC, stdio)──▶ MCP server ──▶ 注册表 ──▶ 算子（validate → execute → 信封）
-LLM 函数调用绑定 ─────────────┤
-浏览器（WebAssembly）─────────┤   所有入口共享同一 manifest、schema、信封、收据与错误码
-CLI / 其他语言绑定 ──────────┘   参考实现：Rust（docs/reference-impl.md）
+Agent → MCP server（JSON-RPC，stdio）─┐
+LLM 函数调用绑定 ─────────────────────┤
+浏览器（WebAssembly）─────────────────┼→ 注册表 → 算子 → 结果信封
+CLI 与其他语言绑定 ───────────────────┘          校验 → 执行
 ```
+
+所有入口共享相同的 manifest、schema、信封、收据与错误码。Rust 实现见[第 11 章](#sec-11)。
 
 | 术语 | 含义 |
 |---|---|
 | Operator（算子） | 一个纯函数式的工程计算单元，如 `control.lti.bode` |
 | Manifest | 算子的自描述文档（第 2 章） |
 | Envelope（信封） | 每次调用的统一返回结构（第 4 章） |
+| Result receipt（结果收据） | 记录方法、前提、指纹与检查证据，见 [§4.3](#sec-4-3) |
 | Trust metadata | 结果可信度信息：收敛、残差、条件数、误差估计、精度等级 |
 | Golden file | 包含请求、预期结果或错误及参考来源的对照数据，来源见 §7.1 V-1 |
 | Credential（验证凭证） | 某算子版本的 parity 测试记录与精度等级（第 7 章） |
 | Data root | 宿主为 `file://` 引用配置的唯一可读目录（3.6、3.8） |
+
+<a id="walkthrough"></a>
 
 ### 一次调用的阅读示例
 
@@ -79,6 +98,8 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 1. 从 [manifest](examples/control.design.lqr/manifest.json) 确认算子、版本、输入限制与后置条件。按 [请求](examples/control.design.lqr/request.json) 传入 A。其 `shape=[2,2]`、`data=[0,1,0,0]` 表示第一行为 [0,1]，第二行为 [0,0]。
 2. 在 [成功信封](examples/control.design.lqr/response.success.json) 里先看 `status` 和 `dry_run`，再检查 `receipt.evidence` 与 `trust.checks`，最后读取 `result.K`。本例的 `verified` 仅覆盖已声明的检查。
 3. 换用 [不可镇定的请求](examples/control.design.lqr/request.error.json)，[错误信封](examples/control.design.lqr/response.error.json) 给出 `E.DOMAIN.NOT_STABILIZABLE`。调整 Q 或 R 无法改变可镇定性。改变 B 涉及执行器配置，按 §5.2 X-6 先取得用户确认。
+
+4. 需要闭环响应时，打开[组合计划](examples/control.design.lqr/compose.step.json)。按 [§4.4](#sec-4-4) 检查依赖记录与 `effective_claim`，再读取阶跃响应。
 
 <a id="sec-2"></a>
 
@@ -141,7 +162,7 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 | 稠密数组（二进制内联） | `{"dtype","shape","order":"C","byte_order":"little","data_b64","sha256"}` | 3.6 |
 | 稠密数组（外部引用） | `{"dtype","shape","order","byte_order","encoding":"raw","uri","sha256","byte_length"}` | 3.6 |
 | 稀疏矩阵 | `format` 取 `csr` 或 `csc`，另含 `dtype`、`shape`、`indptr`、`indices`、`data` | 3.5 |
-| 物理量 | `{"unit": "<UCUM>", "value": <标量或数组>}` | 见 3.2 |
+| 物理量 | `{"unit": "<UCUM>", "value": <scalar or array>}` | 见 3.2 |
 | 多项式 | 实系数数组，**降幂** | `[1, 1.2, 4]` = s² + 1.2s + 4 |
 | LTI 系统 | `kind` 取 `tf`、`ss` 或 `zpk`，时间约定见 §3.10 | `ts=0` 连续，`ts>0` 离散；`ts` 必填，`time_unit` 可省略（缺省 `"s"`，v0.4 只有这一个取值）；返回的系统总是写出两者（§3.10 R-5） |
 
@@ -222,7 +243,7 @@ U-3、U-4 适用于显式 Quantity。保留裸数值的接口和分通道结果�
 | `ref` 外部引用 | `uri` + `sha256` + `byte_length` | > 10⁶ 元素或 > 16 MB |
 
 - L-1 二进制布局：f64/i64 为 8 字节**小端**，c128 为 re、im 交错的两个 f64，bool 为 1 字节 0/1；元素按 row-major 排列。`order` MUST 为 `"C"`，`byte_order` MUST 为 `"little"`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。
-- L-2 `data_b64` 为 RFC 4648 标准字母表、带 padding 的 base64。`sha256` = `"sha256:" + hex(SHA-256(解码后的原始字节))`。服务端 MUST 校验摘要，不符返回 `E.VALIDATION.DIGEST_MISMATCH`。
+- L-2 `data_b64` 为 RFC 4648 标准字母表、带 padding 的 base64。`sha256` = `"sha256:" + hex(SHA-256(decoded raw bytes))`。服务端 MUST 校验摘要，不符返回 `E.VALIDATION.DIGEST_MISMATCH`。
 - L-3 `MatrixRef.uri`：v0.2 服务端只解析 `file://` URI，且路径 MUST 位于宿主配置的 data root 之下；其他 scheme（含 `http(s)`）返回 `E.VALIDATION.REF_UNSUPPORTED`，越界路径返回 `E.VALIDATION.REF_FORBIDDEN`。`byte_length` MUST 等于文件实际长度与 dtype×shape 推导的长度。
 - L-4 MCP 的 resources 是 server→client 方向的；客户端无法用 MCP resource 把大输入"上传"给 server，所以 v0.2 的大输入通道是 `b64` 与共享文件系统上的 `file://`。HTTP(S)/对象存储引用留待 v0.3（需要 SSRF 防护与凭据模型）。
 - L-5 输出编码：`exec.output_encoding` ∈ `json`（默认）| `b64`。`b64` 时结果中的每个稠密数组替换为 `DenseMatrixB64`（含 `sha256`），标量与小型结构不变。`output_hash` 与编码无关（3.7）。
@@ -375,7 +396,7 @@ U-3、U-4 适用于显式 Quantity。保留裸数值的接口和分通道结果�
 
 ### 3.13 回路的角色、一次性分析与句柄
 
-EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调用了正确的算子却得到错误的系统：XG_13 用 `feedback(sys1 = 对象, sys2 = 控制器)` 把控制器放进了反馈通路（得到 G/(1+CG)），又在闭环后多串了 1/s；Ziheng_03 把闭环 T 当成开环 L 送进 `margin`，并把因式乘积 (0.5s+1)(s+1)(2s+1) 心算展开错了；XG_11 手拼越来越高阶的分母，丢掉了对象里的 169；XG_02 要求约 85 Hz 的带宽，却没有办法读 plant×controller 的带宽，交了一个带宽为 0 的增益。工具本身都是对的，接口让这些错误很容易犯。下面是规范性要求（K = loop）。
+EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调用了正确的算子却得到错误的系统：XG_13 用 `feedback(sys1 = plant, sys2 = controller)` 把控制器放进了反馈通路（得到 G/(1+CG)），又在闭环后多串了 1/s；Ziheng_03 把闭环 T 当成开环 L 送进 `margin`，并把因式乘积 (0.5s+1)(s+1)(2s+1) 心算展开错了；XG_11 手拼越来越高阶的分母，丢掉了对象里的 169；XG_02 要求约 85 Hz 的带宽，却没有办法读 plant×controller 的带宽，交了一个带宽为 0 的增益。工具本身都是对的，接口让这些错误很容易犯。下面是规范性要求（K = loop）。
 
 - K-1 **按角色命名。** 组合算子 MUST 接受具名角色：`series(controller, plant)` 得到 L₀ = plant·controller；`feedback(plant, controller, sensor)` 得到 T = G·C/(1 + H·G·C)，`controller` 永远在前向通路，`sensor` 是反馈通路。`controller` 省略 = 单位增益（`composition.controller_implicit = true`），`sensor` 省略 = 单位反馈（与 I-5 的“省略 sys2”相同）。位置参数 `sys1`/`sys2` 为兼容保留，语义按 I-5 不变；**两种写法在同一个请求里混用 MUST 报 `E.VALIDATION.OPTION_CONFLICT`**（F-8），remediation 给出“只保留具名角色”和“只保留位置参数”两个补丁。角色名只在 SISO/MIMO 的方向上有意义，不改变数学：`feedback(plant=G, controller=C, sensor=H)` 与 `feedback(sys1=series(C,G), sys2=H)` 逐位相同。
 - K-2 **拓扑是固定的。** 单回路负反馈：r → e = r − H·y → C → G → y。正反馈仍用 `sign = +1`。具名调用 MUST 在 `composition.topology` 写出这条拓扑文字，以便模型和读者核对。
@@ -394,7 +415,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 **登记**
 - MS-1 manifest 的 `receipt`（4.3 R-1）描述 `default` 方法，其 `method_id` 就是缺省方法的 id。同一算子的其他方法登记在可选的 `receipt.alternatives[]`，每项与 `receipt` 同形（`method_id`、`assumptions`、`exactness`、`postconditions`，以及可选的 `coverage`、`guards`），另加必填的 `backend`（M-6 的对象）与 `algorithm`（M-5 的一句话），可选的 `determinism`、`tolerance_class`（缺省继承算子级声明）。允许的方法集合 = `{receipt.method_id} ∪ {alternatives[].method_id}`。没有 `alternatives` 的算子只有一个方法，v0.3 的 manifest 不需要修改。
-- MS-2 方法 id 的命名空间：参考实现的方法 id 以 `aeoi:` 开头（已有，如 `aeoi:lqr:…`）；其他实现 MUST 用自己的前缀，写成 `<实现名>:<算子短名>:<算法>`，MUST NOT 使用 `aeoi:`。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
+- MS-2 方法 id 的命名空间：参考实现的方法 id 以 `aeoi:` 开头（已有，如 `aeoi:lqr:…`）；其他实现 MUST 用自己的前缀，写成 `<implementation>:<short operator name>:<algorithm>`，MUST NOT 使用 `aeoi:`。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
 - MS-3 **每个方法各自满足该算子的一切要求。** 每个已登记的方法 MUST 单独通过该算子的 parity（7.1、9.4）；`trust.accuracy_grade`、`reproducibility.determinism`、`tolerance_class`、凭证（§7.4 V-7）都按**实际所用的方法**计。没有被检验过的方法不得登记。收据里的精确性类、误差界与前提 MUST 与所用方法的登记项一致。
 - MS-4 版本影响（9.2）：增加方法按 G-2（MINOR）；改变 `default` 会改变缺省请求的 `output_hash`，MUST 按 G-1“改变默认值导致结果变化”处理；删除方法也按 G-1 处理，因为已有请求可能用 `require` 指定了它。
 
@@ -409,7 +430,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - MS-6 解析规则。候选集 = 允许的方法集合 ∩ `require`（如给出）∩ 满足 `constraints` 的方法。
   - 候选集为空 MUST 返回 `E.VALIDATION.METHOD_UNAVAILABLE`（5.1）：`details` 写明为什么为空（`require` 里未登记的 id、不满足的约束）以及当前允许的方法及各自的声明；remediation 给 `modify_input`（去掉或放宽 `method_policy` 的 RFC 6902 补丁，`requires_user_confirmation: true`，因为策略可能是用户有意设的，X-6）和 `ask_user`。MUST NOT 静默改用不满足硬约束的方法。
   - 候选集非空时：取候选集中的 `default`；`default` 不在候选集里时，取 manifest 中排在最前面的候选方法（`receipt` 之后按 `alternatives[]` 的顺序）。这个选择是确定的，只依赖 manifest 与策略。
-- MS-7 收据：请求带了 `exec.method_policy` 时，成功信封的收据 MUST 多一个 `method_selection`：`{ "policy": <回显>, "used": "<方法 id>" }`。请求没带 `method_policy` 时，收据与 v0.3 逐字节相同（与 E-12、A-2 一样，可选字段只在适用时出现）。`method.id` 始终是实际所用方法的 id，`method.routine` 取自该方法的 `backend.routine`。
+- MS-7 收据：请求带了 `exec.method_policy` 时，成功信封的收据 MUST 多一个 `method_selection`：`{ "policy": <echoed policy>, "used": "<method ID>" }`。请求没带 `method_policy` 时，收据与 v0.3 逐字节相同（与 E-12、A-2 一样，可选字段只在适用时出现）。`method.id` 始终是实际所用方法的 id，`method.routine` 取自该方法的 `backend.routine`。
 - MS-8 不认识 `method_policy` 的实现：`ExecOptions` 是封闭对象（3.3 R-4），旧实现会对这个字段返回 `E.VALIDATION.SCHEMA`。实现 MUST NOT 为了兼容而忽略 `method_policy`：硬约束被静默忽略比报错更危险。
 - MS-9 重放（4.3 R-5）：收据带 `method_selection` 时，重放 MUST 以 `exec.method_policy = {"require": [<used>]}` 重新运行，不使用原来的策略，因为策略可能来自当时的宿主（MS-10），重放时未必还有同样的宿主策略；`used` 才是结果实际来自的方法。重放环境没有该方法时，算子返回 `E.VALIDATION.METHOD_UNAVAILABLE`，verify 的 `verdict` 为 `method_unavailable`（新增的取值）。比较仍按 R-5（逐位或容差）。两个不同方法之间的比较不是重放，而是 9.4 的一致性判定。
 
@@ -535,7 +556,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 每个非 dry-run 的成功信封带一个 `receipt`（`schemas/envelope.schema.json#/$defs/Receipt`）；错误与 dry-run 信封中为 `null`。收据回答四个问题：**用什么方法算的、在什么前提下成立、有多精确、凭什么说它对**，并给出可以离线复核的指纹。思路借鉴 bicmath（nikoma，MIT）的"可验证结果"与 matlab-mcp-extensions（zws20070309）的"没有证据不声称成功"；只借鉴想法，没有复制代码。
 
 - R-1 **静态部分来自 manifest**：manifest 新增 `receipt { method_id, assumptions[], exactness {class, bound_kind}, postconditions[] }`（`schemas/manifest.schema.json`）。`assumptions[].enforced_by` 写明每条前提由谁保证：`validation`、`error:<code>`（不满足时算子报该错误）、`warning:<code>`、`check:<key>`，或 `caller`（算子不检查，由调用方负责，例如"模型录入正确"、"ts 来自用户"）。参考实现的校验器检查每个 `error:`/`warning:` 码都在该 manifest 中声明。可选字段 `receipt.na_allowed`（字符串数组）列出允许在 `trust.checks` 中取 JSON `null`（“不适用”）的后置条件名（E-11）；未列出的名出现 `null` 与缺失同等。可选字段 `receipt.nonfinite_allowed`（JSON Pointer 数组，v0.4.49）列出结果中允许出现非有限值的位置（E-11c）。
-- R-2 **精确性类** `exactness.class` ∈ `exact`（结果对给定的 f64 输入无舍入）、`correctly_rounded`（结果是真值的正确舍入，需有证明）、`approximate`。`bound_kind` ∈ `rigorous`（严格上界）、`a_priori`、`a_posteriori_heuristic`、`none`；`bound` 抄录 `trust.error_estimate` 中的数值字段（`info_*`、`worst_*` 等非误差字段除外），没有数值时 `bound_kind` 写 `none_reported`。12 个参考算子都是 `approximate`：即使 `lqr` 0.3.0 在 50 位真值上测得的误差为 0（10.3），也没有证明，MUST NOT 写成 `correctly_rounded`。
+- R-2 **精确性类** `exactness.class` ∈ `exact`（结果对给定的 f64 输入无舍入）、`correctly_rounded`（结果是真值的正确舍入，需有证明）、`approximate`。`bound_kind` ∈ `rigorous`（严格上界）、`a_priori`、`a_posteriori_heuristic`、`none`；`bound` 抄录 `trust.error_estimate` 中的数值字段（`info_*`、`worst_*` 等非误差字段除外），没有数值时 `bound_kind` 写 `none_reported`。精确性按方法声明。例如，`stats.describe.histcounts` 的默认方法声明 `exact`。即使 `lqr` 0.3.0 在 50 位真值上测得的误差为 0（10.3），也没有证明，MUST NOT 写成 `correctly_rounded`。
 - R-3 **指纹**（均为 RFC 8785 JCS 后的 SHA-256）：
   - `fingerprint.request = H({operator, version, input_hash})`：输入规范化是精确的（P-2：最短往返数字、数组用内容摘要、按 H-1 补齐顶层默认值），所以它在所有平台、所有 build 上相同，并且与输入/输出编码（json/b64/ref）无关，也与调用方是否写出顶层默认值无关。
   - `fingerprint.result = H({request, output_hash})`：结果逐位相同时才相同。声明 `bitwise` 的算子在任何机器上同 build、同输入时 MUST 相同（M-7a）。`platform_bitwise` 算子只保证同 build + 同平台相同（P-7）；跨平台只有逐位相同的结果相同。
@@ -549,7 +570,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
   - 错误信封比较错误码：`error_reproduced` / `status_mismatch`。
   - 对解不唯一的算子（多输入 `place` 的 K），跨平台的 `mismatch` 不代表错误，应改比不变量（V-5a，达到的闭环极点）；verify 目前不做这种替换。
 - R-6 **入口**：参考实现在 `aeoi_core::receipt::verify`，暴露为 MCP 工具 `aeoi_verify`（参数 `operator`、`arguments`、`envelope`；只读、幂等）、命令行 `aeoi-call verify <operator> <request.json> <envelope.json>`（通过时退出码 0）、wasm 导出 `verify` / `verify_tool_call`，以及网页轨迹面板中每次工具调用的"重放验证"按钮（本地版走 `POST /api/verify`，浏览器版在 wasm 里重放）。
-- R-7 **对 LLM 的呈现**：绑定层回传给模型的是收据的短形式（`claim`、`failed_postconditions`、`exactness`、`unchecked_assumptions` = `enforced_by: "caller"` 的前提、`method`、`fingerprint`）；系统提示词要求模型：只有 `verified` 才能说"已验证"，`spot_checked` 只能说“抽查通过”，`unchecked` 要说明没有独立后验检查，`unverified` 不能当作成功结论，并在回答前确认 `unchecked_assumptions` 成立。v0.3.6 起短形式另带 `coverage`（有非 `full` 项时）、`unreliable_fields` 与一句不得引用这些字段的说明（E-13）；回传结果里有数组被抽样时，短形式带 `result_view: "downsampled"`，提醒模型这不是完整结果。
+- R-7 **对 LLM 的呈现**：绑定层回传给模型的是收据的短形式（`claim`、`failed_postconditions`、`exactness`、`unchecked_assumptions` = `enforced_by: "caller"` 的前提、`method`、`fingerprint`）；系统提示词要求模型：只有 `verified` 才能说"已验证"，`spot_checked` 只能说“抽查通过”，`unchecked` 要说明没有独立后验检查，`unverified` 不能当作成功结论，并在回答前确认 `unchecked_assumptions` 成立。v0.3.6 起短形式另带 `coverage`（有非 `full` 项时）、`unreliable_fields` 与一句不得引用这些字段的说明（E-13）；回传结果里有数组被抽样时，短形式的 `result_view` 对象含 `downsampled_arrays` 和 `note`，说明抽样数组个数与视图限制。
 - R-8 收据不是签名：它证明"这组输入在这个算子版本上会得到这个结果"，任何人可以重放复核；它不证明是谁算的。需要来源证明时，对收据（或整个信封）再做 V-8 的 CI 签名。
 - R-9 **方法选择**：请求带 `exec.method_policy` 时收据多一个 `method_selection`（3.14 MS-7）；重放以 `require: [used]` 进行，环境没有该方法时 verdict 为 `method_unavailable`（MS-9）。`exec` 不进入 `input_hash`（P-2），所以策略不影响 `fingerprint.request`。
 
@@ -598,7 +619,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 [剂量换算](examples/stats.doseresponse.bmd/compose.units.json)将第一步的 BMD 从 mg/kg 换到 ug/kg，作为第二组模拟数据的剂量点。第二组按同一 Hill 曲线 y=1+5d²/(4+d²) 取均值，d 按 mg/kg 计，d=2/7 时 y=1.1。[闭环坐标换算](examples/control.design.lqr/compose.units.json)将第一状态从米改为厘米，读出矩阵按厘米到米的比例调整，输出仍为米。
 
-令 H 为 `sha256:` 加上 JCS 序列化 UTF-8 字节的 SHA-256 小写十六进制值。value_hash 直接对实际传入的 JSON 值求 H。步骤 chain 对下列对象求 H，request 和 result 取本地收据指纹，evidence 取本地收据同名对象，dependencies 保持绑定顺序。顶层 chain 对 `{"format":"aeoi-composition/1","steps":[各步 chain]}` 求 H。重放校验来源和证据的一致性，不提供签名认证或误差上界。每步仍可用 R-5 单独重放。
+令 H 为 `sha256:` 加上 JCS 序列化 UTF-8 字节的 SHA-256 小写十六进制值。value_hash 直接对实际传入的 JSON 值求 H。步骤 chain 对下列对象求 H，request 和 result 取本地收据指纹，evidence 取本地收据同名对象，dependencies 保持绑定顺序。顶层 chain 对 `{"format":"aeoi-composition/1","steps":[each step's chain]}` 求 H。重放校验来源和证据的一致性，不提供签名认证或误差上界。每步仍可用 R-5 单独重放。
 
 ```text
 {format:"aeoi-node/1", request, result, evidence, dependencies, effective_claim}
@@ -740,12 +761,12 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 | T0 | 精确/整数/组合 | 完全相等 | 秩、阶次、结构判定 |
 | T1 | 直接稠密线性代数 | rtol 1e-12（× κ 缩放） | 求解、分解、乘法 |
 | T2 | 矩阵函数、特征值、Riccati/Lyapunov、LTI 精确离散化 | rtol 1e-10（× κ 缩放） | `expm`、`lqr`、`dlqr`、`lyap`、`c2d`、`place`、`poles_zeros`、ZOH `step`/`impulse`、`feedback`（含代数环的线性求解）、`stepinfo` 的轨迹 |
-
-派生指标与近似不另设容差类（v0.3.5，I-10、A-1）：`stepinfo` 的时间量是网格定义下的 T0（同一网格上相等；相对连续穿越的 ≤ dt 写在 `time_quantization_s`，不放大 T2 的 rtol）。`pade` 与 `pid`、`series`、`parallel` 的系数是直接算术，容差类 T1；Padé 对 e^{−θs} 的偏差在 `approximation`，不占 T1。
 | T3 | 频率响应求值及其导出量 | 幅值 1e-9 dB abs，相位 1e-8 deg（mod 360）；裕度：GM 与交越频率 rel 1e-9，PM 1e-8 deg | `bode`、`margin`、`nyquist`、`freqresp` |
 | T4 | 变步长 ODE / 一般仿真 | rtol 1e-6、atol 1e-9，或"求解器容差 × 10" | 参考与被测 MUST 用相同容差设置 |
 | T5 | 迭代优化 | KKT 残差 ≤ tol；目标值 rtol 1e-6 | `quadprog` 类、NLP |
 | T6 | 随机算法 | 统计检验或固定 seed 下的 T1–T5 | 蒙特卡洛 |
+
+派生指标与近似不另设容差类（v0.3.5，I-10、A-1）：`stepinfo` 的时间量是网格定义下的 T0（同一网格上相等；相对连续穿越的 ≤ dt 写在 `time_quantization_s`，不放大 T2 的 rtol）。`pade` 与 `pid`、`series`、`parallel` 的系数是直接算术，容差类 T1；Padé 对 e^{−θs} 的偏差在 `approximation`，不占 T1。
 
 <a id="sec-7-3"></a>
 
@@ -789,10 +810,10 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 
 - C-1 算子层错误（`E.*`，含 schema 校验失败）MUST 作为正常 tool result 返回，`isError: true` 且 `structuredContent` 为错误信封；MUST NOT 用 JSON-RPC 协议错误，否则 Agent 看不到 remediation。JSON-RPC 错误只用于协议层问题（未知工具 `-32602`、未知方法 `-32601`、解析失败 `-32700`、资源不存在 `-32002`）。
 - C-2 server SHOULD 暴露资源：`aeoi://operators`（目录）、`aeoi://operators/{id}/{version}/manifest`、`…/credentials`、`aeoi://schemas/{name}/{ver}`。（参考实现已提供目录、manifest 与 schema；credentials 资源尚未提供。）
-- C-3 大型输出 SHOULD 用 `exec.output_encoding = "b64"`（L-5）；超过 `limits` 时返回 `E.RESOURCE.OUTPUT_TOO_LARGE` 并给出抽样/只返回指标的 remediation。基于 resource link 的输出留待 v0.3。
+- C-3 大型输出 SHOULD 用 `exec.output_encoding = "b64"`（L-5）；超过 `limits` 时返回 `E.RESOURCE.OUTPUT_TOO_LARGE` 并给出抽样/只返回指标的 remediation。本版未规定如何通过 resource link 返回输出。
 - C-4 工具数量多时，server SHOULD 支持按命名空间过滤（参考实现：`aeoi-mcp --namespace control.lti`）。
-- C-6 server SHOULD 提供只读工具 `aeoi_verify`（4.3 R-5/R-6），参数 `{operator, arguments, envelope}`，返回 verdict 对象（`structuredContent`；不通过时 `isError: true`）。它不是算子，没有 manifest；`tools/list` 中以 `_meta["aeoi/kind"] = "verifier"` 标出。
 - C-5 `initialize` 的 `protocolVersion` 协商：参考实现支持 `2025-06-18`、`2025-03-26`、`2024-11-05`，客户端请求其他版本时回落到 `2025-06-18`。
+- C-6 server SHOULD 提供只读工具 `aeoi_verify`（4.3 R-5/R-6），参数 `{operator, arguments, envelope}`，返回 verdict 对象（`structuredContent`；不通过时 `isError: true`）。它不是算子，没有 manifest；`tools/list` 中以 `_meta["aeoi/kind"] = "verifier"` 标出。
 
 <a id="sec-8-2"></a>
 
@@ -848,7 +869,9 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 
 ### 8.5 浏览器绑定
 
-见 `docs/reference-impl.md` 8.5。
+浏览器通过 WebAssembly 调用同一套算子，绑定细节见[参考实现 §8.5](docs/reference-impl.md)。[在线测试台](https://yuanqingfei.me/aeoi/)支持 `?lang=zh` 与 `?lang=en`。切换界面语言会改变提示词和界面文案，算子标识、错误码和原始信封保持不变。详见[测试台说明](docs/testbench.md)。
+
+参考绑定在来源核对时排除以 `（系统提示）` 或 `(system note)` 开头的注入消息。模型不能把这些消息用作用户提供参数的证据。
 
 <a id="sec-9"></a>
 
@@ -906,7 +929,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 
 ### 9.4 跨实现一致性
 
-**如何解读报告。** 先核对套件指纹、实现版本和方法，再检查失败、已知偏差及跳过原因。跳过项没有通过对应的验收。运行器的实际能力、用例迁移和覆盖数字见[套件说明](conformance/README.md)。[验证覆盖报告](reports/verification.md)列出逐条验收入口及缺口。CF-12 的独立套件见[开发计划](roadmap/v1.md)。
+**如何解读报告。** 先核对套件指纹、实现版本和方法，再检查失败、已知偏差及跳过原因。跳过项没有通过对应的验收。运行器的实际能力、用例迁移和覆盖数字见[套件说明](conformance/README.md)。[验证覆盖报告](reports/verification.md)列出逐条验收入口及缺口。CF-12 的独立套件见[绑定层测试说明](conformance/binding/README.md)。
 
 9.1 的合规等级评价一个算子实现自身的质量（schema、信封、可复现、凭证）。本节回答另一个问题：**换一个实现，行为是否等价于参考实现。** 两者独立：一个实现可以是 L2 却通不过本节的套件，反过来也一样。本节规定判定规则和套件的组成；套件 v0.2（`conformance/`：运行器、独立的哈希重算、只含 `lyap` 的 Python 第二实现）有 6 个算子的数值规则（`lyap`、`poles_zeros`、`bode`、`step`、`lqr`、`c2d`），参考实现全部通过（`conformance/README.md`）。
 
@@ -918,7 +941,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 - CF-2 **套件沿用 golden 与 `parity.yaml`，不另立用例格式。** 一个用例就是 `golden/<engine>/<op>/<ver>/<name>.json`（`request`、`expected`、`reference_env`、`case_family`）；用例族的容差类、`compare` 规则、预期错误与预期警告写在该算子的 `parity.yaml`（V-4 – V-10）。套件 = 这两者 + CF-10 的方法用例。含矩阵输入的算子 MUST 带 `memory_order_nonsymmetric` 族（第 0 章）：运行器断言按列主序展平的请求，其结果偏离参考超过容差：取该算子全部数值检查里最大的“偏差 / 容差”，须 > 1e3（或请求被拒绝）。只看一个字段可能看不出错误：eig(Aᵀ) = eig(A)，极点不动，零点与 DC 增益会动。这是对第二实现最便宜也最有效的检验。
   - **身份。** 同次运行所有 case_id MUST 唯一。原始 ID 含存储引擎、算子、参考版本、用例族及完整规范化内容摘要。派生 ID MUST 绑定父 ID、变换类型与参数。重复 ID、未选中的已知偏差或旧短 ID MUST 报错。
   - **默认值用例。** 运行器从成功的 golden 用例派生，不另存：对套件 input schema（`examples/<op>/input.schema.json`，不是被测实现的 manifest）里每个带 `default` 的顶层字段，显式写了默认值的用例派生“省略它”的变体，省略了的用例派生“写出默认值”的变体（每个算子、字段、方向至多 3 个）。两者问的是同一个问题（F-7、H-1），结果 MUST 与原请求逐位相同（`output_hash` 相等，`convention` 字段的回显也包括在内），且 `input_hash` 与 `fingerprint.request` MUST 相同。写出的字段在该请求的模式下不适用、实现按 F-8 报 `E.VALIDATION.OPTION_CONFLICT` 且 `conflicting_fields` 含该字段时，记为跳过。嵌套字段的默认值（如 `time` 内部）暂不派生。
-- CF-3 **通信与运行。** 运行器通过 MCP stdio 驱动被测实现，只做这一种（`initialize`、`tools/list`、`tools/call`、`resources/read`）；manifest 由资源 `aeoi://operators/{id}/{version}/manifest`（M-1）读取。非 MCP 的传统程序要通过线级套件，需要自带一层薄的 MCP stdio 适配。运行器命令（见 `conformance/README.md`）：`python3 conformance/aeoi_conformance.py run --impl "<启动命令>" --operators all|<id,…> --report report.json`。对声明 `bitwise`、`platform_bitwise` 或 `seeded` 的算子（M-7），运行器对每个请求运行两次，`output_hash` MUST 相同（P-7）。
+- CF-3 **通信与运行。** 运行器通过 MCP stdio 驱动被测实现，只做这一种（`initialize`、`tools/list`、`tools/call`、`resources/read`）；manifest 由资源 `aeoi://operators/{id}/{version}/manifest`（M-1）读取。非 MCP 的传统程序要通过线级套件，需要自带一层薄的 MCP stdio 适配。运行器命令（见 `conformance/README.md`）：`python3 conformance/aeoi_conformance.py run --impl "<launch command>" --operators all|<id,…> --report report.json`。对声明 `bitwise`、`platform_bitwise` 或 `seeded` 的算子（M-7），运行器对每个请求运行两次，`output_hash` MUST 相同（P-7）。
 
 #### 信封与数值比较
 
@@ -933,7 +956,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
   - `timing`、`build`、`platform`、`cpu_features`。
 - CF-6 **数值比较。**
   - 沿用 `parity.yaml` 的 `compare`：对每个顶层输出字段按相对范数（`rel_fro`，标量退化为相对误差，向量为 2-范数）；字符串、布尔、键与数组长度必须完全相同。**多项式系数同样按范数比较，不逐元素。**
-  - 某个字段在 `parity.yaml` 里有自己的写法时（如 `bode` 的 dB 与度按绝对差、相位模 360；`step` 的 y 按相对 max|y_ref| 的最大差），以 `parity.yaml` 为准，上一条的 `rel_fro` 只是没写时的默认。运行器实际执行的公式 MUST 写在该算子 `parity.yaml` 的 `conformance_compare` 里，使套件不必读运行器代码也能复现。
+  - 某个字段在 `parity.yaml` 里有自己的写法时（如 `bode` 的 dB 与度按绝对差、相位模 360；`step` 的 y 按相对 max|y_ref| 的最大差），优先采用该字段的规则。没有单独规定时使用上一条的 `rel_fro`。运行器实际执行的公式 MUST 写在该算子 `parity.yaml` 的 `conformance_compare` 里，使套件不必读运行器代码也能复现。
   - 无序量（极点、零点、特征值）按 V-5 与 3.10 R-2 做集合匹配；状态空间实现、特征向量、Schur 基比较不变量（V-5）；多输入 `place` 的 K 用 V-5a；`stepinfo` 的时间量按 I-10。
   - 容差类与 κ 缩放由套件固定在 `parity.yaml`（7.2、V-6）；被测实现 manifest 里的 `tolerance_class` 只是它的自我声明，MUST NOT 用来决定验收容差（否则声明一个更宽的类就能通过）。**κ 由运行器用参考请求或参考值计算，不采信被测实现自报的任何量**（`trust.error_estimate`、`trust.condition`、`trust.derived` 都不用）。§7.1 V-6 的自报误差缩放仅用于参考实现自身的 parity 测试。跨实现套件验收任何实现（包括参考实现）时，MUST NOT 使用被测方自报的 `error_estimate` 放宽容差。
   - 高精度参考（如 mpmath）与其他参考引擎用同一个 κ 缩放容差：它们提供更准的参考值，不提高要求。`parity.yaml` 中为参考实现自己写的更严目标（如“1e-12 不放宽”）不是一致性门槛；`conformance_compare` 写明一致性实际用的容差。
@@ -952,7 +975,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
   - （推荐）对 `lyap`、`lqr`、`place`、`poles_zeros` 等，运行器用与被测实现不同的代码路径独立复核后置条件（残差、闭环极点位置），做法参照 `scripts/validate_examples.py` 对 E-12、E-13 的独立核对。v0.4.2 已对 `lqr` 做了：由返回的 S、K 重算 CARE 残差、K 与 S 的一致性、S 的对称性、A − BK 的稳定性。残差按各项大小归一（后向误差形式），不对 R 求逆：否则 cond(R) 到 1e12 时运行器自身的舍入就会造成误判。
 - CF-9 **错误、边界与 remediation。** 套件除正常路径外 MUST 包含：manifest 声明的每个错误码至少一个触发用例（`parity.yaml` 的 `expect`）；保护性拒绝（如 `series` 的相对阶上限，I-7）；带 `modify_input` remediation 的错误，运行器把补丁套到请求上重新调用，结果 MUST 通过校验（X-9）。放宽已声明容差的补丁套用后，若该算子声明了 `refinement_consistent`，该项 MUST 为 true；否则该用例失败（实现不该给出这个补丁，X-9、IN-5）。
   - **运行器边界。** 每个补丁单独作用于原始测试输入，遵守 error schema 的 add、remove、replace 子集。通过校验后出现新的领域或数值错误记作 `validated_only`，保留错误码，不能宣称计算成功。原错误未消除、出现校验或资源错误、补丁非法均失败。放宽容差仍须满足上述更严格的成功要求。仅回放套件测试输入。用户会话中的修改遵守 §5.2 X-6。
-- CF-10 **方法用例。** 对 manifest 里每个已登记的方法（MS-1），运行器 MUST 以 `exec.method_policy = {"require": ["<该方法 id>"]}` 跑该算子的全部用例，每个方法单独计数（MS-3）；声明了方法却没被检验的实现不能通过。方法选择另有用例：缺省选 `default`；`require` 已登记的方法成功且 `method_selection.used` 相符；`require` 未登记的 id、无解的 `constraints` 返回 `E.VALIDATION.METHOD_UNAVAILABLE` 且 `details` 列出可用方法；含 `method_policy` 的请求发给不支持它的实现得到 `E.VALIDATION.SCHEMA`（MS-8）。只有一个方法的算子只需通过缺省、`require` 未登记 id、`require` 该唯一方法这三项。方法用例可从原始用例派生，沿用 golden 结构，记录父 ID 并在 `request.exec` 中加入 `method_policy`；**不同方法的结果都 MUST 落在同一个验收容差内**，这正是对“换方法不改变结果”的检验。
+- CF-10 **方法用例。** 对 manifest 里每个已登记的方法（MS-1），运行器 MUST 以 `exec.method_policy = {"require": ["<method id>"]}` 跑该算子的全部用例，每个方法单独计数（MS-3）；声明了方法却没被检验的实现不能通过。方法选择另有用例：缺省选 `default`；`require` 已登记的方法成功且 `method_selection.used` 相符；`require` 未登记的 id、无解的 `constraints` 返回 `E.VALIDATION.METHOD_UNAVAILABLE` 且 `details` 列出可用方法；含 `method_policy` 的请求发给不支持它的实现得到 `E.VALIDATION.SCHEMA`（MS-8）。只有一个方法的算子只需通过缺省、`require` 未登记 id、`require` 该唯一方法这三项。方法用例可从原始用例派生，沿用 golden 结构，记录父 ID 并在 `request.exec` 中加入 `method_policy`；**不同方法的结果都 MUST 落在同一个验收容差内**，这正是对“换方法不改变结果”的检验。
 
 #### 报告与绑定层
 
@@ -1117,7 +1140,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 | [10.30](profiles/10.30-fminsearch.md) | [`optim.local.fminsearch`](examples/optim.local.fminsearch/) | 无导数最小化 |
 | [10.45](profiles/10.45-quadprog.md) | [`optim.quadratic.quadprog`](examples/optim.quadratic.quadprog/) | 凸二次规划（H 正定，全局最优，KKT 验证） |
 | [10.46](profiles/10.46-fminbnd.md) | [`optim.scalar.fminbnd`](examples/optim.scalar.fminbnd/) | 有界单变量极小（Brent，网格探测更深的谷） |
-| [10.61](profiles/10.61-lsqnonlin.md) | [`optim.lsq.lsqnonlin`](examples/optim.lsq.lsqnonlin/) | 无约束非线性最小二乘（Levenberg–Marquardt，自动微分雅可比） |
+| [10.61](profiles/10.61-lsqnonlin.md) | [`optim.lsq.lsqnonlin`](examples/optim.lsq.lsqnonlin/) | 非线性最小二乘，可选上下界（Levenberg–Marquardt，自动微分雅可比） |
 | [10.63](profiles/10.63-lsqlin.md) | [`optim.lsq.lsqlin`](examples/optim.lsq.lsqlin/) | 约束线性最小二乘（等价严格凸 QP，与 quadprog 同一内核） |
 | [10.78](profiles/10.78-fminunc.md) | [`optim.local.fminunc`](examples/optim.local.fminunc/) | 无约束光滑最小化（BFGS + 强 Wolfe 线搜索，自动微分梯度，鞍点检查） |
 | [10.87](profiles/10.87-intlinprog.md) | [`optim.linear.intlinprog`](examples/optim.linear.intlinprog/) | 混合整数线性规划 |
@@ -1161,7 +1184,7 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 至 v0.5.9 已收紧抽查声明，增加套件指纹、追踪矩阵、补丁回放与逐方法执行。v0.5.10 补充配置方程病态诊断、严格抛物性检查和空间网格加密比较。v0.6.0 提供可重放的字段依赖与可信度传播。v0.6.1 在 BMD、PDEPE、LQR 和 step 中引入可选单位声明、组合换算和五类不确定度记录。v0.6.2 已实现独立的 CF-12 绑定层套件。下一阶段的工作如下。
+[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。已完成的里程碑见[变更历史](CHANGELOG.md)，当前的验证证据与缺口见[覆盖报告](reports/verification.md)。
 
 1. 按[错误清单](reports/error-coverage.tsv)复核例外，补非领域触发用例及缺失的数值比较规则。
 2. 按 v0.7.0 计划提供第三方 SDK 示例与能力协商，扩展跨实现验证。
@@ -1181,7 +1204,7 @@ v0.5.0 发布时覆盖 111 项。后续完成 griddata、ode15s、bvp4c 和 pdep
 
 **目标函数到算子的映射（v0.4.31 新增）**
 
-- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`，计划中），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
+- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。例：`dlyap` = `control.math.lyap`（`type = "discrete"`），`cumtrapz` = `calculus.quadrature.trapz`（累积），`ode23` = `ode.ivp.solve`（`method`），`tf` / `ss` / `zpk` = `control.lti.convert`，`lqe` / `dlqe` / `kalman` = `control.design.kalman`（`type`）。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
 - TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 
 v0.5.0 发布时的 111 项加上后续完成项，当前共 115 个 MATLAB 函数，已覆盖 115 个（100%），由 104 个 AEOI 算子提供。共享内核 45 个：已有 45，待从算子中抽出 0，待新写 0，推迟 0。层号 = 1 + 依赖中最大的层号（无依赖为 0）；由 `roadmap/targets.py` 生成，改清单只改那个文件。
@@ -1210,7 +1233,9 @@ v0.5.0 发布时的 111 项加上后续完成项，当前共 115 个 MATLAB 函�
 ## 附录 A：文件清单
 
 ```
-spec-src.md / spec-v0.4.md     核心规范与算子索引；scripts/build_spec.py 由源稿生成，并检查 profiles/ 里的链接
+spec-src.md / spec-v0.4.md     中文核心规范与算子索引的源稿和构建版
+spec-src.en.md / spec-v0.4.en.md  英文源稿与构建版，与中文版一起校验
+docs/spec-editing.md           双语维护、审校与构建流程
 profiles/10.NN-<op>.md         算子契约（第 10 章，规范性）
 docs/reference-impl.md         参考实现说明（第 11 章，含 RI-1 – RI-3）
 CHANGELOG.md                   改动历史（原第 13 章）与已解决的开放问题
@@ -1223,5 +1248,5 @@ scripts/golden/                golden 与示例请求的生成脚本（gen_golde
 conformance/                   跨实现一致性套件（9.4）与 Python 第二实现
 rust/                          参考实现（docs/reference-impl.md）
 reports/                       parity、收据、一致性与评测报告
-eval/、tools/、matlab/、pages/ LLM 评测、辅助工具、MATLAB golden 脚本（计划中）、GitHub Pages 站点
+eval/、tools/、matlab/、pages/ LLM 评测、辅助工具、MATLAB golden 脚本、GitHub Pages 站点
 ```

@@ -295,6 +295,23 @@ def main():
         summ.append(f"| {c} | {a} | {b} |")
     summ.append(f"| 合计 | {len(active)} | {done}（{round(100*done/len(active))}%） |")
     open(os.path.join(HERE, "summary.md"), "w").write("\n".join(summ) + "\n")
+    # Both editions use the same computed counts and layer conventions.
+    labels = {"控制": "Control", "线性代数": "Linear algebra", "信号": "Signal processing",
+              "多项式、插值、拟合": "Polynomials, interpolation and fitting", "微积分与 ODE": "Calculus and ODEs",
+              "非线性方程与优化": "Nonlinear equations and optimization", "统计": "Statistics"}
+    en = [f"The v0.5.0 release covered 111 targets. Today {len(_done_ops(T))} AEOI operators cover "
+          f"{done} of {len(active)} MATLAB functions ({round(100*done/len(active))}%). "
+          + (f"Deferred functions ({len(LATER)}): {', '.join(t[1] for t in LATER)}. " if LATER else "")
+          + f"Of {len(KERNELS)} shared kernels, {sum(k[1]=='done' for k in KERNELS)} are implemented, "
+          f"{sum(k[1]=='extract' for k in KERNELS)} await extraction, {sum(k[1]=='new' for k in KERNELS)} "
+          f"await implementation and {sum(k[1]=='later' for k in KERNELS)} are deferred. "
+          "A node with no dependencies is at layer 0. Otherwise its layer is 1 plus the highest dependency layer. "
+          "Edit `roadmap/targets.py` to change the generated inventory.\n",
+          "| Domain | Targets | Covered |", "|---|---|---|"]
+    en.extend(f"| {labels[c]} | {a} | {b} |" for c, (a, b) in cats.items())
+    en.append(f"| Total | {len(active)} | {done} ({round(100*done/len(active))}%) |")
+    with open(os.path.join(HERE, "summary.en.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(en) + "\n")
 
     # ---- mermaid -------------------------------------------------------
     # deps.mmd: the kernel graph alone. deps/<n>-<cat>.mmd (and all of them in deps.md): one graph per category,
