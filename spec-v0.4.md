@@ -168,6 +168,9 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - U-6 **显式单位声明**。对原先接收裸数值的兼容接口，省略可选 `units` 保留旧格式，未声明的物理尺度视为未知。声明后 MUST 区分 `1`（无量纲）与 `unknown`（未知标记，不是 UCUM 单位），按字段接受[登记表](schemas/units.json)的区分大小写子集。未知量不能参与自动换算。直接调用的坐标、表达式、系数、容差和初值均按调用方所给尺度解释，不改变求解坐标。既有显式 Quantity 仍遵守 U-3 和 U-4。
 - U-7 **分通道声明**。一旦声明，输入 MUST 给全该算子要求的键，通道数组的长度和顺序与矩阵轴一致，结果在 `result.units` 回显。单位参与输入和输出指纹。参考实现只验证声明与形状，不能从任意模型或表达式推断实际物理量。
 
+- U-8 **跨算子换算**。任一端声明 units 时，copy MUST 按源和目标的字段语义取单位，仅在同一换算组内按源系数除以目标系数逐值缩放。系数相对于各组内部基准。单位未知、量纲或语义组不同、未登记字段、非数值、溢出或非零数下溢到零均停止。禁止把 /units 及其子项作为绑定目标。两端均无 units 时沿用 §4.4 的旧绑定，不作单位推断。
+- U-9 **状态变换**。lqr_closed_loop 涉及显式 units 时 MUST 逐通道核对 state。令 D 的对角元为源状态到目标状态的换算系数，实际传入 D(A−BK)D⁻¹。状态顺序由调用方保证。目标 B、C、D 仍由调用方在目标坐标系给出。连续控制的时间基准固定为秒。
+
 <a id="sec-3-3"></a>
 
 ### 3.3 取值范围与 NaN/Inf
@@ -577,6 +580,16 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - CP-5 **传播**。每步 MUST 保留本地信封，并以 unverified、unchecked、spot_checked、verified 从弱到强取最弱项。输入 input_claim 取各依赖 effective_claim 的最弱项，无依赖时取 verified 作为归约初值。通常依赖沿用源步骤 effective_claim。独立复核成功时只对该字段改用源步骤 input_claim，以保留更早的依赖限制。步骤 effective_claim 取输入和本地 claim 的最弱项，顶层报告末步的 effective_claim。status=ok 只表示计划执行完成，使用结果仍须看证据和警告。
 - CP-6 **闭环变换**。`lqr_closed_loop` MUST 仅把 control.design.lqr 的 /K 结合其输入 A、B 形成 A−BK，写入 control.lti.step 的 /system/A。目标为 ts=0 的 ss。参考实现不为该变换二次读取外部矩阵文件。目标 B、C、D 和时轴由调用方指定。[算例](examples/control.design.lqr/compose.step.json)取目标 B 等于原 B，外部输入作用于 u=−Kx+v，输出取第一状态。17 个采样值与独立 Riccati 解和增广矩阵指数比较。
 - CP-7 **重放**。每条依赖 MUST 记录源步骤和算子、源收据的 request 与 result 指纹、source_chain、from、to、transform、源 claim、传播结果、复核记录（无则 null）和实际赋值的 value_hash。指定 expected_result 时在传值前核对源结果指纹，指定顶层 expected_chain 时在计划完成后核对组合指纹。不匹配返回 source_mismatch 或 chain_mismatch。即使目标数值相同，不同来源仍可区分。
+
+依赖可含 unit_transfer。scale 记录 source、target 和 factor；state_basis 记录两端状态单位序列与 factors。value_hash 针对换算后的值。copy 支持同组的下列字段，支持数值数组整体及索引。变换未涉及的原始数值不会重算。
+
+| 算子 | 可读取的 result 字段 | 可写入的 arguments 字段 |
+|---|---|---|
+| BMD | bmd、bmdl、bmdu、models/i/bmd | dose、mean、sd、response |
+| PDEPE | x、t、u/data、time_error_estimate、space_error_estimate | x、t |
+| step | t/value/data、y/value/data/i（按输出通道） | time/dt、time/t_final（秒） |
+
+[剂量换算](examples/stats.doseresponse.bmd/compose.units.json)将第一步的 BMD 从 mg/kg 换到 ug/kg，作为第二组模拟数据的剂量点。第二组按同一 Hill 曲线 y=1+5d²/(4+d²) 取均值，d 按 mg/kg 计，d=2/7 时 y=1.1。[闭环坐标换算](examples/control.design.lqr/compose.units.json)将第一状态从米改为厘米，读出矩阵按厘米到米的比例调整，输出仍为米。
 
 令 H 为 `sha256:` 加上 JCS 序列化 UTF-8 字节的 SHA-256 小写十六进制值。value_hash 直接对实际传入的 JSON 值求 H。步骤 chain 对下列对象求 H，request 和 result 取本地收据指纹，evidence 取本地收据同名对象，dependencies 保持绑定顺序。顶层 chain 对 `{"format":"aeoi-composition/1","steps":[各步 chain]}` 求 H。重放校验来源和证据的一致性，不提供签名认证或误差上界。每步仍可用 R-5 单独重放。
 

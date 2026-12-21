@@ -7,7 +7,10 @@ pub fn schema() -> Value {
 }
 
 pub fn result_schema() -> Value {
-    serde_json::from_str(include_str!("../../../schemas/composition-result.schema.json")).unwrap()
+    serde_json::from_str(include_str!(
+        "../../../schemas/composition-result.schema.json"
+    ))
+    .unwrap()
 }
 
 const CLAIMS: [&str; 4] = ["unverified", "unchecked", "spot_checked", "verified"];
@@ -119,7 +122,7 @@ fn bind(
         return Err("unreliable_source");
     }
     let transform = b["transform"].as_str().unwrap_or("copy");
-    let value = if transform == "lqr_closed_loop" {
+    let mut value = if transform == "lqr_closed_loop" {
         if src["operator"] != "control.design.lqr"
             || from != "/K"
             || target != "control.lti.step"
@@ -133,17 +136,20 @@ fn bind(
     } else {
         v.clone()
     };
+    let units = crate::transfer::convert(src, target, args, b, &mut value)?;
     let slot = args
         .pointer_mut(to)
         .filter(|v| v.is_null())
         .ok_or("target_not_placeholder")?;
     *slot = value;
     let fingerprint = json!({"request":fp["request"],"result":fp["result"]});
-    Ok(
-        json!({"source":n,"operator":src["operator"],"fingerprint":fingerprint,"source_chain":src["chain"],
+    let mut edge = json!({"source":n,"operator":src["operator"],"fingerprint":fingerprint,"source_chain":src["chain"],
         "from":from,"to":to,"transform":transform,"claim":evidence["claim"],
-        "effective_claim":CLAIMS[claim],"recheck":proof,"value_hash":hash_value(slot)}),
-    )
+        "effective_claim":CLAIMS[claim],"recheck":proof,"value_hash":hash_value(slot)});
+    if let Some(units) = units {
+        edge["unit_transfer"] = units;
+    }
+    Ok(edge)
 }
 
 pub fn run(reg: &[Box<dyn DynOperator>], host: &HostCtx, plan: &Value) -> Value {

@@ -70,3 +70,64 @@ fn unknown_is_not_dimensionless() {
     q["units"]["state"] = json!(["m"]);
     assert_eq!(invoke(id, &q)["error"]["code"], "E.VALIDATION.SHAPE");
 }
+
+fn compose(plan: &Value) -> Value {
+    aeoi_ops::composition::run(&aeoi_ops::registry(), &HostCtx::default(), plan)
+}
+#[test]
+fn dose_transfer_is_recorded_and_guarded() {
+    let mut plan = example("stats.doseresponse.bmd", "compose.units.json");
+    let trace = compose(&plan);
+    assert_eq!(trace["status"], "ok", "{}", trace["error"]);
+    let a = &trace["steps"][0]["envelope"]["result"]["bmd"];
+    let b = &trace["steps"][1];
+    assert_eq!(b["dependencies"][0]["unit_transfer"]["factor"], 1000.);
+    assert!(
+        (b["arguments"]["dose"][1].as_f64().unwrap() / a.as_f64().unwrap() - 1000.).abs() < 1e-10
+    );
+    assert_eq!(b["dependencies"][0]["unit_transfer"]["source"], "mg/kg");
+    for (u, code) in [
+        ("mg/kg/d", "unit_mismatch"),
+        ("unknown", "unit_unknown"),
+        ("1", "unit_mismatch"),
+    ] {
+        plan["steps"][1]["arguments"]["units"]["dose"] = json!(u);
+        assert_eq!(compose(&plan)["error"]["code"], code);
+    }
+}
+
+#[test]
+fn grid_time_and_closed_loop_basis() {
+    let mut plan = example("control.design.lqr", "compose.units.json");
+    let trace = compose(&plan);
+    assert_eq!(trace["status"], "ok", "{}", trace["error"]);
+    let b = &trace["steps"][1];
+    assert_eq!(
+        b["dependencies"][0]["unit_transfer"]["factors"],
+        json!([100., 1.])
+    );
+    assert_eq!(b["arguments"]["system"]["A"]["data"][1], 100.);
+    assert_eq!(b["arguments"]["system"]["A"]["data"][2], -0.01);
+    let j = compose(&example("control.design.lqr", "compose.step.json"));
+    for k in 0..17 {
+        let y = |v: &Value| {
+            v["steps"][1]["envelope"]["result"]["y"]["value"]["data"][k]
+                .as_f64()
+                .unwrap()
+        };
+        assert!((y(&trace) - y(&j)).abs() < 1e-11);
+    }
+    plan["steps"][1]["arguments"]["units"]["state"][0] = json!("s");
+    assert_eq!(compose(&plan)["error"]["code"], "unit_mismatch");
+    let id = "pde.parabolic.pdepe";
+    let mut step = example("control.lti.step", "request.units.json");
+    step["time"]["dt"] = Value::Null;
+    step["time"]["t_final"] = json!(0.001);
+    let mut q = json!({"steps":[{"operator":id,"arguments":example(id,"request.units.json")},
+        {"operator":"control.lti.step","arguments":step,"bindings":[{"source":0,"from":"/t/1","to":"/time/dt"}]}]});
+    let v = compose(&q);
+    assert_eq!(v["status"], "ok", "{}", v["error"]);
+    assert_eq!(v["steps"][1]["arguments"]["time"]["dt"], 0.00001);
+    q["steps"][1]["bindings"][0]["from"] = json!("/x/1");
+    assert_eq!(compose(&q)["error"]["code"], "unit_mismatch");
+}

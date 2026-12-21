@@ -1,6 +1,7 @@
 //! aeoi-ops — every AEOI operator, across domains. Front-ends serve this registry; each domain crate
 //! (aeoi-control, aeoi-numeric, …) keeps its own `registry()` for its own tests.
 pub mod composition;
+mod transfer;
 use aeoi_core::DynOperator;
 
 /// All operators: control first (their order is unchanged), then the other domains.

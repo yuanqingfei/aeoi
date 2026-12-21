@@ -56,6 +56,8 @@ id	digest	mode	evidence
 3.2/U-4/1	6ece6f7c857209472e21	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- U-4 不得静默假设单位：缺少 `unit` 的物理量 MUST 被拒绝（schema 层 `required`），而不是默认 SI。
 3.2/U-6/1	ddfda0fea8961cbdb580	auto	rust/aeoi-ops/tests/units.rs#fn unknown_is_not_dimensionless
 3.2/U-7/1	542441aa9ce3979eb256	auto	rust/aeoi-ops/tests/units.rs#fn declarations_and_legacy_values
+3.2/U-8/1	dfb184ecda3c417b794e	auto	rust/aeoi-ops/tests/units.rs#fn dose_transfer_is_recorded_and_guarded
+3.2/U-9/1	30a970ec29a6ad1005c3	auto	rust/aeoi-ops/tests/units.rs#fn grid_time_and_closed_loop_basis
 3.3/R-1/1	c4e2f148a4abdd5b8211	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-1 范围约束（正数、区间、整数）MUST 写入 JSON Schema；跨字段约束（`min < max`、`w < π/ts`、频点严格递增）由 `validate()` 检查（`E.VALIDATION.RANGE` / `E.VALIDATION.GRID` / `E.DOMAIN.ABOVE_NYQUIST`）。
 3.3/R-2a/1	f76ee56cbf74e300d091	manual	构造边界输入与反例，核对 schema、算子和绑定结果。以后要把它定为 MUST，需要先在全部算子上核实。
 3.3/R-3/1	0ea9087f9a83951b2a4a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-3 输出中出现非有限值 MUST 使用 R-2 编码，并 SHOULD 附一条 warning 说明含义（例：频点恰为传递函数零点时幅值为 `-Inf` dB，附 `W.NUMERICAL.ZERO_ON_GRID`）。

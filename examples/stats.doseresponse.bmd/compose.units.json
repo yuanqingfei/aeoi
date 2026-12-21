@@ -1,0 +1,93 @@
+{
+  "steps": [
+    {
+      "operator": "stats.doseresponse.bmd",
+      "arguments": {
+        "dose": [
+          0.0,
+          0.5,
+          1.0,
+          2.0,
+          4.0
+        ],
+        "n": [
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "mean": [
+          1.0,
+          1.2941176470588236,
+          2.0,
+          3.5,
+          5.0
+        ],
+        "sd": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ],
+        "bmr": {
+          "type": "relative",
+          "value": 0.1
+        },
+        "units": {
+          "dose": "mg/kg",
+          "response": "1"
+        }
+      }
+    },
+    {
+      "operator": "stats.doseresponse.bmd",
+      "arguments": {
+        "dose": [
+          0,
+          null,
+          1000,
+          2000,
+          4000
+        ],
+        "n": [
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "mean": [
+          1.0,
+          1.1,
+          2.0,
+          3.5,
+          5.0
+        ],
+        "sd": [
+          0.08,
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ],
+        "bmr": {
+          "type": "relative",
+          "value": 0.1
+        },
+        "units": {
+          "dose": "ug/kg",
+          "response": "1"
+        }
+      },
+      "bindings": [
+        {
+          "source": 0,
+          "from": "/bmd",
+          "to": "/dose/1"
+        }
+      ]
+    }
+  ]
+}
