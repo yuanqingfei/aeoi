@@ -13,11 +13,11 @@
   "properties": {
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "最小范数最小二乘解：B 为 [m] 时 [n]，B 为 [m, k] 时 [n, k]"
+      "description": "minimum-norm least-squares solution: [n] when B is [m], and [n, k] when B is [m, k]"
     },
     "residual_norms": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "每个右端项的 ‖A x_j − b_j‖₂，shape [k]"
+      "description": "‖A x_j − b_j‖₂ of each right-hand side, shape [k]"
     },
     "rank": {
       "type": "integer"
@@ -32,7 +32,7 @@
       ]
     },
     "cond_r": {
-      "description": "σ_1/σ_r（秩为 0 时为 null）"
+      "description": "σ_1/σ_r (null when the rank is 0)"
     }
   }
 }

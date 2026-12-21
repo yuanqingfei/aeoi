@@ -7,11 +7,11 @@
   "properties": {
     "sys1": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "位置参数（不推荐）：前向第一个系统（输出接到 sys2）。tf 系数降幂；ss 为 row-major。ts 必须与 sys2 相同"
+      "description": "positional argument (not recommended): the first system in the forward path (its output connects to sys2). tf coefficients are in descending powers; ss is row-major. ts must equal ts of sys2"
     },
     "sys2": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "位置参数：第二个系统。结果是 sys2·sys1，不是 sys1·sys2"
+      "description": "positional argument: the second system. The result is sys2·sys1, not sys1·sys2"
     },
     "output_kind": {
       "enum": [
@@ -20,7 +20,7 @@
         "ss"
       ],
       "default": "same",
-      "description": "same（默认：SISO tf/zpk 用多项式，否则 ss 块公式）、tf 或 ss"
+      "description": "same (default: polynomials for SISO tf/zpk, otherwise ss block formulas), tf, or ss"
     },
     "lineage": {
       "type": "array",
@@ -28,15 +28,15 @@
         "type": "string"
       },
       "maxItems": 8,
-      "description": "可选。上游调用的 receipt.fingerprint.request。只回显，不核验；没有就不要编"
+      "description": "Optional. receipt.fingerprint.request of an upstream call. Echo only, not checked; if there is none, do not invent one"
     },
     "controller": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "具名角色：控制器 C（例如 control_design_pid 返回的 result.system，原样粘贴）。与 plant 一起给出，结果是开环 L = plant·controller"
+      "description": "named role: controller C (for example the result.system returned by control_design_pid, pasted unchanged). Given together with plant, the result is the open-loop L = plant·controller"
     },
     "plant": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "具名角色：被控对象 G。与 controller 一起给出。不要和 sys1/sys2 混用"
+      "description": "named role: plant G. Given together with controller. Do not mix with sys1/sys2"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

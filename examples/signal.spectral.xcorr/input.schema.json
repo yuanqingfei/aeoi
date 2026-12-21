@@ -9,18 +9,18 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "序列 [N]（有限实数）"
+      "description": "Sequence [N] (finite reals)"
     },
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "x-aeoi-provenance": "user",
-      "description": "第二个序列（有限实数）；省略时算自相关。长度不同时只能用 scale = none，较短的在末尾补零"
+      "description": "Second sequence (finite reals); autocorrelation when omitted. Different lengths are allowed only with scale = none, and the shorter one is zero-padded at the end"
     },
     "maxlag": {
       "type": "integer",
       "minimum": 0,
       "x-aeoi-provenance": "user",
-      "description": "最大滞后（非负整数）；缺省 N − 1；更大的滞后输出 0"
+      "description": "Maximum lag (nonnegative integer); default N − 1; a larger lag is output as 0"
     },
     "scale": {
       "enum": [
@@ -31,7 +31,7 @@
       ],
       "default": "none",
       "x-aeoi-provenance": "convention",
-      "description": "none / biased / unbiased / normalized（= MATLAB scaleopt：none / biased / unbiased / coeff）"
+      "description": "none / biased / unbiased / normalized(= MATLAB scaleopt: none / biased / unbiased / coeff)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -39,6 +39,6 @@
   },
   "x-aeoi-shape-constraints": [
     "x: [N]",
-    "y: [N]（scale = none 时可不等长，较短的补零）"
+    "y: [N] (lengths may differ when scale = none; the shorter one is zero-padded)"
   ]
 }

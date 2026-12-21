@@ -15,6 +15,10 @@ use std::collections::BTreeMap;
 
 pub const META_TOOL: &str = "aeoi_load_tools";
 
+fn short_title(title: &str) -> &str {
+    title.split(['（', '(']).next().unwrap_or(title).trim()
+}
+
 pub struct Group {
     pub id: &'static str,
     pub title: &'static str,
@@ -29,49 +33,49 @@ pub struct Group {
 pub const GROUPS: &[Group] = &[
     Group {
         id: "control",
-        title: "控制（传递函数、状态空间、时域与频域响应、稳定裕度、LQR / 极点配置 / PID、Lyapunov、平衡实现、最小实现、离散化与反变换）",
+        title: "Control (transfer functions, state space, time and frequency response, stability margins, LQR / pole placement / PID, Lyapunov, balanced and minimal realization, discretization)",
         prefixes: &["control."],
         phrases: &["传递函数", "传函", "状态空间", "极点", "零点", "阶跃", "冲激", "脉冲响应", "伯德", "波特", "奈奎斯特", "裕度", "闭环", "开环", "反馈", "极点配置", "控制器", "可控", "可观", "能控", "能观", "李雅普诺夫", "平衡实现", "Hankel", "离散化", "零阶保持", "时滞", "超调", "调节时间", "上升时间", "峰值时间", "稳态误差", "根轨迹", "灵敏度", "控制系统", "频率响应", "(s)", "(z)", "s^2"],
         words: &["bode", "nyquist", "margin", "allmargin", "lqr", "dlqr", "place", "acker", "pid", "pidtune", "ctrb", "obsv", "lyap", "dlyap", "c2d", "d2c", "zoh", "tustin", "pade", "step", "impulse", "lsim", "initial", "stepinfo", "tf", "ss", "zpk", "feedback", "series", "parallel", "pole", "zero", "rlocus", "minreal", "balreal", "nichols", "loopsens"],
     },
     Group {
         id: "linalg",
-        title: "线性代数（逆、行列式、特征值、SVD、秩、范数、条件数、LU / QR / Cholesky / Schur、矩阵指数 / 平方根 / 对数、线性方程组）",
+        title: "Linear algebra (inverse, determinant, eigenvalues, SVD, rank, norms, condition number, LU / QR / Cholesky / Schur, matrix exponential / square root / logarithm, linear systems)",
         prefixes: &["linalg."],
         phrases: &["矩阵", "逆", "行列式", "特征值", "特征向量", "奇异值", "秩", "伪逆", "条件数", "范数", "分解", "矩阵指数", "线性方程", "方程组", "零空间", "正交", "子空间", "最小二乘", "\\b", "A\\"],
         words: &["matrix", "inv", "det", "eig", "eigenvalue", "eigenvalues", "svd", "rank", "pinv", "cond", "norm", "chol", "cholesky", "lu", "qr", "schur", "expm", "logm", "sqrtm", "linsolve", "mldivide", "null", "orth", "trace"],
     },
     Group {
         id: "signal",
-        title: "信号处理（FFT、功率谱、滤波器设计与滤波、卷积、相关、峰值、时频分析、希尔伯特变换、重采样）",
+        title: "Signal processing (FFT, power spectra, filter design and filtering, convolution, correlation, peaks, time-frequency analysis, Hilbert transform, resampling)",
         prefixes: &["signal."],
         phrases: &["信号", "滤波", "巴特沃斯", "切比雪夫", "椭圆滤波", "频谱", "傅里叶", "功率谱", "周期图", "窗函数", "卷积", "互相关", "自相关", "峰值", "时频", "包络", "采样率", "采样频率", "重采样", "升采样", "降采样", "抽取", "截止频率", "通带", "阻带"],
         words: &["fft", "ifft", "fft2", "ifft2", "filter", "filtfilt", "butter", "cheby1", "cheby2", "ellip", "fir1", "freqz", "iir", "fir", "psd", "pwelch", "periodogram", "spectrogram", "window", "hann", "hamming", "conv", "xcorr", "findpeaks", "hilbert", "resample", "decimate", "signal"],
     },
     Group {
         id: "fit",
-        title: "多项式、插值与拟合（roots / polyval / polyfit / residue / deconv、interp1 / interp2 / spline / griddata、非线性曲线拟合）",
+        title: "Polynomials, interpolation and fitting (roots / polyval / polyfit / residue / deconv, interp1 / interp2 / spline / griddata, nonlinear curve fitting)",
         prefixes: &["fit.", "interp."],
         phrases: &["多项式", "插值", "散点", "样条", "拟合", "曲线拟合", "多项式的根"],
         words: &["poly", "polyfit", "polyval", "roots", "residue", "deconv", "interp", "interp1", "interp2", "spline", "pchip", "makima", "griddata", "lsqcurvefit", "fit"],
     },
     Group {
         id: "calculus",
-        title: "微积分与微分方程（数值积分、二重积分、梯形法、数值导数 / 梯度、ODE 初值与边值问题、标量抛物型 PDE）",
+        title: "Calculus and differential equations (numerical integration, double integrals, trapezoidal rule, numerical derivatives / gradients, ODE initial- and boundary-value problems, scalar parabolic PDEs)",
         prefixes: &["calculus.", "ode.", "pde."],
         phrases: &["积分", "梯形", "导数", "微分", "梯度", "边值问题", "偏微分", "热传导", "抛物型", "微分方程", "常微分", "初值问题", "数值解"],
         words: &["integral", "integral2", "quad", "trapz", "cumtrapz", "gradient", "diff", "ode", "ode45", "ode23", "ode15s", "bvp", "bvp4c", "pdepe", "pde", "derivative"],
     },
     Group {
         id: "optim",
-        title: "非线性方程与优化（fzero / fsolve、fminbnd / fminsearch / fminunc / fmincon、linprog / intlinprog / quadprog、最小二乘）",
+        title: "Nonlinear equations and optimization (fzero / fsolve, fminbnd / fminsearch / fminunc / fmincon, linprog / intlinprog / quadprog, least squares)",
         prefixes: &["nonlinear.", "optim."],
         phrases: &["优化", "最小化", "最大化", "极小", "极大", "最小值", "最大值", "线性规划", "二次规划", "整数规划", "约束", "非线性方程", "求根", "解方程", "方程的根", "函数的零点", "最小二乘"],
         words: &["fzero", "fsolve", "fminbnd", "fminsearch", "fminunc", "fmincon", "linprog", "quadprog", "intlinprog", "lsqnonlin", "lsqlin", "lsqnonneg", "minimize", "optimize", "optimization"],
     },
     Group {
         id: "stats",
-        title: "统计（均值 / 标准差 / 方差 / 偏度 / 峰度 / 众数、分位数、协方差与相关、直方图、回归、概率分布、t 检验、主成分分析）",
+        title: "Statistics (mean / standard deviation / variance / skewness / kurtosis / mode, quantiles, covariance and correlation, histograms, regression, probability distributions, t-tests, principal components)",
         prefixes: &["stats."],
         phrases: &["基准剂量", "剂量反应", "剂量响应", "统计", "均值", "平均", "标准差", "方差", "偏度", "峰度", "众数", "中位数", "分位数", "百分位", "协方差", "相关系数", "直方图", "回归", "分布", "正态", "概率", "检验", "显著", "p 值", "p值", "置信区间", "卡方", "泊松", "二项", "样本", "主成分", "降维"],
         words: &["bmd", "bmdl", "bmdu", "mean", "std", "var", "skewness", "kurtosis", "mode", "median", "quantile", "prctile", "cov", "corrcoef", "histcounts", "histogram", "regress", "fitlm", "normcdf", "normpdf", "norminv", "tcdf", "tinv", "chi2cdf", "chi2inv", "fcdf", "finv", "expcdf", "gamcdf", "betacdf", "binocdf", "binopdf", "poisscdf", "poisspdf", "cdf", "pdf", "ttest", "ttest2", "pca", "statistics"],
@@ -160,16 +164,16 @@ pub fn declared(tools: &[ToolDef], sel: &Selection) -> Vec<ToolDef> {
 /// `aeoi_load_tools`: lists the groups not yet loaded; the model calls it to add them.
 pub fn meta_tool(sel: &Selection) -> ToolDef {
     let missing: Vec<&Group> = GROUPS.iter().filter(|g| !sel.groups.iter().any(|x| x == g.id)).collect();
-    let loaded: Vec<&str> = sel.groups.iter().filter_map(|id| group(id).map(|g| g.title.split('（').next().unwrap_or(g.title))).collect();
+    let loaded: Vec<&str> = sel.groups.iter().filter_map(|id| group(id).map(|g| short_title(g.title))).collect();
     let description = format!(
-        "[aeoi.meta] 为节省上下文，本轮只提供了部分 AEOI 工具（已加载：{}）。如果需要的计算不在已有工具里，先调用本工具加载对应类别，下一步即可使用新工具；不要因为缺少工具而自己心算或编造结果。可加载的类别：{}。本工具不做任何计算。",
-        loaded.join("、"),
-        missing.iter().map(|g| format!("{} = {}", g.id, g.title)).collect::<Vec<_>>().join("；")
+        "[aeoi.meta] To save context, this turn includes only some AEOI tools (loaded: {}). If the calculation you need is not among them, call this tool to load that category; the new tools are available on the next turn. Do not compute the result yourself or invent numbers because a tool is missing. Categories you can load: {}. This tool does not compute anything.",
+        loaded.join(", "),
+        missing.iter().map(|g| format!("{} = {}", g.id, g.title)).collect::<Vec<_>>().join("; ")
     );
     let ids: Vec<&str> = missing.iter().map(|g| g.id).collect();
     let js = json!({
         "type": "object",
-        "properties": {"categories": {"type": "array", "items": {"type": "string", "enum": if ids.is_empty() { GROUPS.iter().map(|g| g.id).collect() } else { ids }}, "description": "要加载的类别 id"}},
+        "properties": {"categories": {"type": "array", "items": {"type": "string", "enum": if ids.is_empty() { GROUPS.iter().map(|g| g.id).collect() } else { ids }}, "description": "Category ids to load"}},
         "required": ["categories"]
     });
     let mut losses = vec![];
@@ -207,7 +211,7 @@ pub fn load_tools(tools: &[ToolDef], sel: &mut Selection, args: &Value) -> Value
         "status": "ok",
         "loaded": added,
         "now_available": new_tools,
-        "note": if added.is_empty() { "没有新类别需要加载（已加载或类别 id 不认识）。" } else { "已加载；下一步可以直接调用这些工具。" },
+        "note": if added.is_empty() { "No new category to load (already loaded, or the category id is unknown)." } else { "Loaded; you can call these tools on the next turn." },
     });
     if !unknown.is_empty() {
         r["unknown_categories"] = json!(unknown);

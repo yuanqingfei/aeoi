@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+      "description": "real square matrix [n, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
     "form": {
       "enum": [
@@ -18,7 +18,7 @@
       ],
       "default": "real",
       "x-aeoi-provenance": "convention",
-      "description": "\"real\"（缺省，拟上三角）或 \"complex\"（上三角复因子，= MATLAB schur(A, \"complex\")）"
+      "description": "\"real\" (default, quasi-upper triangular) or \"complex\" (upper-triangular complex factors, = MATLAB schur(A, \"complex\"))"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

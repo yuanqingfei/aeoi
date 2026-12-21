@@ -3,7 +3,7 @@
   "id": "linalg.decomp.geig",
   "version": "0.5.1",
   "title": "Generalized eigenvalues and eigenvectors",
-  "description": "广义特征值问题 A·v = λ·B·v（= MATLAB 的 eig(A,B) 与 [V,D] = eig(A,B)）。A、B 为同阶实方阵；用 EISPACK 的 QZ 算法（Moler–Stewart 1973）：把 B 化为上三角、A 化为 Hessenberg，再用单/双位移 QZ 迭代把 A 化为拟上三角，qzval 给出 (α,β) 对角对，qzvec 求右特征向量。支持奇异 B：β = 0 且 α ≠ 0 对应无穷特征值，α = β = 0 对应不定特征值；values 中分别以 Inf / NaN 表示，同时回显有限的 alpha、beta（均为 f64 复数/实数）以便区分。values 是 c128 且可含非有限分量；vectors 为 [n,n]（第 k 列对应 values[k]），可用 vectors = false 关闭。排序同 eig：有限值按实部升序、共轭对相邻且虚部为正的在前，然后 Inf，最后 NaN。可对 A、B 的极端整体量级按 2 的偶数次幂缩放（不改变特征值与特征向量）；不估计广义特征值的条件数，也不返回 QZ 因子 Q、S、T、Z。",
+  "description": "Generalized eigenvalues A·v = λ·B·v (= MATLAB eig(A, B) and [V, D] = eig(A, B)). A and B are real square matrices of the same order. The EISPACK QZ algorithm (Moler–Stewart 1973) reduces B to upper triangular and A to Hessenberg, then single- and double-shift QZ makes A quasi-upper-triangular; qzval gives the (α, β) pairs and qzvec the right eigenvectors. Singular B is allowed: β = 0 and α ≠ 0 is an infinite eigenvalue, and α = β = 0 is indeterminate; values stores Inf or NaN, while finite alpha and beta are echoed so the two can be distinguished. values is c128 and may be non-finite; vectors is [n, n] (column k matches values[k]) and can be omitted with vectors = false. Order matches eig: finite values by ascending real part, a conjugate pair adjacent with positive imaginary part first, then Inf, then NaN. Extreme scales of A and B may be scaled by an even power of 2 (values unchanged). Condition numbers and the QZ factors Q, S, T, Z are not returned.",
   "category": "analysis",
   "tags": [
     "linalg",
@@ -14,20 +14,20 @@
   ],
   "applicability": {
     "preconditions": [
-      "A、B 为同阶非空实方阵 [n, n]",
-      "A、B 的所有元素有限",
-      "vectors 缺省 true（返回向量）"
+      "A and B are nonempty real square matrices [n, n] of the same order",
+      "every element of A and B is finite",
+      "vectors defaults to true (the vectors are returned)"
     ],
     "not_for": [
-      "复数矩阵对",
-      "左特征向量",
-      "QZ 因子 Q、S、T、Z 的直接输出",
-      "广义特征值条件数、向后误差界或 MATLAB 的 balance / ordqz 选项"
+      "complex matrix pairs",
+      "left eigenvectors",
+      "direct output of the QZ factors Q, S, T, Z",
+      "generalized-eigenvalue condition numbers, backward-error bounds, or the MATLAB balance / ordqz options"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "EISPACK QZ（public domain，netlib）：qzhes 用 Householder 把 B 化为上三角、A 化为 Hessenberg；qzit 用单/双位移（Wilkinson 位移，30n 次预算）把 A 化为拟上三角并保持 B 上三角；qzval 对 2×2 块做复特征值标准化，输出 α = alfr + i·alfi 与 β ≥ 0；qzvec 在拟上三角对上回代右特征向量并用 Z 变换回原坐标。内部数组 1-based，逐行对照 Fortran。整体缩放：当 max(|A|,|B|) 不在 [2^−450, 2^450] 时按 2 的偶数次幂整体缩放，算完把 alpha、beta 还原；特征值和特征向量不变。β 不超过 n·epsb（epsb 为 qzit 的 B 缩减尺度）时按 0 处理，以复现 LAPACK/MATLAB 对奇异 B 的无穷/不定判定。vectors 的每列 2-范数为 1，最大模分量为正实数；复共轭对的两列互为共轭。若 qzit 超过 30n 次迭代则报 E.NUMERICAL.NO_CONVERGENCE；若 alpha/beta 出现非有限值则报 E.NUMERICAL.OVERFLOW。后置条件 residual_small：有限 λ 用 ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|)，无穷 λ 用 ‖B·v‖₂/‖B‖_F；不定特征值（α=β=0）没有确定的特征向量，故该情形 residual_small 为 false。",
+    "algorithm": "EISPACK QZ (public domain, netlib): qzhes uses Householder reflections to reduce B to upper triangular and A to Hessenberg; qzit uses single/double shifts (Wilkinson shift, a budget of 30n) to reduce A to quasi-upper-triangular form while keeping B upper triangular; qzval standardizes the complex eigenvalues of the 2×2 blocks and outputs α = alfr + i·alfi and β ≥ 0; qzvec back-substitutes the right eigenvectors on the quasi-upper-triangular pair and maps them back to the original coordinates with Z. Internal arrays are 1-based and are checked line by line against Fortran. Global scaling: when max(|A|,|B|) is outside [2^−450, 2^450], scale the matrices globally by an even power of 2 and restore alpha and beta afterwards; eigenvalues and eigenvectors are unchanged. A β no larger than n·epsb (epsb is the B deflation scale of qzit) is treated as 0, reproducing the LAPACK/MATLAB infinite/indeterminate decision for a singular B. Each column of vectors has 2-norm 1, and the entry of largest modulus is positive real; the two columns of a complex-conjugate pair are conjugates of each other. If qzit exceeds 30n iterations, report E.NUMERICAL.NO_CONVERGENCE; if alpha/beta is non-finite, report E.NUMERICAL.OVERFLOW. Postcondition residual_small: a finite λ uses ‖β·A·v − α·B·v‖₂/(‖A‖_F·|β| + ‖B‖_F·|α|), and an infinite λ uses ‖B·v‖₂/‖B‖_F; an indeterminate eigenvalue (α=β=0) has no definite eigenvector, so residual_small is false in that case.",
     "references": [
       {
         "type": "paper",
@@ -40,12 +40,12 @@
       },
       {
         "type": "textbook",
-        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（§7.7 广义 Schur 分解）"
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013 (§7.7 generalized Schur decomposition)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -127,37 +127,37 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A、B 为同阶方阵",
+        "statement": "A and B are square matrices of the same order",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "converged",
-        "statement": "QZ 的 30n 次迭代预算内收敛",
+        "statement": "converges within the QZ budget of 30n iterations",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "singular_pencil",
-        "statement": "B 奇异时无穷/不定特征值按 α、β 表示；奇异铅笔（存在 α=β=0）的特征向量不确定",
+        "statement": "when B is singular, infinite/indeterminate eigenvalues are represented by α, β; eigenvectors of a singular pencil (there exists α=β=0) are not determined",
         "enforced_by": "caller"
       },
       {
         "id": "row_major",
-        "statement": "A、B 按 row-major 录入",
+        "statement": "A and B are entered row-major",
         "enforced_by": "caller"
       },
       {
         "id": "uniqueness",
-        "statement": "特征向量只确定到规范规定的规一化；重特征值只确定到子空间",
+        "statement": "eigenvectors are determined only up to the normalization specified by the spec; a repeated eigenvalue is determined only up to the subspace",
         "enforced_by": "validation"
       },
       {
         "id": "ordering",
-        "statement": "有限值按实部升序、共轭对相邻（虚部为正的在前），然后 Inf、NaN",
+        "statement": "finite values in ascending real part, conjugate pairs adjacent (positive imaginary part first), then Inf, NaN",
         "enforced_by": "validation"
       }
     ],

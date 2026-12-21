@@ -39,8 +39,8 @@ impl ExecCtx {
         if Instant::now() > self.deadline {
             Err(OpError::new(
                 "E.RESOURCE.TIMEOUT",
-                "计算超过 exec.timeout_ms 限制被中止。",
-                "缩小问题规模（更少频点/更短时间网格/更低阶次），或增大 exec.timeout_ms 后重试。",
+                "Stopped because the computation exceeded exec.timeout_ms.",
+                "Reduce the problem (fewer frequency points, a shorter time grid, or lower order), or increase exec.timeout_ms and retry.",
             ))
         } else {
             Ok(())

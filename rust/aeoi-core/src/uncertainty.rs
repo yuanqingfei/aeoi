@@ -21,11 +21,11 @@ pub fn describe(op: &str, r: &Value, trust: &mut Value) {
     }
     let e = &trust["error_estimate"];
     let mut u = json!({
-        "numerical":unknown("未单独估计求解或舍入误差。"),
-        "discretization":unknown("没有独立的离散化误差估计。"),
-        "measurement":unknown("没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"),
-        "statistical":unknown("没有可报告的统计区间。"),
-        "model":unknown("没有独立的模型偏差或候选模型差异估计。")
+        "numerical":unknown("Solver or rounding error was not estimated separately."),
+        "discretization":unknown("There is no separate discretization-error estimate."),
+        "measurement":unknown("There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."),
+        "statistical":unknown("There is no statistical interval to report."),
+        "model":unknown("There is no separate estimate of model bias or of the spread across candidate models.")
     });
     match op {
         "stats.doseresponse.bmd" => {
@@ -48,7 +48,7 @@ pub fn describe(op: &str, r: &Value, trust: &mut Value) {
                 values.sort_by(f64::total_cmp);
                 u["model"] = json!({"status":"diagnostic","scope":"/bmd","unit":dose,
                     "method":"lof_passing_bmd_range","count":values.len(),"min":values[0],
-                    "max":values.last(),"basis":"通过 LOF 且有有限 BMD 的候选模型范围，不含概率解释。"});
+                    "max":values.last(),"basis":"Range of BMDs over candidates that pass lack-of-fit and have a finite BMD; not a probability statement."});
             }
         }
         "pde.parabolic.pdepe" => {
@@ -66,7 +66,7 @@ pub fn describe(op: &str, r: &Value, trust: &mut Value) {
                     u["numerical"] = json!({"status":"estimated","scope":"/y","unit":r["y"]["unit"],
                         "method":"heuristic","absolute":e["y_abs"],"basis":e["basis"]});
                 } else {
-                    u["numerical"] = unknown("混合单位的通道没有统一的绝对误差尺度。");
+                    u["numerical"] = unknown("Channels with mixed units have no single absolute error scale.");
                 }
             }
             if e["info_time_metrics_abs_s"].is_number() && !r["info"].is_null() {

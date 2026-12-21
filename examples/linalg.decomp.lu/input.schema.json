@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+      "description": "Square matrix [n, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

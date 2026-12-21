@@ -175,17 +175,17 @@
     "assumptions": [
       {
         "id": "observations",
-        "statement": "行是观测、列是变量",
+        "statement": "rows are observations, columns are variables",
         "enforced_by": "caller"
       },
       {
         "id": "enough",
-        "statement": "去掉 NaN 行后自由度 ≥ 1",
+        "statement": "degrees of freedom ≥ 1 after NaN rows are removed",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "scale",
-        "statement": "各变量量纲可比（否则先标准化：PCA 对尺度敏感）",
+        "statement": "the variables have comparable dimensions (otherwise standardize first: PCA is scale-sensitive)",
         "enforced_by": "caller"
       }
     ],

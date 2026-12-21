@@ -14,14 +14,14 @@
   "properties": {
     "r": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "R_xy(m)，m = −maxlag … maxlag，共 2·maxlag + 1 个"
+      "description": "R_xy(m), m = −maxlag … maxlag, 2·maxlag + 1 values in all"
     },
     "lags": {
       "type": "array",
       "items": {
         "type": "integer"
       },
-      "description": "与 r 对应的滞后 m"
+      "description": "Lags m corresponding to r"
     },
     "maxlag": {
       "type": "integer",
@@ -37,12 +37,12 @@
     },
     "autocorrelation": {
       "type": "boolean",
-      "description": "y 省略时为 true"
+      "description": "true when y is omitted"
     },
     "length": {
       "type": "integer",
       "minimum": 1,
-      "description": "补零后的序列长度 N"
+      "description": "Sequence length N after zero-padding"
     },
     "zero_padded": {
       "oneOf": [
@@ -56,7 +56,7 @@
           "type": "null"
         }
       ],
-      "description": "哪个序列被补零到等长；不补为 null"
+      "description": "Which sequence was zero-padded to equal length; null if none was padded"
     }
   }
 }

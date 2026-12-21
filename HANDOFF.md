@@ -1,5 +1,7 @@
 # AEOI 交接文档（HANDOFF）
 
+2026-12-21：算子 manifest / I/O schema 以及发给模型的工具声明（含 Gemini 有损映射说明、`aeoi_load_tools`、schema 诊断与设计评测附加提示）的人类可读文字改为英文。中文界面文案（`i18n.js` 的 zh）和中文规范/交接文档保留。算子运行时的错误、警告和 trust 说明仍有中文，不在工具声明里。
+
 2026-12-19 补记（v0.5.4-draft）：修复在线测试台 Gemini 加载 BMD 工具的 HTTP 400。仅含 `required` 的组合分支引用外层字段，Gemini 要求在本层声明。桥接层将组合改写为参数说明，保留 `dose` 必填和两种数据输入，算子继续校验二选一。新增全算子递归检查和 BMD 回归测试。核查线上时要检查 Gemini 工具声明，直接运行 WASM 算子无法发现此类错误。
 
 > 2026-12-21，当前草案 v0.6.2-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。

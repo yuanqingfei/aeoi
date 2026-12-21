@@ -85,22 +85,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有数据有限",
+        "statement": "all data are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "convex",
-        "statement": "H 正定（严格凸）",
+        "statement": "H is positive definite (strictly convex)",
         "enforced_by": "error:E.DOMAIN.NOT_POSITIVE_DEFINITE"
       },
       {
         "id": "feasible",
-        "statement": "约束有可行解",
+        "statement": "the constraints have a feasible solution",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "global",
-        "statement": "H 正定时最优解唯一且是全局最优",
+        "statement": "when H is positive definite the optimum is unique and is a global optimum",
         "enforced_by": "caller"
       }
     ],

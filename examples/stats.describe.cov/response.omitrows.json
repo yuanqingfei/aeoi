@@ -82,22 +82,22 @@
     "assumptions": [
       {
         "id": "rows_are_observations",
-        "statement": "x 的行是观测、列是变量（MATLAB 约定）",
+        "statement": "rows of x are observations and columns are variables (MATLAB convention)",
         "enforced_by": "caller"
       },
       {
         "id": "nan_policy",
-        "statement": "缺省 includenan；删去缺失观测需显式给出 omitrows",
+        "statement": "default includenan; dropping missing observations requires omitrows to be given explicitly",
         "enforced_by": "caller"
       },
       {
         "id": "normalization",
-        "statement": "缺省 sample（除以 n−1）",
+        "statement": "default sample (divide by n−1)",
         "enforced_by": "caller"
       },
       {
         "id": "no_inference",
-        "statement": "只描述样本，不给 p 值",
+        "statement": "describes the sample only, gives no p-value",
         "enforced_by": "validation"
       }
     ],

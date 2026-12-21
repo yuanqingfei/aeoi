@@ -115,37 +115,37 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A、B 为同阶方阵",
+        "statement": "A and B are square matrices of the same order",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "converged",
-        "statement": "QZ 的 30n 次迭代预算内收敛",
+        "statement": "converges within the QZ budget of 30n iterations",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "singular_pencil",
-        "statement": "B 奇异时无穷/不定特征值按 α、β 表示；奇异铅笔（存在 α=β=0）的特征向量不确定",
+        "statement": "when B is singular, infinite/indeterminate eigenvalues are represented by α, β; eigenvectors of a singular pencil (there exists α=β=0) are not determined",
         "enforced_by": "caller"
       },
       {
         "id": "row_major",
-        "statement": "A、B 按 row-major 录入",
+        "statement": "A and B are entered row-major",
         "enforced_by": "caller"
       },
       {
         "id": "uniqueness",
-        "statement": "特征向量只确定到规范规定的规一化；重特征值只确定到子空间",
+        "statement": "eigenvectors are determined only up to the normalization specified by the spec; a repeated eigenvalue is determined only up to the subspace",
         "enforced_by": "validation"
       },
       {
         "id": "ordering",
-        "statement": "有限值按实部升序、共轭对相邻（虚部为正的在前），然后 Inf、NaN",
+        "statement": "finite values in ascending real part, conjugate pairs adjacent (positive imaginary part first), then Inf, NaN",
         "enforced_by": "validation"
       }
     ],

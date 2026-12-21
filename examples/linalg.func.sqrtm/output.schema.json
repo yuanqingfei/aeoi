@@ -11,18 +11,18 @@
   "properties": {
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "主平方根 X，[n, n]；A 有负实轴特征值时是 c128，否则 f64"
+      "description": "principal square root X, [n, n]; c128 when A has an eigenvalue on the negative real axis, otherwise f64"
     },
     "residual": {
       "type": "number",
-      "description": "‖A − X²‖₁/‖A‖₁（A = 0 时为 0）"
+      "description": "‖A − X²‖₁/‖A‖₁ (0 when A = 0)"
     },
     "method": {
       "const": "schur_bjorck_hammarling"
     },
     "singular": {
       "type": "boolean",
-      "description": "A 有零特征值（按 n·eps·max|λ| 判定）"
+      "description": "A has a zero eigenvalue (judged by n·eps·max|λ|)"
     }
   }
 }

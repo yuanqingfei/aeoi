@@ -243,27 +243,27 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "zoh_exact",
-        "statement": "阶跃输入在 ZOH 下无离散化误差（只有 expm 与递推舍入）",
+        "statement": "a step input has no discretization error under ZOH (only expm and recursion rounding)",
         "enforced_by": "validation"
       },
       {
         "id": "grid",
-        "statement": "时间网格足以分辨动态",
+        "statement": "the time grid suffices to resolve the dynamics",
         "enforced_by": "warning:W.ACCURACY.GRID_TOO_COARSE"
       }
     ],

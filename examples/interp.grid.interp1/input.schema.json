@@ -11,15 +11,15 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "采样点 [n]，严格递增"
+      "description": "Sample points [n], strictly increasing"
     },
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "采样值：[n]，或 [k, n]（k 个通道，每行一个；MATLAB 习惯按列存，要转置）"
+      "description": "Sample values: [n], or [k, n] (k channels, one per row; MATLAB stores them by column, so transpose)"
     },
     "xq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "查询点 [q]，任意顺序"
+      "description": "Query points [q], any order"
     },
     "method": {
       "enum": [
@@ -33,7 +33,7 @@
       ],
       "default": "linear",
       "x-aeoi-provenance": "convention",
-      "description": "linear（缺省）、nearest（中点归右）、previous、next、pchip（保形三次，不过冲）、makima（修正 Akima 三次，平坦段不过冲、比 pchip 平滑）、spline（not-a-knot 三次样条，C²，可能过冲）"
+      "description": "linear (default), nearest (a midpoint goes to the right), previous, next, pchip (shape-preserving cubic, no overshoot), makima (modified Akima cubic, no overshoot on flat stretches, smoother than pchip), spline (not-a-knot cubic spline, C², may overshoot)"
     },
     "extrapolation": {
       "enum": [
@@ -44,15 +44,15 @@
       ],
       "default": "error",
       "x-aeoi-provenance": "convention",
-      "description": "查询点超出 [x 的最小值, 最大值] 时：error（缺省，报错并给出可选补丁）、nan（标成缺失）、clamp（取端点值）、extrapolate（延长端点那一段）。不确定时问用户"
+      "description": "When a query point is outside [minimum of x, maximum of x]: error (default; report an error and offer an optional patch), nan (mark as missing), clamp (take the endpoint value), extrapolate (extend the end segment). Ask the user when unsure"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 严格递增",
-    "y: [n] 或 [k, n]",
+    "x: [n] strictly increasing",
+    "y: [n] or [k, n]",
     "xq: [q]"
   ]
 }

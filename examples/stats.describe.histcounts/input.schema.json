@@ -9,18 +9,18 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "要计数的数据，任意形状（展平）；NaN 不计入"
+      "description": "Data to count, any shape (flattened); NaN is not counted"
     },
     "nbins": {
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "user",
-      "description": "等宽箱数（与 edges 二选一）"
+      "description": "Number of equal-width bins (exactly one of this and edges)"
     },
     "edges": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "x-aeoi-provenance": "user",
-      "description": "箱边界（与 nbins 二选一），严格递增"
+      "description": "Bin edges (exactly one of this and nbins), strictly increasing"
     },
     "bin_limits": {
       "type": "array",
@@ -30,7 +30,7 @@
       "minItems": 2,
       "maxItems": 2,
       "x-aeoi-provenance": "user",
-      "description": "与 nbins 一起：箱的范围 [lo, hi]"
+      "description": "Together with nbins: the bin range [lo, hi]"
     },
     "normalization": {
       "enum": [
@@ -43,14 +43,14 @@
       ],
       "default": "count",
       "x-aeoi-provenance": "convention",
-      "description": "count（缺省）、probability、pdf、cdf、countdensity、cumcount"
+      "description": "count (default), probability, pdf, cdf, countdensity, cumcount"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: 任意形状，展平",
+    "x: any shape, flattened",
     "edges: [nbins + 1]"
   ]
 }

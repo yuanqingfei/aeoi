@@ -9,27 +9,27 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实信号：f64 或 i64，形状 [n] 或 [m, n]（每行一个通道）"
+      "description": "Real signal: f64 or i64, shape [n] or [m, n] (one channel per row)"
     },
     "n": {
       "type": "integer",
       "minimum": 1,
       "maximum": 10000000,
       "x-aeoi-provenance": "convention",
-      "description": "FFT 长度 N（补零或截断；缺省为 x 的长度）"
+      "description": "FFT length N (zero-pad or truncate; the default is the length of x)"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "采样率（Hz）；给出时计算瞬时频率"
+      "description": "Sample rate (Hz); when given, the instantaneous frequency is computed"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 或 [m, n]，沿最后一维变换"
+    "x: [n] or [m, n], transform along the last dimension"
   ]
 }

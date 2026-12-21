@@ -59,27 +59,27 @@
     "assumptions": [
       {
         "id": "shape",
-        "statement": "x 为一维或二维实数组",
+        "statement": "x is a one-dimensional or two-dimensional real array",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "nan_policy",
-        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "statement": "default includenan: NaN enters the result; dropping missing values requires omitnan to be given explicitly",
         "enforced_by": "caller"
       },
       {
         "id": "normalization",
-        "statement": "缺省 sample（除以 n−1）；总体标准差需显式给出 population",
+        "statement": "default sample (divide by n−1); the population standard deviation requires population to be given explicitly",
         "enforced_by": "caller"
       },
       {
         "id": "iid",
-        "statement": "调用方把观测当作要描述的那组样本（算子不做推断）",
+        "statement": "the caller treats the observations as the sample to be described (the operator does not infer)",
         "enforced_by": "caller"
       },
       {
         "id": "spread_resolved",
-        "statement": "偏度、峰度只在数据的离散程度远大于均值的舍入（σ ≥ 1e8·u·max|x|）时有意义",
+        "statement": "skewness and kurtosis are meaningful only when the spread of the data is much larger than rounding of the mean (σ ≥ 1e8·u·max|x|)",
         "enforced_by": "check:higher_moments_resolved"
       }
     ],

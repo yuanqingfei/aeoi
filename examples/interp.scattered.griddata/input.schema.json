@@ -19,7 +19,7 @@
       "minItems": 1,
       "maxItems": 512,
       "x-aeoi-provenance": "supplied",
-      "description": "散点横坐标"
+      "description": "x-coordinates of the scattered points"
     },
     "y": {
       "type": "array",
@@ -29,7 +29,7 @@
       "minItems": 1,
       "maxItems": 512,
       "x-aeoi-provenance": "supplied",
-      "description": "散点纵坐标"
+      "description": "y-coordinates of the scattered points"
     },
     "v": {
       "type": "array",
@@ -39,7 +39,7 @@
       "minItems": 1,
       "maxItems": 512,
       "x-aeoi-provenance": "supplied",
-      "description": "各散点的值"
+      "description": "value at each scattered point"
     },
     "xq": {
       "type": "array",
@@ -49,7 +49,7 @@
       "minItems": 1,
       "maxItems": 4096,
       "x-aeoi-provenance": "supplied",
-      "description": "查询横坐标"
+      "description": "query x-coordinates"
     },
     "yq": {
       "type": "array",
@@ -59,7 +59,7 @@
       "minItems": 1,
       "maxItems": 4096,
       "x-aeoi-provenance": "supplied",
-      "description": "查询纵坐标"
+      "description": "query y-coordinates"
     },
     "method": {
       "type": "string",
@@ -69,7 +69,7 @@
       ],
       "default": "linear",
       "x-aeoi-provenance": "convention",
-      "description": "linear（缺省，凸包外 null）或 nearest（同距取输入最早者）"
+      "description": "linear (default, null outside the convex hull) or nearest (on a tie, the earliest point in the input)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

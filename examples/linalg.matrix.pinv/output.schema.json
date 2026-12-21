@@ -12,7 +12,7 @@
   "properties": {
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "伪逆 [n, m]"
+      "description": "Pseudoinverse [n, m]"
     },
     "rank": {
       "type": "integer"
@@ -27,7 +27,7 @@
       ]
     },
     "cond_r": {
-      "description": "σ_1/σ_r：伪逆对 A 的扰动的敏感度（秩为 0 时为 null）"
+      "description": "σ_1/σ_r: sensitivity of the pseudoinverse to a perturbation of A (null when the rank is 0)"
     }
   }
 }

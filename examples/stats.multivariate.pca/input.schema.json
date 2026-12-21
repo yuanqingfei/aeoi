@@ -9,18 +9,18 @@
   "properties": {
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "数据矩阵 [n, p]：每行一个观测、每列一个变量；NaN 表示缺失"
+      "description": "data matrix [n, p]: each row is one observation, each column is one variable; NaN means missing"
     },
     "centered": {
       "type": "boolean",
       "default": true,
       "x-aeoi-provenance": "convention",
-      "description": "是否先减去列均值，缺省 true（= MATLAB 'Centered'）"
+      "description": "whether to subtract column means first, default true (= MATLAB 'Centered')"
     },
     "num_components": {
       "type": "integer",
       "minimum": 1,
-      "description": "只返回前 k 个主成分的 coeff 与 score（= MATLAB 'NumComponents'）；latent、explained、tsquared 仍是全部"
+      "description": "return coeff and score for only the first k principal components (= MATLAB 'NumComponents'); latent, explained, and tsquared remain complete"
     },
     "rows": {
       "enum": [
@@ -29,13 +29,13 @@
       ],
       "default": "complete",
       "x-aeoi-provenance": "convention",
-      "description": "complete（缺省，剔除含 NaN 的行）或 all（要求没有 NaN）"
+      "description": "complete (default, drop rows containing NaN) or all (require no NaN)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "X：[n, p]，行是观测、列是变量"
+    "X: [n, p], rows are observations, columns are variables"
   ]
 }

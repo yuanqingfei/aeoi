@@ -176,22 +176,22 @@
     "assumptions": [
       {
         "id": "delay",
-        "statement": "delay 由调用方给出，不是假设值",
+        "statement": "delay is given by the caller, not an assumed value",
         "enforced_by": "caller"
       },
       {
         "id": "order",
-        "statement": "阶次由调用方给出，不是假设值",
+        "statement": "the order is given by the caller, not an assumed value",
         "enforced_by": "caller"
       },
       {
         "id": "diagonal",
-        "statement": "只做 [N/N] 对角近似",
+        "statement": "only the [N/N] diagonal approximant",
         "enforced_by": "validation"
       },
       {
         "id": "approximation",
-        "statement": "结果逼近 e^{-θs}，逼近误差在 approximation，不在系数舍入界里",
+        "statement": "the result approximates e^{-θs}; the approximation error is in approximation, not in the coefficient rounding bound",
         "enforced_by": "validation"
       }
     ],

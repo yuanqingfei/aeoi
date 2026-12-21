@@ -43,12 +43,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "accuracy",
-        "statement": "cond 很大时（接近 1/u）只有量级有意义",
+        "statement": "when cond is large (near 1/u) only the order of magnitude is meaningful",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       }
     ],

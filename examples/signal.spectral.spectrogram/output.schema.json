@@ -20,19 +20,19 @@
   "properties": {
     "s": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "复数短时傅里叶变换 [K, T]（c128；行是频点、列是段，= MATLAB s）；单边时不乘 2"
+      "description": "Complex short-time Fourier transform [K, T] (c128; rows are frequency bins, columns are segments, = MATLAB s); not multiplied by 2 when one-sided"
     },
     "p": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "每段的功率谱（密度或功率）[K, T]（f64，= MATLAB p）；在 T 段上的平均等于 pwelch 的 pxx"
+      "description": "Power spectrum (density or power) of each segment [K, T] (f64, = MATLAB p); the average over the T segments equals pxx of pwelch"
     },
     "frequency": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "K 个频点的频率：Hz（给了 sample_rate_hz）或 cycles/sample；与 fft、pwelch 在相同 nfft、sides、fs 下逐位相同"
+      "description": "Frequencies of the K bins: Hz (when sample_rate_hz is given) or cycles/sample; bit-identical to fft and pwelch for the same nfft, sides, and fs"
     },
     "time": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "T 个段中心的时间 t_i = (i·H + L/2) / fs：s（给了 sample_rate_hz）或 samples"
+      "description": "Times of the T segment centers t_i = (i·H + L/2) / fs: s (when sample_rate_hz is given) or samples"
     },
     "sides": {
       "enum": [
@@ -48,7 +48,7 @@
     },
     "window": {
       "type": "string",
-      "description": "规范窗名，或 custom"
+      "description": "canonical window name, or custom"
     },
     "window_symmetry": {
       "oneOf": [
@@ -62,7 +62,7 @@
           "type": "null"
         }
       ],
-      "description": "自定义窗为 null"
+      "description": "null for a custom window"
     },
     "segment_length": {
       "type": "integer"
@@ -85,7 +85,7 @@
           "type": "null"
         }
       ],
-      "description": "未给时为 null；公式里此时 fs = 1"
+      "description": "null when not given; in the formula, fs = 1 in that case"
     }
   }
 }

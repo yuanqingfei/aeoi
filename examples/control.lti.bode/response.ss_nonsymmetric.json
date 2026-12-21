@@ -376,27 +376,27 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "grid",
-        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz）",
+        "statement": "the frequency grid and units are what the caller needs (rad/s or Hz)",
         "enforced_by": "caller"
       },
       {
         "id": "no_pole_on_grid",
-        "statement": "频点不落在极点上",
+        "statement": "frequency points do not fall on poles",
         "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
       }
     ],

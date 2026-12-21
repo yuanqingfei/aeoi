@@ -7,11 +7,11 @@
   "properties": {
     "sys1": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "位置参数（不推荐）：前向通道。省略 sys2 时必须是方的（单位反馈）"
+      "description": "Positional argument (not recommended): forward path. When sys2 is omitted it must be square (unity feedback)"
     },
     "sys2": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "位置参数：反馈通道。省略表示单位增益 D=I。负反馈是默认，不是把 sys2 写成负号"
+      "description": "Positional argument: feedback path. Omitting it means unity gain D=I. Negative feedback is the default; it is not written by putting a minus sign on sys2"
     },
     "output_kind": {
       "enum": [
@@ -20,7 +20,7 @@
         "ss"
       ],
       "default": "same",
-      "description": "same（默认）、tf 或 ss"
+      "description": "same (default), tf, or ss"
     },
     "lineage": {
       "type": "array",
@@ -28,7 +28,7 @@
         "type": "string"
       },
       "maxItems": 8,
-      "description": "可选。上游 receipt.fingerprint.request，只回显，不核验"
+      "description": "Optional. An upstream receipt.fingerprint.request; echo only, not checked"
     },
     "sign": {
       "enum": [
@@ -37,19 +37,19 @@
       ],
       "default": -1,
       "x-aeoi-provenance": "convention",
-      "description": "反馈符号，只能是 -1（负反馈，默认，规范定义）或 +1（正反馈）。这是定义默认值，不是测量值，不需要引用用户原话"
+      "description": "Feedback sign; must be -1 (negative feedback, default, defined by the spec) or +1 (positive feedback). This is a definition default, not a measured value, and does not need a verbatim quotation of the user"
     },
     "plant": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "具名角色：被控对象 G（必填，用具名写法时）。结果是闭环 T = G·C/(1 + H·G·C)"
+      "description": "named role: plant G (required when the named form is used). The result is the closed-loop T = G·C/(1 + H·G·C)"
     },
     "controller": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "具名角色：控制器 C，在前向通路（e → C → G）。省略表示 C = 1。不要把控制器放到 sensor"
+      "description": "Named role: controller C, in the forward path (e → C → G). Omitting it means C = 1. Do not put the controller in sensor"
     },
     "sensor": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "具名角色：反馈通路 H（传感器/测量动态）。省略表示单位反馈 H = 1。控制器不是 sensor"
+      "description": "Named role: feedback path H (sensor/measurement dynamics). Omitting it means unity feedback H = 1. The controller is not sensor"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

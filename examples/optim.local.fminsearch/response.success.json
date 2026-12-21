@@ -63,17 +63,17 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "目标是合法的 3.15 表达式",
+        "statement": "the objective is a valid 3.15 expression",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "converges",
-        "statement": "单纯形在迭代上限内收缩到容差",
+        "statement": "the simplex shrinks to the tolerance within the iteration limit",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "local_only",
-        "statement": "结果只是 tol_x 分辨率下的局部极小；Nelder–Mead 没有一般的收敛保证",
+        "statement": "the result is only a local minimum at tol_x resolution; Nelder–Mead has no general convergence guarantee",
         "enforced_by": "caller"
       }
     ],

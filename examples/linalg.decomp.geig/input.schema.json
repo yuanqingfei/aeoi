@@ -10,17 +10,17 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+      "description": "real square matrix [n, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
     "B": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "与 A 同阶的实方阵 [n, n]，row-major；可以奇异（奇异时按 alpha/beta 给出无穷或不定特征值）"
+      "description": "real square matrix [n, n] of the same order as A, row-major; may be singular (when singular, infinite or indeterminate eigenvalues are given by alpha/beta)"
     },
     "vectors": {
       "type": "boolean",
       "default": true,
       "x-aeoi-provenance": "convention",
-      "description": "是否返回右特征向量（缺省 true）"
+      "description": "whether to return the right eigenvectors (default true)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -28,6 +28,6 @@
   },
   "x-aeoi-shape-constraints": [
     "A: [n, n]",
-    "B: [n, n]，与 A 同阶"
+    "B: [n, n], the same order as A"
   ]
 }

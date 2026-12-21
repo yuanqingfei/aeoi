@@ -159,22 +159,22 @@
     "assumptions": [
       {
         "id": "spec_from_user",
-        "statement": "阶数、类型、Rp、Rs 与截止频率（通带边缘，含单位）来自用户",
+        "statement": "order, type, Rp, Rs, and the cutoff frequency (passband edge, including units) come from the user",
         "enforced_by": "validation"
       },
       {
         "id": "below_nyquist",
-        "statement": "数字：截止频率低于 Nyquist",
+        "statement": "digital: cutoff frequency below Nyquist",
         "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
       },
       {
         "id": "rs_gt_rp",
-        "statement": "0 < Rp < Rs（椭圆滤波器要求）",
+        "statement": "0 < Rp < Rs (required for an elliptic filter)",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "ba_accuracy",
-        "statement": "b/a 多项式形式未失去精度（否则用 sos 或 zpk）",
+        "statement": "the b/a polynomial form has not lost accuracy (otherwise use sos or zpk)",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       }
     ],

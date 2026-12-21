@@ -14,13 +14,13 @@
   "properties": {
     "s": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "奇异值 [p]，降序，p = min(m, n)"
+      "description": "Singular values [p], descending, p = min(m, n)"
     },
     "U": {
-      "description": "左奇异向量：thin [m, p]，full [m, m]；mode = values 时为 null"
+      "description": "Left singular vectors: thin [m, p], full [m, m]; null when mode = values"
     },
     "V": {
-      "description": "右奇异向量（不是 Vᵀ，同 MATLAB）：thin [n, p]，full [n, n]；mode = values 时为 null"
+      "description": "Right singular vectors (not Vᵀ, same as MATLAB): thin [n, p], full [n, n]; null when mode = values"
     },
     "mode": {
       "enum": [
@@ -31,14 +31,14 @@
     },
     "rank": {
       "type": "integer",
-      "description": "数值秩：s_k > rank_tol 的个数"
+      "description": "Numerical rank: the number of s_k > rank_tol"
     },
     "rank_tol": {
       "type": "number",
-      "description": "max(m, n)·eps(s_max)（eps(x) 为 x 处的浮点间距；同 MATLAB rank）"
+      "description": "max(m, n)·eps(s_max) (eps(x) is the floating-point spacing at x; same as MATLAB rank)"
     },
     "cond2": {
-      "description": "s_max / s_min（s_min = 0 时为 \"Inf\"）"
+      "description": "s_max / s_min (\"Inf\" when s_min = 0)"
     }
   }
 }

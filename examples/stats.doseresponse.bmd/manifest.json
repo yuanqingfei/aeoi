@@ -3,7 +3,7 @@
   "id": "stats.doseresponse.bmd",
   "version": "0.8.0",
   "title": "Benchmark dose (BMD) analysis for continuous endpoints",
-  "description": "连续终点的剂量-反应 / 基准剂量分析（领域算子；BMDS 连续模型 + fastbmdR 的 BMR 约定）：对 dose/n/mean/sd（或按剂量分组的个体 response）拟合 8 个 BMDS 连续模型（Lin、Poly2、Power、Hill、Exp2–Exp5，均用受限的单调形式），做 lack-of-fit χ² 检验、按全参数 AIC 选模型，按 BMR 定义求正 BMD，并用单侧 profile likelihood 求 BMDL/BMDU。缺省 BMR 为 std_dev（对照 SD 的 1 倍）；也支持 BMDS 的 relative / absolute / std_dev / point 与 fastbmdR 的 sample_mean / model_mean / control_quantile。AIC 不做舍入；参数在边界也计入 AIC（偏离 BMDS 报表的边界不计入，见 profile）。不收敛、无 BMD 根、区间无法定界都用显式 status / 警告 / 错误码，不用 9999/NA 哨兵。",
+  "description": "Dose-response / benchmark-dose analysis for continuous endpoints (a domain operator; BMDS continuous models + fastbmdR BMR convention): fit 8 BMDS continuous models (Lin, Poly2, Power, Hill, Exp2–Exp5, all in restricted monotone form) to dose/n/mean/sd (or individual response grouped by dose), run a lack-of-fit χ² test, select the model by full-parameter AIC, find a positive BMD from the BMR definition, and find BMDL/BMDU by a one-sided profile likelihood. The default BMR is std_dev (1 times the control SD); relative / absolute / std_dev / point of BMDS and sample_mean / model_mean / control_quantile of fastbmdR are also supported. AIC is not rounded; a parameter on the boundary is still counted in the AIC (this departs from BMDS reports, which do not count a boundary parameter; see the profile). Nonconvergence, no BMD root, and an interval that cannot be bounded all use an explicit status / warning / error code, not a 9999/NA sentinel.",
   "category": "analysis",
   "tags": [
     "dose-response",
@@ -15,22 +15,22 @@
   ],
   "applicability": {
     "preconditions": [
-      "连续终点；剂量非负、严格递增、首组 dose=0；至少 3 组",
-      "每组给 n/mean/sd（n≥1；n=1 时 sd=0），或 response 个体观测；至少一组 n≥2 且 sd>0（组内方差 > 0）",
-      "模型为受限单调形式：Exp 按 BMDS 限制；Power/Hill 的幂 n ≥ 1 且 ≤18（Hill 的 k ∈ (0,5]）；Poly2 的 β₁、β₂ 同号；Lin 斜率随方向",
-      "BMR 与方向回显；BMDL/BMDU 是单侧置信水平（缺省 95%）profile likelihood 界"
+      "continuous endpoint; doses nonnegative and strictly increasing, first group dose=0; at least 3 groups",
+      "each group is given n/mean/sd (n≥1; sd=0 when n=1), or individual response observations; at least one group has n≥2 and sd>0 (within-group variance > 0)",
+      "models are in restricted monotone form: Exp follows the BMDS restrictions; the power n of Power/Hill is ≥ 1 and ≤ 18 (k ∈ (0,5]); β₁ and β₂ of Poly2 have the same sign; the Lin slope follows the direction",
+      "BMR and direction are echoed; BMDL/BMDU are one-sided confidence-level (default 95%) profile-likelihood bounds"
     ],
     "not_for": [
-      "二分类 / 嵌套 / 多肿瘤终点（本算子只做连续终点）",
-      "lognormal 或非常数方差模型",
-      "hybrid-extra/added risk BMR、Bayesian 模型平均、BMDS 的 Model Averaging",
-      "全局最优保证（非线性最小二乘只保证局部最优；多初值取 SSE 最小）",
-      "多个同时发生的终点（一次一个数据集）"
+      "dichotomous / nested / multitumor endpoints (this operator does only continuous endpoints)",
+      "lognormal or nonconstant-variance models",
+      "hybrid-extra/added risk BMR, Bayesian model averaging, BMDS Model Averaging",
+      "a guarantee of a global optimum (nonlinear least squares guarantees only a local optimum; among several initial values the smallest SSE is taken)",
+      "several endpoints at once (one data set at a time)"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "对每组（n, mean, sd）做正态等方差 MLE：均值模型参数由共享 LM 内核（kernels::lsq，Marquardt 列缩放、有界投影）最小化 Σ n_i(m_i − f(d_i))²；σ² = (组内平方和 + Σ n_i(m_i − f_i)²)/N；LL = −N/2·(ln 2π + ln σ² + 1)，AIC = −2LL + 2(p_mean + 1)（计全部均值参数和 1 个方差参数，不因边界剔除）。LOF：χ² = 2(LL_饱和均值等方差 − LL_拟合)，df = G − p_mean，p = Q_χ²(df, χ²)；df≤0 时 p 为 null。选模：收敛、LOF p > lof_threshold 且有正 BMD 的模型中取最小 AIC（同 AIC 取均值参数少者，再按 Lin/Poly2/Power/Hill/Exp2/Exp3/Exp4/Exp5）。BMD：受限单调模型在 adverse direction 上首次达到 BMR 的正根；BMR 目标按定义从拟合模型 / 对照观测 / 残差 SD 计算。BMDL/BMDU：在固定 b 下按 BMD-2 的候选参数目标方程 m_θ(b) = T(θ) 消去一个参数（relative：加性消 g、Exp2/Exp3 消 b、Exp4/Exp5 消 c；absolute/std_dev/model_mean：加性消斜率/幅度、Exp 消 a；point/control_quantile/sample_mean：消 g 或 a），对其余参数在收紧后的边界内做有界 LM（Lin 与 Exp2 relative 用闭式 OLS），得到 profile LL(b)；解 2(LL_max − LL_profile(b)) = z_c²（单侧置信水平 c，z_c = Φ⁻¹(c)），下根为 BMDL、上根为 BMDU；无上根时 bmdu=null 并给警告。失败模型逐个标 failed/not_applicable 并给 W.DOMAIN.MODEL_FAILED；无可用模型报 E.DOMAIN.NO_ADEQUATE_MODEL；选中模型无正根报 E.DOMAIN.BMD_NOT_FOUND。",
+    "algorithm": "Normal equal-variance MLE on each group (n, mean, sd): mean-model parameters are fit by the shared LM kernel (kernels::lsq, Marquardt column scaling, bound projection), minimizing Σ n_i(m_i − f(d_i))²; σ² = (within-group sum of squares + Σ n_i(m_i − f_i)²)/N; LL = −N/2·(ln 2π + ln σ² + 1), AIC = −2LL + 2(p_mean + 1) (counts every mean parameter and 1 variance parameter, and does not drop one for lying on the boundary). LOF: χ² = 2(LL_saturated equal-variance mean − LL_fit), df = G − p_mean, p = Q_χ²(df, χ²); p is null when df≤0. Model selection: among models that converged, have LOF p > lof_threshold, and have a positive BMD, take the smallest AIC (on an equal AIC take the one with fewer mean parameters, then Lin/Poly2/Power/Hill/Exp2/Exp3/Exp4/Exp5). BMD: the positive root at which a restricted monotone model first meets the BMR in the adverse direction; the BMR target is computed, by the definition, from the fitted model / the control observation / the residual SD. BMDL/BMDU: at a fixed b, eliminate one parameter by the BMD-2 candidate-parameter target equation m_θ(b) = T(θ) (relative: an additive model eliminates g, Exp2/Exp3 eliminate b, Exp4/Exp5 eliminate c; absolute/std_dev/model_mean: an additive model eliminates the slope/amplitude, Exp eliminates a; point/control_quantile/sample_mean: eliminate g or a), and run a bounded LM on the remaining parameters inside the tightened bounds (Lin and Exp2 relative use closed-form OLS), giving the profile LL(b); solve 2(LL_max − LL_profile(b)) = z_c² (one-sided confidence level c, z_c = Φ⁻¹(c)); the lower root is BMDL and the upper root is BMDU; when there is no upper root, bmdu=null and a warning is given. Each failed model is marked failed/not_applicable and given W.DOMAIN.MODEL_FAILED; if no model is usable, report E.DOMAIN.NO_ADEQUATE_MODEL; if the selected model has no positive root, report E.DOMAIN.BMD_NOT_FOUND.",
     "references": [
       {
         "type": "software",
@@ -38,7 +38,7 @@
       },
       {
         "type": "software",
-        "cite": "fastbmdR 1.0.1 (J. Ewald), github.com/jessica-ewald/fastbmdR（交叉核对；不是 golden 真值）"
+        "cite": "fastbmdR 1.0.1 (J. Ewald), github.com/jessica-ewald/fastbmdR (cross-check; not a golden true value)"
       },
       {
         "type": "paper",
@@ -51,7 +51,7 @@
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -130,27 +130,27 @@
     "assumptions": [
       {
         "id": "data",
-        "statement": "dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）",
+        "statement": "dose, n, mean, sd (or response) accurately describe a continuous endpoint; at least one group has within-group variance (n≥2, sd>0)",
         "enforced_by": "validation"
       },
       {
         "id": "model_form",
-        "statement": "候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）",
+        "statement": "candidate models use a restricted monotonic form (Exp restricted as in BMDS; Power/Hill n≥1; Poly2 coefficients of the same sign; Lin slope follows the direction)",
         "enforced_by": "caller"
       },
       {
         "id": "distribution",
-        "statement": "正态、等方差；BMDL/BMDU 为单侧 profile likelihood 界，不是 Wald 界",
+        "statement": "normal, equal variance; BMDL/BMDU are one-sided profile-likelihood bounds, not Wald bounds",
         "enforced_by": "validation"
       },
       {
         "id": "which_model",
-        "statement": "LOF + AIC 选出的模型符合分析目的；没有唯一正确模型",
+        "statement": "the model selected by LOF + AIC suits the purpose of the analysis; there is no unique correct model",
         "enforced_by": "caller"
       },
       {
         "id": "direction",
-        "statement": "adverse direction 与 BMR 定义符合毒理学判断",
+        "statement": "adverse direction and the BMR definition match the toxicological judgment",
         "enforced_by": "caller"
       }
     ],

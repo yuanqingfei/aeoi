@@ -29,7 +29,7 @@
     },
     "gradient": {
       "type": "array",
-      "description": "x 处的梯度（自动微分）"
+      "description": "Gradient at x (automatic differentiation)"
     },
     "first_order_optimality": {
       "type": [
@@ -40,14 +40,14 @@
     },
     "hessian": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "x 处的 Hessian [n, n]：精确梯度的中心差分（MATLAB 返回的是 BFGS 近似）"
+      "description": "Hessian at x [n, n]: central differences of the exact gradient (what MATLAB returns is the BFGS approximation)"
     },
     "iterations": {
       "type": "integer"
     },
     "evaluations": {
       "type": "integer",
-      "description": "目标与梯度的求值次数（不含构造 Hessian 的 2n 次）"
+      "description": "Number of objective and gradient evaluations (excluding the 2n used to build the Hessian)"
     },
     "exit_reason": {
       "enum": [

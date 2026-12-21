@@ -183,27 +183,27 @@
     "assumptions": [
       {
         "id": "model",
-        "statement": "states、rhs、params、initial 准确描述要解的方程",
+        "statement": "states, rhs, params, initial accurately describe the equations to be solved",
         "enforced_by": "caller"
       },
       {
         "id": "expressions",
-        "statement": "每个 rhs 是合法的 AEOI 表达式，只引用已声明的名字（3.15）",
+        "statement": "each rhs is a valid AEOI expression and references only declared names (3.15)",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "smooth_nonstiff",
-        "statement": "f 在积分区间上足够光滑，显式 RK 要求问题非刚性",
+        "statement": "f is smooth enough on the integration interval; explicit RK requires a nonstiff problem",
         "enforced_by": "warning:W.NUMERICAL.STIFF_PROBLEM"
       },
       {
         "id": "finite_rhs",
-        "statement": "f 在解经过的点上有限",
+        "statement": "f is finite at points the solution passes through",
         "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
       },
       {
         "id": "tolerance_is_local",
-        "statement": "rtol/atol 控制每步的局部误差；全局误差可能更大，由重解估计",
+        "statement": "rtol/atol control the local error of each step; the global error may be larger and is estimated by re-solving",
         "enforced_by": "validation"
       }
     ],

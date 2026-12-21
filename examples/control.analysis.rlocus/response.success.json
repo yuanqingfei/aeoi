@@ -2679,37 +2679,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "siso",
-        "statement": "系统为 SISO（单输入单输出）",
+        "statement": "the system is SISO (single-input single-output)",
         "enforced_by": "error:E.DOMAIN.MIMO_NOT_SUPPORTED"
       },
       {
         "id": "gains",
-        "statement": "k 为非负有限增益；用户给的 k 按原顺序使用，缺省用 0 + 200 个系统尺度自适应的对数增益",
+        "statement": "k is a nonnegative finite gain; user-supplied k is used in the given order, and the default is 0 plus 200 log-spaced gains adapted to the system scale",
         "enforced_by": "validation"
       },
       {
         "id": "no_infinite_pole",
-        "statement": "1 + k·D ≠ 0，保证闭环特征多项式不降次、极点在有限处",
+        "statement": "1 + k·D ≠ 0, so the closed-loop characteristic polynomial does not drop degree and the poles stay finite",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "root_condition",
-        "statement": "闭环极点按系数求根；重根 / 近重根处位置对系数扰动敏感",
+        "statement": "closed-loop poles are roots of the coefficients; positions at repeated / nearly repeated roots are sensitive to coefficient perturbations",
         "enforced_by": "caller"
       }
     ],

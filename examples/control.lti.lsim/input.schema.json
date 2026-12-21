@@ -10,11 +10,11 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "被分析的 LTI 系统：tf（num/den 按降幂）、ss（A/B/C/D 稠密矩阵，row-major）或 zpk；ts=0 连续，ts>0 为离散采样周期（s）。上一个工具返回了 result.system 时，把那个 JSON 对象原样放在这里，不要手抄或改写系数（spec K-6）"
+      "description": "LTI system being analyzed: tf (num/den in descending powers), ss (A/B/C/D dense matrices, row-major), or zpk; ts=0 is continuous-time, and ts>0 is the discrete-time sampling period (s). When a previous tool returned result.system, place that JSON object here unchanged; do not copy or rewrite the coefficients by hand (spec K-6)."
     },
     "u": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入采样，形状 [nu, nt]：第 i 行是第 i 个输入通道，第 k 列是 t_k = t0 + k·dt 时刻的值。SISO 可给一维 [nt]。长数据可用 b64 或 ref 编码（3.6）。可选：省略 u 且给 x0 表示零输入的初始状态响应（= MATLAB initial）；此时 time 必须给 n 或 t_final"
+      "description": "Input samples, shape [nu, nt]: row i is input channel i, and column k is the value at time t_k = t0 + k·dt. SISO may be given as a 1-D [nt]. Long data may use b64 or ref encoding (3.6). Optional: omitting u and giving x0 means the zero-input initial-state response (= MATLAB initial); then time must give n or t_final"
     },
     "time": {
       "type": "object",
@@ -38,14 +38,14 @@
         "n": {
           "type": "integer",
           "minimum": 1,
-          "description": "采样点数 nt（省略 u 时必填其一；u 给定时若给出须等于 u 的长度）"
+          "description": "number of samples nt (when u is omitted, one of the two is required; when u is given, this value, if given, must equal the length of u)"
         },
         "t_final": {
           "type": "number",
-          "description": "终止时刻（s）；nt = floor((t_final−t0)/dt + 1e-9)+1；与 n 互斥，u 给定时若给出须与 nt 一致"
+          "description": "final time (s); nt = floor((t_final−t0)/dt + 1e-9)+1; mutually exclusive with n, and when u is given, this value, if given, must agree with nt"
         }
       },
-      "description": "均匀网格：dt（s，> 0），t0（起始时刻，缺省 0），unit 固定 s。离散系统 dt 必须等于 ts。非均匀时间戳先重采样。可选 n（采样点数）或 t_final（终止时刻）：省略 u 时必填其一（initial 没有 u 可以推出 nt）；u 给定时若给出须与 u 的长度一致；n 与 t_final 互斥"
+      "description": "Uniform grid: dt (s, > 0), t0 (start time, default 0), unit fixed at s. For a discrete-time system dt must equal ts. Resample nonuniform timestamps first. Optional n (number of samples) or t_final (end time): when u is omitted, one of them is required (initial has no u from which to infer nt); when u is given, a supplied value must match the length of u; n and t_final are mutually exclusive"
     },
     "interpolation": {
       "enum": [
@@ -54,16 +54,16 @@
       ],
       "default": "foh",
       "x-aeoi-provenance": "convention",
-      "description": "采样之间的输入怎么解释：foh 线性（缺省，与 scipy lsim、python-control 相同），zoh 保持到下一个采样。离散系统不要给；零输入时 foh/zoh 对结果相同，仍按给出的值回显（缺省 foh）"
+      "description": "How the input is interpreted between samples: foh, linear (default, same as scipy lsim and python-control); zoh, held until the next sample. Do not give it for a discrete-time system. With zero input, foh and zoh give the same result, and the given value is still echoed (default foh)"
     },
     "x0": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "初始状态 [n]，缺省 0。只用于 kind = ss：tf/zpk 没有状态坐标，要给初始状态先用 control_lti_convert 转成 ss。省略 u 时必须给 x0（initial）"
+      "description": "Initial state [n], default 0. Only for kind = ss: tf/zpk have no state coordinates; to give an initial state, convert to ss with control_lti_convert first. x0 is required when u is omitted (initial)"
     },
     "return_states": {
       "type": "boolean",
       "default": false,
-      "description": "true 时同时返回状态轨迹 x [n, nt]，缺省 false"
+      "description": "When true, also return the state trajectory x [n, nt]; default false"
     },
     "output": {
       "type": "object",
@@ -83,15 +83,15 @@
           "default": 10001
         }
       },
-      "description": "返回的采样点：all / decimated（最多 max_samples 点）/ none"
+      "description": "returned samples: all / decimated (at most max_samples points) / none"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "u: [nu, nt]（nu = 1 时也可 [nt]）；省略 u = 零输入（initial），此时必须给 x0",
-    "x0: [n]，只用于 ss",
-    "time.n / time.t_final 互斥；省略 u 时至少给一个"
+    "u: [nu, nt] ([nt] is also allowed when nu = 1); omitting u = zero input (initial), in which case x0 must be given",
+    "x0: [n], used only for ss",
+    "time.n / time.t_final are mutually exclusive; when u is omitted, give at least one"
   ]
 }

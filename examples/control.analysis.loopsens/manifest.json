@@ -3,7 +3,7 @@
   "id": "control.analysis.loopsens",
   "version": "0.5.2",
   "title": "Loop analysis from plant and controller",
-  "description": "一步得到单回路负反馈的开环、闭环和指标。输入对象 plant、控制器 controller（省略 = 1）、反馈通路 sensor（省略 = 单位反馈）。拓扑固定：r → e = r − sensor·y → controller → plant → y。返回 open_loop L = sensor·plant·controller（裕度、穿越频率作用在 L 上）、closed_loop T = plant·controller/(1+L)（r→y，阶跃指标作用在 T 上）、sensitivity S = 1/(1+L)；闭环极点与稳定性；L 的增益/相位裕度；两种带宽并各给 rad/s 与 Hz 两个字段：gain_crossover_*（|L| = 1 的开环穿越频率，常被叫作“回路带宽”）和 bandwidth_*（|T| 比直流增益低 3 dB 的闭环带宽）；给出 time 时还返回 T 的阶跃指标。结果等于依次调用 series、feedback、margin、stepinfo 的结果（同一 build 逐位相同），只是不会接错。",
+  "description": "Obtain, in one step, the open loop, closed loop, and metrics of single-loop negative feedback. Inputs are the plant, the controller (omitted = 1), and the feedback-path sensor (omitted = unity feedback). The topology is fixed: r → e = r − sensor·y → controller → plant → y. Returns open_loop L = sensor·plant·controller (margins and crossover frequencies apply to L), closed_loop T = plant·controller/(1+L) (r→y; step-response metrics apply to T), and sensitivity S = 1/(1+L); the closed-loop poles and stability; the gain and phase margins of L; two bandwidths, each with a rad/s field and an Hz field: gain_crossover_* (the open-loop crossover frequency where |L| = 1, often called \"loop bandwidth\") and bandwidth_* (the closed-loop bandwidth where |T| is 3 dB below the DC gain); when time is given, also returns the step-response metrics of T. The result equals calling series, feedback, margin, and stepinfo in that order (bit-for-bit identical on the same build), without a miswired connection.",
   "category": "analysis",
   "tags": [
     "lti",
@@ -15,39 +15,39 @@
   "applicability": {
     "preconditions": [
       "SISO",
-      "plant、controller、sensor 的 ts 完全相同",
-      "controller 可以是 improper（理想微分）；open_loop / closed_loop 必须 proper 才能求裕度和阶跃指标，否则该项为 null 并给 W.DOMAIN.ANALYSIS_SKIPPED",
-      "负反馈；正反馈或其他拓扑用 control_lti_feedback 的位置参数",
-      "带宽定义：bandwidth_* 为 |T(jω)| 第一次降到 |T(0)| 以下 |bandwidth_drop_db| dB 的频率（默认 −3 dB）；gain_crossover_* 为 |L(jω)| = 1 的频率（多个时取 margin 选中的那个，全部见 margins.crossings.gain）",
-      "Hz 字段 = rad/s 字段 / (2π)，两者来自同一个数"
+      "plant, controller, and sensor have identical ts",
+      "controller may be improper (ideal derivative); open_loop / closed_loop must be proper to compute margins and step-response metrics, otherwise that item is null and W.DOMAIN.ANALYSIS_SKIPPED is given",
+      "negative feedback; for positive feedback or another topology, use the positional arguments of control_lti_feedback",
+      "bandwidth definition: bandwidth_* is the frequency at which |T(jω)| first falls |bandwidth_drop_db| dB below |T(0)| (default −3 dB); gain_crossover_* is the frequency at which |L(jω)| = 1 (when there are several, the one selected by margin; all of them are in margins.crossings.gain)",
+      "Hz field = rad/s field / (2π), and the two come from the same number"
     ],
     "not_for": [
       "MIMO",
-      "时滞（先用 control_lti_pade 得到有理近似，再作为 plant 的一部分串联）",
-      "自动整定（pidtune 尚未定义，见 spec A-4）",
-      "非线性"
+      "time delay (first obtain a rational approximation with control_lti_pade, then connect it in series as part of the plant)",
+      "autotuning (pidtune is not yet defined, see spec A-4)",
+      "nonlinear"
     ],
     "siso_only": true
   },
   "provenance": {
-    "algorithm": "forward = series(controller → plant)，L = series(forward → sensor)，T = feedback(forward, sensor, sign = −1)，S = feedback(1, L)：与 control.lti.series / control.lti.feedback 同一实现（spec I-5、I-6）。闭环极点为 T 的极点。裕度 = control.analysis.margin(L)。闭环带宽：连续系统令 P(ω) = |N(jω)|² − 10^{drop/10}·|T(0)|²·|D(jω)|²（实系数偶多项式），取最小正实根，再在 |T| 上二分修正；离散系统在 (0, π/ts) 上做 4000 点对数网格扫描后二分。阶跃指标 = control.lti.stepinfo(T, time)。",
+    "algorithm": "forward = series(controller → plant), L = series(forward → sensor), T = feedback(forward, sensor, sign = −1), S = feedback(1, L): the same implementation as control.lti.series / control.lti.feedback (spec I-5, I-6). The closed-loop poles are the poles of T. Margins = control.analysis.margin(L). Closed-loop bandwidth: for a continuous-time system set P(ω) = |N(jω)|² − 10^{drop/10}·|T(0)|²·|D(jω)|² (a real even polynomial), take the smallest positive real root, then correct it by bisection on |T|; a discrete-time system scans a 4000-point logarithmic grid on (0, π/ts) and then bisects. Step-response metrics = control.lti.stepinfo(T, time).",
     "references": [
       {
         "type": "textbook",
-        "cite": "K. Ogata, Modern Control Engineering, 5th ed., Prentice-Hall（串联、并联、反馈；阶跃指标）"
+        "cite": "K. Ogata, Modern Control Engineering, 5th ed., Prentice-Hall (series, parallel, feedback; step-response metrics)"
       },
       {
         "type": "textbook",
-        "cite": "K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton, 2021, ch.11–12（回路传递函数、灵敏度函数、带宽定义）"
+        "cite": "K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton, 2021, ch.11–12 (loop transfer function, sensitivity function, bandwidth definitions)"
       },
       {
         "type": "software",
-        "cite": "python-control 0.10 bandwidth / stability_margins 文档（仅作定义对照）"
+        "cite": "python-control 0.10 bandwidth / stability_margins documentation (definition comparison only)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -196,22 +196,22 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "plant、controller、sensor 准确描述回路（单位、符号、row-major 录入）",
+        "statement": "plant, controller, and sensor accurately describe the loop (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "topology",
-        "statement": "单回路负反馈 r → e = r − H·y → C → G → y",
+        "statement": "single-loop negative feedback r → e = r − H·y → C → G → y",
         "enforced_by": "validation"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "same_ts",
-        "statement": "三个系统采样周期相同",
+        "statement": "the three systems have the same sampling period",
         "enforced_by": "error:E.DOMAIN.SAMPLE_TIME_MISMATCH"
       },
       {
@@ -221,17 +221,17 @@
       },
       {
         "id": "proper_for_metrics",
-        "statement": "裕度与阶跃指标要求 L、T proper，否则该项为 null",
+        "statement": "margins and step metrics require L and T to be proper, otherwise that item is null",
         "enforced_by": "warning:W.DOMAIN.ANALYSIS_SKIPPED"
       },
       {
         "id": "definitions",
-        "statement": "带宽、阶跃阈值用请求里的值；省略则是规范默认 −3 dB、10–90%、2%",
+        "statement": "bandwidth and step thresholds use the values in the request; if omitted, the spec defaults are −3 dB, 10–90%, 2%",
         "enforced_by": "validation"
       },
       {
         "id": "no_cancel",
-        "statement": "不做零极点对消",
+        "statement": "no pole-zero cancellation",
         "enforced_by": "caller"
       }
     ],

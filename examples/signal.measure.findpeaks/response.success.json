@@ -113,27 +113,27 @@
     "assumptions": [
       {
         "id": "no_inf",
-        "statement": "y 不含 ±Inf（NaN 表示缺失）",
+        "statement": "y contains no ±Inf (NaN means missing)",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "x_increasing",
-        "statement": "x 严格递增",
+        "statement": "x is strictly increasing",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "one_position",
-        "statement": "x 与 sample_rate_hz 至多给一种",
+        "statement": "at most one of x and sample_rate_hz is given",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "sampled_peaks",
-        "statement": "峰的位置与高度是样点；连续信号的真峰可能在样点之间",
+        "statement": "peak locations and heights are samples; the true peak of a continuous-time signal may lie between samples",
         "enforced_by": "caller"
       },
       {
         "id": "thresholds",
-        "statement": "高度、prominence、距离门限是建模选择，由调用方给出",
+        "statement": "height, prominence, and distance thresholds are modeling choices, given by the caller",
         "enforced_by": "caller"
       }
     ],

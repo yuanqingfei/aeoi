@@ -987,10 +987,10 @@ function renderExamples() {
 }
 function renderToolsTab(tools) {
   $("#tab-tools").innerHTML = tools.map((t) => `<div class="card"><h4><code>${esc(t.name)}</code><span class="muted">${esc(t.operator_id)}</span>${t.lossy_mappings.length ? `<span class="badge warn">${i18n("tools.lossy", { n: t.lossy_mappings.length })}</span>` : ""}</h4>
-      <div class="kv">${esc(uiLang()==="en" && t.title ? t.title : t.description)}</div>
+      <div class="kv">${esc(t.description)}</div>
       <details><summary>${i18n("tools.gemini")}</summary><pre>${esc(JSON.stringify(t.gemini_schema, null, 2))}</pre></details>
       <details><summary>${i18n("tools.json")}</summary><pre>${esc(JSON.stringify(t.json_schema, null, 2))}</pre></details>
-      <details><summary>${i18n("tools.lossyDetail")}</summary><pre>${esc(t.lossy_mappings.map((l) => l.path + "  " + (uiLang()==="en" ? "" : l.what)).join("\n"))}</pre></details></div>`).join("");
+      <details><summary>${i18n("tools.lossyDetail")}</summary><pre>${esc(t.lossy_mappings.map((l) => l.path + "  " + l.what).join("\n"))}</pre></details></div>`).join("");
 }
 function renderProviders(cfg) {
   const note = cfg.note ? (uiLang() === "en" && window.AEOI_I18N && window.AEOI_I18N.hasCjk(cfg.note) ? i18n("cfg.note.browser") : cfg.note) + " · " : "";

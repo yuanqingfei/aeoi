@@ -10,7 +10,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "被分析的 LTI 系统：tf（num/den 按降幂）、ss（A/B/C/D 稠密矩阵，row-major）或 zpk；ts=0 连续，ts>0 为离散采样周期（s）。上一个工具返回了 result.system 时，把那个 JSON 对象原样放在这里，不要手抄或改写系数（spec K-6）"
+      "description": "LTI system being analyzed: tf (num/den in descending powers), ss (A/B/C/D dense matrices, row-major), or zpk; ts=0 is continuous-time, and ts>0 is the discrete-time sampling period (s). When a previous tool returned result.system, place that JSON object here unchanged; do not copy or rewrite the coefficients by hand (spec K-6)."
     },
     "time": {
       "oneOf": [
@@ -62,10 +62,10 @@
               "const": "s"
             }
           },
-          "description": "启发式网格（见 manifest），不参与 parity 测试"
+          "description": "heuristic grid (see the manifest), not included in parity tests"
         }
       ],
-      "description": "时间网格：uniform（t_final、dt，单位 s）或 auto（由算子按系统时间常数选择）；离散系统要求 dt = ts"
+      "description": "time grid: uniform (t_final, dt, unit s) or auto (chosen by the operator from the system time constants); discrete-time systems require dt = ts"
     },
     "step_info": {
       "type": "object",
@@ -96,7 +96,7 @@
           "default": 0.02
         }
       },
-      "description": "阶跃指标（上升时间、调节时间、超调等）；enabled=true 时计算"
+      "description": "step-response metrics (rise time, settling time, overshoot, and so on); computed when enabled=true"
     },
     "output": {
       "type": "object",
@@ -116,7 +116,7 @@
           "default": 10001
         }
       },
-      "description": "返回的采样点：all / decimated（最多 max_samples 点）/ none"
+      "description": "returned samples: all / decimated (at most max_samples points) / none"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -326,7 +326,7 @@
         "input",
         "output"
       ],
-      "description": "原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"
+      "description": "Units of the original numeric values, 1 means dimensionless, unknown means unknown. State-space models are listed per channel."
     }
   }
 }

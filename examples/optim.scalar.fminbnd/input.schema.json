@@ -12,14 +12,14 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 10000,
-      "description": "f(x)，3.15 表达式语言；求极小"
+      "description": "f(x), the 3.15 expression language; to be minimized"
     },
     "variable": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
       "default": "x",
       "x-aeoi-provenance": "convention",
-      "description": "自变量名（缺省 x）"
+      "description": "Independent-variable name (default x)"
     },
     "params": {
       "type": "object",
@@ -30,7 +30,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "参数名 → 数值"
+      "description": "Parameter name → value"
     },
     "interval": {
       "type": "array",
@@ -40,14 +40,14 @@
       "minItems": 2,
       "maxItems": 2,
       "x-aeoi-provenance": "supplied",
-      "description": "搜索区间 [x1, x2]，x1 < x2（端点本身不被 Brent 求值，同 MATLAB）"
+      "description": "search interval [x1, x2], x1 < x2 (the endpoints themselves are not evaluated by Brent, same as MATLAB)"
     },
     "tol_x": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 0.0001,
       "x-aeoi-provenance": "convention",
-      "description": "x 的绝对容差（缺省 1e-4，同 MATLAB TolX）"
+      "description": "absolute tolerance on x (default 1e-4, same as MATLAB TolX)"
     },
     "max_evaluations": {
       "type": "integer",
@@ -55,7 +55,7 @@
       "maximum": 100000,
       "default": 500,
       "x-aeoi-provenance": "convention",
-      "description": "Brent 的求值上限（缺省 500，同 MATLAB MaxFunEvals）"
+      "description": "evaluation limit for Brent (default 500, same as MATLAB MaxFunEvals)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

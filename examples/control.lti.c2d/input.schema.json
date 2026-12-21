@@ -10,12 +10,12 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "待离散化的连续系统（ts 必须为 0）"
+      "description": "continuous-time system to be discretized (ts must be 0)"
     },
     "ts": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "采样周期 T（单位 s，> 0）。必须是用户在对话中明确给出的数值；用户没给时不要调用本工具，先询问用户，绝不假设 0.1、0.01 等常用值",
+      "description": "sampling period T (unit s, > 0). It must be a number the user stated explicitly in the conversation; if the user did not give it, do not call this tool, ask the user first, and never assume a common value such as 0.1 or 0.01",
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "s"
     },
@@ -26,12 +26,12 @@
         "tustin"
       ],
       "default": "zoh",
-      "description": "离散化方法：zoh（零阶保持，默认）、foh（一阶保持/三角保持）、tustin（双线性，可配合 prewarp_frequency）"
+      "description": "discretization method: zoh (zero-order hold, default), foh (first-order hold / triangular hold), tustin (bilinear, optionally with prewarp_frequency)"
     },
     "prewarp_frequency": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "rad/s，仅 tustin"
+      "description": "rad/s, tustin only"
     },
     "output_kind": {
       "enum": [
@@ -41,7 +41,7 @@
         "zpk"
       ],
       "default": "same",
-      "description": "输出表示：same（与输入相同，默认）、tf、ss、zpk"
+      "description": "output representation: same (same as the input, default), tf, ss, zpk"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

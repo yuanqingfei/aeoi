@@ -10,11 +10,11 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数矩阵 A，[n,n]"
+      "description": "coefficient matrix A, [n,n]"
     },
     "Q": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "右端矩阵 Q，[n,n]。可以不对称：按原样求解，不对称化（10.10）。Q 对称时解 X 也对称"
+      "description": "right-hand-side matrix Q, [n,n]. It may be unsymmetric: solve it unchanged, without symmetrizing (10.10). When Q is symmetric, the solution X is symmetric too"
     },
     "type": {
       "enum": [
@@ -22,7 +22,7 @@
         "discrete"
       ],
       "default": "continuous",
-      "description": "continuous：A X + X Aᵀ + Q = 0；discrete：A X Aᵀ − X + Q = 0"
+      "description": "continuous: A X + X Aᵀ + Q = 0; discrete: A X Aᵀ − X + Q = 0"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

@@ -75,8 +75,8 @@ def test_frequency_wrapper_includes_example():
     }
     e = _fail(args)
     note = frequency_example_note()
-    assert "合法例子" in e.message or note in e.message, e.message
-    assert note in (e.agent_hint or "") or "合法例子" in (e.agent_hint or "")
+    assert "Valid examples" in e.message or note in e.message, e.message
+    assert note in (e.agent_hint or "") or "Valid examples" in (e.agent_hint or "")
     assert any(r.get("id") in ("flatten_frequency_grid", "lossless_schema_fix") for r in e.remediation), e.remediation
     patch = next(p for r in e.remediation if r.get("patch") for p in r["patch"])
     assert patch["value"]["mode"] == "logspace"

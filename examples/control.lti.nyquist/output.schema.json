@@ -16,11 +16,11 @@
   "properties": {
     "w": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "频率，unit 固定为 rad/s（Hz 输入会被换算）"
+      "description": "frequency, unit fixed as rad/s (Hz input is converted)"
     },
     "real": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "Re G(jω)，shape [ny,nu,nw]，unit=1（离散 G(e^{jωts})）"
+      "description": "Re G(jω), shape [ny,nu,nw], unit=1 (discrete-time G(e^{jωts}))"
     },
     "imag": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
@@ -35,7 +35,7 @@
           "type": "null"
         }
       ],
-      "description": "L 对 −1 点的顺时针包围次数 N = Z − P（SISO）；MIMO 或曲线经过 −1 点时为 null"
+      "description": "clockwise encirclements N = Z − P of the point −1 by L (SISO); null for MIMO, or when the curve passes through the point −1"
     },
     "open_loop_unstable_poles": {
       "oneOf": [
@@ -46,7 +46,7 @@
           "type": "null"
         }
       ],
-      "description": "P：开环极点中严格在右半平面（离散：单位圆外）的个数；边界上的极点不计入"
+      "description": "P: the number of open-loop poles strictly in the right half-plane (discrete-time: outside the unit circle); poles on the boundary are not counted"
     },
     "closed_loop_unstable_poles": {
       "oneOf": [
@@ -57,7 +57,7 @@
           "type": "null"
         }
       ],
-      "description": "Z：负单位反馈闭环特征根中严格在不稳定区的个数"
+      "description": "Z: the number of negative unity-feedback closed-loop characteristic roots strictly in the unstable region"
     },
     "closed_loop_stable": {
       "oneOf": [
@@ -68,7 +68,7 @@
           "type": "null"
         }
       ],
-      "description": "负单位反馈闭环是否稳定（与 control.analysis.margin 的 closed_loop_stable 同一判定）；MIMO 为 null"
+      "description": "whether the negative unity-feedback closed loop is stable (the same test as closed_loop_stable of control.analysis.margin); null for MIMO"
     },
     "boundary_poles": {
       "oneOf": [
@@ -79,11 +79,11 @@
           "type": "null"
         }
       ],
-      "description": "虚轴（离散：单位圆）上的开环极点个数（用缺口绕过）"
+      "description": "number of open-loop poles on the imaginary axis (discrete-time: the unit circle), passed by an indentation"
     },
     "contour": {
       "type": "object",
-      "description": "回显约定：kind（imaginary_axis / unit_circle）、边界极点的缺口方向、encirclement_direction = clockwise、relation = \"Z = N + P\""
+      "description": "echoed conventions: kind (imaginary_axis / unit_circle), the direction of the indentation at a boundary pole, encirclement_direction = clockwise, relation = \"Z = N + P\""
     }
   }
 }

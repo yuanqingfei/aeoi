@@ -68,10 +68,10 @@ def catalog(data):
                  set(visible.get("_user_quote", {}).get("properties", {})) == user, name + ": provenance")
             if user:
                 need("_user_quote" in s["required"] and set(visible["_user_quote"]["required"]) == user
-                     and "不得假设" in t["description"], name + ": grounding declaration")
+                     and "must not be assumed" in t["description"], name + ": grounding declaration")
             for key, v in props.items():
                 if v.get("$ref", "").endswith("/LtiSystem"):
-                    need("原样" in visible[key]["description"] and "原样" in t["description"], name + "/" + key)
+                    need("unchanged" in visible[key]["description"] and "unchanged" in t["description"], name + "/" + key)
         gemini_schema(g[name]["parameters"], name)
         if schema.get("additionalProperties") is False:
             need(any("additionalProperties" in why and not ptr for ptr, why in losses[name]["changes"]), name + ": losses")
@@ -215,11 +215,11 @@ def budget(ask):
     for n in (1, 2, 4):
         r = ask(action="budget", limit=n)
         turns = r["turns"]
-        need(len(turns) == n and all(f"{n} 个模型回合" in t["system"] and "最后一个回合只能" in t["system"]
+        need(len(turns) == n and all(f"at most {n} model turns" in t["system"] and "The last turn may call only" in t["system"]
                                      for t in turns), "AL-1 budget")
-        notices = [i for i,t in enumerate(turns) if t["last"].startswith("（系统提示）")]
+        notices = [i for i,t in enumerate(turns) if t["last"].startswith("(system note)")]
         need(notices == ([n-2,n-1] if n >= 3 else [n-1]) and r["budget_notices"] == len(notices), "AL-2 notices")
-        need(turns[-1]["tools"] == ["submit_design"] and "最后一个回合" in turns[-1]["last"] and
+        need(turns[-1]["tools"] == ["submit_design"] and "last turn" in turns[-1]["last"] and
              all(len(t["tools"]) > 1 for t in turns[:-1]), "AL-2 final tools")
         need(r["executed"] == n-1 and r["submission"] is None and r["stopped"] == "max_steps", "AL-3 automatic submission")
     answer = {"tag": "written by scripted model"}

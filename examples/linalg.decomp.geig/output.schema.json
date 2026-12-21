@@ -63,35 +63,35 @@
           }
         }
       },
-      "description": "广义特征值 [n]，c128；λ = α/β。β=0 且 α≠0 为 \"Inf\"，α=β=0 为 \"NaN\"（不定）；components 可为 number 或 NonFinite 字符串"
+      "description": "generalized eigenvalues [n], c128; λ = α/β. β=0 and α≠0 is \"Inf\", α=β=0 is \"NaN\" (indeterminate); components may be a number or a NonFinite string"
     },
     "vectors": {
       "anyOf": [
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-          "description": "右特征向量 [n, n]，第 k 列对应 values[k]；c128，每列 2-范数为 1，最大模分量为正实数；vectors=false 时为 null"
+          "description": "right eigenvectors [n, n], column k corresponds to values[k]; c128, each column has 2-norm 1, and the entry of largest modulus is positive real; null when vectors=false"
         },
         {
           "type": "null"
         }
       ],
-      "description": "右特征向量 [n, n] 或 null"
+      "description": "right eigenvectors [n, n] or null"
     },
     "alpha": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "QZ 对角对的 α = alfr + i·alfi，[n]，c128，有限"
+      "description": "α = alfr + i·alfi of the QZ diagonal pairs, [n], c128, finite"
     },
     "beta": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "QZ 对角对的 β ≥ 0，[n]，f64，有限；β=0 表示无穷或不定特征值"
+      "description": "β ≥ 0 of the QZ diagonal pairs, [n], f64, finite; β=0 means an infinite or indeterminate eigenvalue"
     },
     "structure": {
       "const": "qz",
-      "description": "所用算法（广义 Schur / QZ）"
+      "description": "algorithm used (generalized Schur / QZ)"
     },
     "ordering": {
       "type": "string",
-      "description": "排序规则（回显）"
+      "description": "Ordering rule (echo)"
     }
   }
 }

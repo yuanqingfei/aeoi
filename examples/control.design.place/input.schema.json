@@ -11,11 +11,11 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "状态矩阵 A，[n,n]"
+      "description": "state matrix A, [n,n]"
     },
     "B": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入矩阵 B，[n,m]"
+      "description": "input matrix B, [n,m]"
     },
     "poles": {
       "type": "array",
@@ -23,14 +23,14 @@
         "$ref": "aeoi://schemas/common/0.4#/$defs/Complex"
       },
       "minItems": 1,
-      "description": "期望闭环极点 [re, im]，长度 n，共轭封闭"
+      "description": "desired closed-loop poles [re, im], length n, closed under conjugation"
     },
     "max_sweeps": {
       "type": "integer",
       "minimum": 1,
       "maximum": 200,
       "default": 50,
-      "description": "多输入 KNV 迭代的最大扫描次数（可省略）"
+      "description": "maximum number of sweeps of the multi-input KNV iteration (may be omitted)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

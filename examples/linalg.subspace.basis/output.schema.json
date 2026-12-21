@@ -18,7 +18,7 @@
     },
     "tol": {
       "type": "number",
-      "description": "实际使用的阈值"
+      "description": "Threshold actually used"
     },
     "tol_source": {
       "enum": [
@@ -28,21 +28,21 @@
     },
     "s": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "全部奇异值 [min(m, n)]，降序"
+      "description": "All singular values [min(m, n)], descending"
     },
     "smallest_kept": {
-      "description": "阈值以上最小的奇异值（秩为 0 时为 null）"
+      "description": "Smallest singular value above the threshold (null when the rank is 0)"
     },
     "largest_dropped": {
-      "description": "阈值以下最大的奇异值（秩满时为 null）"
+      "description": "Largest singular value below the threshold (null when the rank is full)"
     },
     "orth": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "值域的标准正交基 [m, r]（r = 0 时 shape [m, 0]）"
+      "description": "Orthonormal basis of the range [m, r] (shape [m, 0] when r = 0)"
     },
     "null": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "零空间的标准正交基 [n, n − r]（满列秩时 shape [n, 0]）"
+      "description": "Orthonormal basis of the null space [n, n − r] (shape [n, 0] at full column rank)"
     }
   }
 }

@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+      "description": "Square matrix [n, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
     "refinement": {
       "enum": [
@@ -18,7 +18,7 @@
       ],
       "default": "auto",
       "x-aeoi-provenance": "convention",
-      "description": "auto（缺省：每列用补偿残差做至多 3 步迭代精化）或 none（每列只解一次，与 MATLAB inv 相近）"
+      "description": "auto (default: at most 3 steps of iterative refinement per column using compensated residuals) or none (one solve per column, close to MATLAB inv)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

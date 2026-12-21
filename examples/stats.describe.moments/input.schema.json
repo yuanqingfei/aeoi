@@ -9,13 +9,13 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实数数据 [n] 或 [m, n]，row-major；允许字符串 NaN / Inf / -Inf（R-2 的有意例外）"
+      "description": "real data [n] or [m, n], row-major; the strings NaN / Inf / -Inf are allowed (an intentional exception to R-2)"
     },
     "dim": {
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "convention",
-      "description": "可选：从 1 起算的维号；缺省为第一个长度大于 1 的维。一维向量只能是 1"
+      "description": "optional: a 1-based dimension index; the default is the first dimension of length greater than 1. A one-dimensional vector can only be 1"
     },
     "nanflag": {
       "enum": [
@@ -24,7 +24,7 @@
       ],
       "default": "includenan",
       "x-aeoi-provenance": "convention",
-      "description": "includenan（缺省：切片有 NaN 则结果为 NaN）或 omitnan（丢掉 NaN 再算）"
+      "description": "includenan (default: a slice that contains NaN gives NaN) or omitnan (drop NaN, then compute)"
     },
     "normalization": {
       "enum": [
@@ -33,7 +33,7 @@
       ],
       "default": "sample",
       "x-aeoi-provenance": "convention",
-      "description": "sample（缺省，除以 n−1，= MATLAB std(x)）或 population（除以 n，= MATLAB std(x, 1)）"
+      "description": "sample (default, divide by n−1, = MATLAB std(x)) or population (divide by n, = MATLAB std(x, 1))"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -42,10 +42,10 @@
       "type": "boolean",
       "default": false,
       "x-aeoi-provenance": "convention",
-      "description": "偏度、峰度的偏差修正：false（缺省，= MATLAB skewness(x) / kurtosis(x)，flag = 1）或 true（flag = 0；偏度需 n ≥ 3、峰度需 n ≥ 4，否则 NaN）。不影响 std / var（它们由 normalization 决定）"
+      "description": "Bias correction for skewness and kurtosis: false (default, = MATLAB skewness(x) / kurtosis(x), flag = 1) or true (flag = 0; skewness needs n ≥ 3 and kurtosis needs n ≥ 4, otherwise NaN). Does not affect std / var (those follow normalization)"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 或 [m, n]"
+    "x: [n] or [m, n]"
   ]
 }

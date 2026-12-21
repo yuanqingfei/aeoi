@@ -9,51 +9,51 @@
   "properties": {
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "信号 [n]，实数；可含 \"NaN\"（缺失，把信号分段），不可含 ±Inf"
+      "description": "Signal [n], real; may contain \"NaN\" (missing, which splits the signal into segments), must not contain ±Inf"
     },
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "x-aeoi-provenance": "user",
-      "description": "每个样点的位置 [n]，严格递增；与 sample_rate_hz 二选一"
+      "description": "Position [n] of each sample, strictly increasing; exactly one of this and sample_rate_hz"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "采样率（Hz），位置为 k / fs 秒；与 x 二选一"
+      "description": "Sample rate (Hz); positions are k / fs seconds; exactly one of this and x"
     },
     "min_peak_height": {
       "type": "number",
       "x-aeoi-provenance": "user",
-      "description": "只保留 y > 该值的峰（严格大于；= MATLAB MinPeakHeight）"
+      "description": "Keep only peaks with y > this value (strictly greater; = MATLAB MinPeakHeight)"
     },
     "threshold": {
       "type": "number",
       "minimum": 0,
       "default": 0,
       "x-aeoi-provenance": "user",
-      "description": "峰比两侧邻点中较高者至少高出该值（= MATLAB Threshold）"
+      "description": "The peak exceeds the higher of the two neighboring samples by at least this value (= MATLAB Threshold)"
     },
     "min_peak_prominence": {
       "type": "number",
       "minimum": 0,
       "default": 0,
       "x-aeoi-provenance": "user",
-      "description": "最小 prominence（= MATLAB MinPeakProminence）"
+      "description": "Minimum prominence (= MATLAB MinPeakProminence)"
     },
     "min_peak_distance": {
       "type": "number",
       "minimum": 0,
       "default": 0,
       "x-aeoi-provenance": "user",
-      "description": "峰间最小距离，单位同位置（= MATLAB MinPeakDistance）；距离 ≤ 该值的较低峰被删去"
+      "description": "Minimum distance between peaks, in the same units as position (= MATLAB MinPeakDistance); a lower peak at distance ≤ this value is removed"
     },
     "npeaks": {
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "user",
-      "description": "最多返回的峰数（= MATLAB NPeaks），在排序之后截取"
+      "description": "Maximum number of peaks returned (= MATLAB NPeaks), taken after sorting"
     },
     "sort": {
       "enum": [
@@ -63,7 +63,7 @@
       ],
       "default": "none",
       "x-aeoi-provenance": "convention",
-      "description": "none（按位置）、ascend 或 descend（按峰高；= MATLAB SortStr）"
+      "description": "none (by position), ascend, or descend (by peak height; = MATLAB SortStr)"
     },
     "width_reference": {
       "enum": [
@@ -72,7 +72,7 @@
       ],
       "default": "halfprom",
       "x-aeoi-provenance": "convention",
-      "description": "halfprom（缺省，半 prominence）或 halfheight（半高，以 0 为基线；= MATLAB WidthReference）"
+      "description": "halfprom (default, half-prominence) or halfheight (half-height, baseline 0; = MATLAB WidthReference)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

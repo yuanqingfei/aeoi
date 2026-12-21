@@ -72,17 +72,17 @@
     "assumptions": [
       {
         "id": "gains",
-        "statement": "Kp 以及用到的 Ki/Kd/Ti/Td/Tf 由调用方给定；0 表示该项不出现，不是猜测的物理增益",
+        "statement": "Kp and the Ki/Kd/Ti/Td/Tf that are used are given by the caller; 0 means that term is absent, not a guessed physical gain",
         "enforced_by": "caller"
       },
       {
         "id": "form",
-        "statement": "parallel 与 standard 的参数不混用",
+        "statement": "parameters of parallel and standard are not mixed",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "no_tune",
-        "statement": "本算子不自动整定增益",
+        "statement": "this operator does not tune gains automatically",
         "enforced_by": "caller"
       }
     ],

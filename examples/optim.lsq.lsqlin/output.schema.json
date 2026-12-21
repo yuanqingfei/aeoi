@@ -27,14 +27,14 @@
     },
     "lambda": {
       "type": "object",
-      "description": "乘子（与 quadprog 相同的 MATLAB 约定）"
+      "description": "multipliers (the same MATLAB convention as quadprog)"
     },
     "iterations": {
       "type": "integer"
     },
     "bounds_used": {
       "type": "object",
-      "description": "实际使用的 lb、ub（缺省为 ±Inf）"
+      "description": "lb and ub actually used (default ±Inf)"
     }
   }
 }

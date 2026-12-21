@@ -11,7 +11,7 @@
   "properties": {
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "零相位输出，形状同 x"
+      "description": "zero-phase output, the same shape as x"
     },
     "form": {
       "enum": [
@@ -21,7 +21,7 @@
     },
     "pad_length": {
       "type": "integer",
-      "description": "每端延拓的样本数 nfact"
+      "description": "number of samples nfact extended at each end"
     },
     "padding": {
       "enum": [

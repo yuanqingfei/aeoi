@@ -24,7 +24,7 @@
     },
     "bracket": {
       "type": "object",
-      "description": "initial（给定或搜到的区间）、source（given / searched_from_x0）、final（夹住根的最终区间）"
+      "description": "initial (the given or the searched interval), source (given / searched_from_x0), final (the final interval containing the root)"
     },
     "iterations": {
       "type": "integer"

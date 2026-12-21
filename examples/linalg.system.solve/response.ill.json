@@ -80,7 +80,7 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
@@ -90,17 +90,17 @@
       },
       {
         "id": "full_rank",
-        "statement": "A 列满秩（方阵非奇异）",
+        "statement": "A has full column rank (nonsingular when square)",
         "enforced_by": "error:E.NUMERICAL.SINGULAR"
       },
       {
         "id": "conditioning",
-        "statement": "κ·u ≪ 1，否则解没有有效数字（前向误差 ≈ κ·η）",
+        "statement": "κ·u ≪ 1, otherwise the solution has no significant digits (forward error ≈ κ·η)",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       },
       {
         "id": "row_major",
-        "statement": "A 按 row-major 录入",
+        "statement": "A is entered row-major",
         "enforced_by": "caller"
       }
     ],

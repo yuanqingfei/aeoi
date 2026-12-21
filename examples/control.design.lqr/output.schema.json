@@ -14,11 +14,11 @@
     },
     "S": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "[n,n] 对称半正定"
+      "description": "[n,n] symmetric positive semidefinite"
     },
     "closed_loop_poles": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128 向量 [n]，按实部升序、虚部降序排列"
+      "description": "c128 vector [n], ordered by increasing real part and decreasing imaginary part"
     },
     "units": {
       "type": "object",
@@ -159,7 +159,7 @@
         "state",
         "input"
       ],
-      "description": "原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"
+      "description": "Units of the original numeric values, 1 means dimensionless, unknown means unknown. State-space models are listed per channel."
     }
   }
 }

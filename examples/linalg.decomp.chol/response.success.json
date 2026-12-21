@@ -59,17 +59,17 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "symmetric",
-        "statement": "A 对称（舍入以内）",
+        "statement": "A is symmetric (within rounding)",
         "enforced_by": "error:E.VALIDATION.NOT_SYMMETRIC"
       },
       {
         "id": "positive_definite",
-        "statement": "A 正定",
+        "statement": "A is positive definite",
         "enforced_by": "error:E.DOMAIN.NOT_POSITIVE_DEFINITE"
       }
     ],

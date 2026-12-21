@@ -169,11 +169,11 @@ impl<T: Operator> DynOperator for T {
             // spec E-9 (v0.4): resolve oneOf failures to leaf violations; offer lossless patches
             let diag = crate::schema::diagnose(&m.input_schema, args);
             let leaf = if diag.violations.is_empty() { viol.clone() } else { diag.violations };
-            let mut message = format!("输入不符合 {} 的 inputSchema（{} 处违规）：{}", m.id, leaf.len(), leaf[0].1);
-            let mut hint = "按 details.violations 中的 JSON Pointer 逐项修正后重试；注意所有对象都禁止多余字段。".to_string();
-            if leaf.iter().any(|(path, msg)| path.contains("frequency") || msg.contains("合法例子")) {
+            let mut message = format!("Input does not match the inputSchema of {} ({} violation(s)): {}", m.id, leaf.len(), leaf[0].1);
+            let mut hint = "Fix each JSON Pointer in details.violations and retry; every object rejects extra fields.".to_string();
+            if leaf.iter().any(|(path, msg)| path.contains("frequency") || msg.contains("Valid examples")) {
                 let note = crate::schema::frequency_example_note();
-                if !message.contains("合法例子") {
+                if !message.contains("Valid examples") {
                     message = format!("{message} {note}");
                 }
                 hint = format!("{hint} {note}");
@@ -186,17 +186,17 @@ impl<T: Operator> DynOperator for T {
                 let has_data = diag.patches.iter().any(|p| p["path"].as_str().is_some_and(|s| s.ends_with("/data")));
                 let has_freq = diag.patches.iter().any(|p| p["path"].as_str().is_some_and(|s| s.contains("frequency")));
                 let (id, desc) = if has_freq && !has_matrix && !has_data {
-                    ("flatten_frequency_grid", "把频率网格改写成带顶层 mode 的对象（无损）")
+                    ("flatten_frequency_grid", "Rewrite the frequency grid as an object with mode at the top level (lossless)")
                 } else if has_data && !has_matrix && !has_freq {
-                    ("flatten_matrix_data", "把矩阵 data 从嵌套行列展平为 row-major 一维数组（无损，数值不变）")
+                    ("flatten_matrix_data", "Flatten matrix data from nested rows into a 1-D row-major array (lossless; values unchanged)")
                 } else if has_matrix && !has_data && !has_freq {
-                    ("nested_array_to_dense", "把嵌套数组形式的矩阵改写为 row-major DenseMatrix（无损，数值不变）")
+                    ("nested_array_to_dense", "Rewrite a nested-array matrix as a row-major DenseMatrix (lossless; values unchanged)")
                 } else {
-                    ("lossless_schema_fix", "按补丁无损改写矩阵或频率网格（数值不变）")
+                    ("lossless_schema_fix", "Apply the patch to rewrite the matrix or frequency grid (lossless; values unchanged)")
                 };
                 e = e.remedy(crate::error::modify_input(id, desc, "high", false, Value::Array(diag.patches)));
             }
-            let e = e.remedy(ask_user("ask", "若无法确定字段含义，向用户确认"));
+            let e = e.remedy(ask_user("ask", "If a field's meaning is unclear, ask the user to confirm"));
             return error_envelope(m, &request_id, &e, &[], t0);
         }
         // 1b. method selection (spec 3.14 MS-6): hard constraints only, never a silent fallback.
@@ -282,7 +282,7 @@ impl<T: Operator> DynOperator for T {
 }
 
 fn panic_err() -> OpError {
-    OpError::new("E.INTERNAL.PANIC", "算子内部发生未预期的错误（panic 已被捕获）。", "这是实现缺陷，不是输入问题；可原样重试一次，仍失败请报告该输入。")
+    OpError::new("E.INTERNAL.PANIC", "The operator hit an unexpected error (the panic was caught).", "This is an implementation defect, not an input problem; retry the same input once, and report the input if it still fails.")
         .retryable(false)
-        .remedy(retry_same("retry", "原样重试一次"))
+        .remedy(retry_same("retry", "Retry the same input once"))
 }

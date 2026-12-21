@@ -10,11 +10,11 @@
   "properties": {
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "响应 [n]；NaN 表示缺失，该行被跳过"
+      "description": "Response [n]; NaN means missing, and that row is skipped"
     },
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "设计矩阵 [n, p]：每行一个观测，每列一个自变量。要截距就自己放一列全 1（同 MATLAB）"
+      "description": "Design matrix [n, p]: one observation per row, one independent variable per column. For an intercept, include a column of all 1s yourself (same as MATLAB)"
     },
     "alpha": {
       "type": "number",
@@ -22,7 +22,7 @@
       "exclusiveMaximum": 1,
       "default": 0.05,
       "x-aeoi-provenance": "convention",
-      "description": "置信区间的显著性水平，缺省 0.05（95% 区间）"
+      "description": "Significance level of the confidence intervals, default 0.05 (95% intervals)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -30,7 +30,7 @@
   },
   "x-aeoi-shape-constraints": [
     "y: [n]",
-    "X: [n, p]（p = 1 时也可写 [n]）",
-    "n 中不含 NaN 的行数 > p"
+    "X: [n, p] (may also be written [n] when p = 1)",
+    "number of rows in n that contain no NaN > p"
   ]
 }

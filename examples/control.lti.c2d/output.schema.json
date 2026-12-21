@@ -9,7 +9,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "离散系统，ts = 输入 ts"
+      "description": "discrete-time system, ts = input ts"
     },
     "method": {
       "enum": [
@@ -20,7 +20,7 @@
     },
     "effective_ts_for_formula": {
       "type": "number",
-      "description": "tustin 预畸变时为 T_w，否则 = ts"
+      "description": "T_w when tustin prewarping is used, otherwise = ts"
     }
   }
 }

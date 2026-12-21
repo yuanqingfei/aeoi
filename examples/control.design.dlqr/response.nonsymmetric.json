@@ -111,22 +111,22 @@
     "assumptions": [
       {
         "id": "weights",
-        "statement": "Q 对称半正定、R 对称正定",
+        "statement": "Q symmetric positive semidefinite, R symmetric positive definite",
         "enforced_by": "error:E.DOMAIN.WEIGHT_NOT_PSD"
       },
       {
         "id": "stabilizable",
-        "statement": "(A,B) 可镇定",
+        "statement": "(A,B) is stabilizable",
         "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
       },
       {
         "id": "no_unit_circle_unobservable",
-        "statement": "单位圆上没有不被 Q 观测的模态",
+        "statement": "no mode on the unit circle is unobserved by Q",
         "enforced_by": "error:E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG"
       },
       {
         "id": "model",
-        "statement": "离散模型 x[k+1] = A x[k] + B u[k] 与采样周期由调用方保证",
+        "statement": "the discrete-time model x[k+1] = A x[k] + B u[k] and the sampling period are guaranteed by the caller",
         "enforced_by": "caller"
       }
     ],

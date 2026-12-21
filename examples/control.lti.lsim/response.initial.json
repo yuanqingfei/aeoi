@@ -691,47 +691,47 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "interpolation",
-        "statement": "采样之间的输入按 foh（线性）或 zoh（保持）解释；响应对这个解释精确",
+        "statement": "the input between samples is interpreted as foh (linear) or zoh (hold); the response is exact for that interpretation",
         "enforced_by": "validation"
       },
       {
         "id": "uniform_grid",
-        "statement": "均匀网格 t_k = t0 + k·dt；离散系统 dt = ts",
+        "statement": "uniform grid t_k = t0 + k·dt; for a discrete-time system dt = ts",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "initial_zero_input",
-        "statement": "省略 u 时为 initial 的零输入响应：x0 必填、time.n 或 time.t_final 给出 nt；u 与 x0 都给时按 lsim",
+        "statement": "when u is omitted, this is the zero-input response of initial: x0 is required, and time.n or time.t_final gives nt; when both u and x0 are given, follow lsim",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "x0_coordinates",
-        "statement": "x0 属于给定的 ss 实现",
+        "statement": "x0 belongs to the given ss realization",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "input_sampling",
-        "statement": "输入采样足以描述真实输入（结果对真实输入的误差取决于采样）",
+        "statement": "the input sampling suffices to describe the true input (the error of the result relative to the true input depends on the sampling)",
         "enforced_by": "caller"
       },
       {
         "id": "grid",
-        "statement": "dt 足以分辨系统动态",
+        "statement": "dt suffices to resolve the system dynamics",
         "enforced_by": "warning:W.ACCURACY.GRID_TOO_COARSE"
       }
     ],

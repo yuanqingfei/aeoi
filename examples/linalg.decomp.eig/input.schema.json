@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实方阵 [n, n]，row-major（MATLAB 是 column-major，先转置再展平；对称矩阵不受影响）"
+      "description": "Real square matrix [n, n], row-major (MATLAB is column-major; transpose, then flatten; a symmetric matrix is unaffected)"
     },
     "structure": {
       "enum": [
@@ -18,13 +18,13 @@
       ],
       "default": "auto",
       "x-aeoi-provenance": "convention",
-      "description": "auto（缺省：A 与 Aᵀ 逐位相等时用对称算法）或 general（总用一般算法，结果为 c128）"
+      "description": "auto (default: use the symmetric algorithm when A and Aᵀ are bitwise equal) or general (always use the general algorithm; the result is c128)"
     },
     "vectors": {
       "type": "boolean",
       "default": true,
       "x-aeoi-provenance": "convention",
-      "description": "是否返回特征向量（缺省 true）"
+      "description": "Whether to return eigenvectors (default true)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

@@ -134,32 +134,32 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "relative_tol",
-        "statement": "tol 为相对容差：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)；缺省 sqrt(eps)",
+        "statement": "tol is a relative tolerance: the SVD rank threshold for ss is tol·σ_max; the root distance for tf/zpk is ≤ tol·max(1,|p|,|z|); default sqrt(eps)",
         "enforced_by": "validation"
       },
       {
         "id": "realization",
-        "statement": "ss 的最小化按可控 / 可观矩阵的 SVD 数值秩；tf/zpk 按零极点匹配；结果依赖数值判据",
+        "statement": "minimization of ss uses the SVD numerical rank of the controllability / observability matrices; tf/zpk matches poles and zeros; the result depends on the numerical test",
         "enforced_by": "caller"
       },
       {
         "id": "nonunique",
-        "statement": "U 的正交基与最小实现的状态次序不唯一；removed 与响应不变量确定",
+        "statement": "the orthonormal basis of U and the state order of the minimal realization are not unique; removed and the response invariants are determined",
         "enforced_by": "caller"
       }
     ],

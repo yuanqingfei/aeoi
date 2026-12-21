@@ -9,7 +9,7 @@
   },
   "request_id": null,
   "result": {
-    "jacobian_rcond": 1.921904212436759e-8,
+    "jacobian_rcond": 1.921904212436759e-08,
     "method": "lobatto3a",
     "tol": 0.0001,
     "mesh": [
@@ -315,7 +315,7 @@
         -1.0
       ]
     ],
-    "max_defect": 0.00008329309929765921,
+    "max_defect": 8.329309929765921e-05,
     "boundary_residual": 0.0
   },
   "trust": {
@@ -326,14 +326,14 @@
       "criterion": "配置与边界残差、五点归一化微分残差均 ≤ tol"
     },
     "residual": {
-      "max_defect": 0.00008329309929765921,
+      "max_defect": 8.329309929765921e-05,
       "boundary_residual": 0.0,
       "definition": "区间内三处四分点及 (1±√(3/7))/2 处的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"
     },
     "condition": {
-      "jacobian_rcond": 1.921904212436759e-8,
+      "jacobian_rcond": 1.921904212436759e-08,
       "norm": "1",
-      "threshold": 1e-6
+      "threshold": 1e-06
     },
     "error_estimate": {
       "basis": "采样残差不保证全局误差界。"
@@ -358,7 +358,7 @@
     "assumptions": [
       {
         "id": "smooth",
-        "statement": "表达式沿解足够光滑，初猜指向所需解支",
+        "statement": "the expressions are smooth enough along the solution, and the initial guess points to the required solution branch",
         "enforced_by": "caller"
       }
     ],
@@ -420,8 +420,8 @@
       "code": "W.NUMERICAL.ILL_CONDITIONED",
       "message": "配置雅可比病态。请检查边界独立性、共振与变量尺度，勿依赖解或导数。",
       "details": {
-        "jacobian_rcond": 1.921904212436759e-8,
-        "threshold": 1e-6
+        "jacobian_rcond": 1.921904212436759e-08,
+        "threshold": 1e-06
       }
     },
     {

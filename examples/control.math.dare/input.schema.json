@@ -12,30 +12,30 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "离散状态矩阵 A，[n,n]"
+      "description": "discrete-time state matrix A, [n,n]"
     },
     "B": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入矩阵 B，[n,m]"
+      "description": "input matrix B, [n,m]"
     },
     "Q": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "Q，[n,n] 对称；可以不定（与 lqr/dlqr 不同）"
+      "description": "Q, [n,n] symmetric; may be indefinite (unlike lqr/dlqr)"
     },
     "R": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "R，[m,m] 对称正定（标量写成 [1,1]）"
+      "description": "R, [m,m] symmetric positive definite (a scalar is written as [1,1])"
     },
     "S": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "交叉项 S，[n,m]，缺省为 0（MATLAB care/icare 的 S）"
+      "description": "cross term S, [n,m], the default is 0 (S of MATLAB care/icare)"
     },
     "symmetry_tolerance": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 1e-10,
       "x-aeoi-provenance": "convention",
-      "description": "Q、R 的相对对称容差（缺省 1e-10）：超出报 E.VALIDATION.NOT_SYMMETRIC，范围内对称化并给 W.VALIDATION.SYMMETRIZED"
+      "description": "relative symmetry tolerance of Q and R (default 1e-10): above it, report E.VALIDATION.NOT_SYMMETRIC; within range, symmetrize and issue W.VALIDATION.SYMMETRIZED"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -46,6 +46,6 @@
     "B: [n,m]",
     "Q: [n,n]",
     "R: [m,m]",
-    "S: [n,m]，缺省为 0"
+    "S: [n,m], the default is 0"
   ]
 }

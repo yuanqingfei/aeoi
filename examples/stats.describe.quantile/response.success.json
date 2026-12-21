@@ -66,22 +66,22 @@
     "assumptions": [
       {
         "id": "shape",
-        "statement": "x 为一维或二维实数组",
+        "statement": "x is a one-dimensional or two-dimensional real array",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "nan_policy",
-        "statement": "缺省 includenan：NaN 会进入结果；要丢掉缺失值需显式给出 omitnan",
+        "statement": "default includenan: NaN enters the result; dropping missing values requires omitnan to be given explicitly",
         "enforced_by": "caller"
       },
       {
         "id": "definition",
-        "statement": "分位数按 MATLAB 缺省（Hyndman–Fan type 5），与 numpy 缺省 type 7 在小样本上不同",
+        "statement": "quantiles follow the MATLAB default (Hyndman–Fan type 5), which differs from the numpy default type 7 on small samples",
         "enforced_by": "validation"
       },
       {
         "id": "one_query",
-        "statement": "probabilities 与 percentiles 至多给出一种",
+        "statement": "at most one of probabilities and percentiles is given",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       }
     ],

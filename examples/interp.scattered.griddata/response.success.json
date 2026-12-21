@@ -47,12 +47,12 @@
     "assumptions": [
       {
         "id": "geometry",
-        "statement": "散点互异，线性插值点不全共线",
+        "statement": "scattered points are distinct, and the points for linear interpolation are not all collinear",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "metric",
-        "statement": "坐标使用同一欧氏度量",
+        "statement": "coordinates use the same Euclidean metric",
         "enforced_by": "caller"
       }
     ],

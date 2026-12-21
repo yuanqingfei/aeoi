@@ -342,22 +342,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "uniform_sampling",
-        "statement": "x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释",
+        "statement": "x is a uniformly sampled sequence; the frequency axis is interpreted by sample_rate_hz (or cycles/sample)",
         "enforced_by": "caller"
       },
       {
         "id": "no_detrend",
-        "statement": "本版本不对各段去趋势（与 scipy.welch 缺省不同）",
+        "statement": "this version does not detrend the segments (unlike the scipy.welch default)",
         "enforced_by": "validation"
       },
       {
         "id": "nfft_at_least_segment",
-        "statement": "本版本要求 nfft ≥ 段长",
+        "statement": "this version requires nfft ≥ the segment length",
         "enforced_by": "error:E.VALIDATION.RANGE"
       }
     ],

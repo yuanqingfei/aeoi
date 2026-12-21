@@ -63,32 +63,32 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "no_cancel",
-        "statement": "不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点",
+        "statement": "no minimal realization: tf cancels only exact s^k factors, and zpk cancels poles and zeros at distance ≤ 1e-12 from s0",
         "enforced_by": "validation"
       },
       {
         "id": "pole_at_s0",
-        "statement": "s0 处未对消的极点给 ±Inf",
+        "statement": "an uncancelled pole at s0 gives ±Inf",
         "enforced_by": "warning:W.DOMAIN.INFINITE_DC_GAIN"
       },
       {
         "id": "indeterminate",
-        "statement": "0/0 给 NaN",
+        "statement": "0/0 gives NaN",
         "enforced_by": "warning:W.DOMAIN.UNDEFINED_DC_GAIN"
       }
     ],

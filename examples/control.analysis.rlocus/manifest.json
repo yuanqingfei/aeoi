@@ -3,7 +3,7 @@
   "id": "control.analysis.rlocus",
   "version": "0.5.0",
   "title": "Root locus of a SISO system",
-  "description": "SISO 根轨迹（= MATLAB rlocus 的 [r,k] 数据形式）：计算 1 + k·G(s) = 0（离散系统为 1 + k·G(z) = 0）的闭环极点随非负反馈增益 k 的变化。只接受 SISO、proper 的 ss/tf/zpk（连续或离散）；k 可选，缺省为 0 + 200 个按系统系数尺度 κ = ‖den‖₁/max(‖num‖₁,tiny) 自适应的对数等距增益（1e-3κ … 1e3κ；G=0 时 κ=1），用户给的 k 按原顺序使用。roots 为 c128 [n, m]（每列一个增益，每列按实部、虚部升序）；n 为 den 次数。不计算 breakaway / asymptotes，不接受 MIMO；k 使 1 + k·D = 0（特征多项式降次、极点趋于无穷）时返回 E.VALIDATION.RANGE。",
+  "description": "SISO root locus (= MATLAB rlocus, the [r,k] data form): closed-loop poles of 1 + k·G(s) = 0 (1 + k·G(z) = 0 for a discrete-time system) as the nonnegative feedback gain k varies. Only a SISO, proper ss/tf/zpk is accepted (continuous-time or discrete-time); k is optional, and the default is 0 + 200 logarithmically spaced gains adapted to the coefficient scale κ = ‖den‖₁/max(‖num‖₁,tiny) (1e-3κ … 1e3κ; κ=1 when G=0). A user-supplied k is used in its original order. roots is c128 [n, m] (one gain per column, each column in ascending real part, then imaginary part); n is the degree of den. breakaway / asymptotes are not computed, and MIMO is not accepted; when k makes 1 + k·D = 0 (the characteristic polynomial drops in degree and a pole tends to infinity), E.VALIDATION.RANGE is returned.",
   "category": "analysis",
   "tags": [
     "control",
@@ -14,39 +14,39 @@
   ],
   "applicability": {
     "preconditions": [
-      "system 为 SISO、proper 的 LTI（ss/tf/zpk；连续或离散）",
-      "状态数 n ≤ max_states = 100；k 的个数 ≤ max_gains = 5000",
-      "k 的元素为非负有限数；缺省网格固定为 0 + 200 个对数点",
-      "1 + k·D ≠ 0（本版本只返回有限闭环极点）"
+      "system is a SISO, proper LTI (ss/tf/zpk; continuous-time or discrete-time)",
+      "number of states n ≤ max_states = 100; number of k values ≤ max_gains = 5000",
+      "elements of k are nonnegative and finite; the default grid is fixed as 0 + 200 logarithmic points",
+      "1 + k·D ≠ 0 (this version returns only finite closed-loop poles)"
     ],
     "not_for": [
-      "MIMO 系统（MATLAB 的多通道根轨迹不在本版本）",
-      "breakaway / asymptotes / 渐近线角度等几何量",
-      "rlocfind / 交互式选点",
-      "负增益（互补根轨迹 1 − k·G = 0）",
-      "带时滞的系统"
+      "a MIMO system (the MATLAB multichannel root locus is not in this version)",
+      "breakaway / asymptotes / asymptote angles and other geometric quantities",
+      "rlocfind / interactive point selection",
+      "negative gain (complementary root locus 1 − k·G = 0)",
+      "systems with time delay"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "SISO LTI 先化为 num/den（ss：ss2tf；tf：原系数；zpk：zpk2tf），去前导 0；闭环特征多项式 p_k(s) = den + k·num（离散用 z）；κ = ‖den‖₁/max(‖num‖₁,tiny)，G=0 时 κ=1；缺省增益 = [0] + 200 个 10^{−3+6j/199}·κ（j=0…199），用户 k 原样使用。每个 k 用 kernels::poly::roots 求 p_k 的根（平衡友矩阵 Schur + Newton），按 (实部, 虚部) 升序；roots 的第 j 列为 k_j 的根。逐根残差 |p(r)|/Σ|p_i||r|^{n−i} ≤ 1e-8 记入 postcondition residual_small；若 1 + k·D = 0 则报告域错误（无穷远极点不返回）。",
+    "algorithm": "Reduce a SISO LTI to num/den first (ss: ss2tf; tf: the original coefficients; zpk: zpk2tf) and drop leading zeros; the closed-loop characteristic polynomial is p_k(s) = den + k·num (discrete-time uses z); κ = ‖den‖₁/max(‖num‖₁,tiny), and κ=1 when G=0; default gains = [0] + 200 values 10^{−3+6j/199}·κ (j=0…199), and a user-supplied k is used unchanged. For each k, kernels::poly::roots finds the roots of p_k (balanced companion-matrix Schur + Newton), ordered by ascending (real part, imaginary part); column j of roots holds the roots for k_j. The per-root residual |p(r)|/Σ|p_i||r|^{n−i} ≤ 1e-8 is recorded in the postcondition residual_small; if 1 + k·D = 0, a domain error is reported (a pole at infinity is not returned).",
     "references": [
       {
         "type": "software",
-        "cite": "MATLAB rlocus 的公开文档（[r,k] = rlocus(sys)；r 的每列对应一个增益；缺省自适应正增益；k 由调用方给出时按原样使用）"
+        "cite": "MATLAB rlocus public documentation ([r,k] = rlocus(sys); each column of r corresponds to one gain; the default is an adaptive positive gain; a k given by the caller is used unchanged)"
       },
       {
         "type": "textbook",
-        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（SVD 数值秩、Schur 分解）"
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013 (SVD numerical rank, Schur decomposition)"
       },
       {
         "type": "textbook",
-        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980（实现、可控/可观、PBH 判据）"
+        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980 (realization, controllability/observability, PBH test)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -145,37 +145,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "siso",
-        "statement": "系统为 SISO（单输入单输出）",
+        "statement": "the system is SISO (single-input single-output)",
         "enforced_by": "error:E.DOMAIN.MIMO_NOT_SUPPORTED"
       },
       {
         "id": "gains",
-        "statement": "k 为非负有限增益；用户给的 k 按原顺序使用，缺省用 0 + 200 个系统尺度自适应的对数增益",
+        "statement": "k is a nonnegative finite gain; user-supplied k is used in the given order, and the default is 0 plus 200 log-spaced gains adapted to the system scale",
         "enforced_by": "validation"
       },
       {
         "id": "no_infinite_pole",
-        "statement": "1 + k·D ≠ 0，保证闭环特征多项式不降次、极点在有限处",
+        "statement": "1 + k·D ≠ 0, so the closed-loop characteristic polynomial does not drop degree and the poles stay finite",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "root_condition",
-        "statement": "闭环极点按系数求根；重根 / 近重根处位置对系数扰动敏感",
+        "statement": "closed-loop poles are roots of the coefficients; positions at repeated / nearly repeated roots are sensitive to coefficient perturbations",
         "enforced_by": "caller"
       }
     ],

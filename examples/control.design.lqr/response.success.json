@@ -132,27 +132,27 @@
     "assumptions": [
       {
         "id": "weights",
-        "statement": "Q 对称半正定、R 对称正定、[[Q,N],[Nᵀ,R]] ⪰ 0",
+        "statement": "Q symmetric positive semidefinite, R symmetric positive definite, [[Q,N],[Nᵀ,R]] ⪰ 0",
         "enforced_by": "error:E.DOMAIN.WEIGHT_NOT_PSD"
       },
       {
         "id": "R_pd",
-        "statement": "R 正定",
+        "statement": "R is positive definite",
         "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
       },
       {
         "id": "stabilizable",
-        "statement": "(A,B) 可镇定",
+        "statement": "(A,B) is stabilizable",
         "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
       },
       {
         "id": "no_imag_axis_unobservable",
-        "statement": "(Q̄,Ā) 在虚轴上没有不可观模态",
+        "statement": "(Q̄,Ā) has no unobservable mode on the imaginary axis",
         "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
       },
       {
         "id": "model",
-        "statement": "A、B、Q、R、N 准确描述设计问题（单位一致、row-major）",
+        "statement": "A, B, Q, R, N accurately describe the design problem (consistent units, row-major)",
         "enforced_by": "caller"
       }
     ],

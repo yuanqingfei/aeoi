@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实矩阵 [m, n]，row-major"
+      "description": "Real matrix [m, n], row-major"
     },
     "mode": {
       "enum": [
@@ -19,7 +19,7 @@
       ],
       "default": "thin",
       "x-aeoi-provenance": "convention",
-      "description": "values（只要奇异值）、thin（缺省，= MATLAB svd(A, \"econ\")）或 full（方阵 U、V）"
+      "description": "values (singular values only), thin (default, = MATLAB svd(A, \"econ\")), or full (square U and V)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

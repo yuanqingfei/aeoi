@@ -2,6 +2,10 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## 工具声明改为英文（无算子版本变化）
+
+`scripts/write_manifests.py` 里约 2079 条人类可读字符串（说明、前提、算法注记、字段描述）改为英文，并重新生成 `examples/*/manifest.json` 与 I/O schema。共享 `schemas/common.schema.json`、桥接层拼进 Gemini/OpenAI 参数的说明、有损映射、`aeoi_load_tools`、schema 诊断和设计评测附加提示一并改为英文。schema 结构、默认值、枚举、数值和算子行为不变。中文 UI 文案与中文规范保留。算子运行时错误/警告/trust 正文仍为中文。六条过长的英文 description 收短到 schema 的 1024 字符上限以内。
+
 ## v0.6.2（草案）— CF-12 绑定层独立验收
 
 新增 conformance/binding 与 JSON Lines 适配器，检查 Gemini 和 OpenAI 兼容声明、选组、来源、默认回显、补丁回放、长数组与系统传递、宿主策略和回合限制。修复 BMD 选组、系统参数提示、缺失引用的补丁、空交集误报 SCHEMA、仅一回合与末轮越界调用。未修改代理或算子数值内核。

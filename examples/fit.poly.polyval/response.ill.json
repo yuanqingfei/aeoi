@@ -77,22 +77,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "no_overflow",
-        "statement": "求值过程不溢出",
+        "statement": "evaluation does not overflow",
         "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
       },
       {
         "id": "no_underflow",
-        "statement": "误差界不考虑下溢（结果的量级在 1e-290 以上时成立）",
+        "statement": "the error bound ignores underflow (it holds when the result has magnitude above 1e-290)",
         "enforced_by": "caller"
       },
       {
         "id": "coefficients_exact",
-        "statement": "误差界针对给定的 f64 系数；系数本身的误差经 condition 放大",
+        "statement": "the error bound is for the given f64 coefficients; error in the coefficients themselves is amplified through condition",
         "enforced_by": "caller"
       }
     ],

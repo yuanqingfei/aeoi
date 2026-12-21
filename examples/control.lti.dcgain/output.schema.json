@@ -10,7 +10,7 @@
   "properties": {
     "dcgain": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "unit=1，shape [ny,nu]；可含 \"Inf\"/\"-Inf\"/\"NaN\"（R-2、D-2）"
+      "description": "unit=1, shape [ny,nu]; may contain \"Inf\"/\"-Inf\"/\"NaN\" (R-2, D-2)"
     },
     "evaluated_at": {
       "type": "object",

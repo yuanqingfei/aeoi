@@ -62,12 +62,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入有限",
+        "statement": "all inputs are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "real",
-        "statement": "输入为实数",
+        "statement": "the input is real",
         "enforced_by": "error:E.VALIDATION.DTYPE"
       },
       {

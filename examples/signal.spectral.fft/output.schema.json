@@ -16,15 +16,15 @@
   "properties": {
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128，形状 [n_out] 或 [m, n_out]；n_out = n（双边）或 ⌊n/2⌋ + 1（单边）"
+      "description": "c128, shape [n_out] or [m, n_out]; n_out = n (two-sided) or ⌊n/2⌋ + 1 (one-sided)"
     },
     "frequency": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "每个输出频点的频率：unit Hz（给了 sample_rate_hz）或 cycles/sample；双边按 numpy fftfreq 顺序（0、正频率、负频率），单边为 0..fs/2"
+      "description": "frequency of each output frequency point: unit Hz (when sample_rate_hz is given) or cycles/sample; two-sided in numpy fftfreq order (0, positive frequencies, negative frequencies), one-sided 0..fs/2"
     },
     "n": {
       "type": "integer",
-      "description": "实际变换长度"
+      "description": "actual transform length"
     },
     "direction": {
       "enum": [
@@ -47,18 +47,18 @@
     },
     "input_length": {
       "type": "integer",
-      "description": "x 最后一维的原长度；与 n 不同表示截断或补零"
+      "description": "original length of the last dimension of x; a value different from n means truncation or zero-padding"
     },
     "frequency_resolution": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "相邻频点间隔 fs/n"
+      "description": "spacing fs/n between adjacent frequency points"
     },
     "dimension": {
       "enum": [
         1,
         2
       ],
-      "description": "1（沿最后一维）或 2（二维 fft2/ifft2）"
+      "description": "1 (along the last dimension) or 2 (2-D fft2/ifft2)"
     },
     "n2": {
       "type": "array",
@@ -68,7 +68,7 @@
       },
       "minItems": 2,
       "maxItems": 2,
-      "description": "二维变换实际尺寸 [m_fft, n_fft]（dimension = 2）"
+      "description": "actual size of the 2-D transform [m_fft, n_fft] (dimension = 2)"
     },
     "input_shape": {
       "type": "array",
@@ -78,15 +78,15 @@
       },
       "minItems": 2,
       "maxItems": 2,
-      "description": "二维输入原尺寸 [m, n]（dimension = 2）"
+      "description": "original size of the 2-D input [m, n] (dimension = 2)"
     },
     "frequency_row": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "行向（第 0 轴，长 m_fft）每个频点的频率（dimension = 2）"
+      "description": "frequency of each bin along rows (axis 0, length m_fft) (dimension = 2)"
     },
     "frequency_row_resolution": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "行向相邻频点间隔 fs/m_fft（dimension = 2）"
+      "description": "spacing of adjacent bins along rows fs/m_fft (dimension = 2)"
     }
   }
 }

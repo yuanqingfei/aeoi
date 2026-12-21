@@ -3,7 +3,7 @@
   "id": "control.lti.minreal",
   "version": "0.5.1",
   "title": "Minimal realization / pole-zero cancellation",
-  "description": "最小实现或零极点对消（= MATLAB minreal(sys, tol)）：ss 用正交 Kalman 分解（SVD 求可达 / 可观子空间）删去不可控 / 不可观状态；SISO tf / zpk 对消容差内的零极对；MIMO tf 先转块对角可控标准型再最小化并返回 ss。输出保持 ss→ss、SISO tf→tf、zpk→zpk；U 为 ss 的正交 Kalman 变换（最小块在前），tf / zpk 为 null；removed 为删去状态数或对消零极对数；tolerance 回显生效容差。容差缺省 sqrt(eps)，相对：ss 用 SVD 秩阈值 tol·σ_max，tf / zpk 用根距离 ≤ tol·max(1,|p|,|z|)。",
+  "description": "Minimal realization or pole-zero cancellation (= MATLAB minreal(sys, tol)): ss uses an orthogonal Kalman decomposition (SVD for the reachable / observable subspaces) to delete uncontrollable / unobservable states; a SISO tf / zpk cancels pole-zero pairs within the tolerance; a MIMO tf is first converted to block-diagonal controllable canonical form, then minimized, and ss is returned. The output keeps ss→ss, SISO tf→tf, zpk→zpk; U is the orthogonal Kalman transformation of ss (minimal block first), and is null for tf / zpk; removed is the number of states deleted or of pole-zero pairs cancelled; tolerance echoes the tolerance in effect. The tolerance defaults to sqrt(eps) and is relative: ss uses the SVD rank threshold tol·σ_max, and tf / zpk uses a root distance ≤ tol·max(1,|p|,|z|).",
   "category": "transform",
   "tags": [
     "lti",
@@ -13,38 +13,38 @@
   ],
   "applicability": {
     "preconditions": [
-      "system 为 proper 的 LTI（ss / tf / zpk，MIMO 也可）",
-      "状态数 n ≤ max_states = 100（MIMO tf 按块对角实现的状态数计）",
-      "ss 的最小性用可控 / 可观矩阵的 SVD 秩判定；tf / zpk 的零极对按相对容差匹配"
+      "system is a proper LTI (ss / tf / zpk, MIMO allowed)",
+      "number of states n ≤ max_states = 100 (for a MIMO tf, counted as the number of states of the block-diagonal realization)",
+      "minimality of ss is decided by the SVD rank of the controllability / observability matrices; pole-zero pairs of tf / zpk are matched by a relative tolerance"
     ],
     "not_for": [
-      "improper 的 tf / zpk（先 convert 或截断相对阶）",
-      "带时滞的系统",
-      "MIMO tf 的输出仍为 tf（本版本转 ss 并警告）",
-      "MATLAB 的默认打印消息（用 removed 字段代替）",
-      "数值上几乎不可控 / 不可观但希望保留的模态（减小 tol）"
+      "an improper tf / zpk (convert first, or truncate the relative degree)",
+      "systems with time delay",
+      "MIMO tf output remaining tf (this version converts to ss and warns)",
+      "MATLAB's default printed message (replaced by the removed field)",
+      "modes that are numerically almost uncontrollable / unobservable but are to be kept (reduce tol)"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "ss：构造可控性矩阵 [B, AB, …] 做 SVD，取左奇异向量为可达子空间的正交基并变换；在可达块上构造可观性矩阵 [C; CA; …]（或其转置的可控性矩阵）做 SVD，取可观子空间；只保留可控且可观块，U = blockdiag(T2, I)·T1 为全阶正交 Kalman 变换（最小块在前）。tf / zpk：用 roots 求零极点；按相对容差贪心匹配（复共轭成对取消、实根与实根配对）；重建剩余多项式 / 零极点；零分子（k=0）视为无零极点的零系统。MIMO tf 先 to_ss（逐元素可控标准型块对角）再走 ss 路径。后置条件为输出最小（ss 的 ctrb/obsv 满秩；tf/zpk 无容差内可对消对）、响应一致与有限性；U 正交与变换关系记入 trust.residual。",
+    "algorithm": "ss: form the controllability matrix [B, AB, …] and take its SVD, use the left singular vectors as an orthonormal basis of the reachable subspace, and transform; on the reachable block, form the observability matrix [C; CA; …] (or the controllability matrix of its transpose) and take its SVD, and take the observable subspace; keep only the controllable and observable block, and U = blockdiag(T2, I)·T1 is the full-order orthogonal Kalman transformation (minimal block first). tf / zpk: find zeros and poles with roots; match greedily by relative tolerance (complex-conjugate pairs cancelled together, real roots paired with real roots); rebuild the remaining polynomial / zeros and poles; a zero numerator (k=0) is treated as the zero system with no zeros or poles. A MIMO tf first calls to_ss (elementwise controllable canonical form, block diagonal) and then follows the ss path. The postcondition is that the output is minimal (ctrb/obsv of ss has full rank; tf/zpk has no pair cancellable within the tolerance), that the response agrees, and that the result is finite; orthogonality of U and the transformation relation are recorded in trust.residual.",
     "references": [
       {
         "type": "software",
-        "cite": "MATLAB minreal 的公开文档（minreal(sys, tol)；ss 消去不可控 / 不可观状态，tf / zpk 对消零极对；[msys,U] 的 Kalman 分解；tol 缺省 sqrt(eps)）"
+        "cite": "MATLAB minreal public documentation (minreal(sys, tol); ss removes uncontrollable / unobservable states, tf / zpk cancels pole-zero pairs; Kalman decomposition of [msys,U]; tol defaults to sqrt(eps))"
       },
       {
         "type": "textbook",
-        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（SVD 数值秩、Schur 分解）"
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013 (SVD numerical rank, Schur decomposition)"
       },
       {
         "type": "textbook",
-        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980（实现、可控/可观、PBH 判据）"
+        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980 (realization, controllability/observability, PBH test)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -139,32 +139,32 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "relative_tol",
-        "statement": "tol 为相对容差：ss 的 SVD 秩阈值 tol·σ_max；tf/zpk 的根距离 ≤ tol·max(1,|p|,|z|)；缺省 sqrt(eps)",
+        "statement": "tol is a relative tolerance: the SVD rank threshold for ss is tol·σ_max; the root distance for tf/zpk is ≤ tol·max(1,|p|,|z|); default sqrt(eps)",
         "enforced_by": "validation"
       },
       {
         "id": "realization",
-        "statement": "ss 的最小化按可控 / 可观矩阵的 SVD 数值秩；tf/zpk 按零极点匹配；结果依赖数值判据",
+        "statement": "minimization of ss uses the SVD numerical rank of the controllability / observability matrices; tf/zpk matches poles and zeros; the result depends on the numerical test",
         "enforced_by": "caller"
       },
       {
         "id": "nonunique",
-        "statement": "U 的正交基与最小实现的状态次序不唯一；removed 与响应不变量确定",
+        "statement": "the orthonormal basis of U and the state order of the minimal realization are not unique; removed and the response invariants are determined",
         "enforced_by": "caller"
       }
     ],

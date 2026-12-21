@@ -13,7 +13,7 @@
     },
     "achieved_poles": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "eig(A−BK)，c128 [n]，排序同 poles 规范"
+      "description": "eig(A−BK), c128 [n], ordered as in the poles convention"
     }
   }
 }

@@ -3,7 +3,7 @@
   "id": "control.lti.lsim",
   "version": "0.7.0",
   "title": "Response to an arbitrary input or initial state",
-  "description": "计算 LTI 系统对任意采样输入 u 的响应（斜坡、正弦、扰动、实测数据），可给初始状态；也可省略 u 并给 x0（= MATLAB initial，零输入的初始状态响应）。采样之间的输入按 interpolation 解释：foh（线性，缺省）或 zoh（保持）；对这个解释，采样点上的响应没有离散化误差。",
+  "description": "Compute the response of an LTI system to an arbitrary sampled input u (ramp, sinusoid, disturbance, measured data); an initial state may be given. u may also be omitted and x0 given (= MATLAB initial, the zero-input response to an initial state). The input between samples is interpreted by interpolation: foh (linear, default) or zoh (hold); for that interpretation, the response at the sample points has no discretization error.",
   "category": "analysis",
   "tags": [
     "time-domain",
@@ -12,22 +12,22 @@
   ],
   "applicability": {
     "preconditions": [
-      "system 为 proper",
-      "u 的形状 [nu, nt]（第 i 行 = 第 i 个输入通道，第 k 列 = t_k = t0 + k·dt 时刻）；nu = 1 时也可给一维 [nt]；省略 u（initial）：x0 必填且 time 给出 n 或 t_final，u = 0",
-      "均匀网格：t_k = t0 + k·dt，k = 0..nt−1；非均匀时间戳先重采样；u 已给时 nt 由 u 推出，time.n / time.t_final 若给出必须与 nt 一致",
-      "离散系统要求 dt = ts（相对误差 1e-9），interpolation 不适用（给出即 E.VALIDATION.OPTION_CONFLICT，F-8）",
-      "x0 只用于 kind = ss 的系统：状态坐标由给定实现定义；tf/zpk 没有状态坐标，给 x0 即 E.VALIDATION.OPTION_CONFLICT（先用 control.lti.convert 转成 ss，那个实现有规范定义）"
+      "system is proper",
+      "u has shape [nu, nt] (row i = input channel i, column k = time t_k = t0 + k·dt); when nu = 1 a 1-D [nt] may also be given; omitting u (initial): x0 is required and time gives n or t_final, with u = 0",
+      "uniform grid: t_k = t0 + k·dt, k = 0..nt−1; nonuniform timestamps are resampled first; when u is given, nt is inferred from u, and time.n / time.t_final, if given, must agree with nt",
+      "discrete-time systems require dt = ts (relative error 1e-9); interpolation does not apply (giving it is E.VALIDATION.OPTION_CONFLICT, F-8)",
+      "x0 is only for a system with kind = ss: the state coordinates are defined by the given realization; tf/zpk have no state coordinates, and giving x0 is E.VALIDATION.OPTION_CONFLICT (first convert to ss with control.lti.convert; that realization is defined by the spec)"
     ],
     "not_for": [
-      "非均匀采样的输入",
-      "非线性系统",
-      "带时滞的系统（用 control.lti.pade 近似后串联）",
-      "采样之间输入形状既不是线性也不是常数时的精确响应（结果对 foh/zoh 的解释精确，对真实输入的误差取决于采样）"
+      "nonuniformly sampled inputs",
+      "nonlinear systems",
+      "systems with time delay (approximate with control.lti.pade, then connect in series)",
+      "an exact response when the input shape between samples is neither linear nor constant (the result is exact for the foh/zoh interpretation; the error relative to the true input depends on the sampling)"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "连续系统：对增广矩阵 M = [[A·dt, B·dt, 0], [0, 0, I], [0, 0, 0]] 求矩阵指数（Padé 13 阶 + scaling & squaring），E = expm(M)，Φ = E[x,x]，F1 = E[x,u1]，F2 = E[x,u2]；foh：x_{k+1} = Φx_k + (F1 − F2)u_k + F2·u_{k+1}；zoh：x_{k+1} = Φx_k + F1·u_k（M 去掉第三块）。离散系统：x_{k+1} = Ax_k + Bu_k。y_k = Cx_k + Du_k，x_0 = x0（缺省 0）。省略 u 时 u ≡ 0、nt 由 time.n 或 time.t_final 给出，即 initial 条件响应。与 scipy.signal.lsim（interp=True/False）及 python-control forced_response 的公式相同。tf/zpk 先转为可控标准型实现（与 control.lti.step 相同）。后验检查：在 dt/2 上重新离散化，用同一插值输入跑前 64 步，偶数步状态须与原递推一致",
+    "algorithm": "continuous-time systems: the matrix exponential of the augmented matrix M = [[A·dt, B·dt, 0], [0, 0, I], [0, 0, 0]] (Padé order 13 + scaling & squaring), E = expm(M), Φ = E[x,x], F1 = E[x,u1], F2 = E[x,u2]; foh: x_{k+1} = Φx_k + (F1 − F2)u_k + F2·u_{k+1}; zoh: x_{k+1} = Φx_k + F1·u_k (M with the third block removed). Discrete-time systems: x_{k+1} = Ax_k + Bu_k. y_k = Cx_k + Du_k, x_0 = x0 (default 0). When u is omitted, u ≡ 0 and nt is given by time.n or time.t_final, that is, the initial-condition response. The formulas are the same as scipy.signal.lsim (interp=True/False) and python-control forced_response. tf/zpk are first converted to a controllable canonical realization (same as control.lti.step). A posteriori check: rediscretize at dt/2, run the first 64 steps with the same interpolated input, and the states at even steps must agree with the original recurrence",
     "references": [
       {
         "type": "paper",
@@ -41,12 +41,12 @@
       },
       {
         "type": "textbook",
-        "cite": "G. F. Franklin, J. D. Powell, M. Workman, Digital Control of Dynamic Systems, 3rd ed., 1998（ZOH/FOH/Tustin 与预畸变）"
+        "cite": "G. F. Franklin, J. D. Powell, M. Workman, Digital Control of Dynamic Systems, 3rd ed., 1998 (ZOH/FOH/Tustin and prewarping)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -152,47 +152,47 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "interpolation",
-        "statement": "采样之间的输入按 foh（线性）或 zoh（保持）解释；响应对这个解释精确",
+        "statement": "the input between samples is interpreted as foh (linear) or zoh (hold); the response is exact for that interpretation",
         "enforced_by": "validation"
       },
       {
         "id": "uniform_grid",
-        "statement": "均匀网格 t_k = t0 + k·dt；离散系统 dt = ts",
+        "statement": "uniform grid t_k = t0 + k·dt; for a discrete-time system dt = ts",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "initial_zero_input",
-        "statement": "省略 u 时为 initial 的零输入响应：x0 必填、time.n 或 time.t_final 给出 nt；u 与 x0 都给时按 lsim",
+        "statement": "when u is omitted, this is the zero-input response of initial: x0 is required, and time.n or time.t_final gives nt; when both u and x0 are given, follow lsim",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "x0_coordinates",
-        "statement": "x0 属于给定的 ss 实现",
+        "statement": "x0 belongs to the given ss realization",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "input_sampling",
-        "statement": "输入采样足以描述真实输入（结果对真实输入的误差取决于采样）",
+        "statement": "the input sampling suffices to describe the true input (the error of the result relative to the true input depends on the sampling)",
         "enforced_by": "caller"
       },
       {
         "id": "grid",
-        "statement": "dt 足以分辨系统动态",
+        "statement": "dt suffices to resolve the system dynamics",
         "enforced_by": "warning:W.ACCURACY.GRID_TOO_COARSE"
       }
     ],

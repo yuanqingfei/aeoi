@@ -11,11 +11,11 @@
   "properties": {
     "Q": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "正交列 [m, k]（econ）或正交矩阵 [m, m]（full）"
+      "description": "orthogonal columns [m, k] (econ) or an orthogonal matrix [m, m] (full)"
     },
     "R": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "上三角/上梯形 [k, n]（econ）或 [m, n]（full），对角元 ≥ 0"
+      "description": "upper triangular/trapezoidal [k, n] (econ) or [m, n] (full), diagonal entries ≥ 0"
     },
     "mode": {
       "enum": [

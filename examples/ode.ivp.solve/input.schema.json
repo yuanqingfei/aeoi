@@ -19,7 +19,7 @@
       "minItems": 1,
       "maxItems": 1000,
       "uniqueItems": true,
-      "description": "状态名列表，如 [\"x\", \"v\"]。顺序决定 y 的行序；表达式里按名字引用，不用下标"
+      "description": "List of state names, e.g. [\"x\", \"v\"]. The order sets the row order of y; expressions refer to them by name, not by subscript"
     },
     "rhs": {
       "type": "array",
@@ -27,11 +27,11 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 10000,
-        "description": "AEOI 表达式（3.15）：+ − * / ^、括号、数字、已声明的名字、t、常数 pi，以及固定函数表"
+        "description": "AEOI expression (3.15): + − * / ^, parentheses, numbers, declared names, t, the constant pi, and a fixed function table"
       },
       "minItems": 1,
       "maxItems": 1000,
-      "description": "右端表达式列表，与 states 一一对应：第 i 个是 d(states[i])/dt，如 [\"v\", \"-k*x - c*v\"]。可用 t、状态名、参数名、常数 pi、+ − * / ^（右结合，-x^2 = -(x^2)）与函数 sin cos tan asin acos atan atan2 sinh cosh tanh exp log log10 sqrt abs min max hypot sign"
+      "description": "List of right-hand-side expressions, one-to-one with states: the i-th is d(states[i])/dt, e.g. [\"v\", \"-k*x - c*v\"]. May use t, state names, parameter names, the constant pi, + − * / ^ (right-associative, -x^2 = -(x^2)), and the functions sin cos tan asin acos atan atan2 sinh cosh tanh exp log log10 sqrt abs min max hypot sign"
     },
     "params": {
       "type": "object",
@@ -41,14 +41,14 @@
       "additionalProperties": {
         "type": "number"
       },
-      "description": "参数名到数值，如 {\"k\": 4, \"c\": 0.5}；名字不能与状态名重复"
+      "description": "Parameter name to value, e.g. {\"k\": 4, \"c\": 0.5}; names must not duplicate state names"
     },
     "initial": {
       "type": "object",
       "additionalProperties": {
         "type": "number"
       },
-      "description": "初值，键为状态名，如 {\"x\": 1, \"v\": 0}；每个状态都要给"
+      "description": "Initial values, keyed by state name, e.g. {\"x\": 1, \"v\": 0}; every state must be given"
     },
     "t_span": {
       "type": "array",
@@ -57,7 +57,7 @@
       },
       "minItems": 2,
       "maxItems": 2,
-      "description": "[t0, tf]；tf < t0 时反向积分"
+      "description": "[t0, tf]; integrate backward when tf < t0"
     },
     "t_eval": {
       "type": "array",
@@ -66,7 +66,7 @@
       },
       "minItems": 1,
       "maxItems": 100000,
-      "description": "输出时刻（在区间内、沿积分方向单调）。不给时用 n_out 个等距点"
+      "description": "Output times (inside the interval, monotone in the integration direction). If omitted, use n_out equally spaced points"
     },
     "n_out": {
       "type": "integer",
@@ -74,31 +74,31 @@
       "maximum": 100000,
       "default": 101,
       "x-aeoi-provenance": "convention",
-      "description": "不给 t_eval 时的输出点数，默认 101（含两端）。与 t_eval 二选一"
+      "description": "Number of output points when t_eval is omitted, default 101 (including both endpoints). Exactly one of this and t_eval"
     },
     "rtol": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 0.001,
       "x-aeoi-provenance": "convention",
-      "description": "相对容差，默认 1e-3（与 MATLAB ode45、scipy 相同）。要更准就调小，如 1e-8"
+      "description": "Relative tolerance, default 1e-3 (same as MATLAB ode45 and scipy). Decrease it for higher accuracy, e.g. 1e-8"
     },
     "atol": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 1e-06,
       "x-aeoi-provenance": "convention",
-      "description": "绝对容差，默认 1e-6"
+      "description": "Absolute tolerance, default 1e-6"
     },
     "max_step": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "最大步长（可选）"
+      "description": "Maximum step size (optional)"
     },
     "first_step": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "初始步长（可选；不给时自动选择）"
+      "description": "Initial step size (optional; chosen automatically if omitted)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -111,11 +111,11 @@
       ],
       "default": "ode45",
       "x-aeoi-provenance": "convention",
-      "description": "ode45（缺省，= MATLAB ode45）或 ode23（= MATLAB ode23，低阶、宽松容差时更省）或 ode15s（刚性显式形式 ODE，1–5 阶隐式 NDF/BDF）"
+      "description": "ode45 (default, = MATLAB ode45) or ode23 (= MATLAB ode23; lower order, cheaper at loose tolerances) or ode15s (stiff explicit-form ODE, implicit NDF/BDF of orders 1–5)"
     }
   },
   "x-aeoi-shape-constraints": [
-    "rhs 与 states 等长",
-    "initial 的键 = states"
+    "rhs has the same length as states",
+    "keys of initial = states"
   ]
 }

@@ -115,17 +115,17 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "converges",
-        "statement": "Francis QR 在迭代预算内收敛",
+        "statement": "Francis QR converges within the iteration budget",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       }
     ],

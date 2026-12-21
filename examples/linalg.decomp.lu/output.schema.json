@@ -13,11 +13,11 @@
   "properties": {
     "L": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "单位下三角 [n, n]"
+      "description": "unit lower triangular [n, n]"
     },
     "U": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "上三角 [n, n]"
+      "description": "upper triangular [n, n]"
     },
     "perm": {
       "type": "array",
@@ -25,7 +25,7 @@
         "type": "integer",
         "minimum": 0
       },
-      "description": "0 起始的行置换：A[perm, :] = L·U"
+      "description": "0-based row permutation: A[perm, :] = L·U"
     },
     "perm_sign": {
       "type": "integer",
@@ -33,14 +33,14 @@
         -1,
         1
       ],
-      "description": "置换的符号（det(P)，JSON 整数）"
+      "description": "sign of the permutation (det(P), a JSON integer)"
     },
     "growth_factor": {
       "type": "number",
       "description": "max|u_ij|/max|a_ij|"
     },
     "zero_pivot": {
-      "description": "第一个恰为 0 的主元所在步（0 起始），没有则为 null"
+      "description": "step index of the first pivot that is exactly 0 (0-based), or null if there is none"
     }
   }
 }

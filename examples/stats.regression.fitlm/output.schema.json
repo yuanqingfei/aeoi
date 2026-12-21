@@ -25,44 +25,44 @@
   "properties": {
     "b": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数估计 [p_est]：顺序同 terms（有截距时 (Intercept) 在前）"
+      "description": "coefficient estimates [p_est]: same order as terms ((Intercept) first when there is an intercept)"
     },
     "std_errors": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数标准误 [p_est]：RMSE·sqrt(diag((VᵀV)⁻¹))"
+      "description": "coefficient standard errors [p_est]: RMSE·sqrt(diag((VᵀV)⁻¹))"
     },
     "t": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数 t 值 [p_est]：b/se；精确拟合时可能为 ±Inf 或 NaN"
+      "description": "coefficient t values [p_est]: b/se; may be ±Inf or NaN on an exact fit"
     },
     "p_values": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "双侧 p 值 [p_est]：P(|T_ν| ≥ |t|)；精确拟合时可能为 NaN"
+      "description": "two-sided p-values [p_est]: P(|T_ν| ≥ |t|); may be NaN on an exact fit"
     },
     "terms": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "系数名 [p_est]：(Intercept)（有截距时）、x1 … xp"
+      "description": "coefficient names [p_est]: (Intercept) (when there is an intercept), x1 … xp"
     },
     "has_intercept": {
       "type": "boolean",
-      "description": "是否加了截距（回显）"
+      "description": "whether an intercept was added (echo)"
     },
     "r_squared": {
       "type": [
         "number",
         "string"
       ],
-      "description": "R² = 1 − SSE/SST；SST 在无截距时为 Σy²；SST = 0 时为 NaN"
+      "description": "R² = 1 − SSE/SST; SST is Σy² when there is no intercept; NaN when SST = 0"
     },
     "adjusted_r_squared": {
       "type": [
         "number",
         "string"
       ],
-      "description": "调整 R² = 1 − ((m−1)/(m−p_est))·SSE/SST；SST = 0 时为 NaN"
+      "description": "adjusted R² = 1 − ((m−1)/(m−p_est))·SSE/SST; NaN when SST = 0"
     },
     "rmse": {
       "type": "number",
@@ -70,45 +70,45 @@
     },
     "sse": {
       "type": "number",
-      "description": "残差平方和 SSE = ‖y − V·b‖²"
+      "description": "residual sum of squares SSE = ‖y − V·b‖²"
     },
     "sst": {
       "type": "number",
-      "description": "总平方和：有截距时 Σ(y−ȳ)²，无截距时 Σy²"
+      "description": "total sum of squares: Σ(y−ȳ)² with an intercept, Σy² without an intercept"
     },
     "ssr": {
       "type": "number",
-      "description": "回归平方和：有截距时 Σ(ŷ−ȳ)²，无截距时 Σŷ²"
+      "description": "regression sum of squares: Σ(ŷ−ȳ)² with an intercept, Σŷ² without an intercept"
     },
     "dof": {
       "type": "integer",
-      "description": "残差自由度 ν = m − p_est"
+      "description": "residual degrees of freedom ν = m − p_est"
     },
     "n_parameters": {
       "type": "integer",
-      "description": "系数个数 p_est = p + (intercept ? 1 : 0)"
+      "description": "number of coefficients p_est = p + (intercept ? 1 : 0)"
     },
     "f_statistic": {
       "type": [
         "number",
         "string"
       ],
-      "description": "F = (SSR/p)/σ̂²；无截距时对比零模型；σ̂² = 0 且 SSR > 0 时为 Inf"
+      "description": "F = (SSR/p)/σ̂²; compared with the zero model when there is no intercept; Inf when σ̂² = 0 and SSR > 0"
     },
     "f_p_value": {
       "type": [
         "number",
         "string"
       ],
-      "description": "P(F_{p,ν} ≥ F)；F 为 NaN 或 Inf 时相应为 NaN / 0"
+      "description": "P(F_{p,ν} ≥ F); NaN / 0 respectively when F is NaN or Inf"
     },
     "rows_used": {
       "type": "integer",
-      "description": "有效观测数 m"
+      "description": "number of valid observations m"
     },
     "skipped_rows": {
       "type": "integer",
-      "description": "因 y 或 X 含 NaN 而跳过的行数"
+      "description": "number of rows skipped because y or X contains NaN"
     }
   }
 }

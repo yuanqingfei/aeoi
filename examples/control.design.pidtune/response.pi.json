@@ -125,37 +125,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "plant 准确描述被控对象（单位、符号）",
+        "statement": "plant accurately describes the system being controlled (units, signs)",
         "enforced_by": "caller"
       },
       {
         "id": "siso_continuous",
-        "statement": "SISO、连续、proper",
+        "statement": "SISO, continuous-time, proper",
         "enforced_by": "error:E.DOMAIN.NOT_CONTINUOUS"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "target_from_user",
-        "statement": "ωc 由调用方给出；PM、Ti/Td、N 用请求里的值或规范默认",
+        "statement": "ωc is given by the caller; PM, Ti/Td, and N use the values in the request or the spec defaults",
         "enforced_by": "validation"
       },
       {
         "id": "achievable",
-        "statement": "所需控制器相位在 PI/PID 可达范围内",
+        "statement": "the required controller phase is within the range reachable by PI/PID",
         "enforced_by": "error:E.DOMAIN.TARGET_NOT_ACHIEVABLE"
       },
       {
         "id": "closed_loop_stable",
-        "statement": "结果闭环稳定",
+        "statement": "the resulting closed loop is stable",
         "enforced_by": "error:E.DOMAIN.TARGET_NOT_ACHIEVABLE"
       },
       {
         "id": "single_crossover",
-        "statement": "L 只有一个增益穿越点（否则实际相位裕度可能小于目标）",
+        "statement": "L has only one gain-crossover point (otherwise the actual phase margin may be smaller than the target)",
         "enforced_by": "warning:W.DOMAIN.EXTRA_CROSSOVER"
       }
     ],

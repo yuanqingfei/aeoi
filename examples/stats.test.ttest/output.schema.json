@@ -23,7 +23,7 @@
         "boolean",
         "null"
       ],
-      "description": "p ≤ alpha（p 为 NaN 时 null）"
+      "description": "p ≤ alpha (null when p is NaN)"
     },
     "p": {
       "type": [
@@ -33,7 +33,7 @@
     },
     "ci": {
       "type": "array",
-      "description": "100(1 − α)% 区间；单侧检验一端为 ±Inf"
+      "description": "100(1 − α)% interval; one end is ±Inf for a one-sided test"
     },
     "tstat": {
       "type": [
@@ -46,17 +46,17 @@
         "number",
         "string"
       ],
-      "description": "Welch 时为非整数"
+      "description": "Non-integer for Welch"
     },
     "sd": {
-      "description": "单样本 / 成对：样本标准差；等方差两样本：合并标准差；Welch：[s_x, s_y]"
+      "description": "One-sample / paired: sample standard deviation; equal-variance two-sample: pooled standard deviation; Welch: [s_x, s_y]"
     },
     "estimate": {
       "type": [
         "number",
         "string"
       ],
-      "description": "均值（单样本）或均值差"
+      "description": "Mean (one-sample) or difference of means"
     },
     "null_value": {
       "type": [

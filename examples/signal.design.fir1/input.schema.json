@@ -12,7 +12,7 @@
       "minimum": 0,
       "maximum": 10000,
       "x-aeoi-provenance": "supplied",
-      "description": "滤波器阶数 n（≥ 0），系数个数为 n+1（由用户决定，不要代填）"
+      "description": "filter order n (≥ 0); the number of coefficients is n+1 (decided by the user; do not fill it in)"
     },
     "type": {
       "enum": [
@@ -22,7 +22,7 @@
         "bandstop"
       ],
       "x-aeoi-provenance": "supplied",
-      "description": "low、high、bandpass、bandstop；省略时一个截止频率为 low、两个为 bandpass"
+      "description": "low, high, bandpass, bandstop; if omitted, one cutoff is low and two cutoffs are bandpass"
     },
     "cutoff_hz": {
       "oneOf": [
@@ -41,7 +41,7 @@
         }
       ],
       "x-aeoi-provenance": "user",
-      "description": "截止频率（Hz）：一个数，或带通/带阻的 [下限, 上限]；必须同时给 sample_rate_hz"
+      "description": "cutoff frequency (Hz): one number, or [lower, upper] for bandpass/bandstop; sample_rate_hz must be given as well"
     },
     "cutoff_normalized": {
       "oneOf": [
@@ -60,7 +60,7 @@
         }
       ],
       "x-aeoi-provenance": "user",
-      "description": "归一化截止频率（= MATLAB 的 Wn）：0 < Wn < 1，1 = Nyquist（采样率的一半），不是 rad/sample，也不是相对采样率"
+      "description": "normalized cutoff frequency (= Wn of MATLAB): 0 < Wn < 1, 1 = Nyquist (half the sample rate), not rad/sample, and not a fraction of the sample rate"
     },
     "cutoff_rad_s": {
       "oneOf": [
@@ -79,14 +79,14 @@
         }
       ],
       "x-aeoi-provenance": "user",
-      "description": "模拟频率（rad/s）；本算子只做数字 FIR，给出此字段会报 E.VALIDATION.OPTION_CONFLICT"
+      "description": "analog frequency (rad/s); this operator does digital FIR only, and giving this field reports E.VALIDATION.OPTION_CONFLICT"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "采样率（Hz），与 cutoff_hz 一起用"
+      "description": "Sample rate (Hz), used together with cutoff_hz"
     },
     "window": {
       "oneOf": [
@@ -115,7 +115,7 @@
       ],
       "default": "hamming",
       "x-aeoi-provenance": "convention",
-      "description": "窗名字（rectangular / hann / hamming / blackman / bartlett，及别名 hanning、rectwin、boxcar；缺省 hamming），或长度等于系数个数的向量"
+      "description": "window name (rectangular / hann / hamming / blackman / bartlett, and the aliases hanning, rectwin, boxcar; default hamming), or a vector whose length equals the number of coefficients"
     },
     "window_symmetry": {
       "enum": [
@@ -123,13 +123,13 @@
         "periodic"
       ],
       "x-aeoi-provenance": "convention",
-      "description": "symmetric（本算子缺省）或 periodic；给出窗向量时不得再写"
+      "description": "symmetric (the default of this operator) or periodic; must not also be given when a window vector is supplied"
     },
     "scale": {
       "type": "boolean",
       "default": true,
       "x-aeoi-provenance": "convention",
-      "description": "是否把代表频率处的 |H| 归一为 1（缺省 true）"
+      "description": "whether |H| at the representative frequency is normalized to 1 (default true)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

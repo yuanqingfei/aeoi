@@ -96,10 +96,10 @@
       ]
     },
     "method": "finite_volume_bdf",
-    "time_error_estimate": 1.345094897908794e-6,
+    "time_error_estimate": 1.345094897908794e-06,
     "n_steps": 46,
-    "rtol": 1e-6,
-    "atol": 1e-9
+    "rtol": 1e-06,
+    "atol": 1e-09
   },
   "trust": {
     "convergence": {
@@ -109,12 +109,12 @@
       "definition": "时间差按 atol + rtol·|u| 归一，空间差按 max(1,|收紧时间容差的原网格解|) 归一，分别取最大值",
       "space_difference": 0.0022712206491238285,
       "space_scaled": 0.0022712206491238285,
-      "time_difference": 1.345094897908794e-6,
+      "time_difference": 1.345094897908794e-06,
       "time_scaled": 2.9670132154954265
     },
     "condition": {},
     "error_estimate": {
-      "time_abs": 1.345094897908794e-6,
+      "time_abs": 1.345094897908794e-06,
       "space_abs": 0.0022712206491238285,
       "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
     },
@@ -142,7 +142,7 @@
         "scope": "/u",
         "unit": "unknown",
         "method": "mesh_and_time_refinement",
-        "time_abs": 1.345094897908794e-6,
+        "time_abs": 1.345094897908794e-06,
         "space_abs": 0.0022712206491238285,
         "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
       },
@@ -170,12 +170,12 @@
     "assumptions": [
       {
         "id": "parabolic",
-        "statement": "c 正且通量随梯度递增，解光滑",
+        "statement": "c is positive and the flux increases with the gradient, and the solution is smooth",
         "enforced_by": "caller"
       },
       {
         "id": "mesh",
-        "statement": "空间网格足以分辨解，时间误差估计不含空间误差",
+        "statement": "the spatial mesh suffices to resolve the solution, and the time-error estimate does not include spatial error",
         "enforced_by": "caller"
       }
     ],
@@ -183,7 +183,7 @@
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic",
       "bound": {
-        "time_abs": 1.345094897908794e-6,
+        "time_abs": 1.345094897908794e-06,
         "space_abs": 0.0022712206491238285
       },
       "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
@@ -213,7 +213,7 @@
           "scope": "/u",
           "unit": "unknown",
           "method": "mesh_and_time_refinement",
-          "time_abs": 1.345094897908794e-6,
+          "time_abs": 1.345094897908794e-06,
           "space_abs": 0.0022712206491238285,
           "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
         },

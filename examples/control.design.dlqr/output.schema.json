@@ -14,11 +14,11 @@
     },
     "S": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "[n,n] 对称半正定"
+      "description": "[n,n] symmetric positive semidefinite"
     },
     "closed_loop_poles": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128 向量 [n]，eig(A−BK)，按实部升序、虚部降序；全部 |λ|<1"
+      "description": "c128 vector [n], eig(A−BK), increasing real part and decreasing imaginary part; all |λ|<1"
     }
   }
 }

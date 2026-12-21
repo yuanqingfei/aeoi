@@ -82,27 +82,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有数据有限",
+        "statement": "all data are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "feasible",
-        "statement": "约束有可行解",
+        "statement": "the constraints have a feasible solution",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "bounded",
-        "statement": "目标在可行域上有下界",
+        "statement": "the objective is bounded below on the feasible set",
         "enforced_by": "error:E.DOMAIN.UNBOUNDED"
       },
       {
         "id": "default_bounds",
-        "statement": "变量缺省没有界（MATLAB 约定，与 scipy 不同）",
+        "statement": "variables are unbounded by default (MATLAB convention, unlike scipy)",
         "enforced_by": "validation"
       },
       {
         "id": "unique",
-        "statement": "最优解可能不唯一；给出的是一个最优顶点",
+        "statement": "the optimum may not be unique; one optimal vertex is returned",
         "enforced_by": "caller"
       }
     ],

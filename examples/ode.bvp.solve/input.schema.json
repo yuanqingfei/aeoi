@@ -19,7 +19,7 @@
         "minLength": 1,
         "maxLength": 1024
       },
-      "description": "一阶导数表达式列表，可用 x 和 y1,…,yn"
+      "description": "list of first-derivative expressions; x and y1,…,yn may be used"
     },
     "bc": {
       "type": "array",
@@ -30,7 +30,7 @@
         "minLength": 1,
         "maxLength": 1024
       },
-      "description": "等于零的边界残差表达式，a1,…,an 为左端状态，b1,…,bn 为右端状态"
+      "description": "boundary-residual expressions equal to zero; a1,…,an are the states at the left end, b1,…,bn are the states at the right end"
     },
     "mesh": {
       "type": "array",
@@ -39,7 +39,7 @@
       },
       "minItems": 2,
       "maxItems": 512,
-      "description": "初始网格，严格递增"
+      "description": "initial mesh, strictly increasing"
     },
     "guess": {
       "type": "array",
@@ -53,7 +53,7 @@
           "type": "number"
         }
       },
-      "description": "初猜二维数组，行按 mesh，列按 rhs"
+      "description": "initial-guess 2-D array, rows follow mesh, columns follow rhs"
     },
     "tol": {
       "type": "number",
@@ -61,7 +61,7 @@
       "minimum": 1e-10,
       "maximum": 0.1,
       "x-aeoi-provenance": "convention",
-      "description": "边界绝对残差与归一化微分残差阈值，缺省 1e-4"
+      "description": "threshold for the absolute boundary residual and the normalized differential residual, default 1e-4"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

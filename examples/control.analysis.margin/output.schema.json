@@ -16,7 +16,7 @@
   "properties": {
     "gain_margin": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "unit=1（幅值比）；无相位交越时为 \"Inf\""
+      "description": "unit=1 (magnitude ratio); \"Inf\" when there is no phase crossover"
     },
     "gain_margin_db": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
@@ -24,15 +24,15 @@
     },
     "phase_margin": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "unit=deg；无增益交越时为 \"Inf\""
+      "description": "unit=deg; \"Inf\" when there is no gain crossover"
     },
     "stability_margin": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "unit=1，min_ω |1+G|；无内部极小时为 \"Inf\""
+      "description": "unit=1, min_ω |1+G|; \"Inf\" when there is no interior minimum"
     },
     "phase_crossover_frequency": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "unit=rad/s，所选 GM 对应频率；无则 \"NaN\""
+      "description": "unit=rad/s, frequency corresponding to the selected GM; \"NaN\" if there is none"
     },
     "gain_crossover_frequency": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
@@ -69,11 +69,11 @@
           }
         }
       },
-      "description": "全部交越点（升序），每项含 w_rad_s 与对应裕度"
+      "description": "all crossover points (ascending), each item containing w_rad_s and the corresponding margin"
     },
     "closed_loop_stable": {
       "type": "boolean",
-      "description": "负单位反馈闭环 n+d 的根是否全部稳定"
+      "description": "whether all roots of the negative-unity-feedback closed loop n+d are stable"
     }
   }
 }

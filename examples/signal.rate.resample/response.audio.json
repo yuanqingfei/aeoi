@@ -1833,17 +1833,17 @@
     "assumptions": [
       {
         "id": "integers",
-        "statement": "p、q 为正整数",
+        "statement": "p and q are positive integers",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "finite",
-        "statement": "x 为有限数",
+        "statement": "x is finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "zeros_outside",
-        "statement": "记录两端之外的采样视为 0（两端有边缘效应）",
+        "statement": "samples outside the two ends of the record are taken as 0 (edge effects at both ends)",
         "enforced_by": "caller"
       }
     ],

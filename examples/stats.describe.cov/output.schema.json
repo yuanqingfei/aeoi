@@ -16,7 +16,7 @@
   "properties": {
     "matrix": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "p×p 协方差或相关系数矩阵（逐位对称）"
+      "description": "p×p covariance or correlation matrix (symmetric bit for bit)"
     },
     "kind": {
       "enum": [
@@ -26,17 +26,17 @@
     },
     "means": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "每个变量的均值 [p]（用到的观测上）"
+      "description": "Mean of each variable [p] (over the observations used)"
     },
     "n_observations": {
       "type": "integer",
       "minimum": 0,
-      "description": "实际用到的观测行数"
+      "description": "Number of observation rows actually used"
     },
     "n_rows_omitted": {
       "type": "integer",
       "minimum": 0,
-      "description": "omitrows 删去的行数"
+      "description": "Number of rows dropped by omitrows"
     },
     "n_variables": {
       "type": "integer",
@@ -44,7 +44,7 @@
     },
     "two_vectors": {
       "type": "boolean",
-      "description": "是否为 cov(x, y) 形式"
+      "description": "Whether it is the cov(x, y) form"
     },
     "normalization": {
       "enum": [

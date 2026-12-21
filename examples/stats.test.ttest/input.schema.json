@@ -9,11 +9,11 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "样本 [n]；NaN 视为缺失"
+      "description": "Sample [n]; NaN is treated as missing"
     },
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "第二个样本（成对或两样本）"
+      "description": "Second sample (paired or two-sample)"
     },
     "test": {
       "enum": [
@@ -22,13 +22,13 @@
         "two_sample"
       ],
       "x-aeoi-provenance": "convention",
-      "description": "one_sample、paired 或 two_sample（= ttest2）；缺省：没有 y 时 one_sample，有 y 时 paired（同 MATLAB ttest(x, y)）"
+      "description": "one_sample, paired, or two_sample (= ttest2); default: one_sample when y is absent, paired when y is present (same as MATLAB ttest(x, y))"
     },
     "m": {
       "type": "number",
       "default": 0,
       "x-aeoi-provenance": "convention",
-      "description": "单样本 / 成对检验的原假设均值，缺省 0"
+      "description": "Null-hypothesis mean of the one-sample / paired test, default 0"
     },
     "alpha": {
       "type": "number",
@@ -36,7 +36,7 @@
       "exclusiveMaximum": 1,
       "default": 0.05,
       "x-aeoi-provenance": "convention",
-      "description": "显著性水平，缺省 0.05"
+      "description": "Significance level, default 0.05"
     },
     "tail": {
       "enum": [
@@ -46,7 +46,7 @@
       ],
       "default": "both",
       "x-aeoi-provenance": "convention",
-      "description": "备择假设：both（≠）、right（>）、left（<）"
+      "description": "Alternative hypothesis: both (≠), right (>), left (<)"
     },
     "vartype": {
       "enum": [
@@ -55,14 +55,14 @@
       ],
       "default": "equal",
       "x-aeoi-provenance": "convention",
-      "description": "两样本：equal（缺省，合并方差）或 unequal（Welch）"
+      "description": "Two-sample: equal (default, pooled variance) or unequal (Welch)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x、y 为一维样本",
-    "paired：x、y 等长"
+    "x and y are 1-D samples",
+    "paired: x and y have equal length"
   ]
 }

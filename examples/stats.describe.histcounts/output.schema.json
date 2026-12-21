@@ -18,7 +18,7 @@
   "properties": {
     "values": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "按 normalization 处理后的每箱值 [nbins]"
+      "description": "Per-bin value after normalization [nbins]"
     },
     "counts": {
       "type": "array",
@@ -26,11 +26,11 @@
         "type": "integer",
         "minimum": 0
       },
-      "description": "每箱的原始计数"
+      "description": "Raw count of each bin"
     },
     "edges": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实际用到的箱边界 [nbins + 1]"
+      "description": "Bin edges actually used [nbins + 1]"
     },
     "bin": {
       "type": "array",
@@ -38,7 +38,7 @@
         "type": "integer",
         "minimum": -1
       },
-      "description": "x 展平后每个元素所在的箱（从 0 起算；NaN 或超出边界为 −1）"
+      "description": "Bin of each element of flattened x (0-based; −1 for NaN or outside the edges)"
     },
     "normalization": {
       "enum": [
@@ -75,7 +75,7 @@
     },
     "normalization_denominator": {
       "type": "number",
-      "description": "概率类归一化的分母：x 中非 NaN 元素的个数"
+      "description": "Denominator of probability normalizations: the number of non-NaN elements in x"
     }
   }
 }

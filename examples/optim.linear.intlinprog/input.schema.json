@@ -10,35 +10,35 @@
   "properties": {
     "f": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "目标系数 [n]（求最小：min fᵀx）；有限实数"
+      "description": "objective coefficients [n] (minimize: min fᵀx); finite reals"
     },
     "intcon": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "整数变量下标 [k]，1-based（同 MATLAB；内部转成 0-based），互异；可以为空（同 MATLAB，按 LP 求解）"
+      "description": "integer-variable indices [k], 1-based (same as MATLAB; converted to 0-based internally), distinct; may be empty (same as MATLAB, solved as an LP)"
     },
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "不等式约束矩阵 [m, n]，每行 A·x ≤ b"
+      "description": "inequality constraint matrix [m, n], each row A·x ≤ b"
     },
     "b": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "不等式右端 [m]"
+      "description": "inequality right-hand side [m]"
     },
     "Aeq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "等式约束矩阵 [me, n]"
+      "description": "equality constraint matrix [me, n]"
     },
     "beq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "等式右端 [me]"
+      "description": "equality right-hand side [me]"
     },
     "lb": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB / linprog）"
+      "description": "lower bounds [n]; write \"-Inf\" for unbounded; all unbounded below by default (same as MATLAB / linprog)"
     },
     "ub": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "上界 [n]，无界写 \"Inf\""
+      "description": "Upper bounds [n]; write \"Inf\" for unbounded"
     },
     "integer_tolerance": {
       "type": "number",
@@ -46,7 +46,7 @@
       "exclusiveMaximum": 0.5,
       "default": 1e-05,
       "x-aeoi-provenance": "convention",
-      "description": "|x_j − round(x_j)| ≤ 该值即视为整数；缺省 1e-5"
+      "description": "|x_j − round(x_j)| ≤ this value is treated as an integer; default 1e-5"
     },
     "relative_gap_tolerance": {
       "type": "number",
@@ -54,7 +54,7 @@
       "maximum": 1,
       "default": 0.0001,
       "x-aeoi-provenance": "convention",
-      "description": "(U−L)/(|U|+1) ≤ 该值即停止；缺省 1e-4"
+      "description": "stop when (U−L)/(|U|+1) ≤ this value; default 1e-4"
     },
     "max_nodes": {
       "type": "integer",
@@ -62,7 +62,7 @@
       "maximum": 10000000,
       "default": 10000000,
       "x-aeoi-provenance": "convention",
-      "description": "分支定界节点上限；缺省 1e7"
+      "description": "branch-and-bound node limit; default 1e7"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -70,9 +70,9 @@
   },
   "x-aeoi-shape-constraints": [
     "f: [n]，n ≥ 1",
-    "intcon: [k]，k ≥ 0（空时按 LP 求解，同 MATLAB），1-based，互异",
+    "intcon: [k], k ≥ 0 (when empty, solved as an LP, same as MATLAB), 1-based, distinct",
     "A: [m, n]，b: [m]",
     "Aeq: [me, n]，beq: [me]",
-    "lb, ub: [n]（缺省 ±Inf）"
+    "lb, ub: [n] (default ±Inf)"
   ]
 }

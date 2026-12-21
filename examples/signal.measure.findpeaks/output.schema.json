@@ -19,7 +19,7 @@
   "properties": {
     "peaks": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "峰高 [k]"
+      "description": "Peak heights [k]"
     },
     "indices": {
       "type": "array",
@@ -27,7 +27,7 @@
         "type": "integer",
         "minimum": 0
       },
-      "description": "峰的样点下标 [k]，从 0 起算（MATLAB 从 1 起算）"
+      "description": "Sample indices of the peaks [k], 0-based (MATLAB is 1-based)"
     },
     "locations": {
       "oneOf": [
@@ -38,7 +38,7 @@
           "type": "null"
         }
       ],
-      "description": "峰的位置 [k]（x 或秒）；未给 x 与 sample_rate_hz 时为 null，用 indices"
+      "description": "Peak locations [k] (x or seconds); null when neither x nor sample_rate_hz is given, and indices is used"
     },
     "location_unit": {
       "enum": [
@@ -49,22 +49,22 @@
     },
     "prominences": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "每个峰的 prominence [k]"
+      "description": "prominence of each peak [k]"
     },
     "widths": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "每个峰在参考线处的宽度 [k]（位置单位）"
+      "description": "Width of each peak at the reference level [k] (position units)"
     },
     "width_bounds": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "宽度线的左右端点 [k, 2]（位置单位）"
+      "description": "Left and right endpoints of the width line [k, 2] (position units)"
     },
     "width_clipped": {
       "type": "array",
       "items": {
         "type": "boolean"
       },
-      "description": "该峰的宽度线在到达更高的峰或端点前没有与信号相交，端点取在基点（只可能出现在 halfheight）"
+      "description": "The width line of this peak does not intersect the signal before a higher peak or an endpoint; the endpoint is taken at the base point (possible only for halfheight)"
     },
     "width_reference": {
       "enum": [
@@ -88,12 +88,12 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
         }
       ],
-      "description": "实际用的高度门限：缺省 \"-Inf\"；halfheight 时至少为 0"
+      "description": "Height threshold actually used: default \"-Inf\"; at least 0 for halfheight"
     },
     "n_local_maxima": {
       "type": "integer",
       "minimum": 0,
-      "description": "过滤前的局部极大个数"
+      "description": "Number of local maxima before filtering"
     }
   }
 }

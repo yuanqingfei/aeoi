@@ -48,22 +48,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "significant",
-        "statement": "误差估计 < 1（det 与 0 可区分）",
+        "statement": "error estimate < 1 (det is distinguishable from 0)",
         "enforced_by": "check:significant"
       },
       {
         "id": "estimate_heuristic",
-        "statement": "误差估计是一阶的启发式界，用的 ‖A⁻¹‖₁ 是估计（下界）",
+        "statement": "the error estimate is a first-order heuristic bound, and the ‖A⁻¹‖₁ it uses is an estimate (a lower bound)",
         "enforced_by": "caller"
       }
     ],

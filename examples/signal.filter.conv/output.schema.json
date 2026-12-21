@@ -11,7 +11,7 @@
   "properties": {
     "c": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "卷积结果（按 shape 截取）"
+      "description": "Convolution result (taken according to shape)"
     },
     "shape": {
       "enum": [
@@ -23,12 +23,12 @@
     "full_length": {
       "type": "integer",
       "minimum": 1,
-      "description": "full 卷积的长度 n + m − 1"
+      "description": "Length of the full convolution, n + m − 1"
     },
     "offset": {
       "type": "integer",
       "minimum": 0,
-      "description": "c[0] 在 full 卷积中的下标（full 0，same ⌊m/2⌋，valid m − 1）"
+      "description": "Index of c[0] in the full convolution (0 for full, ⌊m/2⌋ for same, m − 1 for valid)"
     }
   }
 }
