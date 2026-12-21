@@ -357,6 +357,8 @@ id	digest	mode	evidence
 10.10/text/1	99a07866bd524878462e	manual	用独立参考或边界输入复核 10.10-lyap。** Q 可以不对称：方程对任意 Q 有唯一解（非奇异时），实现 MUST 按原样求解，MUST NOT 把 Q 对称化，那会换成另一个方程（golden 有 4 个非对称 Q 的用例，一致性套件的第二实现第一版就因对称化 Q 在这 4 个用例上失败）。
 10.10/text/2	99a07866bd524878462e	manual	用独立参考或边界输入复核 10.10-lyap。** Q 可以不对称：方程对任意 Q 有唯一解（非奇异时），实现 MUST 按原样求解，MUST NOT 把 Q 对称化，那会换成另一个方程（golden 有 4 个非对称 Q 的用例，一致性套件的第二实现第一版就因对称化 Q 在这 4 个用例上失败）。
 10.10/LY-2/1	88f9b4e78be0af2c461c	manual	用独立参考或边界输入复核 10.10-lyap。`rel` > 1e-6 的 X MUST NOT 返回，报 `E.NUMERICAL.NO_CONVERGENCE`（`details.rel`）。
+10.100/PD-3/1	c50ab1287f81e9416fd8	auto	rust/aeoi-numeric/tests/parity_pdepe.rs#E.DOMAIN.NON_PARABOLIC
+10.100/PD-5/1	65e1216c88b5ef2ea2d9	auto	conformance/rules_numeric.py#PDE spatial consistency reporting
 10.12/text/1	113d171a7b36876e883f	manual	用独立参考或边界输入复核 10.12-dlqr。K = (R + BᵀSB)⁻¹(BᵀSA + Nᵀ)，MUST 由返回的 S 按此式计算（LQ-3）。
 10.12/DL-1/1	181d6c4e1de15fe48869	manual	用独立参考或边界输入复核 10.12-dlqr。缩放残差 > 1e-6 的 S MUST NOT 返回，报 `E.NUMERICAL.NO_CONVERGENCE`（`details.dare_rel_scaled`）。
 10.12/DL-2/1	fc00d73fb279f2fec56e	manual	用独立参考或边界输入复核 10.12-dlqr。** 输出的 K MUST 由返回的 S 按定义计算（LQ-3 的离散对应： (R+BᵀSB)K = BᵀSA + Nᵀ）。
@@ -373,6 +375,7 @@ id	digest	mode	evidence
 10.17/FT-3/1	1a6d92d5388c6176c5b9	manual	用独立参考或边界输入复核 10.17-fft。`sides = one` 只用于实数输入的正变换：返回 k = 0…⌊n/2⌋ 共 ⌊n/2⌋ + 1 个频点，且 MUST 与双边结果的前 ⌊n/2⌋ + 1 个频点逐位相同（参考实现由同一次变换截取）。
 10.17/FT-4/1	6ad56f5e13dd7fa86405	manual	用独立参考或边界输入复核 10.17-fft。实现 MUST NOT 做 `fftshift`。
 10.17/FT-5/1	5def8f5e5e3da1d2ad46	manual	用独立参考或边界输入复核 10.17-fft。快速算法的运算路径只能由 x 和 n 决定，MUST NOT 依赖运行时检测到的 CPU 特性（SIMD 分派会让同一平台描述下的结果因 CPU 不同而变）。
+10.18/OD-6/1	653f511726a4cc6cc273	auto	rust/aeoi-numeric/tests/examples_numeric.rs#fn od6_failure_depends_on_last_trial
 10.20/IP-6/1	7b2a33076117479267d9	manual	用独立参考或边界输入复核 10.20-interp1。对某个方法没有意义的项 MUST 写 JSON `null`（“不适用”），不得报空真；这些名字列入 `receipt.na_allowed`（`spline_c2`、`local_bounds`）。
 10.21/PF-4/1	36fedb55cd3bef3f5543	manual	用独立参考或边界输入复核 10.21-polyfit。MUST NOT 再放在 `details.suggested_remediation`。
 10.22/EG-5/1	18b4fc5220c39e904ec2	manual	用独立参考或边界输入复核 10.22-eig。一般算法 MUST 报 JSON `null`（`receipt.na_allowed` 含 `orthonormal`），`derived.orthonormal_applies = false`。
@@ -468,3 +471,4 @@ id	digest	mode	evidence
 10.92/text/4	e5922a437be5157d51d8	manual	用独立参考或边界输入复核 10.92-d2c。- D2-5 **极点与响应的一致性**：连续极点经 `exp(λ_c·ts)`（zoh/foh）或 tustin 双线性公式映回后，MUST 与输入离散极点匹配（运行器重算，相对误差 ≤ 1e-8）；这是逆变换的后验旁证。
 10.93/RL-4/1	2d607ef6e823d53baa45	manual	用独立参考或边界输入复核 10.93-rlocus。- RL-4 **有限极点约束**：若 `1 + k·D = 0`（`p_k` 首项为 0，特征多项式降次、有一个极点趋于无穷），该 `k` MUST 报 `E.VALIDATION.RANGE`（path `/k`）；本算子不返回 `Inf` 根，也不静默丢根。
 10.97/BMD-7/1	7603eb276e08004be3db	auto	conformance/rules_bmd.py#prof = _bmd_profile_ll
+10.99/BV-6/1	6ed6460597ee5fdd474d	auto	conformance/rules_bvp.py#BVP condition diagnostic

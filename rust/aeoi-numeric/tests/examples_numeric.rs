@@ -1366,3 +1366,20 @@ fn bmd_example() {
     assert_eq!(er["error"]["code"], "E.VALIDATION.RANGE", "{er}");
     assert_eq!(er["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);
 }
+
+#[test]
+fn od6_failure_depends_on_last_trial() {
+    for method in ["ode45", "ode23", "ode15s"] {
+        for (rhs, end, nonfinite, code) in [
+            ("y*y", 2., false, "E.NUMERICAL.STEP_SIZE_TOO_SMALL"),
+            ("sqrt(y)", -3., true, "E.NUMERICAL.NON_FINITE_EVALUATION"),
+        ] {
+            let q = serde_json::json!({"states":["y"],"rhs":[rhs],"initial":{"y":1},
+                "t_span":[0,end],"method":method,"n_out":21});
+            let env = call("ode.ivp.solve", &q);
+            assert_eq!(env["error"]["code"], code, "{method}: {rhs}");
+            assert_eq!(env["error"]["details"]["non_finite_rhs"], nonfinite);
+            assert!(env["result"].is_null());
+        }
+    }
+}

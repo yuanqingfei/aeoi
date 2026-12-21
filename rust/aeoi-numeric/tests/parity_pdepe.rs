@@ -21,6 +21,13 @@ fn parity_pdepe() {
         let fam = &c["case_family"];
         if let Some(code) = c.get("expected_error") {
             assert_eq!(&env["error"]["code"], code, "{fam}: {env}");
+            if code == "E.DOMAIN.NON_PARABOLIC" {
+                assert_eq!(env["error"]["details"]["path"], "/f");
+                assert!(env["error"]["details"]["df_dux"].as_f64().unwrap() <= 0.);
+                if fam == "sign_change" {
+                    assert!(env["error"]["details"]["t"].as_f64().unwrap() >= 0.005);
+                }
+            }
             rows.push(json!({"family":fam,"error":code}));
             continue;
         }

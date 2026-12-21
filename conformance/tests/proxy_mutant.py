@@ -641,6 +641,23 @@ def m_sample_overclaims(r, env):
     env["receipt"]["evidence"]["claim"] = "verified"
 
 
+def m_bvp_condition(r):
+    if r["jacobian_rcond"] < 1e-6:
+        r["jacobian_rcond"] = 0.5
+
+
+def m_pde_space(r, env):
+    # Claim perfect spatial convergence, keeping the returned fields consistent.
+    r["space_error_estimate"] = 0.
+    env["trust"]["error_estimate"]["space_abs"] = 0.
+    env["trust"]["residual"].update(space_difference=0., space_scaled=0.)
+
+
+def m_pde_guard(r, env):
+    if not env["trust"]["checks"]["space_consistent"]:
+        env["receipt"]["evidence"].pop("unreliable", None)
+
+
 def m_bvp_y(r):
     r["y"][0][0] += 0.125
 
@@ -1591,6 +1608,9 @@ MUTANTS = {
     "lsqcurvefit_p0_effective_wrong": ("fit.nonlinear.lsqcurvefit", m_lsqcurvefit_p0_effective_wrong),
     "griddata_values": ("interp.scattered.griddata", m_griddata_values),
     "griddata_count": ("interp.scattered.griddata", m_griddata_count),
+    "bvp_condition": ("ode.bvp.solve", m_bvp_condition),
+    "pde_space": ("pde.parabolic.pdepe", m_pde_space),
+    "pde_guard": ("pde.parabolic.pdepe", m_pde_guard),
     "pde_value": ("pde.parabolic.pdepe", m_pde_value),
     "pde_mesh": ("pde.parabolic.pdepe", m_pde_mesh),
     "bmd_selected_wrong": ("stats.doseresponse.bmd", m_bmd_selected_wrong),
