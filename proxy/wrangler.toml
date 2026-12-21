@@ -1,0 +1,25 @@
+# AEOI demo Gemini proxy. See README.md.
+name = "aeoi-gemini-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Never put the key here: npx wrangler secret put GEMINI_API_KEY
+
+[vars]
+ALLOWED_ORIGINS = "https://yuanqingfei.me"
+ALLOW_LOCALHOST = "true"
+ALLOWED_MODELS = "gemini-3.1-flash-lite,gemini-2.5-flash,gemini-3.5-flash"
+# one agent question takes several model calls (up to 20 steps), hence 60/day per IP
+DAILY_LIMIT_PER_IP = "60"
+BURST_LIMIT_PER_IP_PER_MIN = "12"
+GLOBAL_DAILY_LIMIT = "1000"
+MAX_BODY_BYTES = "262144"
+MAX_OUTPUT_TOKENS = "8192"
+
+[[kv_namespaces]]
+binding = "QUOTA"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[observability]
+enabled = false

@@ -13,6 +13,14 @@ const KEY = { gemini: "aeoi.key.gemini", openrouter: "aeoi.key.openrouter" };
 const getKey = (p) => { try { return localStorage.getItem(KEY[p]) || ""; } catch { return ""; } };
 const setKey = (p, v) => { try { v ? localStorage.setItem(KEY[p], v) : localStorage.removeItem(KEY[p]); } catch { /* storage disabled */ } };
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
+// Optional demo proxy (proxy/ in this repo, a Cloudflare Worker holding the site owner's Gemini
+// key). Empty = disabled: visitors without their own key behave exactly as before. Once the
+// Worker is deployed, set this to its URL (no trailing slash), e.g.
+// "https://aeoi-gemini-proxy.<subdomain>.workers.dev"; visitors without a Gemini key then use
+// the shared, rate-limited demo quota, and a visitor's own key always goes directly to Google.
+const PROXY_URL = "";
+const proxyOn = () => !!PROXY_URL;
+const viaProxy = () => proxyOn() && !getKey("gemini");
 const OPENROUTER = "https://openrouter.ai/api/v1";
 const MAX_ARRAY_FOR_MODEL = 120;
 const BASE_MODELS = [
@@ -35,7 +43,7 @@ function splitSpec(spec) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // POST JSON with rate-limit-friendly retries (429 / 408 / 5xx); a daily quota fails fast.
-async function postJson(url, headers, body, maxRetries = 4) {
+async function postJson(url, headers, body, maxRetries = 4, proxy = false) {
   for (let attempt = 0; ; attempt++) {
     let resp, text;
     try {
@@ -50,6 +58,12 @@ async function postJson(url, headers, body, maxRetries = 4) {
     let j = {};
     try { j = JSON.parse(text); } catch { /* not JSON */ }
     const msg = (j.error && (j.error.message || JSON.stringify(j.error))) || text.slice(0, 300);
+    // the demo proxy refused (shared quota / burst limit): retrying would not help
+    if (proxy && j.error && j.error.aeoi_proxy) {
+      const e = new Error(j.error.aeoi_proxy === "burst_limit" ? j.error.message : "演示共享额度已用完：点右上角“API key”填写你自己的 Gemini key 后继续（也可以改用 mock:demo）。");
+      e.proxyQuota = j.error.aeoi_proxy !== "burst_limit";
+      throw e;
+    }
     const retryable = resp.status === 429 || resp.status === 408 || resp.status >= 500;
     const low = text.toLowerCase();
     if (resp.status === 429 && (low.includes("perday") || low.includes("per-day") || low.includes("per day"))) throw new Error(`每日免费额度已用完（HTTP 429）：${msg}`);
@@ -69,8 +83,17 @@ async function chatOnce(sess, provider, model, history, selection) {
   let r;
   if (provider === "gemini") {
     const key = getKey("gemini");
-    if (!key) throw new Error("没有 Gemini API key：点右上角“API key”填写，或改用 mock:demo。");
-    r = await postJson(`${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, { "x-goog-api-key": key }, body);
+    if (!key && viaProxy()) {
+      try {
+        r = await postJson(`${PROXY_URL}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {}, body, 4, true);
+      } catch (e) {
+        if (e.proxyQuota) showProxyNotice(true);
+        throw e;
+      }
+    } else {
+      if (!key) throw new Error("没有 Gemini API key：点右上角“API key”填写，或改用 mock:demo。");
+      r = await postJson(`${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, { "x-goog-api-key": key }, body);
+    }
   } else {
     const key = getKey("openrouter");
     if (!key) throw new Error("没有 OpenRouter API key：点右上角“API key”填写，或改用 mock:demo。");
@@ -169,6 +192,36 @@ async function geminiModels() {
   } catch { return []; }
 }
 
+// Notice, only when the demo proxy is enabled and the visitor has no own Gemini key:
+// above the question box, and inside the "API key" dialog.
+const PROXY_NOTICE = "未设置自己的 Key 时，将使用站点提供的免费共享 Key（额度有限）。请勿输入任何敏感或机密数据；免费层的请求内容可能被 Google 用于改进模型。如需不限额使用，请设置你自己的 Key。";
+function showProxyNotice(exhausted = false) {
+  if (!viaProxy()) return;
+  const ask = document.getElementById("ask");
+  let el = document.getElementById("proxy-notice");
+  if (!el && ask) {
+    el = document.createElement("div");
+    el.id = "proxy-notice";
+    el.className = "boot";
+    el.setAttribute("role", "note");
+    ask.insertAdjacentElement("beforebegin", el);
+    // app.js adds the direct-compute bar just above the input later; keep the notice below it
+    const col = ask.parentElement;
+    const place = () => { const bar = document.getElementById("direct-bar"); if (bar && bar.nextElementSibling !== el && bar.parentElement === col) bar.insertAdjacentElement("afterend", el); };
+    place();
+    new MutationObserver(place).observe(col, { childList: true });
+  }
+  if (el) el.textContent = (exhausted ? "演示共享额度已用完。" : "") + PROXY_NOTICE;
+  const dlgNotice = document.querySelector("dialog#keys .notice");
+  if (dlgNotice && !document.getElementById("proxy-notice-keys")) {
+    const k = document.createElement("p");
+    k.id = "proxy-notice-keys";
+    k.className = "notice";
+    k.textContent = PROXY_NOTICE;
+    dlgNotice.insertAdjacentElement("afterend", k);
+  }
+}
+
 function keysDialog() {
   const dlg = document.getElementById("keys");
   const status = document.getElementById("keys-status");
@@ -206,7 +259,8 @@ async function boot() {
       async config() {
         const extra = await geminiModels();
         const models = [...new Set([...BASE_MODELS, ...extra])];
-        const hasG = !!getKey("gemini"), hasO = !!getKey("openrouter");
+        showProxyNotice();
+        const hasG = !!getKey("gemini") || proxyOn(), hasO = !!getKey("openrouter");
         return {
           models, default_model: hasG ? "gemini:gemini-3.1-flash-lite" : hasO ? BASE_MODELS[4] : "mock:demo", max_steps: 8,
           providers: [{ provider: "mock", configured: true }, { provider: "gemini", configured: hasG }, { provider: "openrouter", configured: hasO }],

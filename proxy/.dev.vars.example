@@ -1,0 +1,2 @@
+# copy to .dev.vars for `wrangler dev` (git-ignored) and put a key there for local tests only
+GEMINI_API_KEY=
