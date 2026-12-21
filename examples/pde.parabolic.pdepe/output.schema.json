@@ -8,6 +8,7 @@
     "m",
     "u",
     "method",
+    "space_error_estimate",
     "time_error_estimate",
     "n_steps",
     "rtol",
@@ -39,6 +40,10 @@
     },
     "method": {
       "const": "finite_volume_bdf"
+    },
+    "space_error_estimate": {
+      "type": "number",
+      "minimum": 0
     },
     "time_error_estimate": {
       "type": "number"

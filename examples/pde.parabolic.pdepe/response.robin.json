@@ -9,6 +9,7 @@
   },
   "request_id": null,
   "result": {
+    "space_error_estimate": 0.0006070183667471474,
     "x": [
       0.0,
       0.1,
@@ -105,16 +106,20 @@
       "applicable": false
     },
     "residual": {
-      "definition": "同一空间网格两次时间积分的最大绝对差及按 atol + rtol·|u| 归一化后的最大差",
+      "definition": "时间差按 atol + rtol·|u| 归一，空间差按 max(1,|收紧时间容差的原网格解|) 归一，分别取最大值",
+      "space_difference": 0.0006070183667471474,
+      "space_scaled": 0.0006070183667471474,
       "time_difference": 5.936669126294092e-7,
       "time_scaled": 0.6016284570688646
     },
     "condition": {},
     "error_estimate": {
       "time_abs": 5.936669126294092e-7,
-      "basis": "时间容差缩小十倍后重解，未估计空间离散误差。"
+      "space_abs": 0.0006070183667471474,
+      "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
     },
     "checks": {
+      "space_consistent": true,
       "all_finite": true,
       "initial_consistent": true,
       "time_consistent": true
@@ -122,6 +127,8 @@
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
+      "refined_spatial_nodes": 21,
+      "space_steps": 92,
       "spatial_nodes": 11,
       "refined_steps": 82
     }
@@ -149,15 +156,17 @@
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic",
       "bound": {
-        "time_abs": 5.936669126294092e-7
+        "time_abs": 5.936669126294092e-7,
+        "space_abs": 0.0006070183667471474
       },
-      "basis": "时间容差缩小十倍后重解，未估计空间离散误差。"
+      "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
     },
     "evidence": {
       "claim": "spot_checked",
       "postconditions": {
         "initial_consistent": true,
         "time_consistent": true,
+        "space_consistent": true,
         "all_finite": true
       },
       "failed": [],
@@ -168,13 +177,14 @@
       "coverage": {
         "initial_consistent": "full",
         "time_consistent": "sampled",
+        "space_consistent": "sampled",
         "all_finite": "full"
       }
     },
     "fingerprint": {
       "request": "sha256:962ec875d8f27cf71c93acb1415d66d1b73491c99433850b331285289bb2d528",
-      "result": "sha256:40895e9350cb4f769b8a0365113c83aef13d1a7be231bef918604a9b2478b0fa",
-      "output_hash": "sha256:d5d95c64f9c9c2d23ed24606cf4ac6aefe611af8c81cb8cdccec5feab543f1af",
+      "result": "sha256:55e1dddc2b39937a1a72f8b0b1301b3a25b80e626e309b2397392132c7390e40",
+      "output_hash": "sha256:16f9f3315123e42569daa4be5edecb485772708f1f1bfcc2bd18b9e3c0564170",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
       "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
@@ -195,7 +205,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T4",
     "input_hash": "sha256:f21a46bf3538b5c7f436a233b5055e07e5e302d88c347dcf5cdb773539f19c09",
-    "output_hash": "sha256:d5d95c64f9c9c2d23ed24606cf4ac6aefe611af8c81cb8cdccec5feab543f1af",
+    "output_hash": "sha256:16f9f3315123e42569daa4be5edecb485772708f1f1bfcc2bd18b9e3c0564170",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -209,6 +219,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 1.498691
+    "wall_ms": 3.124802
   }
 }

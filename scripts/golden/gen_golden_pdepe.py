@@ -27,7 +27,7 @@ def case(family, req, expected=None, error=None):
     else:
         doc["expected"] = {"u": expected.tolist()}
     dest = OUT
-    if error == "E.DOMAIN.NON_PARABOLIC":
+    if error == "E.DOMAIN.NON_PARABOLIC" or family == "heat_refined":
         doc["operator_version"] = "0.8.0"
         dest = OUT.parent / "0.8.0"
         dest.mkdir(exist_ok=True)
@@ -52,6 +52,10 @@ t = [0, 0.01, 0.04, 0.1, 0.3]
 base = dict(x=x.tolist(), t=t, c="1", f="ux", s="0", initial="sin(pi*x)", left=zero, right=zero)
 heat = reference(t, lambda _, y: np.diff(np.pad(y, 1), 2)*100, np.sin(np.pi*x[1:-1]), True)
 case("heat", base, np.pad(heat, ((0, 0), (1, 1))))
+# Independent Radau and matrix exponential references after one spatial refinement.
+xf = np.linspace(0, 1, 21)
+fine = reference(t, lambda _, y: np.diff(np.pad(y, 1), 2)*400, np.sin(np.pi*xf[1:-1]), True)
+case("heat_refined", dict(base,x=xf.tolist()), np.pad(fine, ((0,0),(1,1))))
 dump(EX / "request.json", base)
 dump(EX / "request.error.json", dict(base, x=[0, 0.5, 0.5]))
 dump(EX / "reference.scipy.json", {"u": np.pad(heat, ((0, 0), (1, 1))).tolist()})

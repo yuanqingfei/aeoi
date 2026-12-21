@@ -2347,12 +2347,12 @@ PDE="pde.parabolic.pdepe"
 pde=man(PDE,"One-dimensional parabolic PDE","求解一维标量抛物型方程 c u_t = (x^m f)_x / x^m + s。给定空间及输出时间网格、初值和两端边界，返回按时间和空间排列的解。","analysis",["pde","pdepe","diffusion"],
  ["x 与 t 严格递增","c>0，通量对 ux 单调递增","定值边界与初值相容，径向原点对称"],
  ["耦合方程组、椭圆约束、移动网格","自动控制空间离散误差"],
- "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，空间网格不变。",
+ "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，再二分空间网格比较共有节点。",
  [{"type":"textbook","cite":"R. J. LeVeque, Finite Volume Methods for Hyperbolic Problems, Cambridge University Press, 2002, Ch. 17"},
   {"type":"paper","cite":"L. F. Shampine, M. W. Reichelt, The MATLAB ODE Suite, SIAM J. Sci. Comput. 18, 1997","doi":"10.1137/S1064827594276424"}],
- "parabolic::Mesh + stiff::bdf","T4",{"max_steps":20000,"max_nodes":101,"max_times":501,"tolerance_consistency_factor":100},
+ "parabolic::Mesh + stiff::bdf","T4",{"space_consistency_tol":1e-3,"max_steps":20000,"max_nodes":101,"max_times":501,"tolerance_consistency_factor":100},
  ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.GRID","E.DOMAIN.NON_PARABOLIC","E.NUMERICAL.NON_FINITE_EVALUATION","E.NUMERICAL.STEP_SIZE_TOO_SMALL","E.RESOURCE.COMPUTE_LIMIT"],
- [],sparse={},ver=V53,backend=BACK_NUM("kernels::parabolic + stiff::bdf"))
+ ["W.NUMERICAL.SPATIAL_RESOLUTION"],sparse={},ver=V53,backend=BACK_NUM("kernels::parabolic + stiff::bdf"))
 pde_num={"type":"number"}
 pde_expr={"type":"string","minLength":1,"maxLength":10000}
 pde_bc={"type":"object","additionalProperties":False,"properties":{"kind":{"type":"string","enum":["value","flux"]},"expr":pde_expr},"required":["kind","expr"]}
@@ -2365,7 +2365,7 @@ pde_in=ins(PDE,{"x":pde_x,"t":pde_t,"m":{"type":"integer","minimum":0,"maximum":
  "atol":{"type":"number","exclusiveMinimum":0,"default":1e-9}},
  ["x","t","c","f","s","initial","left","right"],ver=V53)
 pde_fields={"x":pde_x,"t":pde_t,"m":{"type":"integer"},"u":dict(M,description="按行排列 [nt,nx]"),
- "method":{"const":"finite_volume_bdf"},"time_error_estimate":pde_num,"n_steps":{"type":"integer"},"rtol":pde_num,"atol":pde_num}
+ "method":{"const":"finite_volume_bdf"},"space_error_estimate":{"type":"number","minimum":0},"time_error_estimate":pde_num,"n_steps":{"type":"integer"},"rtol":pde_num,"atol":pde_num}
 B3[PDE]=(pde,pde_in,outs(PDE,pde_fields,list(pde_fields),ver=V53))
 pde_side="{kind,expr}，value 指定 u(x,t)，flux 指定沿正 x 方向的 f(x,t,u)；expr 是表达式字符串"
 DESC[PDE]={"x":"严格递增空间网格（3–101 个节点）","t":"严格递增时间网格（2–501 个时刻），首项为初始时刻",
@@ -2789,9 +2789,9 @@ GUARDS["control.lti.nichols"]={"all_finite":["/magnitude_db","/phase_deg","/h"],
 COVERAGE["control.lti.nichols"]={"all_finite":"full","frequencies_strictly_increasing":"full"}
 RECEIPT[PDE]={"method_id":"aeoi:pdepe:finite-volume-bdf",
  "assumptions":[A("parabolic","c 正且通量随梯度递增，解光滑","caller"),A("mesh","空间网格足以分辨解，时间误差估计不含空间误差","caller")],
- "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["initial_consistent","time_consistent","all_finite"]}
-COVERAGE[PDE]={"initial_consistent":"full","time_consistent":"sampled","all_finite":"full"}
-GUARDS[PDE]={"initial_consistent":["/u"],"time_consistent":["/u"],"all_finite":["/u","/time_error_estimate"]}
+ "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["initial_consistent","time_consistent","space_consistent","all_finite"]}
+COVERAGE[PDE]={"space_consistent":"sampled","initial_consistent":"full","time_consistent":"sampled","all_finite":"full"}
+GUARDS[PDE]={"space_consistent":["/u"],"initial_consistent":["/u"],"time_consistent":["/u"],"all_finite":["/u","/time_error_estimate","/space_error_estimate"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).

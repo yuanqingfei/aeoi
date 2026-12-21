@@ -17,6 +17,7 @@ pub struct Problem {
     mesh: Mesh,
     times: Vec<f64>,
     initial: Vec<f64>,
+    ic: Node,
     fields: Vec<Node>,
     params: Vec<f64>,
     rtol: f64,
@@ -24,6 +25,42 @@ pub struct Problem {
 }
 
 impl Problem {
+    fn refined(&self) -> Result<Self, OpError> {
+        let mut x = Vec::with_capacity(2 * self.mesh.x.len() - 1);
+        let mut initial = Vec::with_capacity(x.capacity());
+        for (i, pair) in self.mesh.x.windows(2).enumerate() {
+            let mid = 0.5 * pair[0] + 0.5 * pair[1];
+            if !(pair[0] < mid && mid < pair[1]) {
+                return Err(bad("/x", "区间无法以浮点数二分，请调整网格尺度。"));
+            }
+            let mut vars = vec![mid];
+            vars.extend_from_slice(&self.params);
+            // Evaluate the initial function itself, not a linear interpolation.
+            let value = eval(&self.ic, &vars);
+            if !value.is_finite() {
+                return Err(nonfinite().path("/initial"));
+            }
+            x.extend([pair[0], mid]);
+            initial.extend([self.initial[i], value]);
+        }
+        x.push(*self.mesh.x.last().unwrap());
+        initial.push(*self.initial.last().unwrap());
+        Ok(Self {
+            mesh: Mesh {
+                x,
+                m: self.mesh.m,
+                fixed: self.mesh.fixed,
+            },
+            initial,
+            ic: self.ic.clone(),
+            times: self.times.clone(),
+            fields: self.fields.clone(),
+            params: self.params.clone(),
+            rtol: self.rtol,
+            atol: self.atol,
+        })
+    }
+
     fn values(&self, t: f64, y: &[f64]) -> Vec<f64> {
         let mut u = vec![0.; self.mesh.x.len()];
         u[self.mesh.range()].copy_from_slice(y);
@@ -194,6 +231,7 @@ impl Operator for Pdepe {
             mesh: Mesh { x, m, fixed },
             times,
             initial,
+            ic,
             fields,
             params,
             rtol: a["rtol"].as_f64().unwrap_or(1e-6),
@@ -203,9 +241,11 @@ impl Operator for Pdepe {
     }
     fn execute(&self, p: Problem, ctx: &ExecCtx) -> Result<Output, OpError> {
         let y0 = &p.initial[p.mesh.range()];
-        let n = y0.len();
+        let dense = p.refined()?;
         let nt = p.times.len();
-        let solve = |factor: f64| {
+        let solve = |p: &Problem, factor: f64| {
+            let y0 = &p.initial[p.mesh.range()];
+            let n = y0.len();
             let invalid = std::cell::Cell::new(None);
             let integrated = stiff::bdf(
                 &mut |t, y, out| p.system(t, y, out, false, &invalid),
@@ -254,15 +294,28 @@ impl Operator for Pdepe {
                 .path("/t"),
             })
         };
-        let sol = solve(1.)?;
-        let fine = solve(10.)?;
+        let sol = solve(&p, 1.)?;
+        let fine = solve(&p, 10.)?;
+        let space = solve(&dense, 10.)?;
+        let mut space_err = 0f64;
+        let mut space_scaled = 0f64;
         let mut data = vec![];
         let mut err = 0f64;
         let mut scaled = 0f64;
         for (j, &t) in p.times.iter().enumerate() {
             let row = p.values(t, &sol.y[j]);
             let refined = p.values(t, &fine.y[j]);
-            for (&u, &z) in row.iter().zip(&refined) {
+            let fine_x = dense.values(t, &space.y[j]);
+            if !fine_x.iter().all(|u| u.is_finite()) {
+                return Err(nonfinite());
+            }
+            for ((&u, &z), &w) in row.iter().zip(&refined).zip(fine_x.iter().step_by(2)) {
+                let dx = (w - z).abs();
+                if !dx.is_finite() {
+                    return Err(nonfinite());
+                }
+                space_err = space_err.max(dx);
+                space_scaled = space_scaled.max(dx / z.abs().max(1.));
                 let d = (u - z).abs();
                 if !d.is_finite() {
                     return Err(nonfinite());
@@ -272,20 +325,35 @@ impl Operator for Pdepe {
                 data.push(u);
             }
         }
-        let result = json!({"x":p.mesh.x,"t":p.times,"m":p.mesh.m,
+        let threshold = self.meta.manifest["limits"]["space_consistency_tol"]
+            .as_f64()
+            .unwrap();
+        let consistent = space_scaled <= threshold;
+        let mut warnings = vec![];
+        if !consistent {
+            warnings.push(
+                Warning::new(
+                    "W.NUMERICAL.SPATIAL_RESOLUTION",
+                    "空间网格加密后解的变化超限，当前 /u 不可依赖。请加密网格并检查收敛性。",
+                )
+                .path("/x")
+                .details(json!({"space_scaled":space_scaled,"threshold":threshold})),
+            );
+        }
+        let result = json!({"space_error_estimate":space_err,"x":p.mesh.x,"t":p.times,"m":p.mesh.m,
             "u":{"dtype":"f64","shape":[nt,p.mesh.x.len()],"data":data},
             "method":"finite_volume_bdf","time_error_estimate":err,"n_steps":sol.n_steps,
             "rtol":p.rtol,"atol":p.atol});
         let trust = json!({"convergence":{"applicable":false},
-            "residual":{"definition":"同一空间网格两次时间积分的最大绝对差及按 atol + rtol·|u| 归一化后的最大差","time_difference":err,"time_scaled":aeoi_core::num(scaled)},
-            "condition":{},"error_estimate":{"time_abs":err,"basis":"时间容差缩小十倍后重解，未估计空间离散误差。"},
-            "checks":{"all_finite":data.iter().all(|v|v.is_finite()),"initial_consistent":sol.y[0]==y0,
+            "residual":{"definition":"时间差按 atol + rtol·|u| 归一，空间差按 max(1,|收紧时间容差的原网格解|) 归一，分别取最大值","space_difference":space_err,"space_scaled":space_scaled,"time_difference":err,"time_scaled":aeoi_core::num(scaled)},
+            "condition":{},"error_estimate":{"time_abs":err,"space_abs":space_err,"basis":"时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"},
+            "checks":{"space_consistent":consistent,"all_finite":data.iter().all(|v|v.is_finite()),"initial_consistent":sol.y[0]==y0,
                       "time_consistent":scaled<=self.meta.manifest["limits"]["tolerance_consistency_factor"].as_f64().unwrap()},
-            "accuracy_grade":"B","credentials":null,"derived":{"spatial_nodes":p.mesh.x.len(),"refined_steps":fine.n_steps}});
+            "accuracy_grade":"B","credentials":null,"derived":{"refined_spatial_nodes":dense.mesh.x.len(),"space_steps":space.n_steps,"spatial_nodes":p.mesh.x.len(),"refined_steps":fine.n_steps}});
         Ok(Output {
             result,
             trust,
-            warnings: vec![],
+            warnings,
         })
     }
 }

@@ -15,7 +15,7 @@ fn pdepe_example() {
     let id = "pde.parabolic.pdepe";
     for (req, response) in [("request.json","response.success.json"), ("request.robin.json","response.robin.json")] {
         let env = call(id, &read(&format!("examples/{id}/{req}")));
-        assert_eq!(env["status"], "ok", "{}", env["error"]);
+        assert_eq!(env["status"], if req == "request.json" { "ok_with_warnings" } else { "ok" }, "{}", env["error"]);
         assert_hash_on_same_platform(&env, &read(&format!("examples/{id}/{response}")), id);
     }
     let e = call(id, &read(&format!("examples/{id}/request.error.json")));

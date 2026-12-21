@@ -31,6 +31,25 @@ def rule_pdepe(case, env, manifest, req=None, expected=None):
            ("PDE mesh and geometry", r["x"] == q["x"] and r["t"] == q["t"]
             and r["m"] == q.get("m", 0), None, None, "incorrect grid"),
            check("PDE initial values", float(np.max(abs(u[0]-want[0]))), 1e-12)]
+    trust = env["trust"]
+    dx = r["space_error_estimate"]
+    passed = trust["checks"]["space_consistent"]
+    out.append(("PDE spatial consistency reporting",
+                np.isfinite(dx) and dx >= 0 and dx == trust["error_estimate"]["space_abs"]
+                and passed == (trust["residual"]["space_scaled"] <= 1e-3)
+                and (passed or ("/u" in env["receipt"]["evidence"].get("unreliable", [])
+                    and any(w["code"] == "W.NUMERICAL.SPATIAL_RESOLUTION" for w in env["warnings"]))),
+                None, None, "incorrect spatial check or missing guard"))
+    if case["case_family"] in ("heat", "heat_refined"):
+        # Exact fundamental-mode decay for each semi-discrete Dirichlet Laplacian.
+        h = 1/(len(q["x"])-1)
+        def mode(step):
+            rate = (2*np.sin(np.pi*step/2)/step)**2
+            return np.exp(-rate*np.asarray(q["t"]))
+        delta = float(np.max(abs(mode(h)-mode(h/2))))
+        out.append(check("PDE grid refinement difference", abs(dx-delta), 1e-5))
+        out.append(("PDE coarse grid warning", passed == (delta <= 1e-3),
+                    None, None, "wrong spatial verdict"))
     if case["case_family"].startswith("insulated_"):
         x = np.asarray(q["x"])
         edges = np.r_[x[0], (x[:-1]+x[1:])/2, x[-1]]

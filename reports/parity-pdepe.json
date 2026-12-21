@@ -52,6 +52,10 @@
     "error": "E.DOMAIN.NON_PARABOLIC"
   },
   {
+    "family": "heat_refined",
+    "max_abs": 1.2452404880569645e-6
+  },
+  {
     "family": "sign_change",
     "error": "E.DOMAIN.NON_PARABOLIC"
   }

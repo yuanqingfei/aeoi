@@ -1,6 +1,6 @@
 {
   "spec": "aeoi/0.4",
-  "status": "ok",
+  "status": "ok_with_warnings",
   "dry_run": false,
   "operator": {
     "id": "pde.parabolic.pdepe",
@@ -9,6 +9,7 @@
   },
   "request_id": null,
   "result": {
+    "space_error_estimate": 0.0022712206491238285,
     "x": [
       0.0,
       0.1,
@@ -105,16 +106,20 @@
       "applicable": false
     },
     "residual": {
-      "definition": "同一空间网格两次时间积分的最大绝对差及按 atol + rtol·|u| 归一化后的最大差",
+      "definition": "时间差按 atol + rtol·|u| 归一，空间差按 max(1,|收紧时间容差的原网格解|) 归一，分别取最大值",
+      "space_difference": 0.0022712206491238285,
+      "space_scaled": 0.0022712206491238285,
       "time_difference": 1.345094897908794e-6,
       "time_scaled": 2.9670132154954265
     },
     "condition": {},
     "error_estimate": {
       "time_abs": 1.345094897908794e-6,
-      "basis": "时间容差缩小十倍后重解，未估计空间离散误差。"
+      "space_abs": 0.0022712206491238285,
+      "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
     },
     "checks": {
+      "space_consistent": false,
       "all_finite": true,
       "initial_consistent": true,
       "time_consistent": true
@@ -122,6 +127,8 @@
     "accuracy_grade": "B",
     "credentials": null,
     "derived": {
+      "refined_spatial_nodes": 21,
+      "space_steps": 63,
       "spatial_nodes": 11,
       "refined_steps": 63
     }
@@ -149,18 +156,22 @@
       "class": "approximate",
       "bound_kind": "a_posteriori_heuristic",
       "bound": {
-        "time_abs": 1.345094897908794e-6
+        "time_abs": 1.345094897908794e-6,
+        "space_abs": 0.0022712206491238285
       },
-      "basis": "时间容差缩小十倍后重解，未估计空间离散误差。"
+      "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
     },
     "evidence": {
-      "claim": "spot_checked",
+      "claim": "unverified",
       "postconditions": {
         "initial_consistent": true,
         "time_consistent": true,
+        "space_consistent": false,
         "all_finite": true
       },
-      "failed": [],
+      "failed": [
+        "space_consistent"
+      ],
       "convergence": null,
       "accuracy_grade": "B",
       "tolerance_class": "T4",
@@ -168,13 +179,17 @@
       "coverage": {
         "initial_consistent": "full",
         "time_consistent": "sampled",
+        "space_consistent": "sampled",
         "all_finite": "full"
-      }
+      },
+      "unreliable": [
+        "/u"
+      ]
     },
     "fingerprint": {
       "request": "sha256:11e600ce6604458ce54472fee39e5453b0275e5bff5183ddf5a93ea8a6f1bf80",
-      "result": "sha256:d1cfcce985eff9f15590092c83e67ebe0cf81d4de6e52277e84d9f6fa522f565",
-      "output_hash": "sha256:46afe5a0cdc2ab9b4a04d8c8b8652f6067cb9a57115a6fbd8d385ff096c9fcf1",
+      "result": "sha256:3d68ddd9cb7897b8940d184db02394c0414cf7de1de68bee93f8e4d352629033",
+      "output_hash": "sha256:81dd273697ee97665fcf69700e718ced5349de68a6066cf0a941d2c4b8bc68b7",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
       "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
@@ -189,13 +204,41 @@
       }
     }
   },
-  "warnings": [],
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.SPATIAL_RESOLUTION",
+      "message": "空间网格加密后解的变化超限，当前 /u 不可依赖。请加密网格并检查收敛性。",
+      "path": "/x",
+      "details": {
+        "space_scaled": 0.0022712206491238285,
+        "threshold": 0.001
+      }
+    },
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "后置条件未满足或未给出：space_consistent；结果不能视为已验证；不可依赖的结果字段：/u",
+      "details": {
+        "failed": [
+          "space_consistent"
+        ],
+        "postconditions": {
+          "initial_consistent": true,
+          "time_consistent": true,
+          "space_consistent": false,
+          "all_finite": true
+        },
+        "unreliable": [
+          "/u"
+        ]
+      }
+    }
+  ],
   "error": null,
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T4",
     "input_hash": "sha256:b1d06f350c90d1a3df0ad828b09904e7e08f99eac299a0a7c04043333f2630bc",
-    "output_hash": "sha256:46afe5a0cdc2ab9b4a04d8c8b8652f6067cb9a57115a6fbd8d385ff096c9fcf1",
+    "output_hash": "sha256:81dd273697ee97665fcf69700e718ced5349de68a6066cf0a941d2c4b8bc68b7",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -209,6 +252,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.495464
+    "wall_ms": 0.9666440000000001
   }
 }

@@ -23,7 +23,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，空间网格不变。",
+    "algorithm": "节点中心有限体积，面通量用相邻均值及割线，积分几何权重。空间离散后调用共享 NDF/BDF 内核，表达式前向自动微分。时间容差缩小十倍重解，再二分空间网格比较共有节点。",
     "references": [
       {
         "type": "textbook",
@@ -62,6 +62,7 @@
     ]
   },
   "limits": {
+    "space_consistency_tol": 0.001,
     "max_steps": 20000,
     "max_nodes": 101,
     "max_times": 501,
@@ -93,7 +94,9 @@
     "E.RESOURCE.COMPUTE_LIMIT",
     "E.VALIDATION.METHOD_UNAVAILABLE"
   ],
-  "warnings": [],
+  "warnings": [
+    "W.NUMERICAL.SPATIAL_RESOLUTION"
+  ],
   "mcp": {
     "tool_name": "pde_parabolic_pdepe",
     "annotations": {
@@ -123,14 +126,19 @@
     "postconditions": [
       "initial_consistent",
       "time_consistent",
+      "space_consistent",
       "all_finite"
     ],
     "coverage": {
+      "space_consistent": "sampled",
       "initial_consistent": "full",
       "time_consistent": "sampled",
       "all_finite": "full"
     },
     "guards": {
+      "space_consistent": [
+        "/u"
+      ],
       "initial_consistent": [
         "/u"
       ],
@@ -139,7 +147,8 @@
       ],
       "all_finite": [
         "/u",
-        "/time_error_estimate"
+        "/time_error_estimate",
+        "/space_error_estimate"
       ]
     }
   }
