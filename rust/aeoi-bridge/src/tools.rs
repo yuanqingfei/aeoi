@@ -80,7 +80,19 @@ impl Bridge {
         let tools = reg
             .iter()
             .map(|op| {
-                let js = llm_surface(&op.meta().input_schema);
+                let mut js = llm_surface(&op.meta().input_schema);
+                // Detect inlined LtiSystem alternatives by their discriminator, not argument names.
+                let passthrough = "把上一个工具返回的系统 JSON 原样作为下一个工具的参数，不要重新抄写或化简系数。";
+                let mut takes_system = false;
+                for field in js["properties"].as_object_mut().unwrap().values_mut() {
+                    if field["oneOf"].as_array().is_some_and(|branches| {
+                        branches.iter().any(|v| v["properties"]["kind"]["const"] == "tf")
+                    }) {
+                        takes_system = true;
+                        let d = field["description"].as_str().unwrap_or_default();
+                        field["description"] = json!(format!("{d} {passthrough}"));
+                    }
+                }
                 let mut losses = vec![];
                 let g = to_gemini(&js, &mut losses);
                 let schema = &op.meta().input_schema;
@@ -98,6 +110,9 @@ impl Bridge {
                     }
                 }
                 let mut description = description_for(op.as_ref());
+                if takes_system {
+                    description.push_str(passthrough);
+                }
                 if !user_fields.is_empty() {
                     description.push_str(&format!(" 必须由用户给出、不得假设的参数：{}（用户没给时先询问，不要调用本工具）。", user_fields.join("、")));
                 }
@@ -175,6 +190,16 @@ impl Bridge {
                     let exec = a.as_object_mut().unwrap().entry("exec").or_insert_with(|| json!({}));
                     if let Some(e) = exec.as_object_mut() {
                         if let Some(p) = aeoi_core::method::merge_policies(self.host_method_policy.as_ref(), e.get("method_policy")) {
+                            // Empty intersections cannot be sent on the wire (minItems: 1).
+                            // Use the shared selector for MS-6 diagnostics before schema validation.
+                            if self.host_method_policy.is_some()
+                                && [&p["require"], &p["constraints"]["backend_library_in"]].iter().any(|v| v.as_array().is_some_and(Vec::is_empty))
+                            {
+                                if let Err(err) = aeoi_core::method::resolve(&op.meta().manifest, Some(&p)) {
+                                    let env = json!({"spec": aeoi_core::SPEC, "status": "error", "result": null, "trust": null, "error": err.to_json()});
+                                    return (env, t0.elapsed().as_secs_f64() * 1e3);
+                                }
+                            }
                             e.insert("method_policy".into(), p);
                         }
                         e.entry("request_id").or_insert_with(|| json!(format!("web-{}", CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1)));
@@ -277,13 +302,16 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
                     &format!("把 {USER_QUOTE}.{f} 改写为用户原话中与该数值（含单位换算）相符的片段（无损）"),
                     "high",
                     false,
-                    json!([{"op": "replace", "path": format!("/{USER_QUOTE}/{f}"), "value": span}]),
+                    if quotes.is_some_and(Value::is_object) {
+                        let op = if raw_q.is_some() { "replace" } else { "add" };
+                        json!([{"op": op, "path": format!("/{USER_QUOTE}/{f}"), "value": span}])
+                    } else {
+                        json!([{"op": "add", "path": format!("/{USER_QUOTE}"), "value": {(f): span}}])
+                    },
                 ));
             } else {
                 let cands = crate::answer::candidate_source_spans(user_text, unit);
-                if !cands.is_empty() {
-                    e = e.detail("candidate_spans", json!(cands));
-                }
+                e = e.detail("candidate_spans", json!(cands));
             }
             let e = e.remedy(aeoi_core::error::ask_user("ask_user_for_value", &format!("向用户询问 {f}（含单位）")));
             return Some(json!({"spec": aeoi_core::SPEC, "status": "error", "result": null, "trust": null, "error": e.to_json()}));

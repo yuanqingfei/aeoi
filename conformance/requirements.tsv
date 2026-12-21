@@ -118,27 +118,27 @@ id	digest	mode	evidence
 3.11/F-5/6	69e697fe3373437cff91	manual	构造边界输入与反例，核对 schema、算子和绑定结果。LLM 看到的工具描述 MUST 列出这些参数并写明"用户没给时先询问，不要调用"，系统提示词 MUST 有同样的规定。
 3.11/F-5/7	69e697fe3373437cff91	manual	构造边界输入与反例，核对 schema、算子和绑定结果。LLM 看到的工具描述 MUST 列出这些参数并写明"用户没给时先询问，不要调用"，系统提示词 MUST 有同样的规定。
 3.11/F-5/8	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。数值核对 MUST 接受至少 k/M/m/µ（及 kilo/mega/milli/micro、K、u/μ、G、n）后接已识别单位（Hz、s、rad/s 等）的 SI 词头换算：`3.5kHz` 满足参数值 3500；没有单位的词头（如单独的 `3.5k`）不得换算。
-3.11/F-5/9	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。当且仅当引用带有显式单位、且该参数在 schema 中声明了单位（`x-aeoi-unit`，或由字段名后缀 `_hz` / `_rad_s` 推出）时，MUST 再按 2π 做角频率与周期频率换算（Hz ↔ rad/s）：`85 Hz` 满足 `wc_rad_s = 534.07`，`3.5kHz` 满足 `21991` rad/s。
-3.11/F-5/10	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。没有单位的引用 MUST NOT 做 Hz↔rad/s 换算（单独的 `85` 不满足 534.07）。
-3.11/F-5/11	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。每一段 MUST 能在用户原话中找到，且数组中的每个数值 MUST 出现在这些引用的合取中。
-3.11/F-5/12	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。每一段 MUST 能在用户原话中找到，且数组中的每个数值 MUST 出现在这些引用的合取中。
+3.11/F-5/9	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
+3.11/F-5/10	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
+3.11/F-5/11	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
+3.11/F-5/12	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-5/13	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。不满足时 MUST 不调用算子，返回 `E.VALIDATION.UNGROUNDED_INPUT`。
-3.11/F-5/14	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。若能在用户原话中唯一确定一段带单位（若有）的原文，其数值按上述规则换算后与参数值相符，则 remediation MUST 给出 `modify_input` 补丁，把 `_user_quote` 中该字段改写成这段原文（补丁 id `replace_quote_with_source_span`，`confidence: "high"`，`requires_user_confirmation: false`；例如把 `"3500"` 改成 `"3.5kHz"`，或把 `"534.07"` 改成 `"85 Hz"`）。
-3.11/F-5/15	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。若无法唯一确定，则 MUST 在 `details.candidate_spans` 列出用户原话中与该参数单位相容的带单位片段，并附 `ask_user`。
-3.11/F-6/1	e5ee8704c74aa59a4192	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- F-6 绑定层把算子暴露给 LLM 时 MAY 收窄输入面（只保留 `DenseMatrix` 编码，隐藏 `exec`、`time_unit`、`*_names` 等宿主侧或可选字段），MUST 公开有损映射清单（8.4），算子 MUST 仍按完整 input schema 校验。
-3.11/F-6/2	e5ee8704c74aa59a4192	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- F-6 绑定层把算子暴露给 LLM 时 MAY 收窄输入面（只保留 `DenseMatrix` 编码，隐藏 `exec`、`time_unit`、`*_names` 等宿主侧或可选字段），MUST 公开有损映射清单（8.4），算子 MUST 仍按完整 input schema 校验。
-3.11/F-6/3	e5ee8704c74aa59a4192	manual	构造边界输入与反例，核对 schema、算子和绑定结果。展示给用户的信封 MUST 保持原样（B-1）。
+3.11/F-5/14	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
+3.11/F-5/15	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
+3.11/F-6/1	e5ee8704c74aa59a4192	auto	conformance/binding/run.py#def catalog(
+3.11/F-6/2	e5ee8704c74aa59a4192	auto	conformance/binding/run.py#def repairs(
+3.11/F-6/3	e5ee8704c74aa59a4192	auto	conformance/binding/run.py#def compact(
 3.11/F-7/1	3ec8cc30853457e266ef	manual	构造边界输入与反例，核对 schema、算子和绑定结果。有缺省值的字段 MUST NOT 是 `user`（F-5(a)），积分变量名之类是 `convention`。
-3.11/F-7/2	8ba1339b96f1a3897861	manual	构造边界输入与反例，核对 schema、算子和绑定结果。省略时用默认，MUST 在结果里回显实际使用的值；覆盖时回显覆盖值。
-3.11/F-7/3	8ba1339b96f1a3897861	manual	构造边界输入与反例，核对 schema、算子和绑定结果。绑定层 MUST NOT 要求 `_user_quote`，系统提示词 MUST NOT 把用默认值说成“假设了用户没给的物理量”。
+3.11/F-7/2	8ba1339b96f1a3897861	auto	conformance/binding/run.py#def convention(
+3.11/F-7/3	8ba1339b96f1a3897861	auto	conformance/binding/run.py#def catalog(
 3.11/F-7/4	8ba1339b96f1a3897861	manual	构造边界输入与反例，核对 schema、算子和绑定结果。绑定层 MUST NOT 要求 `_user_quote`，系统提示词 MUST NOT 把用默认值说成“假设了用户没给的物理量”。
-3.11/F-7/5	3f2757f48763f9acb18b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。绑定层 MUST NOT 加 `_user_quote`：这个数可以是设计选择（PID 的 `Kp`、Padé 的 `order`），也可以是从题目里别的数算出来的（Padé 的 `delay`，例如由 t2−τ 得到，原话里没有这个数）。
+3.11/F-7/5	3f2757f48763f9acb18b	auto	conformance/binding/run.py#def catalog(
 3.11/F-7/6	3f2757f48763f9acb18b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。系统提示词 MUST 写明：不得填“常用值”；用户和题目都没给出、也推不出来时先问。
 3.11/F-7/7	3f2757f48763f9acb18b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。这个回退写在提示词里，MUST NOT 写进算子的默认值。
 3.11/F-8/1	b4e4442c689daa20aa49	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (a) “某组字段只属于某个模式”（PID 的 parallel 与 standard、`series`/`feedback` 的具名角色与位置参数）MUST 由算子的 validate 检查，MUST NOT 只靠 `oneOf`/`not` 这类 schema 关键字：函数调用子集会丢掉它们（8.4 表），校验失败时模型也看不出是哪两个字段冲突。
 3.11/F-8/2	b4e4442c689daa20aa49	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (a) “某组字段只属于某个模式”（PID 的 parallel 与 standard、`series`/`feedback` 的具名角色与位置参数）MUST 由算子的 validate 检查，MUST NOT 只靠 `oneOf`/`not` 这类 schema 关键字：函数调用子集会丢掉它们（8.4 表），校验失败时模型也看不出是哪两个字段冲突。
-3.11/F-8/3	b4e4442c689daa20aa49	manual	构造边界输入与反例，核对 schema、算子和绑定结果。冲突 MUST 报 `E.VALIDATION.OPTION_CONFLICT`，`details` 给出 `conflicting_fields`、生效的模式（例如 `form`）以及该模式是否是调用方写的（`form_given`）。
-3.11/F-8/4	5331e3dcd6351eca6afa	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (b) remediation MUST 是可以直接套用的 JSON Patch：`remove` 只针对请求里**确实出现**的字段（不得对不存在的路径 remove，否则套用补丁本身就报错）；需要改模式时用 `add`/`replace` 写模式字段。
+3.11/F-8/3	b4e4442c689daa20aa49	auto	conformance/binding/run.py#def repairs(
+3.11/F-8/4	5331e3dcd6351eca6afa	auto	conformance/binding/run.py#def repairs(
 3.11/F-8/5	5331e3dcd6351eca6afa	manual	构造边界输入与反例，核对 schema、算子和绑定结果。两种做法都要猜调用方意图时，`confidence` 为 `medium`，并 MUST 另给 `ask_user`。
 3.11/F-8/6	052747aeb95e4ada6b80	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (c) 有物理含义的禁止值 MUST 用一句说明原因的话报错，而不是 schema 的比较句：`Ti = 0` 的含义是“没有积分项”，参考实现报 `OPTION_CONFLICT`，消息写明“没有积分项就省略 Ti，不要写 0”，补丁 `omit_integral` 去掉 `Ti`；负的 `Ti`/`Td`/`Tf` 报 `E.VALIDATION.RANGE`。
 3.11/F-8/7	64d4c8b03018274585a8	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (d) 工具描述（F-1）MUST 在每个只属于某一模式的字段上写“只用于 form = …”，并写明“不需要的项直接省略，不要用 0 占位”。
@@ -170,9 +170,9 @@ id	digest	mode	evidence
 3.13/K-5/1	d2794cae007c45b51bf5	manual	构造边界输入与反例，核对 schema、算子和绑定结果。** 返回频率的字段名 MUST 带单位后缀，并且两种单位都给：`gain_crossover_rad_s` / `gain_crossover_hz`（|L(jω)| = 1，开环穿越频率），`bandwidth_rad_s` / `bandwidth_hz`（闭环 T 的带宽）。
 3.13/K-5/2	d2794cae007c45b51bf5	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`_hz` MUST 恰好等于 `_rad_s / 2π`。
 3.13/K-5/3	d2794cae007c45b51bf5	manual	构造边界输入与反例，核对 schema、算子和绑定结果。带宽的定义 MUST 回显在 `bandwidth_definition`：`{drop_db, reference: "dc_gain", of: "closed_loop", method}`，即第一个使 |T(jω)| < |T(0)|·10^{drop_db/20} 的频率；连续系统用 |T(jω)|² 在 ω² 上的偶多项式求根再二分精化，离散系统在 (0, π/ts) 的网格上找第一个跨越再二分。
-3.13/K-6/1	10fdd62b37fa76278d43	manual	构造边界输入与反例，核对 schema、算子和绑定结果。绑定层回传给模型时 MUST NOT 抽样、截断或改写任何 `LtiSystem`（F-6 的 `_downsampled` 只适用于时间/频率数组）；系统提示词与工具描述 MUST 写明“把上一个工具返回的系统 JSON 原样作为下一个工具的参数，不要重新抄写或化简系数”，`input` 描述里的 `LtiSystem` 参数 MUST 带这句话。
-3.13/K-6/2	10fdd62b37fa76278d43	manual	构造边界输入与反例，核对 schema、算子和绑定结果。系统提示词与工具描述 MUST 写明“把上一个工具返回的系统 JSON 原样作为下一个工具的参数，不要重新抄写或化简系数”，`input` 描述里的 `LtiSystem` 参数 MUST 带这句话。
-3.13/K-6/3	10fdd62b37fa76278d43	manual	构造边界输入与反例，核对 schema、算子和绑定结果。系统提示词与工具描述 MUST 写明“把上一个工具返回的系统 JSON 原样作为下一个工具的参数，不要重新抄写或化简系数”，`input` 描述里的 `LtiSystem` 参数 MUST 带这句话。
+3.13/K-6/1	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def compact(
+3.13/K-6/2	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def catalog(
+3.13/K-6/3	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def catalog(
 3.14/MS-2/1	4db01e58615168c32f40	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<实现名>:<算子短名>:<算法>`，MUST NOT 使用 `aeoi:`。
 3.14/MS-2/2	4db01e58615168c32f40	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<实现名>:<算子短名>:<算法>`，MUST NOT 使用 `aeoi:`。
 3.14/MS-2/3	4db01e58615168c32f40	manual	构造边界输入与反例，核对 schema、算子和绑定结果。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
@@ -186,7 +186,7 @@ id	digest	mode	evidence
 3.14/MS-7/1	b685de4b405cb6df6029	auto	conformance/method_cases.py#method_selection echoes policy
 3.14/MS-8/1	f0855b7b72cfa6969746	manual	构造边界输入与反例，核对 schema、算子和绑定结果。实现 MUST NOT 为了兼容而忽略 `method_policy`：硬约束被静默忽略比报错更危险。
 3.14/MS-9/1	16b3f95cb2b0292cad90	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- MS-9 重放（4.3 R-5）：收据带 `method_selection` 时，重放 MUST 以 `exec.method_policy = {"require": [<used>]}` 重新运行，不使用原来的策略，因为策略可能来自当时的宿主（MS-10），重放时未必还有同样的宿主策略；`used` 才是结果实际来自的方法。
-3.14/MS-10/1	2b0a9568576ae8c58883	manual	构造边界输入与反例，核对 schema、算子和绑定结果。请求 MUST NOT 能放宽宿主策略。
+3.14/MS-10/1	2b0a9568576ae8c58883	auto	conformance/binding/run.py#def policy(
 3.15/EX-2/1	fd5cd167dfd803cfa9d2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。变量名 MUST 符合 `name` 的语法，MUST NOT 与函数名、`pi` 或算子的保留名（ODE 的保留名是 `t`）相同，同一作用域里的变量名也 MUST NOT 重复。
 3.15/EX-2/2	fd5cd167dfd803cfa9d2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。变量名 MUST 符合 `name` 的语法，MUST NOT 与函数名、`pi` 或算子的保留名（ODE 的保留名是 `t`）相同，同一作用域里的变量名也 MUST NOT 重复。
 3.15/EX-2/3	fd5cd167dfd803cfa9d2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。变量名 MUST 符合 `name` 的语法，MUST NOT 与函数名、`pi` 或算子的保留名（ODE 的保留名是 `t`）相同，同一作用域里的变量名也 MUST NOT 重复。
@@ -315,14 +315,14 @@ id	digest	mode	evidence
 8.3/B-1/2	6b72fe85a8d1eac56304	manual	回放工具声明及多轮调用，核对模型可见内容。绑定层 MUST NOT 自行改写数值或错误码。
 8.3/B-2/1	b36fcd5f2d2d5b1a3a6c	manual	回放工具声明及多轮调用，核对模型可见内容。- B-2 Python 绑定 MUST 释放 GIL 执行长计算。
 8.4/text/1	2fdffe0157e0e8265219	manual	回放工具声明及多轮调用，核对模型可见内容。有损的映射 MUST 只让模型看到的约束变少，算子仍按完整 input schema 校验：
-8.4/text/2	430b668e7eb5a57ad42e	manual	回放工具声明及多轮调用，核对模型可见内容。面向函数调用的投影中，`required` 里的每个名字 MUST 出现在同层 `properties` 中。
-8.4/AL-1/1	cb87f85f1ed4b5aca792	manual	回放工具声明及多轮调用，核对模型可见内容。- AL-1 有回合上限、且只能通过某个工具提交答案的循环（设计评测的 `submit_design`）MUST 在系统提示词里写明上限（“最多 N 个模型回合，最后一个回合只能提交”）。
-8.4/AL-2/1	0c3b0717715a004ff67e	manual	回放工具声明及多轮调用，核对模型可见内容。- AL-2 剩余 2 个回合（含本回合）时，绑定层 MUST 注入一条以“（系统提示）”开头的提示，要求在本回合或下一回合提交；最后一个回合 MUST 只提供提交工具，并再注入一条“这是最后一个回合，只能提交，在说明里写明哪些指标没有用工具确认”。
-8.4/AL-2/2	0c3b0717715a004ff67e	manual	回放工具声明及多轮调用，核对模型可见内容。最后一个回合 MUST 只提供提交工具，并再注入一条“这是最后一个回合，只能提交，在说明里写明哪些指标没有用工具确认”。
-8.4/AL-3/1	28af8d8faaa4be682ee0	manual	回放工具声明及多轮调用，核对模型可见内容。- AL-3 绑定层 MUST NOT 替模型提交（例如把最后一次调用的参数当答案）：提交的内容必须是模型自己写的。
-8.4/AL-3/2	28af8d8faaa4be682ee0	manual	回放工具声明及多轮调用，核对模型可见内容。报告 MUST 记录注入次数（`budget_notices`）。
-8.4/text/3	84ac453d0c822f5ce55b	manual	回放工具声明及多轮调用，核对模型可见内容。数值核对 MUST 接受 SI 词头换算（`3.5kHz` 满足 3500），并在引用带显式单位、参数声明了单位（`x-aeoi-unit` 或 `_hz` / `_rad_s` 后缀）时按 2π 做 Hz ↔ rad/s 换算（`85 Hz` 满足 `wc_rad_s = 534.07`）；没有单位的引用不得做该换算。
-8.4/text/4	84ac453d0c822f5ce55b	manual	回放工具声明及多轮调用，核对模型可见内容。若用户原话中有唯一相符片段，remediation MUST 给出把 `_user_quote` 改写成该片段的 `modify_input` 补丁（`replace_quote_with_source_span`），并附 `ask_user`；否则只有 `ask_user`。
+8.4/text/2	430b668e7eb5a57ad42e	auto	conformance/binding/run.py#def catalog(
+8.4/AL-1/1	cb87f85f1ed4b5aca792	auto	conformance/binding/run.py#def budget(
+8.4/AL-2/1	0c3b0717715a004ff67e	auto	conformance/binding/run.py#def budget(
+8.4/AL-2/2	0c3b0717715a004ff67e	auto	conformance/binding/run.py#def budget(
+8.4/AL-3/1	28af8d8faaa4be682ee0	auto	conformance/binding/run.py#def budget(
+8.4/AL-3/2	28af8d8faaa4be682ee0	auto	conformance/binding/run.py#def budget(
+8.4/text/3	84ac453d0c822f5ce55b	auto	conformance/binding/run.py#def grounding(
+8.4/text/4	84ac453d0c822f5ce55b	auto	conformance/binding/run.py#def grounding(
 9.2/G-5/1	525671eaee6a8b65df13	manual	复查注册、变更记录与一致性报告。调用时 MUST 返回 `W.LIFECYCLE.DEPRECATED`；弃用期 ≥ 2 个 MINOR 版本或 90 天，取较长者。
 9.2/G-6/1	a347da29e3cf798a15f9	manual	复查注册、变更记录与一致性报告。- G-6 注册表 MUST 允许同一 `id` 的多个 MAJOR 版本并存；MCP tool 默认指向最新稳定 MAJOR。
 9.3/text/1	f67e0bfd8888027adf3c	manual	复查注册、变更记录与一致性报告。7. 写 parity spec：case families（输入含矩阵或状态空间时 MUST 含 `memory_order_nonsymmetric`，见 §0）、容差类、比较模式、预期报错/warning 用例

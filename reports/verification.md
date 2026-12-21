@@ -22,10 +22,10 @@
 | [§3.8](../spec-v0.4.md#sec-3-8) | 9 | 0 | 9 | 0 | 0 |
 | [§3.9](../spec-v0.4.md#sec-3-9) | 3 | 0 | 3 | 0 | 0 |
 | [§3.10](../spec-v0.4.md#sec-3-10) | 16 | 0 | 16 | 0 | 0 |
-| [§3.11](../spec-v0.4.md#sec-3-11) | 41 | 0 | 41 | 0 | 0 |
+| [§3.11](../spec-v0.4.md#sec-3-11) | 41 | 14 | 27 | 0 | 0 |
 | [§3.12](../spec-v0.4.md#sec-3-12) | 19 | 0 | 19 | 0 | 0 |
-| [§3.13](../spec-v0.4.md#sec-3-13) | 12 | 0 | 12 | 0 | 0 |
-| [§3.14](../spec-v0.4.md#sec-3-14) | 14 | 3 | 11 | 0 | 0 |
+| [§3.13](../spec-v0.4.md#sec-3-13) | 12 | 3 | 9 | 0 | 0 |
+| [§3.14](../spec-v0.4.md#sec-3-14) | 14 | 4 | 10 | 0 | 0 |
 | [§3.15](../spec-v0.4.md#sec-3-15) | 10 | 0 | 10 | 0 | 0 |
 | [§4.1](../spec-v0.4.md#sec-4-1) | 33 | 5 | 28 | 0 | 0 |
 | [§4.3](../spec-v0.4.md#sec-4-3) | 3 | 0 | 3 | 0 | 0 |
@@ -40,16 +40,16 @@
 | [§7.4](../spec-v0.4.md#sec-7-4) | 3 | 0 | 3 | 0 | 0 |
 | [§8.1](../spec-v0.4.md#sec-8-1) | 4 | 0 | 4 | 0 | 0 |
 | [§8.3](../spec-v0.4.md#sec-8-3) | 3 | 0 | 3 | 0 | 0 |
-| [§8.4](../spec-v0.4.md#sec-8-4) | 9 | 0 | 9 | 0 | 0 |
+| [§8.4](../spec-v0.4.md#sec-8-4) | 9 | 8 | 1 | 0 | 0 |
 | [§9.2](../spec-v0.4.md#sec-9-2) | 2 | 0 | 2 | 0 | 0 |
 | [§9.3](../spec-v0.4.md#sec-9-3) | 1 | 0 | 1 | 0 | 0 |
 | [§9.4](../spec-v0.4.md#sec-9-4) | 27 | 16 | 9 | 0 | 2 |
 | [§10](../spec-v0.4.md#sec-10) | 1 | 0 | 1 | 0 | 0 |
 | [§12.3](../spec-v0.4.md#sec-12-3) | 4 | 0 | 4 | 0 | 0 |
 | **第 10 章** | 127 | 5 | 122 | 0 | 0 |
-| **总计** | 486 | 51 | 433 | 0 | 2 |
+| **总计** | 486 | 77 | 407 | 0 | 2 |
 
-自动映射占 10.5%。可下载[追踪矩阵](../conformance/requirements.tsv)按证据类型筛选。
+自动映射占 15.8%。可下载[追踪矩阵](../conformance/requirements.tsv)按证据类型筛选。
 
 ## CF-9 错误触发用例
 
@@ -90,9 +90,27 @@
 | [3.2/U-8/1](../spec-src.md#L173) | auto | [`fn dose_transfer_is_recorded_and_guarded`](../rust/aeoi-ops/tests/units.rs#L78) |
 | [3.2/U-9/1](../spec-src.md#L176) | auto | [`fn grid_time_and_closed_loop_basis`](../rust/aeoi-ops/tests/units.rs#L100) |
 | [3.7/H-1/2](../spec-src.md#L235) | auto | [`same_in =`](../conformance/aeoi_conformance.py#L596) |
+| [3.11/F-5/9](../spec-src.md#L326) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [3.11/F-5/10](../spec-src.md#L326) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [3.11/F-5/11](../spec-src.md#L326) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [3.11/F-5/12](../spec-src.md#L326) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [3.11/F-5/14](../spec-src.md#L326) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [3.11/F-5/15](../spec-src.md#L326) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [3.11/F-6/1](../spec-src.md#L328) | auto | [`def catalog(`](../conformance/binding/run.py#L45) |
+| [3.11/F-6/2](../spec-src.md#L328) | auto | [`def repairs(`](../conformance/binding/run.py#L161) |
+| [3.11/F-6/3](../spec-src.md#L328) | auto | [`def compact(`](../conformance/binding/run.py#L178) |
+| [3.11/F-7/2](../spec-src.md#L331) | auto | [`def convention(`](../conformance/binding/run.py#L155) |
+| [3.11/F-7/3](../spec-src.md#L331) | auto | [`def catalog(`](../conformance/binding/run.py#L45) |
+| [3.11/F-7/5](../spec-src.md#L332) | auto | [`def catalog(`](../conformance/binding/run.py#L45) |
+| [3.11/F-8/3](../spec-src.md#L335) | auto | [`def repairs(`](../conformance/binding/run.py#L161) |
+| [3.11/F-8/4](../spec-src.md#L336) | auto | [`def repairs(`](../conformance/binding/run.py#L161) |
+| [3.13/K-6/1](../spec-src.md#L385) | auto | [`def compact(`](../conformance/binding/run.py#L178) |
+| [3.13/K-6/2](../spec-src.md#L385) | auto | [`def catalog(`](../conformance/binding/run.py#L45) |
+| [3.13/K-6/3](../spec-src.md#L385) | auto | [`def catalog(`](../conformance/binding/run.py#L45) |
 | [3.14/MS-6/1](../spec-src.md#L410) | auto | [`method rejection lists available methods`](../conformance/method_cases.py#L77) |
 | [3.14/MS-6/2](../spec-src.md#L410) | auto | [`hard constraint not honoured`](../conformance/aeoi_conformance.py#L340) |
 | [3.14/MS-7/1](../spec-src.md#L412) | auto | [`method_selection echoes policy`](../conformance/method_cases.py#L69) |
+| [3.14/MS-10/1](../spec-src.md#L417) | auto | [`def policy(`](../conformance/binding/run.py#L199) |
 | [4.1/E-1/1](../spec-src.md#L487) | auto | [`envelope validates against envelope schema`](../conformance/aeoi_conformance.py#L332) |
 | [4.1/E-2/2](../spec-src.md#L488) | auto | [`"const": null`](../schemas/envelope.schema.json#L148) |
 | [4.1/E-3/1](../spec-src.md#L489) | auto | [`"reproducibility"`](../schemas/envelope.schema.json#L81) |
@@ -111,6 +129,14 @@
 | [6/P-7/1](../spec-src.md#L707) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L413) |
 | [7.1/V-7/1](../spec-src.md#L729) | auto | [`expected error {exp_err}`](../conformance/aeoi_conformance.py#L345) |
 | [7.1/V-7/2](../spec-src.md#L729) | auto | [`expected warning {w}`](../conformance/aeoi_conformance.py#L353) |
+| [8.4/text/2](../spec-src.md#L838) | auto | [`def catalog(`](../conformance/binding/run.py#L45) |
+| [8.4/AL-1/1](../spec-src.md#L841) | auto | [`def budget(`](../conformance/binding/run.py#L214) |
+| [8.4/AL-2/1](../spec-src.md#L842) | auto | [`def budget(`](../conformance/binding/run.py#L214) |
+| [8.4/AL-2/2](../spec-src.md#L842) | auto | [`def budget(`](../conformance/binding/run.py#L214) |
+| [8.4/AL-3/1](../spec-src.md#L843) | auto | [`def budget(`](../conformance/binding/run.py#L214) |
+| [8.4/AL-3/2](../spec-src.md#L843) | auto | [`def budget(`](../conformance/binding/run.py#L214) |
+| [8.4/text/3](../spec-src.md#L845) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
+| [8.4/text/4](../spec-src.md#L845) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
 | [9.4/CF-2/2](../spec-src.md#L919) | auto | [`SI.unique(results)`](../conformance/aeoi_conformance.py#L612) |
 | [9.4/CF-2/3](../spec-src.md#L919) | auto | [`def derived_id(`](../conformance/suite_identity.py#L26) |
 | [9.4/CF-2/4](../spec-src.md#L919) | auto | [`unknown or unselected deviation IDs`](../conformance/aeoi_conformance.py#L458) |

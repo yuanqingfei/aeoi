@@ -1,0 +1,43 @@
+name: CF-12 live model
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model ID (explicitly starts a metered evaluation)
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.85.1"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+          key: cf12
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: cargo build --locked --release -p aeoi-web --bin aeoi-web
+        working-directory: rust
+      - name: Evaluate with Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "::error::Configure GEMINI_API_KEY first"; exit 2; }
+          [[ "$MODEL" =~ ^[a-zA-Z0-9._-]+$ ]] || exit 2
+          python3 -I conformance/binding/model.py --web rust/target/release/aeoi-web --model "gemini:$MODEL" --report binding-live.json
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: binding-live
+          path: binding-live.json
+          if-no-files-found: warn

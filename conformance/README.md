@@ -1,8 +1,8 @@
 # AEOI 跨实现一致性套件（v0.5）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.5 是套件格式的版本，规范本身已到 v0.6.1-draft。
+算子运行器覆盖规范 9.4 的 CF-1 至 CF-11。[CF-12 绑定层套件](binding/README.md)独立运行并单独报告。标题里的 v0.5 是套件格式的版本，规范本身已到 v0.6.2-draft。
 
-**状态（2026-12-21，规范 v0.6.1-draft）**
+**状态（2026-12-21，规范 v0.6.2-draft）**
 
 - 94 / 105 个算子（89.5%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`d2c`、`minreal`、`rlocus`、`lsim`（含 initial）、`nichols`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`、`balreal`
@@ -82,7 +82,7 @@ python3 conformance/tests/test_runner_catches_mutants.py
 
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.6.1-draft，x86_64-linux 上 5792 通过 / 0 失败 / 386 跳过，共 6178 个用例。
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.6.2-draft，x86_64-linux 上 5792 通过 / 0 失败 / 386 跳过，共 6178 个用例。
 
 - 1734 个来自 `golden/python-control`，参考值出自 python-control、NumPy、SciPy 或 mpmath。
 - 1068 个来自 `golden/mpmath`，具体参考方法见各算子的 parity.yaml。
