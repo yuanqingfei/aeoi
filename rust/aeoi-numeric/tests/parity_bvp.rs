@@ -13,7 +13,7 @@ fn parity_bvp() {
     let reg = aeoi_numeric::registry();
     let op = aeoi_numeric::find(&reg, "ode.bvp.solve").unwrap();
     let dir = root().join("golden/mpmath/ode.bvp.solve");
-    let mut paths: Vec<_> = ["0.5.0", "0.7.0"].iter()
+    let mut paths: Vec<_> = ["0.5.0", "0.7.0", "0.8.0"].iter()
         .flat_map(|version| fs::read_dir(dir.join(version)).unwrap())
         .map(|p| p.unwrap().path())
         .collect();
@@ -29,6 +29,16 @@ fn parity_bvp() {
             continue;
         }
         assert_ne!(env["status"], "error", "{env}");
+        let rc = env["result"]["jacobian_rcond"].as_f64().unwrap();
+        if c["case_family"] == "resonance" {
+            assert!(rc > 0. && rc < 1e-6, "{rc}");
+            assert_eq!(env["status"], "ok_with_warnings");
+            assert_eq!(env["receipt"]["evidence"]["claim"], "unverified");
+            assert_eq!(env["receipt"]["evidence"]["unreliable"], json!(["/y","/yp"]));
+            rows.push(json!({"family":"resonance","jacobian_rcond":rc}));
+            continue;
+        }
+        assert!(rc >= 1e-6);
         assert_eq!(env["receipt"]["evidence"]["claim"], "spot_checked");
         let r = &env["result"];
         if c["case_family"] == "quarter_alias" {
@@ -55,7 +65,7 @@ fn parity_bvp() {
         assert!(err <= q["tol"].as_f64().unwrap_or(1e-4), "{err}");
         rows.push(json!({"family":c["case_family"],"max_abs":err}));
     }
-    assert_eq!(rows.len(), 10);
+    assert_eq!(rows.len(), 11);
     fs::write(
         root().join("reports/parity-bvp.json"),
         serde_json::to_string_pretty(&rows).unwrap() + "\n",

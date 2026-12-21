@@ -113,18 +113,32 @@ impl Operator for Bvp {
             &|_, y| eval(&i.bc, y, 0),
             &|| ctx.check(),
         )?;
-        let result = json!({"method":"lobatto3a","tol":i.tol,"mesh":s.x,"y":s.y.chunks(n).collect::<Vec<_>>(),"yp":s.slopes.chunks(n).collect::<Vec<_>>(),"max_defect":s.defect,"boundary_residual":s.boundary});
+        let threshold = self.meta.manifest["limits"]["min_jacobian_rcond"]
+            .as_f64()
+            .unwrap();
+        let reliable = s.rcond >= threshold;
+        let mut warnings = vec![];
+        if !reliable {
+            warnings.push(
+                Warning::new(
+                    "W.NUMERICAL.ILL_CONDITIONED",
+                    "配置雅可比病态。请检查边界独立性、共振与变量尺度，勿依赖解或导数。",
+                )
+                .details(json!({"jacobian_rcond":s.rcond,"threshold":threshold})),
+            );
+        }
+        let result = json!({"jacobian_rcond":s.rcond,"method":"lobatto3a","tol":i.tol,"mesh":s.x,"y":s.y.chunks(n).collect::<Vec<_>>(),"yp":s.slopes.chunks(n).collect::<Vec<_>>(),"max_defect":s.defect,"boundary_residual":s.boundary});
         let trust = json!({
         "convergence":{"applicable":true,"converged":true,"iterations":s.iterations,"criterion":"配置与边界残差、五点归一化微分残差均 ≤ tol"},
         "residual":{"max_defect":s.defect,"boundary_residual":s.boundary,"definition":"区间内三处四分点及 (1±√(3/7))/2 处的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"},
-        "condition":{}, "error_estimate":{"basis":"采样残差不保证全局误差界。"},
-        "checks":{"boundary_satisfied":s.boundary<=i.tol,"defect_small":s.defect<=i.tol,"all_finite":s.y.iter().chain(&s.slopes).all(|a|a.is_finite())},
+        "condition":{"jacobian_rcond":s.rcond,"norm":"1","threshold":threshold}, "error_estimate":{"basis":"采样残差不保证全局误差界。"},
+        "checks":{"well_conditioned":reliable,"boundary_satisfied":s.boundary<=i.tol,"defect_small":s.defect<=i.tol,"all_finite":s.y.iter().chain(&s.slopes).all(|a|a.is_finite())},
         "accuracy_grade":"B","credentials":null,"derived":{}
         });
         Ok(Output {
             result,
             trust,
-            warnings: vec![],
+            warnings,
         })
     }
 }

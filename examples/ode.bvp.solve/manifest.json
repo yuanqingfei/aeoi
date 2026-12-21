@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "ode.bvp.solve",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Two-point ODE boundary value problem",
   "description": "bvp4c 类两点边值问题 y′=f(x,y)。三阶段 Lobatto IIIA 配置，解析自动微分，按微分残差自适应细分，返回节点值与导数。",
   "category": "analysis",
@@ -56,6 +56,7 @@
     ]
   },
   "limits": {
+    "min_jacobian_rcond": 1e-06,
     "max_states": 8,
     "max_unknowns": 512,
     "max_iterations_per_mesh": 40
@@ -74,7 +75,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/ode.bvp.solve/0.7.0/credentials",
+  "credentials": "aeoi://operators/ode.bvp.solve/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.EXPRESSION",
@@ -86,7 +87,9 @@
     "E.INTERNAL.PANIC",
     "E.VALIDATION.METHOD_UNAVAILABLE"
   ],
-  "warnings": [],
+  "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+  ],
   "mcp": {
     "tool_name": "ode_bvp_solve",
     "annotations": {
@@ -111,14 +114,20 @@
     "postconditions": [
       "boundary_satisfied",
       "defect_small",
+      "well_conditioned",
       "all_finite"
     ],
     "coverage": {
+      "well_conditioned": "sampled",
       "boundary_satisfied": "full",
       "defect_small": "sampled",
       "all_finite": "full"
     },
     "guards": {
+      "well_conditioned": [
+        "/y",
+        "/yp"
+      ],
       "boundary_satisfied": [
         "/y",
         "/yp"

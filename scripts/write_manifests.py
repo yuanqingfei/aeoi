@@ -2250,10 +2250,10 @@ bv_man=man(BV,"Two-point ODE boundary value problem","bvp4c 类两点边值问�
  ["一阶系统，边界残差与状态等长","初猜按网格点逐行给出"],["多点问题、奇异项、额外未知参数、解唯一性证明"],
  "三阶段 Lobatto IIIA 消去中点，前向 AD 形成雅可比，dogleg 解非线性方程。逐区间按五点微分残差二分；有限抽查可漏掉振荡。",
  [{"type":"paper","cite":"Kierzenka & Shampine (2001), A BVP Solver Based on Residual Control and the MATLAB PSE, ACM TOMS 27, 299–316"}],
- "kernels::bvp::solve","T2",{"max_states":8,"max_unknowns":512,"max_iterations_per_mesh":40},
- ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.SHAPE","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],[],sparse={},ver="0.5.0",backend=BACK_NUM("kernels::bvp + newton + dense"))
+ "kernels::bvp::solve","T2",{"min_jacobian_rcond":1e-6,"max_states":8,"max_unknowns":512,"max_iterations_per_mesh":40},
+ ["E.VALIDATION.SCHEMA","E.VALIDATION.EXPRESSION","E.VALIDATION.RANGE","E.VALIDATION.SHAPE","E.NUMERICAL.NO_CONVERGENCE","E.RESOURCE.INPUT_TOO_LARGE","E.RESOURCE.TIMEOUT","E.INTERNAL.PANIC"],["W.NUMERICAL.ILL_CONDITIONED"],sparse={},ver="0.5.0",backend=BACK_NUM("kernels::bvp + newton + dense"))
 bv_in=ins(BV,{"rhs":bv_exp,"bc":bv_exp,"mesh":bv_mesh,"guess":bv_rows,"tol":{"type":"number","default":1e-4,"minimum":1e-10,"maximum":0.1,"x-aeoi-provenance":"convention"}},["rhs","bc","mesh","guess"],ver="0.5.0")
-bv_props={"mesh":bv_mesh,"y":bv_rows,"yp":bv_rows,"tol":bv_num,"max_defect":bv_num,"boundary_residual":bv_num,"method":{"const":"lobatto3a"}}
+bv_props={"jacobian_rcond":{"type":"number","minimum":0,"maximum":1},"mesh":bv_mesh,"y":bv_rows,"yp":bv_rows,"tol":bv_num,"max_defect":bv_num,"boundary_residual":bv_num,"method":{"const":"lobatto3a"}}
 B3[BV]=(bv_man,bv_in,outs(BV,bv_props,list(bv_props),ver="0.5.0"))
 DESC[BV]={"rhs":"一阶导数表达式列表，可用 x 和 y1,…,yn","bc":"等于零的边界残差表达式，a1,…,an 为左端状态，b1,…,bn 为右端状态","mesh":"初始网格，严格递增","guess":"初猜二维数组，行按 mesh，列按 rhs","tol":"边界绝对残差与归一化微分残差阈值，缺省 1e-4"}
 
@@ -2575,7 +2575,7 @@ RECEIPT["control.lti.nyquist"]={"method_id":"aeoi:nyquist:freqresp-pipeline+clos
 RECEIPT["control.lti.dcgain"]={"method_id":"aeoi:dcgain:exact-cancellation-or-lu+zpk-limit","assumptions":LTI_A+[A("no_cancel","不做最小实现：tf 只对消精确的 s^k 因子，zpk 对消距 s0 ≤ 1e-12 的零极点","validation"),A("pole_at_s0","s0 处未对消的极点给 ±Inf","warning:W.DOMAIN.INFINITE_DC_GAIN"),A("indeterminate","0/0 给 NaN","warning:W.DOMAIN.UNDEFINED_DC_GAIN")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["residual_small","freqresp_agrees"]}
 RECEIPT[GD]={"method_id":"aeoi:griddata:exact-delaunay-or-nearest","assumptions":[A("geometry","散点互异，线性插值点不全共线","error:E.VALIDATION.GRID"),A("metric","坐标使用同一欧氏度量","caller")],"exactness":{"class":"approximate","bound_kind":"a_priori"},"postconditions":["local_bounds"]}
-RECEIPT[BV]={"method_id":"aeoi:bvp:lobatto3a","assumptions":[A("smooth","表达式沿解足够光滑，初猜指向所需解支","caller")],"exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["boundary_satisfied","defect_small","all_finite"]}
+RECEIPT[BV]={"method_id":"aeoi:bvp:lobatto3a","assumptions":[A("smooth","表达式沿解足够光滑，初猜指向所需解支","caller")],"exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["boundary_satisfied","defect_small","well_conditioned","all_finite"]}
 RECEIPT["stats.doseresponse.bmd"]={"method_id":"aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood","assumptions":[
   A("data","dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）","validation"),
   A("model_form","候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）","caller"),
@@ -2610,7 +2610,7 @@ COVERAGE.update({"control.design.pid":{"formula_matches":"test_points"},"control
  "linalg.decomp.svd":{"reconstructs":"full","orthonormal_u":"full","orthonormal_v":"full"},
  "optim.lsq.lsqnonlin":{"residual_small":"full","feasible":"full","all_finite":"full"},"fit.nonlinear.lsqcurvefit":{"residual_small":"full","feasible":"full","all_finite":"full"},"optim.lsq.lsqlin":{"kkt":"full","residual_matches":"full","all_finite":"full"}})
 COVERAGE[GD]={"local_bounds":"full"}
-COVERAGE[BV]={"boundary_satisfied":"full","defect_small":"sampled","all_finite":"full"}
+COVERAGE[BV]={"well_conditioned":"sampled","boundary_satisfied":"full","defect_small":"sampled","all_finite":"full"}
 COVERAGE["stats.doseresponse.bmd"]={"bmd_found":"full","lof_pass":"full","selection_consistent":"full","all_finite":"full"}
 # v0.3.6 E-13: result fields that are not usable when a post-condition fails (listed in receipt.evidence.unreliable).
 GUARDS={"control.analysis.ctrb_obsv":{"pbh_agrees_ctrb":["/ctrb/rank","/ctrb/full_rank","/minimal"],"pbh_agrees_obsv":["/obsv/rank","/obsv/full_rank","/minimal"]},
@@ -2984,7 +2984,7 @@ for op,(m,i,o) in ALL_OPS.items():
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])
-    if op == PDE: m["version"]=_bump_minor_reset(m["version"])
+    if op in (BV, PDE): m["version"]=_bump_minor_reset(m["version"])
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

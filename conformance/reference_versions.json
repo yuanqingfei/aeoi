@@ -65,7 +65,7 @@
   "linalg.system.solve": {"version": "0.5.0", "stores": ["python-control/0.4.0"]},
   "nonlinear.root.fzero": {"version": "0.5.0", "stores": ["python-control/0.4.0"]},
   "nonlinear.system.fsolve": {"version": "0.5.0", "stores": ["python-control/0.4.0"]},
-  "ode.bvp.solve": {"version": "0.7.0", "stores": ["mpmath/0.5.0", "mpmath/0.7.0"]},
+  "ode.bvp.solve": {"version": "0.8.0", "stores": ["mpmath/0.5.0", "mpmath/0.7.0", "mpmath/0.8.0"]},
   "ode.ivp.solve": {"version": "0.7.0", "stores": ["python-control/0.4.0", "python-control/0.7.0"]},
   "optim.linear.intlinprog": {"version": "0.6.0", "stores": ["python-control/0.4.0"]},
   "optim.linear.linprog": {"version": "0.5.0", "stores": ["python-control/0.4.0"]},

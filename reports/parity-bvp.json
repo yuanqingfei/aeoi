@@ -38,5 +38,9 @@
   {
     "family": "quarter_alias",
     "max_abs": 1.7508539769117704e-6
+  },
+  {
+    "family": "resonance",
+    "jacobian_rcond": 1.921904212436759e-8
   }
 ]

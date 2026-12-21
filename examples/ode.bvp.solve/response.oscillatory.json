@@ -4,11 +4,12 @@
   "dry_run": false,
   "operator": {
     "id": "ode.bvp.solve",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
+    "jacobian_rcond": 0.004424778761061947,
     "method": "lobatto3a",
     "tol": 0.0001,
     "mesh": [
@@ -131,7 +132,7 @@
         0.0
       ],
       [
-        5.0098714723934706e-05
+        0.000050098714723934706
       ],
       [
         0.00039850215763623616
@@ -808,7 +809,7 @@
         0.0
       ]
     ],
-    "max_defect": 9.95416519639243e-05,
+    "max_defect": 0.0000995416519639243,
     "boundary_residual": 0.0
   },
   "trust": {
@@ -819,15 +820,20 @@
       "criterion": "配置与边界残差、五点归一化微分残差均 ≤ tol"
     },
     "residual": {
-      "max_defect": 9.95416519639243e-05,
+      "max_defect": 0.0000995416519639243,
       "boundary_residual": 0.0,
       "definition": "区间内三处四分点及 (1±√(3/7))/2 处的 max |S′−f|/(1+|f|)，边界为绝对无穷范数"
     },
-    "condition": {},
+    "condition": {
+      "jacobian_rcond": 0.004424778761061947,
+      "norm": "1",
+      "threshold": 1e-6
+    },
     "error_estimate": {
       "basis": "采样残差不保证全局误差界。"
     },
     "checks": {
+      "well_conditioned": true,
       "boundary_satisfied": true,
       "defect_small": true,
       "all_finite": true
@@ -841,7 +847,7 @@
     "method": {
       "id": "aeoi:bvp:lobatto3a",
       "routine": "kernels::bvp + newton + dense",
-      "provenance": "aeoi://operators/ode.bvp.solve/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/ode.bvp.solve/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -861,6 +867,7 @@
       "postconditions": {
         "boundary_satisfied": true,
         "defect_small": true,
+        "well_conditioned": true,
         "all_finite": true
       },
       "failed": [],
@@ -874,15 +881,16 @@
       "coverage": {
         "boundary_satisfied": "full",
         "defect_small": "sampled",
+        "well_conditioned": "sampled",
         "all_finite": "full"
       }
     },
     "fingerprint": {
-      "request": "sha256:5f54036c4d379013146c59de67e3461a3be390e7f1d5b0957b40828072c28452",
-      "result": "sha256:f1addb3f35769082c9d41610a538e478cf23936d76c5fcecec680ec40654ae0c",
-      "output_hash": "sha256:fbdd75f810c78e698368257bc069c0af8838f719124091496af9c224fb73546a",
+      "request": "sha256:7ed9f6172f98eb03feac52dbcbed993b036ee825802c3b63fed1a1ee5263da2b",
+      "result": "sha256:942d8582d91d598335af811030af221f310b1d031dee2358dcf8f340a8ee7926",
+      "output_hash": "sha256:cb16028019eedf9895e1423d7333c19edce67d0a2026e22bc2b0ed9efb1c5c95",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of ode.bvp.solve@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of ode.bvp.solve@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -901,7 +909,7 @@
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:565ff70a091445b78d51191e5da6acc3f85ba360c23fea1633a7824f4032c005",
-    "output_hash": "sha256:fbdd75f810c78e698368257bc069c0af8838f719124091496af9c224fb73546a",
+    "output_hash": "sha256:cb16028019eedf9895e1423d7333c19edce67d0a2026e22bc2b0ed9efb1c5c95",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",
@@ -915,6 +923,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 4.775835
+    "wall_ms": 1.4460650000000002
   }
 }

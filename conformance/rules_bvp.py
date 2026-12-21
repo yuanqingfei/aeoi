@@ -19,6 +19,25 @@ def rule_bvp(case,env,manifest,req=None,expected=None):
     check("BVP mesh and method",valid)
     if not valid:
         return out
+    resonance = case["case_family"] == "resonance"
+    rc = r["jacobian_rcond"]
+    check("BVP condition diagnostic", 0 < rc <= 1 and (rc < 1e-6) == resonance
+          and env["trust"]["checks"]["well_conditioned"] is (not resonance))
+    if resonance:
+        # Assemble the two Lobatto blocks from the [2/2] Pade propagator,
+        # then compute the full inverse norm independently of the LU estimator.
+        J = np.zeros((2*len(x), 2*len(x)))
+        J[0,0] = J[1,-2] = 1.
+        A = np.array([[0., 1.], [-1., 0.]])
+        for i, h in enumerate(np.diff(x)):
+            D = (1 - h*h/12) * np.eye(2)
+            J[2*i+2:2*i+4, 2*i:2*i+4] = np.hstack((-D-h*A/2, D-h*A/2))
+        exact = 1/np.linalg.cond(J, 1)
+        check("BVP inverse norm estimate", 0.95*exact <= rc <= 4*exact)
+        evidence = env["receipt"]["evidence"]
+        check("BVP unreliable solution", evidence["claim"] == "unverified"
+              and {"/y","/yp"} <= set(evidence.get("unreliable", [])))
+        return out
     idx=np.searchsorted(x,q["mesh"])
     check("BVP nodal values",np.allclose(y[idx],e["y"],atol=tol,rtol=tol))
     check("BVP nodal derivatives",np.allclose(p[idx],e["yp"],atol=tol,rtol=tol))

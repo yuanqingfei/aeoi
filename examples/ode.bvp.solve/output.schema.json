@@ -3,6 +3,7 @@
   "$id": "aeoi://schemas/ode.bvp.solve/0.5.0/output",
   "type": "object",
   "required": [
+    "jacobian_rcond",
     "mesh",
     "y",
     "yp",
@@ -12,6 +13,11 @@
     "method"
   ],
   "properties": {
+    "jacobian_rcond": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "mesh": {
       "type": "array",
       "items": {

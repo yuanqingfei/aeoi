@@ -61,3 +61,16 @@ with mp.workdps(70):
     data=json.dumps(case,indent=2,ensure_ascii=False,allow_nan=False)+"\n"
     (dest/(hashlib.sha256(data.encode()).hexdigest()+".json")).write_bytes(data.encode())
     write(ex/"request.oscillatory.json",wave)
+
+# The fundamental matrix at pi is -I. Do not use a discrete pseudo-solution as truth.
+with mp.workdps(70):
+    transfer = mp.expm(mp.pi * mp.matrix([[0, 1], [-1, 0]]))
+    assert abs(transfer[0, 1]) < mp.mpf("1e-65")
+    resonance = dict(mesh=[float(mp.pi)*k/10 for k in range(11)], rhs=["y2","-y1"],
+                     bc=["a1","b1-1"], guess=[[0,0]]*11)
+    dest = out.parent/"0.8.0"
+    dest.mkdir(exist_ok=True)
+    write(dest/"resonance.json", dict(spec="aeoi/0.4",operator=op,operator_version="0.8.0",
+          case_family="resonance",request=resonance,reference_env=dict(engine="mpmath",dps=70),
+          expected=dict(well_conditioned=False),expected_warnings=["W.NUMERICAL.ILL_CONDITIONED"]))
+    write(ex/"request.resonance.json",resonance)

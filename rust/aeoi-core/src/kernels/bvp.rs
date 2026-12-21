@@ -1,6 +1,6 @@
 //! Fourth-order three-stage Lobatto IIIA collocation with cubic Hermite defect control.
 use super::{
-    dense::{lu_factor, norm_inf},
+    dense::{inv_norm1_estimate, lu_factor, norm1, norm_inf},
     newton::dogleg,
 };
 use crate::error::OpError;
@@ -13,6 +13,7 @@ pub struct Solution {
     pub iterations: usize,
     pub defect: f64,
     pub boundary: f64,
+    pub rcond: f64,
 }
 fn fail(msg: &str) -> OpError {
     OpError::new(
@@ -96,8 +97,8 @@ pub fn solve(
         let sol = dogleg(&mut system, y, r, j, 40, check)?;
         iterations += sol.iters;
         let boundary = norm_inf(&sol.f[..n]);
-        if boundary > tol || norm_inf(&sol.f) > tol || lu_factor(&sol.j, size).zero_pivot.is_some()
-        {
+        let lu = lu_factor(&sol.j, size);
+        if boundary > tol || norm_inf(&sol.f) > tol || lu.zero_pivot.is_some() {
             return Err(fail("配置方程残差超限或雅可比奇异。"));
         }
         y = sol.x;
@@ -151,7 +152,16 @@ pub fn solve(
             yy.extend_from_slice(&y[l + n..l + 2 * n]);
         }
         if defect <= tol {
+            // Reuse the pivot check's LU for a 1-norm estimate on the accepted mesh.
+            let inverse = inv_norm1_estimate(size, &|b| lu.solve(b), &|b| lu.solve_t(b));
+            let condition = norm1(&sol.j, size, size) * inverse;
+            let rcond = if condition.is_finite() && condition > 0. {
+                condition.recip().min(1.)
+            } else {
+                0.
+            };
             return Ok(Solution {
+                rcond,
                 x,
                 y,
                 slopes,
