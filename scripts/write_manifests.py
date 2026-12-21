@@ -2963,6 +2963,19 @@ EXTRA_BUMP_56={op:_bump_patch for op in (
     "signal.filter.filter",
     "signal.filter.filtfilt",
 )}
+# Explicit unit metadata is opt-in and never supplies defaults to old requests.
+with open("schemas/units.json", encoding="utf-8") as source:
+    unit_groups=json.load(source)
+def unit_codes(*groups):
+    return {"type":"string","enum":["unknown", *[code for g in (groups or unit_groups) for code in unit_groups[g]]]}
+def channels():
+    return {"type":"array","minItems":1,"items":unit_codes()}
+unit_fields={
+    "stats.doseresponse.bmd":{"dose":unit_codes("ratio","mass","mass_per_body_mass","dose_rate","concentration","molarity"),"response":unit_codes()},
+    PDE:{"x":unit_codes("length","ratio"),"t":unit_codes("time","ratio"),"u":unit_codes()},
+    "control.design.lqr":{"state":channels(),"input":channels()},
+    "control.lti.step":{"state":channels(),"input":channels(),"output":channels()},
+}
 for op,(m,i,o) in ALL_OPS.items():
     m["version"]=_bump_minor(m["version"])
     if op in EXTRA_BUMP: m["version"]=EXTRA_BUMP[op](m["version"])
@@ -2985,6 +2998,15 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])
     if op in (BV, PDE): m["version"]=_bump_minor_reset(m["version"])
+    if op in unit_fields:
+        m["version"]=_bump_minor_reset(m["version"])
+        fields=unit_fields[op]
+        declaration={"type":"object","additionalProperties":False,"properties":fields,"required":list(fields),
+                     "description":"原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"}
+        i["properties"]["units"]=o["properties"]["units"]=declaration
+        if op=="control.lti.step":
+            o["properties"]["y"]["oneOf"].append({"type":"object","additionalProperties":False,
+                "required":["channel_units","value"],"properties":{"channel_units":channels(),"value":{"$ref":C+"Matrix"}}})
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "stats.doseresponse.bmd",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -300,7 +300,7 @@
     "method": {
       "id": "aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood",
       "routine": "bmd::fit_model + profile_interval (kernels::bmd + kernels::lsq)",
-      "provenance": "aeoi://operators/stats.doseresponse.bmd/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/stats.doseresponse.bmd/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -359,11 +359,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:5518e9e7511faf0fd2611f026636bca0c623dd7b7f43cc487bb8b741b6752031",
-      "result": "sha256:3f78b1eae964579b1e3c7e1a22b297eb2ada6a9bede9f8edf7229fb1757c1460",
+      "request": "sha256:8f495c009c45b4837431a5703d6ad7a9600969873f963dc3b38ef6580e177c54",
+      "result": "sha256:0170a14c8a8ff86dcab3bb53e5c187350a81711c11628b3ac5d4aa72a637344c",
       "output_hash": "sha256:2c30b44386068dc4f3e1e8c354283d9fd16b782ff458e5321ffcf398520614b6",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of stats.doseresponse.bmd@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of stats.doseresponse.bmd@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -396,6 +396,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 35.239926
+    "wall_ms": 8.454011000000001
   }
 }

@@ -212,6 +212,9 @@ impl<T: Operator> DynOperator for T {
             Ok(Err(e)) => return error_envelope(m, &request_id, &e, &[], t0),
             Err(_) => return error_envelope(m, &request_id, &panic_err(), &[], t0),
         };
+        if let Err(e) = crate::units::validate(&m.id, args) {
+            return error_envelope(m, &request_id, &e, &warnings, t0);
+        }
         let mut ctx = ExecCtx::new(exec.get("timeout_ms").and_then(|x| x.as_u64()).unwrap_or(30_000));
         ctx.seed = exec.get("seed").and_then(|x| x.as_u64());
         ctx.trust_full = exec.get("trust_level").and_then(|x| x.as_str()) == Some("full");
@@ -241,6 +244,7 @@ impl<T: Operator> DynOperator for T {
         };
         warnings.extend(out.warnings);
         let mut result = out.result;
+        crate::units::annotate(&m.id,args,&mut result);
         let output_hash = hash_value(&canonicalize_for_hash(&result, host));
         // spec 4.3 receipt + E-11 (no evidence, no success claim): may append W.EVIDENCE.POSTCONDITION_FAILED
         // MS-7: method_selection only when the request carried a method_policy (otherwise byte-identical to v0.3).

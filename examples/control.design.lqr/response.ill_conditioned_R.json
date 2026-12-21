@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.design.lqr",
-    "version": "0.5.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.6.0",
+    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lqr-003-condR-1e12",
   "result": {
@@ -32,7 +32,7 @@
         4.14213562373095,
         0.0,
         0.0,
-        9.999990000004999e-07
+        9.999990000004999e-7
       ]
     },
     "closed_loop_poles": {
@@ -81,7 +81,7 @@
       "pbh_min_sv_rel_unstable_modes": null,
       "pbh_min_sv_rel_all_modes": 0.0703597544730292,
       "sep_closed_loop_lyapunov": 0.282842712474619,
-      "hamiltonian_min_abs_real_rel": 1.3486978661300934e-07,
+      "hamiltonian_min_abs_real_rel": 1.3486978661300934e-7,
       "hamiltonian_balanced": true
     },
     "error_estimate": {
@@ -103,7 +103,7 @@
     "method": {
       "id": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
       "routine": "lqr::solve_care (matrix sign function + K-form Newton–Kleinman defect correction; balanced imaginary-axis test)",
-      "provenance": "aeoi://operators/control.design.lqr/0.5.2/manifest#/provenance"
+      "provenance": "aeoi://operators/control.design.lqr/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -158,14 +158,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:7448fb380f6dd6d6235cd567371bbd39336340a1f39de6bd73d4ef080de5ced3",
-      "result": "sha256:279aa4810994a306f8d6a389211275f8ee64f0ddff9b88a8c6720d2b71846bd9",
+      "request": "sha256:41de9c17fb7053e4d4effd994fb50805eb18dce34a354c9e65610cfd4002a3ef",
+      "result": "sha256:58b50e1221352221163b21cca57cbd75dad1cfcfb752f6523a94cb1e4145bd41",
       "output_hash": "sha256:eb81f8956ffde75ca4690820b15863faa11529723c5becc2d2447b8b43268ab2",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.design.lqr@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.design.lqr@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -201,6 +201,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.421097
+    "wall_ms": 0.548741
   }
 }

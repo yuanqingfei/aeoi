@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.6.0-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.6.1-draft
 
-> 状态：v0.6.0-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.6.1-draft（v0.5.0 之后的草案）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
@@ -164,6 +164,9 @@ CLI / 其他语言绑定 ──────────┘   参考实现：Rust
 - U-3 每个带物理意义的输入 MUST 在 schema 中声明允许的单位（`enum`）；算子 MAY 接受多个单位（如 `rad/s` 与 `Hz`）并在内部换算，输出 MUST 以规范单位返回并标注 `unit`（例：`bode` 输入 `Hz`，输出 `w` 为 `rad/s`）。
 - U-4 不得静默假设单位：缺少 `unit` 的物理量 MUST 被拒绝（schema 层 `required`），而不是默认 SI。
 - U-5 时间基准：LTI 系统 `time_unit` v0.2 固定为 `s`。
+
+- U-6 **显式单位声明**。对原先接收裸数值的兼容接口，省略可选 `units` 保留旧格式，未声明的物理尺度视为未知。声明后 MUST 区分 `1`（无量纲）与 `unknown`（未知标记，不是 UCUM 单位），按字段接受[登记表](schemas/units.json)的区分大小写子集。未知量不能参与自动换算。直接调用的坐标、表达式、系数、容差和初值均按调用方所给尺度解释，不改变求解坐标。既有显式 Quantity 仍遵守 U-3 和 U-4。
+- U-7 **分通道声明**。一旦声明，输入 MUST 给全该算子要求的键，通道数组的长度和顺序与矩阵轴一致，结果在 `result.units` 回显。单位参与输入和输出指纹。参考实现只验证声明与形状，不能从任意模型或表达式推断实际物理量。
 
 <a id="sec-3-3"></a>
 

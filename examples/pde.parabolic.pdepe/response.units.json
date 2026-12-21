@@ -1,0 +1,262 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "pde.parabolic.pdepe",
+    "version": "0.9.0",
+    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "space_error_estimate": 0.0022712206491238285,
+    "x": [
+      0.0,
+      0.1,
+      0.2,
+      0.30000000000000004,
+      0.4,
+      0.5,
+      0.6000000000000001,
+      0.7000000000000001,
+      0.8,
+      0.9,
+      1.0
+    ],
+    "t": [
+      0.0,
+      0.01,
+      0.04,
+      0.1,
+      0.3
+    ],
+    "m": 0,
+    "u": {
+      "dtype": "f64",
+      "shape": [
+        5,
+        11
+      ],
+      "data": [
+        0.0,
+        0.3090169943749474,
+        0.5877852522924731,
+        0.8090169943749475,
+        0.9510565162951535,
+        1.0,
+        0.9510565162951535,
+        0.8090169943749475,
+        0.5877852522924732,
+        0.3090169943749475,
+        0.0,
+        0.0,
+        0.2802018201678716,
+        0.5329755338968343,
+        0.7335778889090737,
+        0.8623725290171991,
+        0.9067521374824039,
+        0.8623725290171991,
+        0.7335778889090736,
+        0.5329755338968342,
+        0.2802018201678717,
+        0.0,
+        0.0,
+        0.20889887505230847,
+        0.39734927273045006,
+        0.546904355098561,
+        0.6429246286829199,
+        0.676010960092505,
+        0.6429246286829199,
+        0.546904355098561,
+        0.3973492727304499,
+        0.20889887505230836,
+        0.0,
+        0.0,
+        0.11610857355335372,
+        0.2208516309513044,
+        0.30397619194794717,
+        0.3573454453500588,
+        0.37573523678918697,
+        0.3573454453500587,
+        0.3039761919479471,
+        0.22085163095130433,
+        0.11610857355335369,
+        0.0,
+        0.0,
+        0.016391962298432178,
+        0.03117936511757681,
+        0.04291471443960229,
+        0.05044927250788214,
+        0.05304550428234022,
+        0.05044927250788214,
+        0.042914714439602285,
+        0.031179365117576803,
+        0.016391962298432174,
+        0.0
+      ]
+    },
+    "method": "finite_volume_bdf",
+    "time_error_estimate": 1.345094897908794e-6,
+    "n_steps": 46,
+    "rtol": 1e-6,
+    "atol": 1e-9,
+    "units": {
+      "x": "cm",
+      "t": "ms",
+      "u": "1"
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "definition": "时间差按 atol + rtol·|u| 归一，空间差按 max(1,|收紧时间容差的原网格解|) 归一，分别取最大值",
+      "space_difference": 0.0022712206491238285,
+      "space_scaled": 0.0022712206491238285,
+      "time_difference": 1.345094897908794e-6,
+      "time_scaled": 2.9670132154954265
+    },
+    "condition": {},
+    "error_estimate": {
+      "time_abs": 1.345094897908794e-6,
+      "space_abs": 0.0022712206491238285,
+      "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
+    },
+    "checks": {
+      "space_consistent": false,
+      "all_finite": true,
+      "initial_consistent": true,
+      "time_consistent": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refined_spatial_nodes": 21,
+      "space_steps": 63,
+      "spatial_nodes": 11,
+      "refined_steps": 63
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:pdepe:finite-volume-bdf",
+      "routine": "kernels::parabolic + stiff::bdf",
+      "provenance": "aeoi://operators/pde.parabolic.pdepe/0.9.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "parabolic",
+        "statement": "c 正且通量随梯度递增，解光滑",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "mesh",
+        "statement": "空间网格足以分辨解，时间误差估计不含空间误差",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "time_abs": 1.345094897908794e-6,
+        "space_abs": 0.0022712206491238285
+      },
+      "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
+    },
+    "evidence": {
+      "claim": "unverified",
+      "postconditions": {
+        "initial_consistent": true,
+        "time_consistent": true,
+        "space_consistent": false,
+        "all_finite": true
+      },
+      "failed": [
+        "space_consistent"
+      ],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T4",
+      "credentials": null,
+      "coverage": {
+        "initial_consistent": "full",
+        "time_consistent": "sampled",
+        "space_consistent": "sampled",
+        "all_finite": "full"
+      },
+      "unreliable": [
+        "/u"
+      ]
+    },
+    "fingerprint": {
+      "request": "sha256:edeb82095e7fd6f4ca254a1aadcf22b70d894f418f57da5b0b26aaeace110a0e",
+      "result": "sha256:3122e9933a347ac69e10ec298da9293adb74514318bc65763d5408dc6a7f2654",
+      "output_hash": "sha256:929a9639f2cafa06a18694c06bcc1e0696d9efedcca1a8c43984c3bf610b6454",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.SPATIAL_RESOLUTION",
+      "message": "空间网格加密后解的变化超限，当前 /u 不可依赖。请加密网格并检查收敛性。",
+      "path": "/x",
+      "details": {
+        "space_scaled": 0.0022712206491238285,
+        "threshold": 0.001
+      }
+    },
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "后置条件未满足或未给出：space_consistent；结果不能视为已验证；不可依赖的结果字段：/u",
+      "details": {
+        "failed": [
+          "space_consistent"
+        ],
+        "postconditions": {
+          "initial_consistent": true,
+          "time_consistent": true,
+          "space_consistent": false,
+          "all_finite": true
+        },
+        "unreliable": [
+          "/u"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T4",
+    "input_hash": "sha256:28831c8c6a4265d2ffcfda5fcf9206ff09d1cae6ce307fab7da1fb6bf51c115c",
+    "output_hash": "sha256:929a9639f2cafa06a18694c06bcc1e0696d9efedcca1a8c43984c3bf610b6454",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 1.886507
+  }
+}

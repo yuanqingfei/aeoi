@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "pde.parabolic.pdepe",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -138,7 +138,7 @@
     "method": {
       "id": "aeoi:pdepe:finite-volume-bdf",
       "routine": "kernels::parabolic + stiff::bdf",
-      "provenance": "aeoi://operators/pde.parabolic.pdepe/0.8.0/manifest#/provenance"
+      "provenance": "aeoi://operators/pde.parabolic.pdepe/0.9.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -187,11 +187,11 @@
       ]
     },
     "fingerprint": {
-      "request": "sha256:11e600ce6604458ce54472fee39e5453b0275e5bff5183ddf5a93ea8a6f1bf80",
-      "result": "sha256:3d68ddd9cb7897b8940d184db02394c0414cf7de1de68bee93f8e4d352629033",
+      "request": "sha256:3e9846a850586d697e37570e69658e3fbf1520514431b94fdb4aa28d697821f2",
+      "result": "sha256:1eefaafb4843a4a8cdcf8e2f1058c129a893247afc914e1474f06a8e54525331",
       "output_hash": "sha256:81dd273697ee97665fcf69700e718ced5349de68a6066cf0a941d2c4b8bc68b7",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of pde.parabolic.pdepe@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -252,6 +252,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.9666440000000001
+    "wall_ms": 2.2588489999999997
   }
 }

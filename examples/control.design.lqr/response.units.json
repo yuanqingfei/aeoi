@@ -1,0 +1,207 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.design.lqr",
+    "version": "0.6.0",
+    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": "req-lqr-001",
+  "result": {
+    "K": {
+      "dtype": "f64",
+      "shape": [
+        1,
+        2
+      ],
+      "data": [
+        1.0,
+        1.7320508075688772
+      ]
+    },
+    "S": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        1.7320508075688772,
+        1.0,
+        1.0,
+        1.7320508075688772
+      ]
+    },
+    "closed_loop_poles": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          -0.8660254037844386,
+          0.5000000000000001
+        ],
+        [
+          -0.8660254037844386,
+          -0.5000000000000001
+        ]
+      ]
+    },
+    "units": {
+      "state": [
+        "m",
+        "m/s"
+      ],
+      "input": [
+        "m/s2"
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": true,
+      "converged": true,
+      "iterations": 3,
+      "criterion": "‖Z_{k+1}−Z_k‖₁/‖Z_{k+1}‖₁ ≤ 1e-13 或停滞",
+      "final_value": 0.0,
+      "newton_kleinman_steps": 1,
+      "care_residual_compensated_fro": 3.476255146080469e-16,
+      "newton_kleinman_final_change_rel": 2.2764309666621166e-16,
+      "sign_function_residual_fro": 1.368774871883577e-15,
+      "symplectic_balancing_log2_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "residual": {
+      "care_abs_fro": 4.440892098500626e-16,
+      "care_rel": 1.5700924586837752e-16,
+      "care_rel_scaled": 2.9466340102353637e-17,
+      "S_asymmetry_before_symmetrization_rel": 0.0,
+      "definition": "care_rel = ‖ĀᵀS+SĀ−SGS+Q̄‖_F/‖S‖_F；care_rel_scaled 分母为 ‖Q̄‖_F+2‖Ā‖_F‖S‖_F+‖G‖_F‖S‖_F²（Ā=A−BR⁻¹Nᵀ, G=BR⁻¹Bᵀ, Q̄=Q−NR⁻¹Nᵀ）"
+    },
+    "condition": {
+      "cond_R": 1.0,
+      "cond_S": 3.732050807568877,
+      "pbh_min_sv_rel_unstable_modes": 0.7071067811865475,
+      "pbh_min_sv_rel_all_modes": 0.7071067811865475,
+      "sep_closed_loop_lyapunov": 0.6473633192615645,
+      "hamiltonian_min_abs_real_rel": 0.4330127018922191,
+      "hamiltonian_balanced": true
+    },
+    "error_estimate": {
+      "S_abs_fro": 8.510052258701886e-16,
+      "S_rel": 3.0087578301899996e-16,
+      "basis": "一阶后验估计：Newton 修正量 ‖δS‖_F ≈ ‖Res‖_F / σ_min(I⊗A_clᵀ + A_clᵀ⊗I) + u‖S‖_F（Res 在 Newton–Kleinman 修正后用补偿算术计算，否则为 f64 残差），忽略二次项；非严格上界"
+    },
+    "checks": {
+      "S_symmetric": true,
+      "S_psd": true,
+      "closed_loop_stable": true,
+      "residual_small": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
+      "routine": "lqr::solve_care (matrix sign function + K-form Newton–Kleinman defect correction; balanced imaginary-axis test)",
+      "provenance": "aeoi://operators/control.design.lqr/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "weights",
+        "statement": "Q 对称半正定、R 对称正定、[[Q,N],[Nᵀ,R]] ⪰ 0",
+        "enforced_by": "error:E.DOMAIN.WEIGHT_NOT_PSD"
+      },
+      {
+        "id": "R_pd",
+        "statement": "R 正定",
+        "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
+      },
+      {
+        "id": "stabilizable",
+        "statement": "(A,B) 可镇定",
+        "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
+      },
+      {
+        "id": "no_imag_axis_unobservable",
+        "statement": "(Q̄,Ā) 在虚轴上没有不可观模态",
+        "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
+      },
+      {
+        "id": "model",
+        "statement": "A、B、Q、R、N 准确描述设计问题（单位一致、row-major）",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "S_abs_fro": 8.510052258701886e-16,
+        "S_rel": 3.0087578301899996e-16
+      },
+      "basis": "一阶后验估计：Newton 修正量 ‖δS‖_F ≈ ‖Res‖_F / σ_min(I⊗A_clᵀ + A_clᵀ⊗I) + u‖S‖_F（Res 在 Newton–Kleinman 修正后用补偿算术计算，否则为 f64 残差），忽略二次项；非严格上界"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "S_psd": true,
+        "closed_loop_stable": true,
+        "residual_small": true
+      },
+      "failed": [],
+      "convergence": {
+        "converged": true,
+        "iterations": 3
+      },
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:6082dbad573fca0d74236a13c33e886fc22aaf568bb96667d7973315d0f548f7",
+      "result": "sha256:f7ce9ceb6eff3eb3bb654fc9da620a865a74ca67368e1821c3440b986607a542",
+      "output_hash": "sha256:9675d038e9b89a1e2183ac3d913905f1d58162b3f87a83cdf9f2199c34b3e4f8",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.design.lqr@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:386e3dc30cb1f50b1cd6bc9cd46b87b6b8918d8d2a55bff7ea294b31e06cf0b2",
+    "output_hash": "sha256:9675d038e9b89a1e2183ac3d913905f1d58162b3f87a83cdf9f2199c34b3e4f8",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.574501
+  }
+}

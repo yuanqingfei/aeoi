@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "pde.parabolic.pdepe",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "title": "One-dimensional parabolic PDE",
   "description": "求解一维标量抛物型方程 c u_t = (x^m f)_x / x^m + s。给定空间及输出时间网格、初值和两端边界，返回按时间和空间排列的解。",
   "category": "analysis",
@@ -82,7 +82,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/pde.parabolic.pdepe/0.8.0/credentials",
+  "credentials": "aeoi://operators/pde.parabolic.pdepe/0.9.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.EXPRESSION",

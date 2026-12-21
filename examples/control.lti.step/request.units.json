@@ -1,0 +1,74 @@
+{
+  "system": {
+    "kind": "ss",
+    "A": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0,
+        1,
+        -1,
+        -2
+      ]
+    },
+    "B": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        1
+      ],
+      "data": [
+        0,
+        1
+      ]
+    },
+    "C": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    "D": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        1
+      ],
+      "data": [
+        0,
+        0
+      ]
+    },
+    "ts": 0,
+    "time_unit": "s"
+  },
+  "time": {
+    "mode": "uniform",
+    "t_final": 4,
+    "dt": 0.25,
+    "unit": "s"
+  },
+  "units": {
+    "state": [
+      "m",
+      "m/s"
+    ],
+    "input": [
+      "m/s2"
+    ],
+    "output": [
+      "m",
+      "m/s"
+    ]
+  }
+}

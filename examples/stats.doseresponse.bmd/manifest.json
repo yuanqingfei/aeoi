@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "stats.doseresponse.bmd",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Benchmark dose (BMD) analysis for continuous endpoints",
   "description": "连续终点的剂量-反应 / 基准剂量分析（领域算子；BMDS 连续模型 + fastbmdR 的 BMR 约定）：对 dose/n/mean/sd（或按剂量分组的个体 response）拟合 8 个 BMDS 连续模型（Lin、Poly2、Power、Hill、Exp2–Exp5，均用受限的单调形式），做 lack-of-fit χ² 检验、按全参数 AIC 选模型，按 BMR 定义求正 BMD，并用单侧 profile likelihood 求 BMDL/BMDU。缺省 BMR 为 std_dev（对照 SD 的 1 倍）；也支持 BMDS 的 relative / absolute / std_dev / point 与 fastbmdR 的 sample_mean / model_mean / control_quantile。AIC 不做舍入；参数在边界也计入 AIC（偏离 BMDS 报表的边界不计入，见 profile）。不收敛、无 BMD 根、区间无法定界都用显式 status / 警告 / 错误码，不用 9999/NA 哨兵。",
   "category": "analysis",
@@ -94,7 +94,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/stats.doseresponse.bmd/0.7.0/credentials",
+  "credentials": "aeoi://operators/stats.doseresponse.bmd/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

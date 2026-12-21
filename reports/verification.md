@@ -13,7 +13,7 @@
 | [§0](../spec-v0.4.md#sec-0) | 10 | 1 | 9 | 0 | 0 |
 | [§2.1](../spec-v0.4.md#sec-2-1) | 25 | 3 | 22 | 0 | 0 |
 | [§3.1](../spec-v0.4.md#sec-3-1) | 15 | 0 | 15 | 0 | 0 |
-| [§3.2](../spec-v0.4.md#sec-3-2) | 5 | 0 | 5 | 0 | 0 |
+| [§3.2](../spec-v0.4.md#sec-3-2) | 7 | 2 | 5 | 0 | 0 |
 | [§3.3](../spec-v0.4.md#sec-3-3) | 4 | 0 | 4 | 0 | 0 |
 | [§3.4](../spec-v0.4.md#sec-3-4) | 1 | 0 | 1 | 0 | 0 |
 | [§3.5](../spec-v0.4.md#sec-3-5) | 3 | 0 | 3 | 0 | 0 |
@@ -46,9 +46,9 @@
 | [§10](../spec-v0.4.md#sec-10) | 1 | 0 | 1 | 0 | 0 |
 | [§12.3](../spec-v0.4.md#sec-12-3) | 4 | 0 | 4 | 0 | 0 |
 | **第 10 章** | 127 | 5 | 122 | 0 | 0 |
-| **总计** | 480 | 45 | 433 | 0 | 2 |
+| **总计** | 482 | 47 | 433 | 0 | 2 |
 
-自动映射占 9.4%。可下载[追踪矩阵](../conformance/requirements.tsv)按证据类型筛选。
+自动映射占 9.8%。可下载[追踪矩阵](../conformance/requirements.tsv)按证据类型筛选。
 
 ## CF-9 错误触发用例
 
@@ -84,44 +84,46 @@
 | [2.1/M-1/1](../spec-src.md#L91) | auto | [`man_validator.iter_errors(m)`](../conformance/aeoi_conformance.py#L457) |
 | [2.1/M-1/2](../spec-src.md#L91) | auto | [`manifest resource not readable`](../conformance/aeoi_conformance.py#L452) |
 | [2.1/M-2/1](../spec-src.md#L92) | auto | [`domain.subdomain.name`](../schemas/manifest.schema.json#L27) |
-| [3.7/H-1/2](../spec-src.md#L225) | auto | [`same_in =`](../conformance/aeoi_conformance.py#L569) |
-| [3.14/MS-6/1](../spec-src.md#L397) | auto | [`method rejection lists available methods`](../conformance/method_cases.py#L77) |
-| [3.14/MS-6/2](../spec-src.md#L397) | auto | [`hard constraint not honoured`](../conformance/aeoi_conformance.py#L340) |
-| [3.14/MS-7/1](../spec-src.md#L399) | auto | [`method_selection echoes policy`](../conformance/method_cases.py#L69) |
-| [4.1/E-1/1](../spec-src.md#L474) | auto | [`envelope validates against envelope schema`](../conformance/aeoi_conformance.py#L332) |
-| [4.1/E-2/2](../spec-src.md#L475) | auto | [`"const": null`](../schemas/envelope.schema.json#L148) |
-| [4.1/E-3/1](../spec-src.md#L476) | auto | [`"reproducibility"`](../schemas/envelope.schema.json#L81) |
-| [4.1/E-12/2](../spec-src.md#L509) | auto | [`receipt claim equals`](../conformance/aeoi_conformance.py#L380) |
-| [4.1/E-12/3](../spec-src.md#L509) | auto | [`receipt coverage matches manifest`](../conformance/aeoi_conformance.py#L378) |
-| [4.4/CP-1/1](../spec-src.md#L570) | auto | [`fn reject_forged_or_ambiguous_bindings`](../rust/aeoi-ops/tests/composition.rs#L85) |
-| [4.4/CP-2/1](../spec-src.md#L571) | auto | [`overlapping_targets`](../rust/aeoi-ops/tests/composition.rs#L101) |
-| [4.4/CP-3/1](../spec-src.md#L572) | auto | [`fn guard_descendants_and_recheck`](../rust/aeoi-ops/tests/composition.rs#L40) |
-| [4.4/CP-4/1](../spec-src.md#L573) | auto | [`def test_block_and_recheck`](../conformance/tests/test_composition.py#L91) |
-| [4.4/CP-5/1](../spec-src.md#L574) | auto | [`fn non_overlapping_field`](../rust/aeoi-ops/tests/composition.rs#L66) |
-| [4.4/CP-6/1](../spec-src.md#L575) | auto | [`solve_continuous_are(A`](../conformance/tests/test_composition.py#L76) |
-| [4.4/CP-7/1](../spec-src.md#L576) | auto | [`self.assertEqual(node["chain"]`](../conformance/tests/test_composition.py#L66) |
-| [5.2/X-5/1](../spec-src.md#L653) | auto | [`def apply_json_patch`](../conformance/remediation.py#L6) |
-| [6/P-7/1](../spec-src.md#L669) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L386) |
-| [7.1/V-7/1](../spec-src.md#L691) | auto | [`expected error {exp_err}`](../conformance/aeoi_conformance.py#L345) |
-| [7.1/V-7/2](../spec-src.md#L691) | auto | [`expected warning {w}`](../conformance/aeoi_conformance.py#L353) |
-| [9.4/CF-2/2](../spec-src.md#L881) | auto | [`SI.unique(results)`](../conformance/aeoi_conformance.py#L585) |
-| [9.4/CF-2/3](../spec-src.md#L881) | auto | [`def derived_id(`](../conformance/suite_identity.py#L26) |
-| [9.4/CF-2/4](../spec-src.md#L881) | auto | [`unknown or unselected deviation IDs`](../conformance/aeoi_conformance.py#L431) |
-| [9.4/CF-2/5](../spec-src.md#L882) | auto | [`same_out =`](../conformance/aeoi_conformance.py#L568) |
-| [9.4/CF-2/6](../spec-src.md#L882) | auto | [`same_fp =`](../conformance/aeoi_conformance.py#L571) |
-| [9.4/CF-3/1](../spec-src.md#L883) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L386) |
-| [9.4/CF-4/1](../spec-src.md#L888) | auto | [`operator identity matches manifest`](../conformance/aeoi_conformance.py#L328) |
-| [9.4/CF-4/2](../spec-src.md#L889) | auto | [`expected warning {w}`](../conformance/aeoi_conformance.py#L353) |
-| [9.4/CF-4/3](../spec-src.md#L890) | auto | [`fingerprint.request equals`](../conformance/aeoi_conformance.py#L362) |
-| [9.4/CF-8/1](../spec-src.md#L910) | auto | [`every emitted E./W. code`](../conformance/aeoi_conformance.py#L335) |
-| [9.4/CF-8/2](../spec-src.md#L911) | auto | [`receipt claim equals`](../conformance/aeoi_conformance.py#L380) |
-| [9.4/CF-8/3](../spec-src.md#L913) | auto | [`receipt.method.id is a registered method`](../conformance/aeoi_conformance.py#L368) |
-| [9.4/CF-9/1](../spec-src.md#L915) | gap | 部分覆盖，逐项见错误清单。未触发的声明须补反例或审核声明范围 |
-| [9.4/CF-9/2](../spec-src.md#L915) | auto | [`passes validation [CF-9]`](../conformance/aeoi_conformance.py#L315) |
-| [9.4/CF-9/3](../spec-src.md#L915) | auto | [`yields refinement_consistent`](../conformance/aeoi_conformance.py#L319) |
-| [9.4/CF-10/1](../spec-src.md#L917) | auto | [`for mid in entries:`](../conformance/method_cases.py#L34) |
-| [9.4/CF-10/2](../spec-src.md#L917) | gap | 运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage |
-| [9.4/CF-11a/1](../spec-src.md#L934) | auto | [`test_component_sensitivity`](../conformance/tests/test_suite_identity.py#L63) |
+| [3.2/U-6/1](../spec-src.md#L168) | auto | [`fn unknown_is_not_dimensionless`](../rust/aeoi-ops/tests/units.rs#L53) |
+| [3.2/U-7/1](../spec-src.md#L169) | auto | [`fn declarations_and_legacy_values`](../rust/aeoi-ops/tests/units.rs#L21) |
+| [3.7/H-1/2](../spec-src.md#L228) | auto | [`same_in =`](../conformance/aeoi_conformance.py#L569) |
+| [3.14/MS-6/1](../spec-src.md#L400) | auto | [`method rejection lists available methods`](../conformance/method_cases.py#L77) |
+| [3.14/MS-6/2](../spec-src.md#L400) | auto | [`hard constraint not honoured`](../conformance/aeoi_conformance.py#L340) |
+| [3.14/MS-7/1](../spec-src.md#L402) | auto | [`method_selection echoes policy`](../conformance/method_cases.py#L69) |
+| [4.1/E-1/1](../spec-src.md#L477) | auto | [`envelope validates against envelope schema`](../conformance/aeoi_conformance.py#L332) |
+| [4.1/E-2/2](../spec-src.md#L478) | auto | [`"const": null`](../schemas/envelope.schema.json#L148) |
+| [4.1/E-3/1](../spec-src.md#L479) | auto | [`"reproducibility"`](../schemas/envelope.schema.json#L81) |
+| [4.1/E-12/2](../spec-src.md#L512) | auto | [`receipt claim equals`](../conformance/aeoi_conformance.py#L380) |
+| [4.1/E-12/3](../spec-src.md#L512) | auto | [`receipt coverage matches manifest`](../conformance/aeoi_conformance.py#L378) |
+| [4.4/CP-1/1](../spec-src.md#L573) | auto | [`fn reject_forged_or_ambiguous_bindings`](../rust/aeoi-ops/tests/composition.rs#L85) |
+| [4.4/CP-2/1](../spec-src.md#L574) | auto | [`overlapping_targets`](../rust/aeoi-ops/tests/composition.rs#L101) |
+| [4.4/CP-3/1](../spec-src.md#L575) | auto | [`fn guard_descendants_and_recheck`](../rust/aeoi-ops/tests/composition.rs#L40) |
+| [4.4/CP-4/1](../spec-src.md#L576) | auto | [`def test_block_and_recheck`](../conformance/tests/test_composition.py#L91) |
+| [4.4/CP-5/1](../spec-src.md#L577) | auto | [`fn non_overlapping_field`](../rust/aeoi-ops/tests/composition.rs#L66) |
+| [4.4/CP-6/1](../spec-src.md#L578) | auto | [`solve_continuous_are(A`](../conformance/tests/test_composition.py#L76) |
+| [4.4/CP-7/1](../spec-src.md#L579) | auto | [`self.assertEqual(node["chain"]`](../conformance/tests/test_composition.py#L66) |
+| [5.2/X-5/1](../spec-src.md#L656) | auto | [`def apply_json_patch`](../conformance/remediation.py#L6) |
+| [6/P-7/1](../spec-src.md#L672) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L386) |
+| [7.1/V-7/1](../spec-src.md#L694) | auto | [`expected error {exp_err}`](../conformance/aeoi_conformance.py#L345) |
+| [7.1/V-7/2](../spec-src.md#L694) | auto | [`expected warning {w}`](../conformance/aeoi_conformance.py#L353) |
+| [9.4/CF-2/2](../spec-src.md#L884) | auto | [`SI.unique(results)`](../conformance/aeoi_conformance.py#L585) |
+| [9.4/CF-2/3](../spec-src.md#L884) | auto | [`def derived_id(`](../conformance/suite_identity.py#L26) |
+| [9.4/CF-2/4](../spec-src.md#L884) | auto | [`unknown or unselected deviation IDs`](../conformance/aeoi_conformance.py#L431) |
+| [9.4/CF-2/5](../spec-src.md#L885) | auto | [`same_out =`](../conformance/aeoi_conformance.py#L568) |
+| [9.4/CF-2/6](../spec-src.md#L885) | auto | [`same_fp =`](../conformance/aeoi_conformance.py#L571) |
+| [9.4/CF-3/1](../spec-src.md#L886) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L386) |
+| [9.4/CF-4/1](../spec-src.md#L891) | auto | [`operator identity matches manifest`](../conformance/aeoi_conformance.py#L328) |
+| [9.4/CF-4/2](../spec-src.md#L892) | auto | [`expected warning {w}`](../conformance/aeoi_conformance.py#L353) |
+| [9.4/CF-4/3](../spec-src.md#L893) | auto | [`fingerprint.request equals`](../conformance/aeoi_conformance.py#L362) |
+| [9.4/CF-8/1](../spec-src.md#L913) | auto | [`every emitted E./W. code`](../conformance/aeoi_conformance.py#L335) |
+| [9.4/CF-8/2](../spec-src.md#L914) | auto | [`receipt claim equals`](../conformance/aeoi_conformance.py#L380) |
+| [9.4/CF-8/3](../spec-src.md#L916) | auto | [`receipt.method.id is a registered method`](../conformance/aeoi_conformance.py#L368) |
+| [9.4/CF-9/1](../spec-src.md#L918) | gap | 部分覆盖，逐项见错误清单。未触发的声明须补反例或审核声明范围 |
+| [9.4/CF-9/2](../spec-src.md#L918) | auto | [`passes validation [CF-9]`](../conformance/aeoi_conformance.py#L315) |
+| [9.4/CF-9/3](../spec-src.md#L918) | auto | [`yields refinement_consistent`](../conformance/aeoi_conformance.py#L319) |
+| [9.4/CF-10/1](../spec-src.md#L920) | auto | [`for mid in entries:`](../conformance/method_cases.py#L34) |
+| [9.4/CF-10/2](../spec-src.md#L920) | gap | 运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage |
+| [9.4/CF-11a/1](../spec-src.md#L937) | auto | [`test_component_sensitivity`](../conformance/tests/test_suite_identity.py#L63) |
 | [10.100/PD-3/1](../profiles/10.100-pdepe.md#L7) | auto | [`E.DOMAIN.NON_PARABOLIC`](../rust/aeoi-numeric/tests/parity_pdepe.rs#L24) |
 | [10.100/PD-5/1](../profiles/10.100-pdepe.md#L9) | auto | [`PDE spatial consistency reporting`](../conformance/rules_numeric.py#L39) |
 | [10.18/OD-6/1](../profiles/10.18-ode.md#L36) | auto | [`fn od6_failure_depends_on_last_trial`](../rust/aeoi-numeric/tests/examples_numeric.rs#L1371) |

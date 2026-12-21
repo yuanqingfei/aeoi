@@ -360,6 +360,107 @@
           "type": "boolean"
         }
       }
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dose": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "1",
+            "%",
+            "kg",
+            "g",
+            "mg",
+            "ug",
+            "ng",
+            "g/kg",
+            "mg/kg",
+            "ug/kg",
+            "ng/kg",
+            "mg/kg/d",
+            "ug/kg/d",
+            "ng/kg/d",
+            "g/L",
+            "mg/L",
+            "ug/L",
+            "ng/L",
+            "mg/mL",
+            "ug/mL",
+            "mol/L",
+            "mmol/L",
+            "umol/L"
+          ]
+        },
+        "response": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "1",
+            "%",
+            "s",
+            "ms",
+            "us",
+            "min",
+            "h",
+            "d",
+            "m",
+            "cm",
+            "mm",
+            "um",
+            "km",
+            "kg",
+            "g",
+            "mg",
+            "ug",
+            "ng",
+            "g/kg",
+            "mg/kg",
+            "ug/kg",
+            "ng/kg",
+            "mg/kg/d",
+            "ug/kg/d",
+            "ng/kg/d",
+            "g/L",
+            "mg/L",
+            "ug/L",
+            "ng/L",
+            "mg/mL",
+            "ug/mL",
+            "mol/L",
+            "mmol/L",
+            "umol/L",
+            "m/s",
+            "cm/s",
+            "mm/s",
+            "m/s2",
+            "cm/s2",
+            "rad",
+            "deg",
+            "rad/s",
+            "deg/s",
+            "N",
+            "kN",
+            "N.m",
+            "V",
+            "mV",
+            "A",
+            "mA",
+            "K",
+            "Hz",
+            "kHz",
+            "Pa",
+            "kPa"
+          ]
+        }
+      },
+      "required": [
+        "dose",
+        "response"
+      ],
+      "description": "原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"
     }
   }
 }

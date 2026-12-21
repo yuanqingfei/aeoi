@@ -1,0 +1,319 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.step",
+    "version": "0.4.0",
+    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "t": {
+      "unit": "s",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          17
+        ],
+        "data": [
+          0.0,
+          0.25,
+          0.5,
+          0.75,
+          1.0,
+          1.25,
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5,
+          2.75,
+          3.0,
+          3.25,
+          3.5,
+          3.75,
+          4.0
+        ]
+      }
+    },
+    "y": {
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          2,
+          1,
+          17
+        ],
+        "data": [
+          0.0,
+          0.026499021160743916,
+          0.09020401043104986,
+          0.17335853270322427,
+          0.2642411176571154,
+          0.35536420706457233,
+          0.4421745996289255,
+          0.522121655511276,
+          0.593994150290162,
+          0.657452520173941,
+          0.7127025048163543,
+          0.7602705204748467,
+          0.8008517265285442,
+          0.8352096167151815,
+          0.8641117745995668,
+          0.8882907071839568,
+          0.9084218055563291,
+          0.0,
+          0.19470019576785122,
+          0.3032653298563167,
+          0.35427491455576104,
+          0.36787944117144233,
+          0.35813099607523763,
+          0.33469524022264474,
+          0.30410440103827896,
+          0.2706705664732254,
+          0.23714825526419478,
+          0.205212496559747,
+          0.17580161831844582,
+          0.14936120510359183,
+          0.12601617545309654,
+          0.10569084197811476,
+          0.08819154696003417,
+          0.07326255555493674
+        ]
+      },
+      "channel_units": [
+        "m",
+        "m/s"
+      ]
+    },
+    "n_grid_points": 17,
+    "info": [
+      [
+        {
+          "rise_time": {
+            "unit": "s",
+            "value": 3.25
+          },
+          "settling_time": {
+            "unit": "s",
+            "value": null
+          },
+          "settling_min": {
+            "unit": "m",
+            "value": 0.9084218055563291
+          },
+          "settling_max": {
+            "unit": "m",
+            "value": 1.0
+          },
+          "overshoot": {
+            "unit": "%",
+            "value": 0.0
+          },
+          "undershoot": {
+            "unit": "%",
+            "value": 0.0
+          },
+          "peak": {
+            "unit": "m",
+            "value": 0.9084218055563291
+          },
+          "peak_time": {
+            "unit": "s",
+            "value": 4.0
+          },
+          "steady_state": {
+            "unit": "m",
+            "value": 1.0,
+            "source": "dcgain"
+          }
+        }
+      ],
+      [
+        null
+      ]
+    ],
+    "units": {
+      "state": [
+        "m",
+        "m/s"
+      ],
+      "input": [
+        "m/s2"
+      ],
+      "output": [
+        "m",
+        "m/s"
+      ]
+    }
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "final_state_rel_discrepancy": 7.534086795611041e-16,
+      "definition": "‖x_{N−1}(逐步递推) − x(t_end)(一次性 expm 直接计算)‖₂ / ‖x(t_end)‖₂，取所有输入通道最大值"
+    },
+    "condition": {
+      "norm1_A_dt": 0.75,
+      "expm_squarings": 0,
+      "realization": "given ss",
+      "max_real_pole": -1.0
+    },
+    "error_estimate": {
+      "y_abs": 1.7145363678203291e-15,
+      "basis": "启发式：max(N·u, 终点一致性偏差) × max|y|；expm 后向误差 ≤ u（Higham 2005）。非严格上界",
+      "info_time_metrics_abs_s": 0.25,
+      "info_basis": "指标按网格点定义（首个越过阈值的网格点，不插值），相对连续时间真值误差 ≤ dt"
+    },
+    "checks": {
+      "asymptotically_stable": true,
+      "all_finite": true,
+      "auto_grid": false
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "dcgain": {
+        "dtype": "f64",
+        "shape": [
+          2,
+          1
+        ],
+        "data": [
+          1.0,
+          0.0
+        ]
+      },
+      "poles": {
+        "dtype": "c128",
+        "shape": [
+          2
+        ],
+        "data": [
+          [
+            -1.0,
+            0.0
+          ],
+          [
+            -1.0,
+            0.0
+          ]
+        ]
+      },
+      "dt": 0.25,
+      "t_end": 4.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:step:zoh-expm-pade13-recursion",
+      "routine": "step::simulate (expm Padé-13 + recursion)",
+      "provenance": "aeoi://operators/control.lti.step/0.4.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "系统为 proper（deg num ≤ deg den）",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "所有输入数值有限",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "zoh_exact",
+        "statement": "阶跃输入在 ZOH 下无离散化误差（只有 expm 与递推舍入）",
+        "enforced_by": "validation"
+      },
+      {
+        "id": "grid",
+        "statement": "时间网格足以分辨动态",
+        "enforced_by": "warning:W.ACCURACY.GRID_TOO_COARSE"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "y_abs": 1.7145363678203291e-15
+      },
+      "basis": "启发式：max(N·u, 终点一致性偏差) × max|y|；expm 后向误差 ≤ u（Higham 2005）。非严格上界"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:bd34e12a76c4c5eafaf2b40a6bfd98b4cd4b96cbce6b9afdc354f413feff59a5",
+      "result": "sha256:233e1e06f3db4f8484dc764ac2c6fe42798eeaa792debe5e10ef9d6425f8ccc9",
+      "output_hash": "sha256:9404d3260d1dbd16a66ee79d623911639366520fd0b185331e3fc10c9951c136",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.step@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.ACCURACY.GRID_TOO_COARSE",
+      "message": "dt = 0.25 s 大于 0.1/最快极点模 = 1.000e-1 s；响应采样值本身仍精确，但 step_info 的时间类指标误差可达 dt。",
+      "path": "/time/dt"
+    },
+    {
+      "code": "W.DOMAIN.ZERO_DC_GAIN",
+      "message": "1 个通道的 DC 增益为 0，上升/调节时间无定义，对应 step_info 为 null。",
+      "path": "/system"
+    },
+    {
+      "code": "W.DOMAIN.NOT_SETTLED",
+      "message": "1 个通道在 t_final 内未进入调节带，settling_time 为 null；可增大 t_final。",
+      "path": "/time/t_final"
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:6f0ee5d618bec225ad5d8d6292764e4d39d98ed173491346f3ca69cabab8e2b7",
+    "output_hash": "sha256:9404d3260d1dbd16a66ee79d623911639366520fd0b185331e3fc10c9951c136",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.495894
+  }
+}

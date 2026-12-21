@@ -13,6 +13,7 @@ pub mod operator;
 pub mod poly;
 pub mod receipt;
 pub mod sysalg;
+pub mod units;
 
 pub const SPEC: &str = "aeoi/0.4";
 

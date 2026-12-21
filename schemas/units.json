@@ -1,0 +1,95 @@
+{
+  "ratio": {
+    "1": 1,
+    "%": 0.01
+  },
+  "time": {
+    "s": 1,
+    "ms": 0.001,
+    "us": 0.000001,
+    "min": 60,
+    "h": 3600,
+    "d": 86400
+  },
+  "length": {
+    "m": 1,
+    "cm": 0.01,
+    "mm": 0.001,
+    "um": 0.000001,
+    "km": 1000
+  },
+  "mass": {
+    "kg": 1,
+    "g": 0.001,
+    "mg": 0.000001,
+    "ug": 1e-9,
+    "ng": 1e-12
+  },
+  "mass_per_body_mass": {
+    "g/kg": 1,
+    "mg/kg": 0.001,
+    "ug/kg": 0.000001,
+    "ng/kg": 1e-9
+  },
+  "dose_rate": {
+    "mg/kg/d": 1,
+    "ug/kg/d": 0.001,
+    "ng/kg/d": 0.000001
+  },
+  "concentration": {
+    "g/L": 1,
+    "mg/L": 0.001,
+    "ug/L": 0.000001,
+    "ng/L": 1e-9,
+    "mg/mL": 1,
+    "ug/mL": 0.001
+  },
+  "molarity": {
+    "mol/L": 1,
+    "mmol/L": 0.001,
+    "umol/L": 0.000001
+  },
+  "velocity": {
+    "m/s": 1,
+    "cm/s": 0.01,
+    "mm/s": 0.001
+  },
+  "acceleration": {
+    "m/s2": 1,
+    "cm/s2": 0.01
+  },
+  "angle": {
+    "rad": 1,
+    "deg": 0.017453292519943295
+  },
+  "angular_rate": {
+    "rad/s": 1,
+    "deg/s": 0.017453292519943295
+  },
+  "force": {
+    "N": 1,
+    "kN": 1000
+  },
+  "torque": {
+    "N.m": 1
+  },
+  "voltage": {
+    "V": 1,
+    "mV": 0.001
+  },
+  "current": {
+    "A": 1,
+    "mA": 0.001
+  },
+  "temperature": {
+    "K": 1
+  },
+  "frequency": {
+    "Hz": 1,
+    "kHz": 1000
+  },
+  "pressure": {
+    "Pa": 1,
+    "kPa": 1000
+  }
+}
