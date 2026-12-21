@@ -292,6 +292,7 @@ def main():
     if not os.path.exists(REF):
         print(f"skip proxy mutants: {REF} not built (cargo build --release -p aeoi-mcp)")
     else:
+        subprocess.run([sys.executable, "-I", "conformance/tests/test_composition.py"], cwd=ROOT, check=True)
         for name, (op, needle) in PROXY_EXPECT.items():
             rc, rep = run(f"{sys.executable} -I {PROXY}", {"AEOI_MUTANT": name}, operators=op)
             nfail = sum(1 for c in rep["cases"] if c["result"] == "fail")

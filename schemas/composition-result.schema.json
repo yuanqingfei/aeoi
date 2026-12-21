@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aeoi://schemas/composition-result/1",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "aeoi-composition/1"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "error"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "properties": {
+          "operator": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object"
+          },
+          "envelope": {
+            "type": "object",
+            "required": [
+              "result",
+              "receipt",
+              "status"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "operator": {
+                  "type": "string"
+                },
+                "fingerprint": {
+                  "type": "object",
+                  "properties": {
+                    "request": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    },
+                    "result": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  },
+                  "required": [
+                    "request",
+                    "result"
+                  ],
+                  "additionalProperties": false
+                },
+                "source_chain": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "transform": {
+                  "enum": [
+                    "copy",
+                    "lqr_closed_loop"
+                  ]
+                },
+                "claim": {
+                  "enum": [
+                    "unverified",
+                    "unchecked",
+                    "spot_checked",
+                    "verified"
+                  ]
+                },
+                "effective_claim": {
+                  "enum": [
+                    "unverified",
+                    "unchecked",
+                    "spot_checked",
+                    "verified"
+                  ]
+                },
+                "recheck": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "check": {
+                          "const": "pde_fixed_boundary"
+                        },
+                        "coverage": {
+                          "const": "full"
+                        },
+                        "scope": {
+                          "type": "string"
+                        },
+                        "basis": {
+                          "type": "string"
+                        },
+                        "expected": {
+                          "type": "number"
+                        },
+                        "passed": {
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "check",
+                        "coverage",
+                        "scope",
+                        "basis",
+                        "expected",
+                        "passed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "value_hash": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "source",
+                "operator",
+                "fingerprint",
+                "source_chain",
+                "from",
+                "to",
+                "transform",
+                "claim",
+                "effective_claim",
+                "recheck",
+                "value_hash"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "input_claim": {
+            "enum": [
+              "unverified",
+              "unchecked",
+              "spot_checked",
+              "verified"
+            ]
+          },
+          "effective_claim": {
+            "enum": [
+              "unverified",
+              "unchecked",
+              "spot_checked",
+              "verified"
+            ]
+          },
+          "chain": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "operator",
+          "arguments",
+          "envelope",
+          "dependencies",
+          "input_claim",
+          "effective_claim",
+          "chain"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "chain": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "effective_claim": {
+      "enum": [
+        "unverified",
+        "unchecked",
+        "spot_checked",
+        "verified"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "detail": {}
+      },
+      "required": [
+        "code",
+        "step",
+        "detail"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "status",
+    "steps"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "steps": {
+          "minItems": 1
+        },
+        "error": false
+      },
+      "required": [
+        "chain",
+        "effective_claim"
+      ]
+    },
+    {
+      "properties": {
+        "status": {
+          "const": "error"
+        },
+        "chain": false,
+        "effective_claim": false
+      },
+      "required": [
+        "error"
+      ]
+    }
+  ]
+}

@@ -229,6 +229,13 @@ id	digest	mode	evidence
 4.3/R-2/1	72e6efec2fb82898774b	manual	对照成功、失败及不适用信封核对证据。12 个参考算子都是 `approximate`：即使 `lqr` 0.3.0 在 50 位真值上测得的误差为 0（10.3），也没有证明，MUST NOT 写成 `correctly_rounded`。
 4.3/R-3/1	19e3adedd90434b2a49d	manual	对照成功、失败及不适用信封核对证据。声明 `bitwise` 的算子在任何机器上同 build、同输入时 MUST 相同（M-7a）。
 4.3/R-5/1	9fc2ecbef5a07e49d01a	manual	对照成功、失败及不适用信封核对证据。即使容差比较会通过，verdict 也 MUST 是 `determinism_mismatch`，不得降为 `tolerance_match`；
+4.4/CP-1/1	dfa8c5e2489463aa4a27	auto	rust/aeoi-ops/tests/composition.rs#fn reject_forged_or_ambiguous_bindings
+4.4/CP-2/1	3822f0893f5a295fcb25	auto	rust/aeoi-ops/tests/composition.rs#overlapping_targets
+4.4/CP-3/1	dea10e58741d366f8c05	auto	rust/aeoi-ops/tests/composition.rs#fn guard_descendants_and_recheck
+4.4/CP-4/1	03ca63951c608878b410	auto	conformance/tests/test_composition.py#def test_block_and_recheck
+4.4/CP-5/1	fbc03d3f87ea4d173443	auto	rust/aeoi-ops/tests/composition.rs#fn non_overlapping_field
+4.4/CP-6/1	5b21437f99fb825bdd2b	auto	conformance/tests/test_composition.py#solve_continuous_are(A
+4.4/CP-7/1	d91257cd31da44b8475e	auto	conformance/tests/test_composition.py#self.assertEqual(node["chain"]
 5.1/text/1	45baee57ec38768bf7a6	manual	构造错误请求，核对错误分类与修复是否改变物理模型。`NAME` 由注册表统一登记，算子 MUST 在 manifest `errors[]` 中列出可能返回的全部错误码（参考实现在 parity 测试中逐次断言这一点）。
 5.1/text/2	f341e53d6f28cbe4661d	manual	构造错误请求，核对错误分类与修复是否改变物理模型。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。
 5.1/text/3	2fcdeb7ac79aea9cc614	manual	构造错误请求，核对错误分类与修复是否改变物理模型。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。

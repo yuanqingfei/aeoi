@@ -130,6 +130,13 @@ pub fn call_tool(name: &str, args_json: &str, history_json: Option<String>, max_
     }))
 }
 
+/// Execute an AEOI composition with the same field guards as the native host.
+#[wasm_bindgen]
+pub fn compose(plan_json: &str) -> Result<String, JsError> {
+    let plan = parse(plan_json, "composition")?;
+    Ok(aeoi_ops::composition::run(&aeoi_ops::registry(), &aeoi_core::HostCtx::default(), &plan).to_string())
+}
+
 /// Raw operator call (operator id or tool name), no LLM layer: used by the wasm-vs-native parity run.
 #[wasm_bindgen]
 pub fn run_operator(id: &str, request_json: &str) -> Result<String, JsError> {

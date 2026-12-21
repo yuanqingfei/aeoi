@@ -34,8 +34,24 @@ fn mcp_stdio_session() {
     let tools = tl["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     println!("tools/list: {names:?}");
-    assert_eq!(names.len(), aeoi_ops::registry().len() + 1, "every operator + aeoi_verify");
+    assert_eq!(names.len(), aeoi_ops::registry().len() + 2, "every operator + verifier and composition");
     assert!(names.contains(&"aeoi_verify"));
+    assert!(names.contains(&"aeoi_compose"));
+    for (plan, blocked) in [("control.design.lqr/compose.step.json", false),
+                            ("pde.parabolic.pdepe/compose.blocked.json", true),
+                            ("pde.parabolic.pdepe/compose.boundary.json", false)] {
+        let msg = rpc("tools/call", json!({"name":"aeoi_compose","arguments":ex(plan)}));
+        let body = &msg["result"]["structuredContent"];
+        assert_eq!(msg["result"]["isError"], blocked, "{body}");
+        if blocked {
+            assert_eq!(body["error"]["code"], "unreliable_source");
+            assert_eq!(body["steps"].as_array().unwrap().len(), 1);
+        } else {
+            assert_eq!(body["status"], "ok");
+            assert_eq!(body["steps"][1]["dependencies"][0]["fingerprint"]["result"],
+                       body["steps"][0]["envelope"]["receipt"]["fingerprint"]["result"]);
+        }
+    }
     for t in tools {
         assert_eq!(t["inputSchema"]["type"], "object");
         assert_eq!(t["outputSchema"]["type"], "object");

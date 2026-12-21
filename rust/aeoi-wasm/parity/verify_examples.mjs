@@ -14,6 +14,20 @@ for (const op of readdirSync(`${root}/examples`).sort()) {
     rows.push({ operator: op, request: f, verdict: v.verdict, max_rel_diff: v.max_rel_diff ?? null });
   }
 }
+// Exercise the exported composition entrypoint, including fail-closed behavior.
+for (const [file, stop] of [["control.design.lqr/compose.step.json", false],
+                            ["pde.parabolic.pdepe/compose.blocked.json", true],
+                            ["pde.parabolic.pdepe/compose.boundary.json", false]]) {
+  const plan = JSON.parse(readFileSync(`${root}/examples/${file}`, "utf8"));
+  const trace = JSON.parse(w.compose(JSON.stringify(plan)));
+  if (stop) {
+    if (trace.error?.code !== "unreliable_source" || trace.steps.length !== 1) throw Error(file);
+  } else {
+    if (trace.status !== "ok" || trace.steps.length !== 2 || !trace.chain) throw Error(file);
+    const pinned = JSON.parse(w.compose(JSON.stringify({ ...plan, expected_chain: trace.chain })));
+    if (pinned.status !== "ok" || pinned.chain !== trace.chain) throw Error(file);
+  }
+}
 const report = { generated_by: "rust/aeoi-wasm/parity/verify_examples.mjs", platform: JSON.parse(w.info()).platform, node: process.version, counts, rows };
 console.log(JSON.stringify({ ...report, rows: rows.length }, null, 1));
 if (out) writeFileSync(out, JSON.stringify(report, null, 1) + "\n");

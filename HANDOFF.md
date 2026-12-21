@@ -2,10 +2,10 @@
 
 2026-12-19 补记（v0.5.4-draft）：修复在线测试台 Gemini 加载 BMD 工具的 HTTP 400。仅含 `required` 的组合分支引用外层字段，Gemini 要求在本层声明。桥接层将组合改写为参数说明，保留 `dose` 必填和两种数据输入，算子继续校验二选一。新增全算子递归检查和 BMD 回归测试。核查线上时要检查 Gemini 工具声明，直接运行 WASM 算子无法发现此类错误。
 
-> 2026-12-20，当前草案 v0.5.10-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
+> 2026-12-20，当前草案 v0.6.0-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
 
 
-仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新发布 `v0.5.0`（2026-12-16 作者同意；111 / 111 个目标、101 个算子；发布前复核与修正是 v0.4.68），当前草案 v0.5.10-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。**作者 2026-12-16 同意发布 v0.5.0**：发布提交 `b5950fa`、release 工作流修正 `fa300d1`；dry run（run 49965853218）五平台通过；**tag `v0.5.0` 已由作者推送（指向 `fa300d1`）**；release 工作流 run 50054241688 于 2026-12-17 完成（mcpb 任务两次因 GitHub 分配不到 macOS arm64 机器被取消，重跑失败任务后通过）：GitHub Release `v0.5.0` 已发布（五平台包、`aeoi.mcpb`、四平台一致性报告、SHA256SUMS、构建来源证明），MCP 注册表 `io.github.yuanqingfei/aeoi` 0.5.0 已登记；上一个 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02）。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
+仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新发布 `v0.5.0`（2026-12-16 作者同意；111 / 111 个目标、101 个算子；发布前复核与修正是 v0.4.68），当前草案 v0.6.0-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。**作者 2026-12-16 同意发布 v0.5.0**：发布提交 `b5950fa`、release 工作流修正 `fa300d1`；dry run（run 49965853218）五平台通过；**tag `v0.5.0` 已由作者推送（指向 `fa300d1`）**；release 工作流 run 50054241688 于 2026-12-17 完成（mcpb 任务两次因 GitHub 分配不到 macOS arm64 机器被取消，重跑失败任务后通过）：GitHub Release `v0.5.0` 已发布（五平台包、`aeoi.mcpb`、四平台一致性报告、SHA256SUMS、构建来源证明），MCP 注册表 `io.github.yuanqingfei/aeoi` 0.5.0 已登记；上一个 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02）。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
 
 **注意：可能有两个 agent 同时往 main 推送。** 下文的“本会话”指 Claude 会话 0112VEKm，“另一会话 / 另一个 AI”指其他实现者。另一会话做了 v0.4.27–v0.4.31、v0.4.34、v0.4.36–v0.4.42，以及 v0.4.53（fft2 / ifft2 + makima）、v0.4.55（sqrtm / logm）、v0.4.57（eig(A,B) / fitlm，DeepSeek Harness）、v0.4.59（intlinprog，DeepSeek Harness）、v0.4.60（residue / deconv，DeepSeek Harness）、v0.4.62（balreal，DeepSeek Harness）、v0.4.64（minreal / d2c，DeepSeek Harness）、v0.4.65（rlocus / decimate，DeepSeek Harness）、v0.4.66（ellip + ellipfn，DeepSeek Harness）、v0.4.67（lsim initial + nichols，DeepSeek Harness）（2026-12-15/16）。本会话做 v0.4.32/33/35、v0.4.43–v0.4.52、v0.4.54、v0.4.56、v0.4.58、v0.4.61（复核 v0.4.59/v0.4.60 后修 residue）、v0.4.63（按作者决定把 intlinprog / deconv / residue 改为 MATLAB 约定）、CI `check` 工作流与按类别的依赖图。**提交前先 `git fetch` 看远端最新的版本号、profile 编号（现到 10.96）、开放问题编号（现到 37）；以仓库 CHANGELOG 为准，本文档可能落后。** 开工前在 `roadmap/targets.py` 对应行加注释“进行中：会话 …”并推送，作为认领。
 
@@ -14,7 +14,7 @@
 - 提交、推送不必等作者确认；不留未推送的提交。作者说“暂停”时立即停下（停掉后台验证），说明状态，等“继续”。
 - 发布：**v0.5.0 已发布（2026-12-16，作者同意）**；`v0.5.0` tag 已推，GitHub Release 与 MCP 注册表都已于 2026-12-17 完成。之后的版本号按 v0.5.x 草案递增：v0.5.1 是 BMD 的前置条件（lsqnonlin / lsqcurvefit 加 `lb` / `ub`、活动集、投影 KKT 后置条件）；**v0.5.2 是复核后的修正**（列缩放、初值投影与警告、`lambda`；两算子 0.7.0）；**v0.5.3 实现剂量-反应 / BMD**（`stats.doseresponse.bmd`，102 个算子、44 个内核）。下一步补 BMDS 3.x / pybmds 实测对照并复核四项首版。打 tag 仍要作者当次同意；本会话的 git 代理不允许推 tag、不允许删远端分支（403），要作者自己做。
 - 开放问题先放着。一次 1–2 个算子。顺序：按依赖层自底向上，同层按使用频率；大项（griddata、ode15s、bvp4c、pdepe）原定放最后，2026-12-15 改为推迟到 v0.5 之后。
-- 目标清单 `roadmap/targets.py`：v0.5.0 的发布范围为 111 项。当前草案 v0.5.10-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。
+- 目标清单 `roadmap/targets.py`：v0.5.0 的发布范围为 111 项。当前草案 v0.6.0-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。
 - 下一步补 BMDS 3.x / pybmds 实测对照并复核四项首版。
 - v0.5 之后的候选（规范 12.3 末尾，作者 2026-12-15）：剂量-反应 / BMD 领域算子（暂名 `stats.doseresponse.bmd`），来源是评估 fastbmdR 的 8 个模型。不在 v0.5 的目标内；v0.5 发布后先做它（作者 2026-12-15 决定），再做推迟的 4 个大项。已在 v0.5.3 实现（`stats.doseresponse.bmd`，10.97）；其余内核已具备，与推迟的 4 个大项无关。
 - 其他待作者决定的建议：找 MATLAB 实跑关键约定用例；第二实现第六轮；工具数量（105 个）对客户端上下文的影响。
@@ -27,6 +27,13 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+
+### v0.6.0（草案）— 多步计算来源与可信度传播
+
+新增可选扩展 aeoi-composition/1（§4.4 CP-1 至 CP-7），保留 aeoi/0.4 信封和 I-3 的 lineage 语义。MCP aeoi_compose、CLI aeoi-call compose 和 WASM compose 共用实现。按字段绑定收据指纹，阻止读取不可依赖的字段、其祖先或后代。复核只支持 pdepe 的常数定值边界标量，记录覆盖范围。结果保存本地收据、依赖、每步 effective_claim 和组合重放指纹。手工复制数值的独立请求没有来源信息，网页聊天层尚未自动创建计划。定量误差与单位传播留给 v0.6.1。
+
+LQR 到闭环阶跃响应使用共享的 A−BK 内核。Python 经 MCP 独立重算指纹，用 SciPy CARE 和增广矩阵指数核对增益、闭环矩阵和 17 个响应值。负例覆盖指纹不符、无效引用、重叠写入、越界复核和不可依赖字段。组合扩展单独验收。Rust 单算子一致性 5792 通过、386 跳过、0 失败、0 偏差。规范追踪 480 项，45 项直接绑定自动检查，433 项人工，2 项部分覆盖。
+
 
 **v0.5.10 更新**　下方四算子复核记录中的 OD-6 和三条建议均已处理，详见本节 v0.5.10-a 至 d。原始复核数据描述修复前的行为。
 

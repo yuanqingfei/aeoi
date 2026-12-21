@@ -253,7 +253,7 @@ pub(crate) fn care_core(meta: &aeoi_core::OperatorMeta, inp: LqrInput, ctx: &Exe
     // increment (nk.s_lo) into the gain. Iterative refinement of RK = BᵀS + Nᵀ still uses this S.
     let zero = DMatrix::<f64>::zeros(s.nrows(), s.ncols());
     let k = gain_refined(&chol, &r, &b, &nm, &s, &zero);
-    let acl = &a - &b * &k;
+    let acl = aeoi_core::kernels::riccati::closed_loop(&a, &b, &k);
     let mut cl = eigenvalues(&acl);
     sort_poles(&mut cl);
     let cl_stable = cl.iter().all(|p| p.re < 0.0);
@@ -386,7 +386,7 @@ pub(crate) fn dare_core(meta: &aeoi_core::OperatorMeta, inp: LqrInput, ctx: &Exe
     let sda_res = res.norm();
     // Newton–Hewer refinement (shared Riccati kernel)
     let (s, res, k, newton) = newton_hewer(&a, &b, &q, &r, &nm, s, res, k, &|| ctx.check())?;
-    let acl = &a - &b * &k;
+    let acl = aeoi_core::kernels::riccati::closed_loop(&a, &b, &k);
     let mut cl = eigenvalues(&acl);
     sort_poles(&mut cl);
     let rho = cl.iter().map(|p| p.norm()).fold(0.0, f64::max);

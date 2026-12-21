@@ -1,6 +1,6 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.5.10-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.6.0-draft
 
-> 状态：v0.5.10-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.6.0-draft（v0.5.0 之后的草案）· 2026-12-20 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
@@ -8,6 +8,7 @@ AEOI 为工程计算规定一套可核对的调用契约。调用方可以从同
 
 | 要做的事 | 阅读顺序 |
 |---|---|
+| 串联计算并核验来源 | [组合计划、证据与重放](#sec-4-4) → [闭环响应算例](examples/control.design.lqr/compose.step.json) |
 | 调用一个算子 | [选择算子](#sec-10) → [准备输入](#sec-3) → [判断结果能否使用](#sec-4) → [处理错误](#sec-5) |
 | 实现一个算子 | [术语](#sec-1) → [接入清单](#sec-9-3) → [manifest](#sec-2) → [输入输出](#sec-3) → [复现](#sec-6) |
 | 接入 MCP、模型或浏览器 | [工具映射](#sec-8) → [函数调用限制](#sec-3-11) → [方法选择](#sec-3-14) → [收据](#sec-4-3) |
@@ -554,6 +555,34 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 }
 ```
 
+<a id="sec-4-4"></a>
+
+### 4.4 多步计算来源与可信度（可选扩展）
+
+`aeoi-composition/1` 组合多个 `aeoi/0.4` 调用。通过 MCP `tools/list` 发现 `aeoi_compose`（`_meta["aeoi/kind"]="composition"`）。只有提供此扩展的宿主适用本节。普通算子、单次收据和 I-3 的未核验 `lineage` 保持原语义。单独传入一个数值时，宿主无从判断它是否来自先前的调用。
+
+[计划 schema](schemas/composition.schema.json) 与 [结果 schema](schemas/composition-result.schema.json) 同时由资源 `aeoi://schemas/composition/1` 和 `aeoi://schemas/composition-result/1` 提供。计划的 `steps` 含 1–16 步。每步给出算子 id `operator`、输入模板 `arguments`，以及最多 32 条 `bindings`。下列绑定把第 0 步设计的状态反馈增益用于第 1 步的连续时间阶跃响应。
+
+```json
+{"source":0,"from":"/K","to":"/system/A","transform":"lqr_closed_loop"}
+```
+
+- CP-1 **执行顺序**。宿主 MUST 只在当前可见算子集合内执行，按顺序从 0 编号，source 只能指向已完成的步骤。拒绝前向引用、递归组合、失败调用和没有结果收据的 dry run。宿主使用本次执行的收据，计划不接收外部信封、claim 或信任开关。
+- CP-2 **字段绑定**。from 和 to 分别相对上游 result 和下游 arguments，均为非空 JSON Pointer（RFC 6901）。宿主 MUST 拒绝缺失或 null 的源、非 null 或缺失的目标，以及同一步相同或祖先与后代重叠的目标。默认 `copy` 原样传值，填完后照常校验目标输入。数组字段按实际编码寻址。
+- CP-3 **字段保护**。from 与上游 `receipt.evidence.unreliable` 任一指针相同、为其祖先或后代时，宿主 MUST 在调用下游之前阻止使用，只有 CP-4 的独立复核成功才能放行。上游本地 claim 为 unverified 且缺少保护范围时，按整个 result 受保护处理。
+- CP-4 **独立复核**。复核 MUST 由宿主实际执行并把检查、依据、精确作用域、覆盖范围和结论记入该依赖的 recheck，失败立即停止。首版仅支持 `pde_fixed_boundary`。对 pdepe 返回的 /u/data/i，按行主序确定左右端点，要求对应边界为 value、表达式为有限数值字面量且与该标量精确相等。full 仅覆盖这一标量。不能据此放行相邻点、整个解或动态表达式，原收据保持不变。
+- CP-5 **传播**。每步 MUST 保留本地信封，并以 unverified、unchecked、spot_checked、verified 从弱到强取最弱项。输入 input_claim 取各依赖 effective_claim 的最弱项，无依赖时取 verified 作为归约初值。通常依赖沿用源步骤 effective_claim。独立复核成功时只对该字段改用源步骤 input_claim，以保留更早的依赖限制。步骤 effective_claim 取输入和本地 claim 的最弱项，顶层报告末步的 effective_claim。status=ok 只表示计划执行完成，使用结果仍须看证据和警告。
+- CP-6 **闭环变换**。`lqr_closed_loop` MUST 仅把 control.design.lqr 的 /K 结合其输入 A、B 形成 A−BK，写入 control.lti.step 的 /system/A。目标为 ts=0 的 ss。参考实现不为该变换二次读取外部矩阵文件。目标 B、C、D 和时轴由调用方指定。[算例](examples/control.design.lqr/compose.step.json)取目标 B 等于原 B，外部输入作用于 u=−Kx+v，输出取第一状态。17 个采样值与独立 Riccati 解和增广矩阵指数比较。
+- CP-7 **重放**。每条依赖 MUST 记录源步骤和算子、源收据的 request 与 result 指纹、source_chain、from、to、transform、源 claim、传播结果、复核记录（无则 null）和实际赋值的 value_hash。指定 expected_result 时在传值前核对源结果指纹，指定顶层 expected_chain 时在计划完成后核对组合指纹。不匹配返回 source_mismatch 或 chain_mismatch。即使目标数值相同，不同来源仍可区分。
+
+令 H 为 `sha256:` 加上 JCS 序列化 UTF-8 字节的 SHA-256 小写十六进制值。value_hash 直接对实际传入的 JSON 值求 H。步骤 chain 对下列对象求 H，request 和 result 取本地收据指纹，evidence 取本地收据同名对象，dependencies 保持绑定顺序。顶层 chain 对 `{"format":"aeoi-composition/1","steps":[各步 chain]}` 求 H。重放校验来源和证据的一致性，不提供签名认证或误差上界。每步仍可用 R-5 单独重放。
+
+```text
+{format:"aeoi-node/1", request, result, evidence, dependencies, effective_claim}
+```
+
+失败时返回 status=error、error.code、error.step 和 detail，steps 仅保留已完成的步骤。step 等于已完成的步数，整链不匹配时等于计划长度。MCP 同时置 isError，CLI 返回非零退出码。可对比[默认阻止](examples/pde.parabolic.pdepe/compose.blocked.json)和[仅复核定值边界](examples/pde.parabolic.pdepe/compose.boundary.json)。两个例子都不改变原始 PDE 解的可信度。
+
 <a id="sec-5"></a>
 
 ## 5. 结构化错误
@@ -1088,10 +1117,10 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 
 ### 12.2 下一步
 
-[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 至 v0.5.9 已收紧抽查声明，增加套件指纹、追踪矩阵、补丁回放与逐方法执行。v0.5.10 补充配置方程病态诊断、严格抛物性检查和空间网格加密比较。下一阶段的工作如下。
+[开发路线与冻结评审条件](roadmap/v1.md)记录优先级。v0.5.7 至 v0.5.9 已收紧抽查声明，增加套件指纹、追踪矩阵、补丁回放与逐方法执行。v0.5.10 补充配置方程病态诊断、严格抛物性检查和空间网格加密比较。v0.6.0 提供可重放的字段依赖与可信度传播。下一阶段的工作如下。
 
 1. 按[错误清单](reports/error-coverage.tsv)复核例外，补非领域触发用例及缺失的数值比较规则。
-2. 定义多步计算的来源、单位与不确定度传播，建立独立绑定层套件（CF-12）。
+2. 在 §4.4 依赖记录上补充单位、量纲与不确定度传播，建立独立绑定层套件（CF-12）。
 3. 用[第二实现](conformance/impls/python_scipy/)检验第三方能否依据契约独立实现算子。数值规则覆盖率的开发下限为 30%，当前数字见[套件说明](conformance/README.md)。
 
 独立参考仍待补充。BMD 需要 BMDS 3.x 或 pybmds 的实际输出。MATLAB 对照依赖有授权的运行环境。PyO3 与 C ABI 绑定见 §8.3。

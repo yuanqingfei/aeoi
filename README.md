@@ -2,7 +2,7 @@
 
 [规范导读](spec-v0.4.md) · [算子契约索引](spec-v0.4.md#sec-10) · [规范可验证性](reports/verification.md) · [v1.0 开发路线](roadmap/v1.md)
 
-AEOI 是面向 AI Agent 的工程计算接口规范（v0.5.10-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
+AEOI 是面向 AI Agent 的工程计算接口规范（v0.6.0-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
 让 AI 做工程计算，难点不在"算出一个数"，而在于知道这个数能不能信。AEOI 的每个算子除了返回结果，还要说明：
 
@@ -66,11 +66,12 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 
 ## 安装与使用
 
-**最新正式发布是 [v0.5.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.5.0)（2026-12-16），含全部 101 个算子**（上一个是 v0.4.41，70 个算子）；当前草案 v0.5.10-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。
+**最新正式发布是 [v0.5.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.5.0)（2026-12-16），含全部 101 个算子**（上一个是 v0.4.41，70 个算子）；当前草案 v0.6.0-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。
 
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。
 - **浏览器版，不用安装**：https://yuanqingfei.me/aeoi/ 。全部算子编译成 WebAssembly 在页面里运行；可以用自己的 Gemini / OpenRouter key 对话，也可以用"直接计算"模式输入 MATLAB 语句（`inv(A)`、`[V, D] = eig(A)`、`ttest(x, 5)` 等），不经过模型。
+- **多步计算**。v0.6.0 草案可用 MCP 工具 `aeoi_compose`、CLI `aeoi-call compose` 或 WASM 函数 `compose(plan_json)` 执行同一份计划。把 [LQR → 阶跃响应](examples/control.design.lqr/compose.step.json) 的 JSON 作为参数，读取 `steps[1].envelope.result.y`，先检查顶层 `effective_claim` 和每步警告。把返回的 `chain` 放到原计划的 `expected_chain` 再执行即可核对重放。详见[规范 §4.4](spec-v0.4.md#sec-4-4)。网页对话层没有自动把分开的调用合并为计划。
 - **从源码构建**：
 
   ```
@@ -78,6 +79,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
   cargo build --release -p aeoi-mcp -p aeoi-ops
   ./target/release/aeoi-mcp                                              # MCP stdio 服务器
   ./target/release/aeoi-call linalg.matrix.inv ../examples/linalg.matrix.inv/request.ill.json   # 不经过 LLM，直接输出结果信封
+  ./target/release/aeoi-call compose ../examples/control.design.lqr/compose.step.json
   ./target/release/aeoi-call verify linalg.matrix.inv ../examples/linalg.matrix.inv/request.ill.json ../examples/linalg.matrix.inv/response.ill.json   # 重放收据
   ```
 

@@ -56,6 +56,14 @@ impl Server {
             .collect();
         let mut tools = tools;
         tools.push(Self::verify_tool());
+        tools.push(json!({
+            "name":"aeoi_compose","title":"Run a checked AEOI composition",
+            "description":"按顺序运行最多 16 步。bindings 从先前步骤（source 从 0 起）的 result 指针 from 填入 arguments 中值为 null 的 to 指针。默认阻止不可依赖字段。检查 effective_claim 和每步警告。",
+            "inputSchema":aeoi_ops::composition::schema(),
+            "outputSchema":aeoi_ops::composition::result_schema(),
+            "annotations":{"readOnlyHint":true,"idempotentHint":true,"openWorldHint":false},
+            "_meta":{"aeoi/spec":aeoi_core::SPEC,"aeoi/kind":"composition"}
+        }));
         json!({"tools": tools})
     }
 
@@ -79,6 +87,11 @@ impl Server {
 
     fn tools_call(&self, id: &Value, params: &Value) -> Value {
         let name = params["name"].as_str().unwrap_or("");
+        if name == "aeoi_compose" {
+            let v = aeoi_ops::composition::run(&self.reg, &self.host, &params["arguments"]);
+            return ok(id, json!({"content":[{"type":"text","text":v.to_string()}],
+                "structuredContent":v,"isError":v["status"]=="error"}));
+        }
         if name == VERIFY_TOOL {
             let a = &params["arguments"];
             let target = a["operator"].as_str().unwrap_or("");
@@ -124,6 +137,9 @@ impl Server {
         for s in ["common", "envelope", "error", "manifest"] {
             r.push(json!({"uri": format!("aeoi://schemas/{s}/0.3"), "name": format!("{s}.schema.json"), "mimeType": "application/schema+json"}));
         }
+        for s in ["composition", "composition-result"] {
+            r.push(json!({"uri":format!("aeoi://schemas/{s}/1"),"name":format!("{s}.schema.json"),"mimeType":"application/schema+json"}));
+        }
         json!({"resources": r})
     }
 
@@ -138,6 +154,10 @@ impl Server {
                 [id, ver, "manifest"] => self.reg.iter().find(|o| o.meta().id == *id && o.meta().version == *ver).map(|o| o.meta().manifest_resolved()),
                 _ => None,
             }
+        } else if uri == "aeoi://schemas/composition/1" {
+            Some(aeoi_ops::composition::schema())
+        } else if uri == "aeoi://schemas/composition-result/1" {
+            Some(aeoi_ops::composition::result_schema())
         } else if let Some(rest) = uri.strip_prefix("aeoi://schemas/") {
             let name = rest.split('/').next().unwrap_or("");
             if ["common", "envelope", "error", "manifest"].contains(&name) { Some(schema::doc(name).clone()) } else { None }

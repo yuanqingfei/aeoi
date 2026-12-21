@@ -1,8 +1,8 @@
 # AEOI 跨实现一致性套件（v0.5）
 
-规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.5 是套件格式的版本，规范本身已到 v0.5.10-draft。
+规范 9.4（CF-1 – CF-12）的实现。标题里的 v0.5 是套件格式的版本，规范本身已到 v0.6.0-draft。
 
-**状态（2026-12-20，规范 v0.5.10-draft）**
+**状态（2026-12-20，规范 v0.6.0-draft）**
 
 - 94 / 105 个算子（89.5%）有数值规则：
   - 控制：`lyap`、`poles_zeros`、`bode`、`step`、`convert`、`lqr`、`c2d`、`d2c`、`minreal`、`rlocus`、`lsim`（含 initial）、`nichols`、`pidtune`、`care`、`dare`、`kalman`、`dlqr`、`nyquist`、`dcgain`、`balreal`
@@ -76,9 +76,13 @@ python3 conformance/tests/test_runner_catches_mutants.py
 2. 运行 `python3 -I scripts/trace_requirements.py --write` 生成[验证覆盖报告](../reports/verification.md)和[错误触发清单](../reports/error-coverage.tsv)。生成器不会自动批准新条款。
 3. CI 的示例校验调用 `--check`。完整 Rust 一致性运行后，变异测试入口执行 `--run-report conformance-report.json`，检查套件指纹、每个预期错误是否真正触发，以及方法和用例是否逐一配对。
 
+## 组合扩展验收
+
+`python3 -I conformance/tests/test_composition.py` 通过 MCP 独立检查 §4.4。需要先构建 rust/target/release/aeoi-mcp。测试对照 SciPy 连续 Riccati 解和增广矩阵指数，用 Python 重算来源指纹，检查粗网格拦截、边界复核及重放不匹配。CI 随变异测试执行。此扩展单独验收，不计入单算子用例数。Python 第二实现目前仅提供单算子。
+
 ## 结果
 
-参考实现：`rust/target/release/aeoi-mcp`，规范 v0.5.10-draft，x86_64-linux 上 5792 通过 / 0 失败 / 386 跳过，共 6178 个用例。
+参考实现：`rust/target/release/aeoi-mcp`，规范 v0.6.0-draft，x86_64-linux 上 5792 通过 / 0 失败 / 386 跳过，共 6178 个用例。
 
 - 1734 个来自 `golden/python-control`，参考值出自 python-control、NumPy、SciPy 或 mpmath。
 - 1068 个来自 `golden/mpmath`，具体参考方法见各算子的 parity.yaml。

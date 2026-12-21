@@ -6,7 +6,7 @@ import subprocess
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 L = lambda p: json.load(open(p))
-docs = {n: L(f"schemas/{n}.schema.json") for n in ["common", "envelope", "error", "manifest"]}
+docs = {n: L(f"schemas/{n}.schema.json") for n in ["common", "envelope", "error", "manifest", "composition", "composition-result"]}
 reg = Registry()
 for s in docs.values():
     reg = reg.with_resource(s["$id"], Resource.from_contents(s))
@@ -68,6 +68,8 @@ def check(schema, inst, label):
     errs = list(Draft202012Validator(schema, registry=reg).iter_errors(inst))
     bad += bool(errs)
     print(("OK  " if not errs else "FAIL"), label, *[e.message[:150] + " @" + e.json_path for e in errs[:3]])
+for plan in sorted(glob.glob("examples/*/compose.*.json")):
+    check(docs["composition"], L(plan), plan)
 for d in sorted(glob.glob("examples/*/")):
     op = d.split("/")[1]
     check(docs["manifest"], L(d + "manifest.json"), op + " manifest")

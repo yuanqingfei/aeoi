@@ -10,6 +10,11 @@ use crate::lti::eigenvalues;
 use crate::sysalg::{lyap_bs, LyapKind};
 use nalgebra::DMatrix;
 
+/// Continuous or discrete full-state feedback with the sign convention u = -Kx + v.
+pub fn closed_loop(a: &DMatrix<f64>, b: &DMatrix<f64>, k: &DMatrix<f64>) -> DMatrix<f64> {
+    a - b * k
+}
+
 /// H = [[Ā, −G], [−Q̄, −Āᵀ]]
 pub fn hamiltonian(a: &DMatrix<f64>, g: &DMatrix<f64>, q: &DMatrix<f64>) -> DMatrix<f64> {
     let nx = a.nrows();
@@ -363,7 +368,7 @@ pub fn newton_hewer(a: &DMatrix<f64>, b: &DMatrix<f64>, q: &DMatrix<f64>, r: &DM
     let mut newton = 0;
     for _ in 0..3 {
         check()?;
-        let acl = a - b * &k;
+        let acl = closed_loop(a,b,&k);
         let wq = q - nm * &k - k.transpose() * nm.transpose() + k.transpose() * r * &k;
         let Ok((x, _)) = lyap_bs(&acl.transpose(), &symmetrize(&wq), LyapKind::Discrete) else { break };
         let x = symmetrize(&x);

@@ -1,0 +1,105 @@
+"""Independent MCP checks for the optional composition profile (section 4.4)."""
+from pathlib import Path
+import json
+import sys
+import unittest
+
+from jsonschema import Draft202012Validator
+import numpy as np
+from scipy.linalg import expm, solve_continuous_are
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "conformance"))
+from aeoi_conformance import McpClient
+import aeoi_hash as H
+
+
+def digest(obj):
+    return H.sha256_hex(H.jcs(obj).encode("utf-8"))
+
+
+def example(name):
+    return json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
+
+
+class Composition(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cli = McpClient("rust/target/release/aeoi-mcp")
+        cls.cli.request("initialize", {"protocolVersion":"2025-06-18", "capabilities":{},
+                                        "clientInfo":{"name":"composition","version":"1"}})
+        cls.cli.notify("notifications/initialized")
+        for name in ("composition", "composition-result"):
+            msg = cls.cli.request("resources/read", {"uri":f"aeoi://schemas/{name}/1"})
+            schema = json.loads(msg["result"]["contents"][0]["text"])
+            Draft202012Validator.check_schema(schema)
+            if name == "composition-result":
+                cls.validator = Draft202012Validator(schema)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.cli.close()
+
+    def call(self, plan, error=None):
+        res = self.cli.request("tools/call", {"name":"aeoi_compose","arguments":plan})["result"]
+        self.assertEqual(res["isError"], bool(error))
+        v = res["structuredContent"]
+        self.validator.validate(v)
+        if error:
+            self.assertEqual(v["error"]["code"], error)
+            return v
+        self.assertEqual(v["status"], "ok")
+        for i, node in enumerate(v["steps"]):
+            env = node["envelope"]
+            op = node["operator"]
+            schema = example(op + "/input.schema.json")
+            req = H.request_fingerprint(op, env["operator"]["version"], H.input_hash(node["arguments"], schema))
+            result = H.result_fingerprint(req, H.output_hash(env["result"]))
+            receipt = env["receipt"]
+            self.assertEqual(receipt["fingerprint"]["result"], result)
+            for edge in node["dependencies"]:
+                self.assertLess(edge["source"], i)
+                parent = v["steps"][edge["source"]]
+                self.assertEqual(edge["source_chain"], parent["chain"])
+                for key in ("request", "result"):
+                    self.assertEqual(edge["fingerprint"][key], parent["envelope"]["receipt"]["fingerprint"][key])
+            self.assertEqual(node["chain"], digest(dict(format="aeoi-node/1",request=req,result=result,
+                evidence=receipt["evidence"],dependencies=node["dependencies"],effective_claim=node["effective_claim"])))
+        self.assertEqual(v["chain"], digest(dict(format="aeoi-composition/1",steps=[n["chain"] for n in v["steps"]])))
+        return v
+
+    def test_lqr_closed_loop(self):
+        q = example("control.design.lqr/compose.step.json")
+        v = self.call(q)
+        design, response = v["steps"]
+        A, B = np.array([[0.,1.],[0.,0.]]), np.array([[0.],[1.]])
+        K = B.T @ solve_continuous_are(A, B, np.eye(2), np.eye(1))
+        np.testing.assert_allclose(design["envelope"]["result"]["K"]["data"], K[0], atol=1e-12, rtol=0)
+        acl = response["arguments"]["system"]["A"]
+        self.assertEqual(response["dependencies"][0]["value_hash"],digest(acl))
+        np.testing.assert_allclose(acl["data"], (A-B@K).ravel(), atol=1e-12, rtol=0)
+        aug = np.zeros((3,3))
+        aug[:2,:2], aug[:2,2:] = A-B@K, B
+        reference = [expm(t*aug)[0,2] for t in np.arange(17)/4]
+        np.testing.assert_allclose(response["envelope"]["result"]["y"]["value"]["data"],
+                                   reference, atol=1e-11, rtol=0)
+        q["expected_chain"] = v["chain"]
+        self.call(q)
+        q["steps"][1]["arguments"]["time"]["dt"] = 0.5
+        self.call(q, "chain_mismatch")
+
+    def test_block_and_recheck(self):
+        q = example("pde.parabolic.pdepe/compose.blocked.json")
+        self.assertEqual(len(self.call(q, "unreliable_source")["steps"]), 1)
+        q = example("pde.parabolic.pdepe/compose.boundary.json")
+        v = self.call(q)
+        self.assertEqual(v["steps"][0]["effective_claim"], "unverified")
+        edge = v["steps"][1]["dependencies"][0]
+        self.assertEqual(edge["recheck"]["coverage"], "full")
+        self.assertEqual(edge["recheck"]["scope"], "/u/data/11")
+        q["steps"][1]["bindings"][0]["from"] = "/u/data/12"
+        self.call(q, "recheck_failed")
+
+
+if __name__ == "__main__":
+    unittest.main()

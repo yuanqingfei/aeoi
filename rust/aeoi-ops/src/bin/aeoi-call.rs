@@ -3,6 +3,7 @@
 //! aeoi-call verify <operator-id|tool_name> <request.json> <envelope-or-receipt.json> [--data-root DIR]
 //!   Re-runs the request and compares with the claimed envelope's receipt (spec 4.3); exit code 0 when the
 //!   verdict is bitwise_match / tolerance_match / error_reproduced, 1 otherwise.
+//! aeoi-call compose <plan.json|-> [--data-root DIR]
 //! aeoi-call hashes <golden-dir> [--data-root DIR]
 //!   Runs every golden request under the directory and prints {"<path>": "<output_hash>" | "error:<code>"}
 //!   with sorted keys. Release CI compares this map across platforms (spec 2.1 M-7a, v0.4.9).
@@ -35,10 +36,16 @@ fn main() {
         hashes(std::path::Path::new(&args[2]), &host);
         return;
     }
+    if args.get(1).map(String::as_str) == Some("compose") && args.len()==3 {
+        let v = aeoi_ops::composition::run(&aeoi_ops::registry(), &host, &read(&args[2]));
+        println!("{}",serde_json::to_string_pretty(&v).unwrap());
+        if v["status"]=="error" { std::process::exit(1); }
+        return;
+    }
     let verify = args.get(1).map(String::as_str) == Some("verify");
     let base = if verify { 2 } else { 1 };
     if args.len() < base + 2 + verify as usize {
-        eprintln!("usage: aeoi-call <operator-id> <request.json|-> [--data-root DIR]\n       aeoi-call verify <operator-id> <request.json> <envelope.json> [--data-root DIR]");
+        eprintln!("usage: aeoi-call <operator-id> <request.json|-> [--data-root DIR]\n       aeoi-call compose <plan.json|-> [--data-root DIR]\n       aeoi-call verify <operator-id> <request.json> <envelope.json> [--data-root DIR]");
         std::process::exit(2);
     }
     let reg = aeoi_ops::registry();
