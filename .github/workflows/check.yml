@@ -2,7 +2,7 @@
 #
 #   generated   — the generated files in the repository equal what their single sources produce
 #                 (AGENTS.md rule 5: manifests and I/O schemas only from scripts/write_manifests.py;
-#                 spec-v0.4.md only from spec-src.md; roadmap/*.md and deps.mmd only from roadmap/targets.py),
+#                 both spec editions from the reviewed sources; roadmap/*.md and deps.mmd only from roadmap/targets.py),
 #                 every {{…}} include is expanded, and every example and golden request validates.
 #                 Python only, about a minute: it fails fast when someone edits a generated file by hand.
 #   conformance — the full Rust test suite, the conformance suite against the reference binary, and the
@@ -54,14 +54,14 @@ jobs:
             git diff -- roadmap | head -60
             exit 1
           fi
-      - name: spec-v0.4.md equals build of spec-src.md, no unexpanded includes
+      - name: Verify bilingual spec sources, review record and both generated editions
         run: |
-          python3 scripts/build_spec.py > /dev/null
-          n=$(grep -c '{{' spec-v0.4.md || true)
-          if [ "$n" != "0" ]; then echo "::error::spec-v0.4.md has $n unexpanded {{…}} includes"; grep -n '{{' spec-v0.4.md | head; exit 1; fi
-          if [ -n "$(git status --porcelain -- spec-v0.4.md)" ]; then
-            echo "::error::spec-v0.4.md is not the build of spec-src.md (and the files it includes). Run python3 scripts/build_spec.py and commit."
-            git diff --stat -- spec-v0.4.md; exit 1
+          python3 -I scripts/test_spec_sync.py
+          python3 scripts/build_spec.py
+          if [ -n "$(git status --porcelain -- spec-v0.4.md spec-v0.4.en.md docs/spec-sync.json)" ]; then
+            echo "::error::Rebuild both editions after bilingual review. See docs/spec-editing.md."
+            git diff --stat -- spec-v0.4.md spec-v0.4.en.md docs/spec-sync.json
+            exit 1
           fi
       - name: examples and golden requests validate against the schemas
         run: python3 scripts/validate_examples.py > /tmp/val.log || { tail -40 /tmp/val.log; exit 1; }

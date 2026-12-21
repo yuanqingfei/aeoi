@@ -1,6 +1,6 @@
 # AEOI — AI Engineering Operator Interface
 
-[规范导读](spec-v0.4.md) · [算子契约索引](spec-v0.4.md#sec-10) · [规范可验证性](reports/verification.md) · [v1.0 开发路线](roadmap/v1.md)
+[中文规范](spec-v0.4.md) · [English specification](spec-v0.4.en.md) · [算子契约索引](spec-v0.4.md#sec-10) · [规范可验证性](reports/verification.md) · [v1.0 开发路线](roadmap/v1.md)
 
 AEOI 是面向 AI Agent 的工程计算接口规范（v0.6.2-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
@@ -99,6 +99,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 
 | 路径 | 内容 |
 |---|---|
+| [English](spec-v0.4.en.md) | English core specification and operator index. Edit [both source editions together](docs/spec-editing.md). |
 | `spec-v0.4.md` | 核心协议（约定、manifest、类型、信封与收据、错误、可复现性、凭证、绑定、治理与一致性），由 `spec-src.md` 经 `scripts/build_spec.py` 生成。v0.1 – v0.3 见 tag [`v0.4.9`](https://github.com/yuanqingfei/aeoi/tree/v0.4.9) |
 | `profiles/` | 算子契约（规范第 10 章，规范性），每个算子一个文件 |
 | `docs/reference-impl.md` | 参考实现说明（结构、内核复用、绑定、评测） |

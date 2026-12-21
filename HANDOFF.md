@@ -28,6 +28,12 @@
 
 ## 最近完成
 
+### 双语核心规范与同步检查（v0.6.2 草案，协议版本不变）
+
+[中文规范](spec-v0.4.md)与[英文规范](spec-v0.4.en.md)共用章节和条款编号、105 个算子的索引、契约及示例。补充 LQR 闭环调用路径、单位与不确定度入口、测试台语言说明。修复 §7.2 容差表中断，更新精确性示例、抽样视图格式、CF-12 入口及已实现算法状态。独立 profiles 正文仍以中文维护。
+
+以后改核心规范，在同一提交中更新 `spec-src.md` 和 `spec-src.en.md`，按[双语审校流程](docs/spec-editing.md)检查语义后运行 `python3 scripts/build_spec.py --sync`。一起提交两份构建版与 `docs/spec-sync.json`。CI 检查各节摘要、条款号、规范关键词、数字、行内代码、链接与结构，并重建两版。目标清单与两种语言的统计表均由 `roadmap/targets.py` 生成。核心规范与 profiles 的 486 条要求仍按同一份追踪矩阵计数。
+
 ### 测试台中英界面（未改规范版本）
 
 本地 `aeoi-web` 与 GitHub Pages 测试台增加英文界面。语言由 `?lang=`、`localStorage`、`navigator.language` 决定，页头可切换且不丢当前对话。系统提示词有英文译本，模型默认用界面语言回答。算子信封字段未改，golden / 一致性不受影响。

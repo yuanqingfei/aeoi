@@ -3,7 +3,7 @@
 给在本仓库工作的 AI agent（Claude Code、Codex 等）的入口说明。完整流程见 [`.claude/skills/aeoi-operator-workflow/SKILL.md`](.claude/skills/aeoi-operator-workflow/SKILL.md)；本文件只列最要紧的几条。
 
 ## 这是什么
-AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程计算语义层：规范（核心协议 `spec-src.md` → `spec-v0.4.md`，算子契约 `profiles/`，参考实现说明 `docs/reference-impl.md`，历史 `CHANGELOG.md`）、Rust 参考实现（`rust/`）、golden 参考数据（`golden/`）、示例（`examples/`）和跨实现一致性套件（`conformance/`）。参考值来自 python-control / numpy / scipy / mpmath，**不是 MATLAB**。
+AEOI（AI Engineering Operator Interface Spec）是叠加在 MCP 之上的工程计算语义层：规范（核心协议 `spec-src.md` / `spec-src.en.md` → `spec-v0.4.md` / `spec-v0.4.en.md`，算子契约 `profiles/`，参考实现说明 `docs/reference-impl.md`，历史 `CHANGELOG.md`）、Rust 参考实现（`rust/`）、golden 参考数据（`golden/`）、示例（`examples/`）和跨实现一致性套件（`conformance/`）。参考值来自 python-control / numpy / scipy / mpmath，**不是 MATLAB**。
 
 ## 当前状态从哪里看
 - `CHANGELOG.md` 的最新一节（做了什么、为什么、结果数字）和规范 12.2「下一步」。
@@ -28,9 +28,9 @@ python3 scripts/write_manifests.py && git status          # 不应有意外改�
 python3 scripts/validate_examples.py; echo $?             # 0
 python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --report /tmp/c.json; echo $?
 python3 -I conformance/tests/test_runner_catches_mutants.py; echo $?
-python3 scripts/build_spec.py && grep -c '{{' spec-v0.4.md   # 0
+python3 scripts/build_spec.py && python3 -I scripts/test_spec_sync.py
 git checkout reports/parity-python-control*.json  # 测试会改写它们
 ```
 
 ## 语言
-与作者用中文交流；规范正文中文，代码注释英文。
+与作者用中文交流，代码注释英文。核心规范中英文同步维护，适用于正文、条款、示例、版本及第 10 章索引。编辑 `spec-src.md` 与 `spec-src.en.md`，按 [双语维护流程](docs/spec-editing.md) 逐节审校，再运行 `python3 scripts/build_spec.py --sync`。同一提交包含两份源稿、两份构建版及 `docs/spec-sync.json`。不要直接修改构建版或摘要文件。

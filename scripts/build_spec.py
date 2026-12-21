@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""spec-src.md → spec-v0.4.md, and a link check over the split documents (profiles/, docs/, CHANGELOG.md).
+"""Build the Chinese and English editions and check links in related documents (profiles/, docs/, CHANGELOG.md).
 {{file:path}}  inlines a file verbatim.
 {{jsonc:path}} inlines a JSON file re-indented, with numeric arrays longer than 16 elements shortened
                for readability (marked "…(+N)…"; the full content is in the file)."""
-import json, re, pathlib
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+
 root = pathlib.Path(__file__).resolve().parents[1]
 
 def compact(v, ind=0):
@@ -22,37 +27,122 @@ def compact(v, ind=0):
         return "[\n" + ",\n".join(pad + "  " + compact(x, ind + 1) for x in v) + "\n" + pad + "]"
     return json.dumps(v, ensure_ascii=False)
 
-src = (root / "spec-src.md").read_text(encoding="utf-8")
+# The two sources follow the same Markdown blocks. Prose may differ in length.
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--sync", action="store_true", help="record reviewed bilingual section changes")
+parser.add_argument("--review-unchanged", action="append", default=[], metavar="ANCHOR",
+                    help="acknowledge an editorial change requiring no change in the other language")
+args = parser.parse_args()
+if args.review_unchanged and not args.sync:
+    parser.error("--review-unchanged requires --sync")
+
+sources = {root / f"spec-v0.4{lang}.md": (root / f"spec-src{lang}.md").read_text(encoding="utf-8")
+           for lang in ("", ".en")}
+built = root / "spec-v0.4.md"
+bad = []
+
+
+def signature(line):
+    # Compare protocol tokens even when ordinary English word order differs.
+    links = re.findall(r"\]\(([^)\s]+)\)", line)
+    aliases = {"spec-v0.4.en.md": "spec-v0.4.md", "roadmap/summary.en.md": "roadmap/summary.md"}
+    return {
+        "anchors": re.findall(r'<a id="([^"]+)"></a>', line),
+        "headings": re.findall(r"^(#{1,6})(?: (\d+(?:\.\d+)*)\.?(?= ))?", line),
+        "clauses": re.findall(r"^\s*- (?:\*\*)?([A-Z]+-\d+[a-z]?)\b", line),
+        "keywords": re.findall(r"\b(?:MUST|SHOULD)(?: NOT)?\b|\bMAY\b", line),
+        "code": sorted(re.findall(r"`([^`\n]+)`", line)),
+        "numbers": sorted(re.findall(r"\d+(?:\.\d+)*", line)),
+        "links": [aliases.get(link, link) for link in links],
+        "fences": re.findall(r"^\s*(```.*|~~~.*)$", line),
+        "tables": len(re.findall(r"(?<!\\)\|", line)) if line.startswith("|") else 0,
+        "includes": re.findall(r"\{\{(.*?)\}\}", line.replace("roadmap/summary.en.md", "roadmap/summary.md")),
+    }
+
+
+def sections(text):
+    chunks = {"intro": []}
+    key = "intro"
+    for line in text.splitlines():
+        anchor = re.fullmatch(r'<a id="([^"]+)"></a>', line)
+        if anchor:
+            key = anchor[1]
+            chunks[key] = []
+        chunks[key].append(line)
+    return chunks
+
+
+def digest(lines):
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+zh, en = map(sections, sources.values())
+if list(zh) != list(en):
+    bad.append("Chinese and English section anchors or their order differ")
+lock = root / "docs/spec-sync.json"
+previous = json.loads(lock.read_text(encoding="utf-8")) if lock.exists() else {}
+current = {}
+review = set(args.review_unchanged)
+for key, left in zh.items():
+    if key not in en:
+        continue
+    right = en[key]
+    if len(left) != len(right):
+        bad.append(f"{key}: source line counts differ ({len(left)} vs {len(right)})")
+    for i, (a, b) in enumerate(zip(left, right), 1):
+        sa, sb = signature(a), signature(b)
+        mismatch = [k for k in sa if sa[k] != sb[k]]
+        if bool(a.strip()) != bool(b.strip()):
+            mismatch.append("missing text")
+        if mismatch:
+            bad.append(f"{key} +{i}: bilingual mismatch in {', '.join(mismatch)}")
+    current[key] = pair = {"zh": digest(left), "en": digest(right)}
+    old = previous.get(key)
+    if pair != old:
+        if not args.sync:
+            bad.append(f"{key}: unreviewed translation, run scripts/build_spec.py --sync after review")
+        elif old and any(pair[k] == old[k] for k in pair):
+            if key not in review:
+                bad.append(f"{key}: one edition changed. Update both or review with --review-unchanged {key}")
+            review.discard(key)
+if review:
+    bad.append(f"unused --review-unchanged: {sorted(review)}")
+if not args.sync and previous.keys() - current.keys():
+    bad.append("removed sections require a bilingual review with --sync")
+
 def sub(m):
     kind, path = m.group(1), m.group(2)
     text = (root / path).read_text(encoding="utf-8")
     return text.rstrip("\n") if kind == "file" else compact(json.loads(text))
-out = re.sub(r"\{\{(file|jsonc):([^}]+)\}\}", sub, src)
+docs = {path: re.sub(r"\{\{(file|jsonc):([^}]+)\}\}", sub, src) for path, src in sources.items()}
 # Check explicit navigation anchors and relative files before replacing the built spec.
-bad = []
-built = root / "spec-v0.4.md"
+out = docs[built]
 profiles = sorted((root / "profiles").glob("10.*.md"))
-docs = {built: out}
+
 for path in [root / "CHANGELOG.md", root / "docs/reference-impl.md",
              root / "roadmap/open-questions.md", root / "roadmap/design-notes.md",
              root / "roadmap/v1.md", *profiles]:
     docs[path] = path.read_text(encoding="utf-8")
-anchors = re.findall(r'<a id="([^"]+)"></a>', out)
-if len(set(anchors)) != len(anchors):
-    bad.append("duplicate navigation anchor")
-for section in re.findall(r"^#{2,3} (\d+(?:\.\d+)?)\.? ", out, re.M):
-    if "sec-" + section.replace(".", "-") not in anchors:
-        bad.append(f"section {section}: missing navigation anchor")
-if "{{" in out:
-    bad.append("unexpanded include")
+anchors = {}
+for path in sources:
+    text = docs[path]
+    ids = re.findall(r'<a id="([^"]+)"></a>', text)
+    anchors[path] = set(ids)
+    if len(ids) != len(anchors[path]):
+        bad.append(f"{path.name}: duplicate navigation anchor")
+    for section in re.findall(r"^#{2,3} (\d+(?:\.\d+)?)\.? ", text, re.M):
+        if "sec-" + section.replace(".", "-") not in anchors[path]:
+            bad.append(f"{path.name}: section {section} missing navigation anchor")
+    if "{{" in text:
+        bad.append(f"{path.name}: unexpanded include")
 for d, text in docs.items():
     # Short codes are local to a section. A profile is one section, even
     # when it contains several operators or internal subheadings.
-    if d == built or d in profiles:
+    if d in sources or d in profiles:
         seen, section = set(), d.stem
         for line in text.splitlines():
             heading = re.match(r"^#{2,3} (\d+(?:\.\d+)?)\.? ", line)
-            if d == built and heading:
+            if d in sources and heading:
                 section = heading[1]
             clause = re.match(r"^- (?:\*\*)?([A-Z]+-\d+[a-z]?)\b", line)
             if clause:
@@ -65,8 +155,8 @@ for d, text in docs.items():
             continue
         name, _, fragment = target.partition("#")
         dest = (d.parent / name).resolve() if name else d
-        if dest == built:
-            if fragment and fragment not in anchors:
+        if dest in sources:
+            if fragment and fragment not in anchors[dest]:
                 bad.append(f"{d.relative_to(root)}: unknown anchor {target}")
         elif dest == root / "roadmap/open-questions.md" and fragment:
             if f"### {fragment.upper()}" not in docs[dest].splitlines():
@@ -110,5 +200,8 @@ for b in bad:
     print("  error:", b)
 if bad:
     raise SystemExit(1)
-built.write_text(out, encoding="utf-8")
-print("spec-v0.4.md", len(out.splitlines()), "lines")
+if args.sync:
+    lock.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
+for path in sources:
+    path.write_text(docs[path], encoding="utf-8")
+    print(path.name, len(docs[path].splitlines()), "lines")
