@@ -9,6 +9,9 @@
 // (generativelanguage.googleapis.com / openrouter.ai), never logged.
 import init, * as W from "./pkg/aeoi_wasm.js";
 
+const t = (k, v) => (window.AEOI_I18N ? window.AEOI_I18N.t(k, v) : k);
+const uiLang = () => (window.AEOI_I18N ? window.AEOI_I18N.lang() : "zh");
+
 const KEY = { gemini: "aeoi.key.gemini", openrouter: "aeoi.key.openrouter" };
 const getKey = (p) => { try { return localStorage.getItem(KEY[p]) || ""; } catch { return ""; } };
 const setKey = (p, v) => { try { v ? localStorage.setItem(KEY[p], v) : localStorage.removeItem(KEY[p]); } catch { /* storage disabled */ } };
@@ -50,7 +53,7 @@ async function postJson(url, headers, body, maxRetries = 4, proxy = false) {
       resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body });
       text = await resp.text();
     } catch (e) {
-      if (attempt >= maxRetries) throw new Error("网络错误：" + e.message);
+      if (attempt >= maxRetries) throw new Error(t("net.error", { msg: e.message }));
       await sleep(2000 * 2 ** attempt);
       continue;
     }
@@ -60,14 +63,14 @@ async function postJson(url, headers, body, maxRetries = 4, proxy = false) {
     const msg = (j.error && (j.error.message || JSON.stringify(j.error))) || text.slice(0, 300);
     // the demo proxy refused (shared quota / burst limit): retrying would not help
     if (proxy && j.error && j.error.aeoi_proxy) {
-      const e = new Error(j.error.aeoi_proxy === "burst_limit" ? j.error.message : "演示共享额度已用完：点右上角“API key”填写你自己的 Gemini key 后继续（也可以改用 mock:demo）。");
+      const e = new Error(j.error.aeoi_proxy === "burst_limit" ? j.error.message : t("proxy.quota"));
       e.proxyQuota = j.error.aeoi_proxy !== "burst_limit";
       throw e;
     }
     const retryable = resp.status === 429 || resp.status === 408 || resp.status >= 500;
     const low = text.toLowerCase();
-    if (resp.status === 429 && (low.includes("perday") || low.includes("per-day") || low.includes("per day"))) throw new Error(`每日免费额度已用完（HTTP 429）：${msg}`);
-    if (!retryable || attempt >= maxRetries) throw new Error(`HTTP ${resp.status}：${msg}`);
+    if (resp.status === 429 && (low.includes("perday") || low.includes("per-day") || low.includes("per day"))) throw new Error(t("net.quota", { msg }));
+    if (!retryable || attempt >= maxRetries) throw new Error(t("net.http", { status: resp.status, msg }));
     let delay = 2000 * 2 ** attempt;
     for (const d of (j.error && j.error.details) || []) if (d.retryDelay) delay = Math.max(delay, parseFloat(d.retryDelay) * 1000);
     await sleep(Math.min(delay, 30000));
@@ -76,10 +79,10 @@ async function postJson(url, headers, body, maxRetries = 4, proxy = false) {
 
 async function chatOnce(sess, provider, model, history, selection) {
   if (provider === "mock") {
-    if (!sess.script.length) throw new Error("mock 脚本已用完（点“新会话”重新开始演示）");
+    if (!sess.script.length) throw new Error(t("mock.done"));
     return { ...sess.script.shift(), retries: 0 };
   }
-  const body = W.build_request(provider, model, JSON.stringify(history), selection ? JSON.stringify(selection) : undefined);
+  const body = W.build_request(provider, model, JSON.stringify(history), selection ? JSON.stringify(selection) : undefined, uiLang());
   let r;
   if (provider === "gemini") {
     const key = getKey("gemini");
@@ -91,12 +94,12 @@ async function chatOnce(sess, provider, model, history, selection) {
         throw e;
       }
     } else {
-      if (!key) throw new Error("没有 Gemini API key：点右上角“API key”填写，或改用 mock:demo。");
+      if (!key) throw new Error(t("key.missing.gemini"));
       r = await postJson(`${GEMINI}/models/${encodeURIComponent(model)}:generateContent`, { "x-goog-api-key": key }, body);
     }
   } else {
     const key = getKey("openrouter");
-    if (!key) throw new Error("没有 OpenRouter API key：点右上角“API key”填写，或改用 mock:demo。");
+    if (!key) throw new Error(t("key.missing.openrouter"));
     r = await postJson(`${OPENROUTER}/chat/completions`, { Authorization: `Bearer ${key}`, "HTTP-Referer": location.origin + location.pathname, "X-Title": "AEOI test bench (GitHub Pages)" }, body);
   }
   const parsed = JSON.parse(W.parse_response(provider, r.text));
@@ -122,7 +125,7 @@ async function runAgent(req, emit) {
   const [provider, model] = splitSpec(req.model);
   let sess = sessions.get(req.session_id);
   if (!sess || sess.model !== req.model) {
-    sess = { model: req.model, history: [], script: provider === "mock" ? JSON.parse(W.demo_script()) : [] };
+    sess = { model: req.model, history: [], script: provider === "mock" ? JSON.parse(W.demo_script(uiLang())) : [] };
     sessions.set(req.session_id, sess);
   }
   const maxSteps = Math.min(Math.max(req.max_steps || 8, 1), 20);
@@ -157,7 +160,7 @@ async function runAgent(req, emit) {
       nudges++;
       const why = resp.finish_reason || "EMPTY";
       emit({ type: "nudge", step, reason: why });
-      history.push({ role: "user", text: W.nudge_text(why) });
+      history.push({ role: "user", text: W.nudge_text(why, uiLang()) });
       continue;
     }
     history.push({ role: "assistant", text: resp.text ?? null, calls, raw: resp.raw ?? null });
@@ -194,7 +197,7 @@ async function geminiModels() {
 
 // Notice, only when the demo proxy is enabled and the visitor has no own Gemini key:
 // above the question box, and inside the "API key" dialog.
-const PROXY_NOTICE = "未设置自己的 Key 时，将使用站点提供的免费共享 Key（额度有限）。请勿输入任何敏感或机密数据；免费层的请求内容可能被 Google 用于改进模型。如需不限额使用，请设置你自己的 Key。";
+const proxyNotice = () => t("proxy.notice");
 function showProxyNotice(exhausted = false) {
   if (!viaProxy()) return;
   const ask = document.getElementById("ask");
@@ -211,13 +214,13 @@ function showProxyNotice(exhausted = false) {
     place();
     new MutationObserver(place).observe(col, { childList: true });
   }
-  if (el) el.textContent = (exhausted ? "演示共享额度已用完。" : "") + PROXY_NOTICE;
+  if (el) el.textContent = (exhausted ? t("proxy.exhausted") : "") + proxyNotice();
   const dlgNotice = document.querySelector("dialog#keys .notice");
   if (dlgNotice && !document.getElementById("proxy-notice-keys")) {
     const k = document.createElement("p");
     k.id = "proxy-notice-keys";
     k.className = "notice";
-    k.textContent = PROXY_NOTICE;
+    k.textContent = proxyNotice();
     dlgNotice.insertAdjacentElement("afterend", k);
   }
 }
@@ -227,7 +230,7 @@ function keysDialog() {
   const status = document.getElementById("keys-status");
   const show = () => {
     for (const p of ["gemini", "openrouter"]) document.getElementById("key-" + p).value = "";
-    status.textContent = "当前已保存：" + (["gemini", "openrouter"].filter(getKey).join("、") || "无");
+    status.textContent = t("keys.saved", { list: ["gemini", "openrouter"].filter(getKey).join(uiLang()==="en"?", ": "、") || t("keys.none") });
     dlg.showModal();
   };
   document.getElementById("keys-btn").addEventListener("click", show);
@@ -253,7 +256,7 @@ async function boot() {
     bootEl.remove();
     keysDialog();
     const bi = document.getElementById("build-info");
-    if (bi) bi.textContent = `WebAssembly 加载 ${(performance.now() - t0).toFixed(0)} ms · ${info.spec} · aeoi ${info.version} · 平台 ${info.platform} · ${info.tools} 个工具`;
+    if (bi) { bi.dataset.ms = String((performance.now() - t0).toFixed(0)); bi.dataset.spec = info.spec; bi.dataset.ver = info.version; bi.dataset.plat = info.platform; bi.dataset.n = String(info.tools); bi.textContent = t("build.info", { ms: bi.dataset.ms, spec: info.spec, ver: info.version, plat: info.platform, n: info.tools }); }
     const backend = {
       kind: "browser",
       async config() {
@@ -264,7 +267,7 @@ async function boot() {
         return {
           models, default_model: hasG ? "gemini:gemini-3.1-flash-lite" : hasO ? BASE_MODELS[4] : "mock:demo", max_steps: 8,
           providers: [{ provider: "mock", configured: true }, { provider: "gemini", configured: hasG }, { provider: "openrouter", configured: hasO }],
-          spec: info.spec, tools: toolList, system_prompt: W.system_prompt(), note: "浏览器内运行（WebAssembly）",
+          spec: info.spec, tools: toolList, system_prompt: W.system_prompt(uiLang()), note: t("cfg.note.browser"),
         };
       },
       tools: async () => toolList,
@@ -277,8 +280,16 @@ async function boot() {
     window.__aeoiBackend.res(backend);
   } catch (e) {
     bootEl.className = "boot err";
-    bootEl.textContent = "WebAssembly 加载失败：" + (e.message || e);
+    bootEl.textContent = t("boot.fail", { msg: e.message || e });
     window.__aeoiBackend.rej(e);
   }
 }
 boot();
+
+window.AEOI_REFRESH_PROXY = () => {
+  showProxyNotice();
+  const bi = document.getElementById("build-info");
+  if (bi && bi.dataset.n) bi.textContent = t("build.info", { ms: bi.dataset.ms, spec: bi.dataset.spec, ver: bi.dataset.ver, plat: bi.dataset.plat, n: bi.dataset.n });
+  const k = document.getElementById("proxy-notice-keys");
+  if (k) k.textContent = proxyNotice();
+};

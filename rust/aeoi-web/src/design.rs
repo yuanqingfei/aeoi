@@ -164,6 +164,7 @@ pub fn submit_tool(task: &Value) -> ToolDef {
     ToolDef {
         name: SUBMIT.into(),
         operator_id: "aeoi-eval.submit_design".into(),
+        title: "Submit design".into(),
         description: "提交最终设计（只能调用一次，调用后评测结束）。answer 中按题目要求给出全部字段的数值。".into(),
         json_schema: js,
         gemini_schema: g,

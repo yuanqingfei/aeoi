@@ -295,7 +295,10 @@ impl MockProvider {
     /// a lossless patch), the corrected call, a step + bode call, then a final answer. Lets the UI be
     /// exercised without any API key.
     pub fn demo() -> MockProvider {
-        let mut m = MockProvider::new(aeoi_bridge::llm::demo_script());
+        Self::demo_for("zh")
+    }
+    pub fn demo_for(lang: &str) -> MockProvider {
+        let mut m = MockProvider::new(aeoi_bridge::llm::demo_script_for(lang));
         m.label = "demo".into();
         m
     }
@@ -434,11 +437,16 @@ pub fn split_spec(spec: &str) -> (String, String) {
 }
 
 pub fn make(spec: &str) -> Result<Box<dyn Provider>, String> {
+    make_for(spec, "zh")
+}
+
+/// Like [`make`], with the UI language used for the offline `mock:demo` script.
+pub fn make_for(spec: &str, lang: &str) -> Result<Box<dyn Provider>, String> {
     let (p, m) = split_spec(spec);
     match p.as_str() {
         "gemini" => Ok(Box::new(Gemini::from_env(&m)?)),
         "mock" => match m.as_str() {
-            "demo" => Ok(Box::new(MockProvider::demo())),
+            "demo" => Ok(Box::new(MockProvider::demo_for(lang))),
             "design" => Ok(Box::new(DesignMock)),
             "script" => {
                 let path = std::env::var("AEOI_MOCK_SCRIPT").map_err(|_| "mock:script 需要环境变量 AEOI_MOCK_SCRIPT 或 --mock-script <文件>".to_string())?;

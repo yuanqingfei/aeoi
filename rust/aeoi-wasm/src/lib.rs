@@ -29,8 +29,8 @@ pub fn info() -> String {
 }
 
 #[wasm_bindgen]
-pub fn system_prompt() -> String {
-    aeoi_bridge::SYSTEM_PROMPT.to_string()
+pub fn system_prompt(lang: Option<String>) -> String {
+    aeoi_bridge::system_prompt_for(aeoi_bridge::ui_lang(lang.as_deref())).to_string()
 }
 
 /// Tool declarations, same shape as `aeoi-web`'s `GET /api/tools`.
@@ -40,7 +40,7 @@ pub fn tools() -> String {
         Value::Array(
             b.tools
                 .iter()
-                .map(|t| json!({"name": t.name, "operator_id": t.operator_id, "description": t.description, "json_schema": t.json_schema, "gemini_schema": t.gemini_schema, "lossy_mappings": t.losses.iter().map(|l| json!({"path": l.path, "what": l.what})).collect::<Vec<_>>()}))
+                .map(|t| json!({"name": t.name, "operator_id": t.operator_id, "description": t.description, "title": t.title, "json_schema": t.json_schema, "gemini_schema": t.gemini_schema, "lossy_mappings": t.losses.iter().map(|l| json!({"path": l.path, "what": l.what})).collect::<Vec<_>>()}))
                 .collect(),
         )
         .to_string()
@@ -52,9 +52,9 @@ pub fn tools() -> String {
 /// `provider` = `gemini` or any OpenAI-compatible name.
 /// `selection_json` (optional, from `select_tools`): declare only those tool groups plus `aeoi_load_tools`.
 #[wasm_bindgen]
-pub fn build_request(provider: &str, model: &str, history_json: &str, selection_json: Option<String>) -> Result<String, JsError> {
+pub fn build_request(provider: &str, model: &str, history_json: &str, selection_json: Option<String>, lang: Option<String>) -> Result<String, JsError> {
     let h = history(history_json)?;
-    let sys = aeoi_bridge::SYSTEM_PROMPT;
+    let sys = aeoi_bridge::system_prompt_for(aeoi_bridge::ui_lang(lang.as_deref()));
     let sel: select::Selection = match selection_json {
         Some(s) => serde_json::from_str(&s).map_err(|e| JsError::new(&format!("selection: {e}")))?,
         None => select::Selection::everything(),
@@ -167,12 +167,12 @@ pub fn verify(id: &str, request_json: &str, envelope_json: &str) -> Result<Strin
 }
 
 #[wasm_bindgen]
-pub fn nudge_text(why: &str) -> String {
-    llm::nudge_text(why)
+pub fn nudge_text(why: &str, lang: Option<String>) -> String {
+    llm::nudge_text_for(why, aeoi_bridge::ui_lang(lang.as_deref()))
 }
 
 /// The `mock:demo` script (array of neutral `ChatResponse`).
 #[wasm_bindgen]
-pub fn demo_script() -> String {
-    serde_json::to_string(&llm::demo_script()).unwrap()
+pub fn demo_script(lang: Option<String>) -> String {
+    serde_json::to_string(&llm::demo_script_for(aeoi_bridge::ui_lang(lang.as_deref()))).unwrap()
 }

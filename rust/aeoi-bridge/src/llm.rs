@@ -51,15 +51,30 @@ impl Msg {
 
 /// Marker of harness-generated user turns (nudges); they never count as the user's own words.
 pub const NUDGE_PREFIX: &str = "（系统提示）";
+/// English counterpart of [`NUDGE_PREFIX`].
+pub const NUDGE_PREFIX_EN: &str = "(system note)";
+
+fn is_nudge(text: &str) -> bool {
+    text.starts_with(NUDGE_PREFIX) || text.starts_with(NUDGE_PREFIX_EN)
+}
 
 /// Corrective user turn after an empty model turn (e.g. Gemini `MALFORMED_FUNCTION_CALL`).
 pub fn nudge_text(why: &str) -> String {
-    format!("{NUDGE_PREFIX}上一轮没有产生有效输出（{why}）。如果要调用工具，请严格按该工具的 parameters 构造参数：矩阵写成 {{\"dtype\":\"f64\",\"shape\":[行,列],\"data\":[...]}}，必填字段齐全；如果缺少必要信息，请直接用中文向用户提问。")
+    nudge_text_for(why, "zh")
+}
+
+/// Same as [`nudge_text`], in the UI language (`en` or `zh`).
+pub fn nudge_text_for(why: &str, lang: &str) -> String {
+    if lang.eq_ignore_ascii_case("en") {
+        format!("{NUDGE_PREFIX_EN} The previous turn produced no valid output ({why}). To call a tool, build the arguments strictly from that tool's parameters: write matrices as {{\"dtype\":\"f64\",\"shape\":[rows,cols],\"data\":[...]}}, with every required field present. If required information is missing, ask the user in English.")
+    } else {
+        format!("{NUDGE_PREFIX}上一轮没有产生有效输出（{why}）。如果要调用工具，请严格按该工具的 parameters 构造参数：矩阵写成 {{\"dtype\":\"f64\",\"shape\":[行,列],\"data\":[...]}}，必填字段齐全；如果缺少必要信息，请直接用中文向用户提问。")
+    }
 }
 
 /// Everything the user actually said in this conversation (for the F-5 grounding check).
 pub fn user_text(history: &[Msg]) -> String {
-    history.iter().filter_map(|m| if let Msg::User { text } = m { (!text.starts_with(NUDGE_PREFIX)).then_some(text.as_str()) } else { None }).collect::<Vec<_>>().join("\n")
+    history.iter().filter_map(|m| if let Msg::User { text } = m { (!is_nudge(text)).then_some(text.as_str()) } else { None }).collect::<Vec<_>>().join("\n")
 }
 
 // ---------------------------------------------------------------- Gemini
@@ -211,7 +226,17 @@ pub fn mock_text(t: &str) -> ChatResponse {
 /// Offline demo script (`mock:demo`): a bad first call (nested-array matrix → schema error with
 /// a lossless patch), the corrected call, a step + bode call, then a final answer.
 pub fn demo_script() -> Vec<ChatResponse> {
+    demo_script_for("zh")
+}
+
+/// Offline demo script in the UI language. Tool calls are identical; only the final text differs.
+pub fn demo_script_for(lang: &str) -> Vec<ChatResponse> {
         let sys = json!({"kind": "tf", "num": [4.0], "den": [1.0, 1.2, 4.0], "ts": 0.0});
+        let text = if lang.eq_ignore_ascii_case("en") {
+            "(Offline demo; no real model was called)\n- LQR gain **K = [1, 1.732]**\n- G(s)=4/(s²+1.2s+4): overshoot **37.2%**, peak time 1.65 s, settling time 5.62 s\n- The Bode plot is in the trace panel on the right."
+        } else {
+            "（离线演示，未调用真实模型）\n- LQR 增益 **K = [1, 1.732]**\n- G(s)=4/(s²+1.2s+4)：超调 **37.2%**，峰值时间 1.65 s，调节时间 5.62 s\n- Bode 图见右侧轨迹面板。"
+        };
         vec![
             mock_calls(vec![("control_design_lqr", json!({"A": [[0, 1], [0, 0]], "B": [[0], [1]], "Q": [[1, 0], [0, 1]], "R": [[1]]}))]),
             mock_calls(vec![("control_design_lqr", json!({"A": {"dtype": "f64", "shape": [2, 2], "data": [0, 1, 0, 0]}, "B": {"dtype": "f64", "shape": [2, 1], "data": [0, 1]}, "Q": {"dtype": "f64", "shape": [2, 2], "data": [1, 0, 0, 1]}, "R": {"dtype": "f64", "shape": [1, 1], "data": [1]}}))]),
@@ -219,7 +244,7 @@ pub fn demo_script() -> Vec<ChatResponse> {
                 ("control_lti_step", json!({"system": sys, "time": {"mode": "uniform", "t_final": 10, "dt": 0.01, "unit": "s"}, "step_info": {"enabled": true}})),
                 ("control_lti_bode", json!({"system": sys, "frequency": {"mode": "logspace", "min": 0.1, "max": 100, "n": 200, "unit": "rad/s"}})),
             ]),
-            mock_text("（离线演示，未调用真实模型）\n- LQR 增益 **K = [1, 1.732]**\n- G(s)=4/(s²+1.2s+4)：超调 **37.2%**，峰值时间 1.65 s，调节时间 5.62 s\n- Bode 图见右侧轨迹面板。"),
+            mock_text(text),
         ]
 }
 
@@ -244,5 +269,10 @@ mod tests {
         let back = serde_json::to_value(&h).unwrap();
         assert_eq!(back[0], json!({"role": "user", "text": "q"}));
         assert_eq!(demo_script().len(), 4);
+        assert_eq!(demo_script_for("en").len(), 4);
+        assert!(nudge_text_for("EMPTY", "en").starts_with(NUDGE_PREFIX_EN));
+        assert_eq!(crate::system_prompt_for("en"), crate::SYSTEM_PROMPT_EN);
+        assert_eq!(crate::ui_lang(Some("en-US")), "en");
+        assert_eq!(crate::ui_lang(None), "zh");
     }
 }
