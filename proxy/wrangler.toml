@@ -19,7 +19,7 @@ MAX_OUTPUT_TOKENS = "8192"
 
 [[kv_namespaces]]
 binding = "QUOTA"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "388ea63af62e4698917b3f16f7af4c75"
 
 [observability]
 enabled = false

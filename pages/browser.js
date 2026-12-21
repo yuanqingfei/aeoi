@@ -18,7 +18,7 @@ const GEMINI = "https://generativelanguage.googleapis.com/v1beta";
 // Worker is deployed, set this to its URL (no trailing slash), e.g.
 // "https://aeoi-gemini-proxy.<subdomain>.workers.dev"; visitors without a Gemini key then use
 // the shared, rate-limited demo quota, and a visitor's own key always goes directly to Google.
-const PROXY_URL = "";
+const PROXY_URL = "https://aeoi-gemini-proxy.yuanqingfei.workers.dev";
 const proxyOn = () => !!PROXY_URL;
 const viaProxy = () => proxyOn() && !getKey("gemini");
 const OPENROUTER = "https://openrouter.ai/api/v1";
