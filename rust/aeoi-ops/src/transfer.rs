@@ -120,7 +120,20 @@ pub fn convert(
     let z = physical(target, args, to, true)?;
     let factor = scale(&a, &z)?;
     rescale(v, factor)?;
-    Ok(Some(
-        json!({"kind":"scale","source":a,"target":z,"factor":factor}),
-    ))
+    let mut record = json!({"kind":"scale","source":a,"target":z,"factor":factor});
+    // Only propagate the bound quantity. A downstream estimator needs its own error model.
+    if from == "/bmd" && src["operator"] == "stats.doseresponse.bmd" {
+        let mut bounds = src["envelope"]["trust"]["uncertainty"]["statistical"].clone();
+        if bounds["status"] == "estimated" {
+            for side in ["lower", "upper"] {
+                if bounds[side].is_number() {
+                    rescale(&mut bounds[side], factor)?;
+                }
+            }
+            bounds["unit"] = z;
+            bounds["scope"] = json!(to);
+            record["input_statistical"] = bounds;
+        }
+    }
+    Ok(Some(record))
 }

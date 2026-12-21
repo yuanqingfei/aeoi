@@ -599,6 +599,21 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 失败时返回 status=error、error.code、error.step 和 detail，steps 仅保留已完成的步骤。step 等于已完成的步数，整链不匹配时等于计划长度。MCP 同时置 isError，CLI 返回非零退出码。可对比[默认阻止](examples/pde.parabolic.pdepe/compose.blocked.json)和[仅复核定值边界](examples/pde.parabolic.pdepe/compose.boundary.json)。两个例子都不改变原始 PDE 解的可信度。
 
+<a id="sec-4-5"></a>
+
+### 4.5 不确定度的来源和范围
+
+- UN-1 **分类**。BMD 0.8.0、PDEPE 0.9.0、LQR 0.6.0、step 0.4.0 的成功调用 MUST 在 trust.uncertainty 和 receipt.evidence.uncertainty 给出相同的五类记录，含下表全部键。estimated 表示给出估计，diagnostic 表示诊断量，二者均含 method 和相对 result 的 scope。not_estimated 给出 reason，其含义是没有估计，不能读成零。原始 error_estimate 和后置条件仍保留，诊断值不能改变 E-13 的字段保护。五类记录不能直接求和。
+- UN-2 **统计界换算**。显式单位的组合计划按比例复制 /bmd 时，若有 profile 界，unit_transfer.input_statistical MUST 按同一正系数换算存在的上下界，保留原模型、单侧置信水平和缺失界，scope 改为目标输入路径。下游结果自己的不确定度仍来自该次求解。其他非线性依赖只保留来源证据，不从上游估计推导下游误差界。
+
+| 类别 | 报告范围与限制 |
+|---|---|
+| numerical（数值） | LQR 的一阶估计仅针对 S 在输入坐标系中的 Frobenius 范数，不能套到 K。step 的 y 绝对误差为启发式估计，混合单位时无统一绝对尺度。 |
+| discretization（离散化） | PDEPE 的时间、空间加密差分别报告，单位同 u，不作为误差上界。step 的时间网格诊断针对 info 时间指标，单位为 s。 |
+| measurement（测量） | 四算子均没有仪器校准或测量噪声模型，报告 not_estimated。样本标准差包含其他变异来源。 |
+| statistical（统计） | BMD 的条件 profile likelihood 界分别为单侧界，保留模型名和置信水平，不把两个 95% 单侧界称为 95% 双侧区间。 |
+| model（模型） | 至少两个通过 LOF 且拟合成功的模型有有限 BMD 时，报告这些候选值的个数和范围。它说明选择敏感性，没有概率解释。 |
+
 <a id="sec-5"></a>
 
 ## 5. 结构化错误

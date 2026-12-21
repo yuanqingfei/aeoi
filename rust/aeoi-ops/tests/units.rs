@@ -131,3 +131,49 @@ fn grid_time_and_closed_loop_basis() {
     q["steps"][1]["bindings"][0]["from"] = json!("/x/1");
     assert_eq!(compose(&q)["error"]["code"], "unit_mismatch");
 }
+
+#[test]
+fn independent_uncertainty_categories() {
+    for id in [
+        "stats.doseresponse.bmd",
+        "pde.parabolic.pdepe",
+        "control.design.lqr",
+        "control.lti.step",
+    ] {
+        let e = invoke(id, &example(id, "request.units.json"));
+        let u = &e["trust"]["uncertainty"];
+        assert_eq!(u, &e["receipt"]["evidence"]["uncertainty"]);
+        assert_eq!(u.as_object().unwrap().len(), 5);
+        assert_eq!(u["measurement"]["status"], "not_estimated");
+        let r = &e["result"];
+        match id {
+            "stats.doseresponse.bmd" => {
+                assert_eq!(u["statistical"]["lower"], r["bmdl"]);
+                assert_eq!(u["statistical"]["upper"], r["bmdu"]);
+                assert_eq!(u["statistical"]["unit"], "mg/kg");
+                assert_eq!(u["statistical"]["sidedness"], "one_sided_each");
+            }
+            "pde.parabolic.pdepe" => {
+                assert_eq!(u["discretization"]["unit"], "1");
+                assert_eq!(u["discretization"]["space_abs"], r["space_error_estimate"]);
+                assert_eq!(u["discretization"]["time_abs"], r["time_error_estimate"]);
+            }
+            "control.design.lqr" => assert_eq!(u["numerical"]["scope"], "/S"),
+            _ => assert_eq!(u["numerical"]["status"], "not_estimated"),
+        }
+    }
+}
+#[test]
+fn profile_limits_follow_the_bound_input_only() {
+    let v = compose(&example("stats.doseresponse.bmd", "compose.units.json"));
+    let a = &v["steps"][0]["envelope"]["result"];
+    let b = &v["steps"][1];
+    let bounds = &b["dependencies"][0]["unit_transfer"]["input_statistical"];
+    assert_eq!(bounds["unit"], "ug/kg");
+    assert_eq!(bounds["scope"], "/dose/1");
+    assert_eq!(bounds["confidence_level"], a["confidence_level"]);
+    for (side, field) in [("lower", "bmdl"), ("upper", "bmdu")] {
+        assert_eq!(bounds[side], a[field].as_f64().unwrap() * 1000.);
+        assert_ne!(bounds[side], b["envelope"]["result"][field]);
+    }
+}

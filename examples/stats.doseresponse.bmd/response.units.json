@@ -297,6 +297,41 @@
       "method": "normal constant-variance MLE (restricted BMDS models) + LOF χ² + AIC + profile-likelihood BMDL/BMDU",
       "kernel": "kernels::bmd (lsq kernel)",
       "aic_counts_all_parameters": true
+    },
+    "uncertainty": {
+      "numerical": {
+        "status": "not_estimated",
+        "reason": "未单独估计求解或舍入误差。"
+      },
+      "discretization": {
+        "status": "not_estimated",
+        "reason": "没有独立的离散化误差估计。"
+      },
+      "measurement": {
+        "status": "not_estimated",
+        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+      },
+      "statistical": {
+        "status": "estimated",
+        "scope": "/bmd",
+        "unit": "mg/kg",
+        "method": "profile_likelihood",
+        "sidedness": "one_sided_each",
+        "model": "Hill",
+        "confidence_level": 0.95,
+        "lower": 0.25084497255974536,
+        "upper": 0.32249909658063153
+      },
+      "model": {
+        "status": "diagnostic",
+        "scope": "/bmd",
+        "unit": "mg/kg",
+        "method": "lof_passing_bmd_range",
+        "count": 2,
+        "min": 0.2512712081958227,
+        "max": 0.2857142857142849,
+        "basis": "通过 LOF 且有有限 BMD 的候选模型范围，不含概率解释。"
+      }
     }
   },
   "receipt": {
@@ -355,6 +390,41 @@
       "accuracy_grade": "B",
       "tolerance_class": "T2",
       "credentials": null,
+      "uncertainty": {
+        "numerical": {
+          "status": "not_estimated",
+          "reason": "未单独估计求解或舍入误差。"
+        },
+        "discretization": {
+          "status": "not_estimated",
+          "reason": "没有独立的离散化误差估计。"
+        },
+        "measurement": {
+          "status": "not_estimated",
+          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        },
+        "statistical": {
+          "status": "estimated",
+          "scope": "/bmd",
+          "unit": "mg/kg",
+          "method": "profile_likelihood",
+          "sidedness": "one_sided_each",
+          "model": "Hill",
+          "confidence_level": 0.95,
+          "lower": 0.25084497255974536,
+          "upper": 0.32249909658063153
+        },
+        "model": {
+          "status": "diagnostic",
+          "scope": "/bmd",
+          "unit": "mg/kg",
+          "method": "lof_passing_bmd_range",
+          "count": 2,
+          "min": 0.2512712081958227,
+          "max": 0.2857142857142849,
+          "basis": "通过 LOF 且有有限 BMD 的候选模型范围，不含概率解释。"
+        }
+      },
       "coverage": {
         "bmd_found": "full",
         "lof_pass": "full",
@@ -400,6 +470,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 9.635246
+    "wall_ms": 6.670278
   }
 }

@@ -131,6 +131,33 @@
       "space_steps": 63,
       "spatial_nodes": 11,
       "refined_steps": 63
+    },
+    "uncertainty": {
+      "numerical": {
+        "status": "not_estimated",
+        "reason": "未单独估计求解或舍入误差。"
+      },
+      "discretization": {
+        "status": "diagnostic",
+        "scope": "/u",
+        "unit": "unknown",
+        "method": "mesh_and_time_refinement",
+        "time_abs": 1.345094897908794e-6,
+        "space_abs": 0.0022712206491238285,
+        "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
+      },
+      "measurement": {
+        "status": "not_estimated",
+        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+      },
+      "statistical": {
+        "status": "not_estimated",
+        "reason": "没有可报告的统计区间。"
+      },
+      "model": {
+        "status": "not_estimated",
+        "reason": "没有独立的模型偏差或候选模型差异估计。"
+      }
     }
   },
   "receipt": {
@@ -176,6 +203,33 @@
       "accuracy_grade": "B",
       "tolerance_class": "T4",
       "credentials": null,
+      "uncertainty": {
+        "numerical": {
+          "status": "not_estimated",
+          "reason": "未单独估计求解或舍入误差。"
+        },
+        "discretization": {
+          "status": "diagnostic",
+          "scope": "/u",
+          "unit": "unknown",
+          "method": "mesh_and_time_refinement",
+          "time_abs": 1.345094897908794e-6,
+          "space_abs": 0.0022712206491238285,
+          "basis": "时间容差缩小十倍。空间比较在同一收紧容差下二分各区间，取共有节点最大差。均为采样差，不能保证误差上界。"
+        },
+        "measurement": {
+          "status": "not_estimated",
+          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        },
+        "statistical": {
+          "status": "not_estimated",
+          "reason": "没有可报告的统计区间。"
+        },
+        "model": {
+          "status": "not_estimated",
+          "reason": "没有独立的模型偏差或候选模型差异估计。"
+        }
+      },
       "coverage": {
         "initial_consistent": "full",
         "time_consistent": "sampled",
@@ -252,6 +306,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 2.2588489999999997
+    "wall_ms": 1.834711
   }
 }

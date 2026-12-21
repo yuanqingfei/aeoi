@@ -229,6 +229,9 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
     });
     // spec 4.3 / A-1: only approximation operators set trust.approximation. Omitting the key
     // keeps every existing operator's receipt byte-for-byte unchanged.
+    if let Some(u) = trust.get("uncertainty") {
+        evidence["uncertainty"] = u.clone();
+    }
     if let Some(a) = trust.get("approximation").filter(|v| !v.is_null()) {
         evidence["approximation"] = a.clone();
     }

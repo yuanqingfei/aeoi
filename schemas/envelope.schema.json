@@ -267,6 +267,9 @@
             "null"
           ],
           "format": "uri"
+        },
+        "uncertainty": {
+          "$ref": "#/$defs/Uncertainty"
         }
       }
     },
@@ -520,6 +523,9 @@
               "items": {
                 "type": "string"
               }
+            },
+            "uncertainty": {
+              "$ref": "#/$defs/Uncertainty"
             }
           }
         },
@@ -591,6 +597,80 @@
           },
           "additionalProperties": false
         }
+      }
+    },
+    "Uncertainty": {
+      "type": "object",
+      "required": [
+        "numerical",
+        "discretization",
+        "measurement",
+        "statistical",
+        "model"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "numerical": {
+          "$ref": "#/$defs/UncertaintyItem"
+        },
+        "discretization": {
+          "$ref": "#/$defs/UncertaintyItem"
+        },
+        "measurement": {
+          "$ref": "#/$defs/UncertaintyItem"
+        },
+        "statistical": {
+          "$ref": "#/$defs/UncertaintyItem"
+        },
+        "model": {
+          "$ref": "#/$defs/UncertaintyItem"
+        }
+      }
+    },
+    "UncertaintyItem": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_estimated",
+            "estimated",
+            "diagnostic"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "not_estimated"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      },
+      "else": {
+        "required": [
+          "scope",
+          "method"
+        ]
       }
     }
   }

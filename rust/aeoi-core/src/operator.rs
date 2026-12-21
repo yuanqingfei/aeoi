@@ -237,14 +237,15 @@ impl<T: Operator> DynOperator for T {
             });
         }
         // 6. execute
-        let out = match catch_unwind(AssertUnwindSafe(|| self.execute(input, &ctx))) {
+        let mut out = match catch_unwind(AssertUnwindSafe(|| self.execute(input, &ctx))) {
             Ok(Ok(o)) => o,
             Ok(Err(e)) => return error_envelope(m, &request_id, &e, &warnings, t0),
             Err(_) => return error_envelope(m, &request_id, &panic_err(), &warnings, t0),
         };
         warnings.extend(out.warnings);
         let mut result = out.result;
-        crate::units::annotate(&m.id,args,&mut result);
+        crate::units::annotate(&m.id, args, &mut result);
+        crate::uncertainty::describe(&m.id, &result, &mut out.trust);
         let output_hash = hash_value(&canonicalize_for_hash(&result, host));
         // spec 4.3 receipt + E-11 (no evidence, no success claim): may append W.EVIDENCE.POSTCONDITION_FAILED
         // MS-7: method_selection only when the request carried a method_policy (otherwise byte-identical to v0.3).

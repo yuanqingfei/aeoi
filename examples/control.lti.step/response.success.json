@@ -152,6 +152,36 @@
       },
       "dt": 0.01,
       "t_end": 10.0
+    },
+    "uncertainty": {
+      "numerical": {
+        "status": "estimated",
+        "scope": "/y",
+        "unit": "1",
+        "method": "heuristic",
+        "absolute": 1.525102307752513e-13,
+        "basis": "启发式：max(N·u, 终点一致性偏差) × max|y|；expm 后向误差 ≤ u（Higham 2005）。非严格上界"
+      },
+      "discretization": {
+        "status": "diagnostic",
+        "scope": "/info",
+        "unit": "s",
+        "method": "time_grid",
+        "time_metrics_abs": 0.01,
+        "basis": "指标按网格点定义（首个越过阈值的网格点，不插值），相对连续时间真值误差 ≤ dt"
+      },
+      "measurement": {
+        "status": "not_estimated",
+        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+      },
+      "statistical": {
+        "status": "not_estimated",
+        "reason": "没有可报告的统计区间。"
+      },
+      "model": {
+        "status": "not_estimated",
+        "reason": "没有独立的模型偏差或候选模型差异估计。"
+      }
     }
   },
   "receipt": {
@@ -205,7 +235,37 @@
       "convergence": null,
       "accuracy_grade": "B",
       "tolerance_class": "T2",
-      "credentials": null
+      "credentials": null,
+      "uncertainty": {
+        "numerical": {
+          "status": "estimated",
+          "scope": "/y",
+          "unit": "1",
+          "method": "heuristic",
+          "absolute": 1.525102307752513e-13,
+          "basis": "启发式：max(N·u, 终点一致性偏差) × max|y|；expm 后向误差 ≤ u（Higham 2005）。非严格上界"
+        },
+        "discretization": {
+          "status": "diagnostic",
+          "scope": "/info",
+          "unit": "s",
+          "method": "time_grid",
+          "time_metrics_abs": 0.01,
+          "basis": "指标按网格点定义（首个越过阈值的网格点，不插值），相对连续时间真值误差 ≤ dt"
+        },
+        "measurement": {
+          "status": "not_estimated",
+          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        },
+        "statistical": {
+          "status": "not_estimated",
+          "reason": "没有可报告的统计区间。"
+        },
+        "model": {
+          "status": "not_estimated",
+          "reason": "没有独立的模型偏差或候选模型差异估计。"
+        }
+      }
     },
     "fingerprint": {
       "request": "sha256:15c80e8ae90522d4d061d6c1b3e72beb56a102c90aab64bca0d415d1b64d938e",
@@ -245,6 +305,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.783615
+    "wall_ms": 0.44804000000000005
   }
 }

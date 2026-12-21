@@ -205,6 +205,32 @@
       },
       "dt": 0.25,
       "t_end": 4.0
+    },
+    "uncertainty": {
+      "numerical": {
+        "status": "not_estimated",
+        "reason": "混合单位的通道没有统一的绝对误差尺度。"
+      },
+      "discretization": {
+        "status": "diagnostic",
+        "scope": "/info",
+        "unit": "s",
+        "method": "time_grid",
+        "time_metrics_abs": 0.25,
+        "basis": "指标按网格点定义（首个越过阈值的网格点，不插值），相对连续时间真值误差 ≤ dt"
+      },
+      "measurement": {
+        "status": "not_estimated",
+        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+      },
+      "statistical": {
+        "status": "not_estimated",
+        "reason": "没有可报告的统计区间。"
+      },
+      "model": {
+        "status": "not_estimated",
+        "reason": "没有独立的模型偏差或候选模型差异估计。"
+      }
     }
   },
   "receipt": {
@@ -258,7 +284,33 @@
       "convergence": null,
       "accuracy_grade": "B",
       "tolerance_class": "T2",
-      "credentials": null
+      "credentials": null,
+      "uncertainty": {
+        "numerical": {
+          "status": "not_estimated",
+          "reason": "混合单位的通道没有统一的绝对误差尺度。"
+        },
+        "discretization": {
+          "status": "diagnostic",
+          "scope": "/info",
+          "unit": "s",
+          "method": "time_grid",
+          "time_metrics_abs": 0.25,
+          "basis": "指标按网格点定义（首个越过阈值的网格点，不插值），相对连续时间真值误差 ≤ dt"
+        },
+        "measurement": {
+          "status": "not_estimated",
+          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        },
+        "statistical": {
+          "status": "not_estimated",
+          "reason": "没有可报告的统计区间。"
+        },
+        "model": {
+          "status": "not_estimated",
+          "reason": "没有独立的模型偏差或候选模型差异估计。"
+        }
+      }
     },
     "fingerprint": {
       "request": "sha256:bd34e12a76c4c5eafaf2b40a6bfd98b4cd4b96cbce6b9afdc354f413feff59a5",
@@ -314,6 +366,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.495894
+    "wall_ms": 0.510005
   }
 }

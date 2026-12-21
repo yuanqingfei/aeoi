@@ -96,7 +96,33 @@
       "residual_small": true
     },
     "accuracy_grade": "B",
-    "credentials": null
+    "credentials": null,
+    "uncertainty": {
+      "numerical": {
+        "status": "estimated",
+        "scope": "/S",
+        "method": "first_order",
+        "relative": 2.875300063516657e-16,
+        "coordinate_frobenius": 1.1909882822008556e-15,
+        "basis": "一阶后验估计：Newton 修正量 ‖δS‖_F ≈ ‖Res‖_F / σ_min(I⊗A_clᵀ + A_clᵀ⊗I) + u‖S‖_F（Res 在 Newton–Kleinman 修正后用补偿算术计算，否则为 f64 残差），忽略二次项；非严格上界"
+      },
+      "discretization": {
+        "status": "not_estimated",
+        "reason": "没有独立的离散化误差估计。"
+      },
+      "measurement": {
+        "status": "not_estimated",
+        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+      },
+      "statistical": {
+        "status": "not_estimated",
+        "reason": "没有可报告的统计区间。"
+      },
+      "model": {
+        "status": "not_estimated",
+        "reason": "没有独立的模型偏差或候选模型差异估计。"
+      }
+    }
   },
   "receipt": {
     "format": "aeoi-receipt/1",
@@ -155,7 +181,33 @@
       },
       "accuracy_grade": "B",
       "tolerance_class": "T2",
-      "credentials": null
+      "credentials": null,
+      "uncertainty": {
+        "numerical": {
+          "status": "estimated",
+          "scope": "/S",
+          "method": "first_order",
+          "relative": 2.875300063516657e-16,
+          "coordinate_frobenius": 1.1909882822008556e-15,
+          "basis": "一阶后验估计：Newton 修正量 ‖δS‖_F ≈ ‖Res‖_F / σ_min(I⊗A_clᵀ + A_clᵀ⊗I) + u‖S‖_F（Res 在 Newton–Kleinman 修正后用补偿算术计算，否则为 f64 残差），忽略二次项；非严格上界"
+        },
+        "discretization": {
+          "status": "not_estimated",
+          "reason": "没有独立的离散化误差估计。"
+        },
+        "measurement": {
+          "status": "not_estimated",
+          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        },
+        "statistical": {
+          "status": "not_estimated",
+          "reason": "没有可报告的统计区间。"
+        },
+        "model": {
+          "status": "not_estimated",
+          "reason": "没有独立的模型偏差或候选模型差异估计。"
+        }
+      }
     },
     "fingerprint": {
       "request": "sha256:41de9c17fb7053e4d4effd994fb50805eb18dce34a354c9e65610cfd4002a3ef",
@@ -201,6 +253,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.548741
+    "wall_ms": 0.505651
   }
 }

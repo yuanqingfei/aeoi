@@ -154,6 +154,27 @@
                         "factor": {
                           "type": "number",
                           "exclusiveMinimum": 0
+                        },
+                        "input_statistical": {
+                          "type": "object",
+                          "required": [
+                            "scope",
+                            "unit",
+                            "lower",
+                            "upper",
+                            "confidence_level",
+                            "sidedness",
+                            "method",
+                            "model"
+                          ],
+                          "properties": {
+                            "sidedness": {
+                              "const": "one_sided_each"
+                            },
+                            "method": {
+                              "const": "profile_likelihood"
+                            }
+                          }
                         }
                       },
                       "required": [

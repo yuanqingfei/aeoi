@@ -14,6 +14,7 @@ pub mod poly;
 pub mod receipt;
 pub mod sysalg;
 pub mod units;
+pub mod uncertainty;
 
 pub const SPEC: &str = "aeoi/0.4";
 
