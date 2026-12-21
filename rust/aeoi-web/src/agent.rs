@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::time::Instant;
 use tokio::sync::mpsc::UnboundedSender;
 
-pub use aeoi_bridge::SYSTEM_PROMPT;
+pub use aeoi_bridge::{system_prompt_for, ui_lang, SYSTEM_PROMPT};
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ToolStep {
@@ -58,11 +58,13 @@ pub struct AgentCfg {
     pub max_array_for_model: usize,
     /// Declare only the tool groups the question needs (`aeoi_bridge::select`); false = every tool.
     pub select_tools: bool,
+    /// UI language: `"zh"` (default) or `"en"`. Selects the system prompt and nudge text.
+    pub lang: String,
 }
 
 impl Default for AgentCfg {
     fn default() -> Self {
-        AgentCfg { max_steps: 8, max_array_for_model: 120, select_tools: true }
+        AgentCfg { max_steps: 8, max_array_for_model: 120, select_tools: true, lang: "zh".into() }
     }
 }
 
@@ -109,7 +111,7 @@ pub async fn run(provider: &dyn Provider, bridge: &Bridge, history: &mut Vec<Msg
         step += 1;
         emit(&tx, json!({"type": "thinking", "step": step}));
         let t0 = Instant::now();
-        let resp = match provider.chat(SYSTEM_PROMPT, history, &declared).await {
+        let resp = match provider.chat(system_prompt_for(&cfg.lang), history, &declared).await {
             Ok(r) => r,
             Err(e) => {
                 tr.error = Some(e.clone());
@@ -136,7 +138,7 @@ pub async fn run(provider: &dyn Provider, bridge: &Bridge, history: &mut Vec<Msg
             // that does not fit the declared parameters). Tell it so and let it try again.
             nudges += 1;
             let why = resp.finish_reason.clone().unwrap_or_else(|| "EMPTY".into());
-            let nudge = aeoi_bridge::llm::nudge_text(&why);
+            let nudge = aeoi_bridge::llm::nudge_text_for(&why, &cfg.lang);
             emit(&tx, json!({"type": "nudge", "step": step, "reason": why}));
             tr.nudges.push(why);
             history.push(Msg::user(nudge));

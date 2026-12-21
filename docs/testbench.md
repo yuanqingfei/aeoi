@@ -4,7 +4,9 @@
 
 ## 本地网页
 
-一个本地网页：云端 LLM（默认 Gemini）通过函数调用使用全部 AEOI 算子（目前 101 个）。左侧是中文对话，右侧是调用轨迹：模型选了哪个工具、请求 JSON、AEOI 响应（result / trust / warnings / error + remediation）、耗时与 token 用量；bode、step、impulse 的结果会自动画图（Plotly basic，已内置在仓库里，不走 CDN；加载失败时退回内置的简易 SVG 图）。没有 key 时可以选 `mock:demo` 模型，看一段脚本化的演示（含一次报错 → 按 remediation 自我纠错）。
+一个本地网页：云端 LLM（默认 Gemini）通过函数调用使用全部 AEOI 算子（目前 101 个）。左侧是对话，右侧是调用轨迹：模型选了哪个工具、请求 JSON、AEOI 响应（result / trust / warnings / error + remediation）、耗时与 token 用量；bode、step、impulse 的结果会自动画图（Plotly basic，已内置在仓库里，不走 CDN；加载失败时退回内置的简易 SVG 图）。没有 key 时可以选 `mock:demo` 模型，看一段脚本化的演示（含一次报错 → 按 remediation 自我纠错）。
+
+界面语言（本地版与浏览器版相同）：页头 **中 / EN** 切换。选择顺序为 URL 参数 `?lang=en` 或 `?lang=zh`，其次是浏览器里保存的选择（`localStorage` 的 `aeoi.lang`），再次是 `navigator.language`（以 `zh` 开头用中文，否则英文）。切换语言不刷新页面，当前对话与轨迹保留。系统提示词按界面语言选用中文或英文译本，并要求模型默认用该语言回答（用户用其他语言提问时跟随用户）。示例问题有对应的英文稿。算子信封里的 `message` / `agent_hint` 仍是协议原文（golden / 一致性比较这些字段）；英文界面在轨迹摘要里显示稳定错误码，原文留在折叠的完整信封中。
 
 数学显示（2026-12-13 起）：
 - 模型回答里的 LaTeX（`$…$`、`$$…$$`、`\(…\)`、`\[…\]`）用 KaTeX 0.16.47 排版（MIT，已内置在仓库里，不走 CDN）。
@@ -91,7 +93,8 @@ cargo run --release -p aeoi-web -- design --model openrouter:nvidia/nemotron-3-u
 
 不想装 Rust 时可以直接打开 **https://yuanqingfei.github.io/aeoi/** （会跳转到账号的自定义域名 https://yuanqingfei.me/aeoi/ ）：全部算子与工具桥编译成 WebAssembly 在浏览器里运行，Agent 循环也在页面里，没有任何服务器。
 
-- 不填 key：选 `mock:demo`，离线演示（4 次工具调用，含一次自我纠错，带 Plotly 图）。
+- 不填 key：选 `mock:demo`，离线演示（4 次工具调用，含一次自我纠错，带 Plotly 图）。英文界面下演示的最终回答也是英文。
+- 界面语言：`https://yuanqingfei.me/aeoi/?lang=en` 打开英文界面；页头可切回中文。
 - 用真实模型：点右上角"API key"填自己的 Gemini 或 OpenRouter key。key **只保存在这个浏览器的 localStorage**，由页面直接发给 Google / OpenRouter（两家都允许跨域调用），不经过 AEOI 的任何服务器，也不在仓库里；"忘记 key"按钮会清除它。公用电脑上请不要保存。
 - 与本地版是同一份 Rust 代码（`rust/aeoi-bridge`：函数声明、F-5 核对、provider 线格式、系统提示词），轨迹面板与画图相同。浏览器版没有评测 CLI。
 - 数值：与 Linux x86_64 原生版逐位相同。每次推送 main，Pages 工作流的 parity 任务都会把全部 golden 与示例请求分别在 wasm 和原生版上运行，逐个比较结果与状态码，有一个不一致就失败。（`reports/parity-wasm-vs-native.json` 是 v0.4.9 之前的旧记录；v0.4.9 把数学库编入二进制后，差异都消失了，见规范 2.1。）

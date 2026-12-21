@@ -1,5 +1,8 @@
 // AEOI × LLM test bench — plain JS, no build step.
 "use strict";
+const i18n = (k, v) => (window.AEOI_I18N ? window.AEOI_I18N.t(k, v) : k);
+const uiLang = () => (window.AEOI_I18N ? window.AEOI_I18N.lang() : "zh");
+const opText = (s) => (window.AEOI_I18N ? window.AEOI_I18N.opText(s) : String(s ?? ""));
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmtMs = (ms) => (ms >= 1000 ? (ms / 1000).toFixed(2) + " s" : ms.toFixed(ms < 10 ? 2 : 0) + " ms");
@@ -13,7 +16,7 @@ let plotSeq = 0;
 // with the visitor's own key). The browser backend publishes itself as window.AEOI_BACKEND_READY.
 const serverBackend = {
   kind: "server",
-  config: () => fetch("/api/config").then((r) => r.json()),
+  config: () => fetch("/api/config?lang=" + encodeURIComponent(uiLang())).then((r) => r.json()),
   tools: () => fetch("/api/tools").then((r) => r.json()),
   verify: (tool, args, envelope) => fetch("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool, args, envelope }) }).then((r) => r.json()),
   call: (tool, args) => fetch("/api/call", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool, args }) }).then((r) => r.json()),
@@ -41,15 +44,7 @@ let B = serverBackend;
 
 function newSession() { return "s-" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
 
-const EXAMPLES = [
-  "开环传递函数 G(s) = 4/(s(s+1)(s+2))，求增益裕度和相位裕度。",
-  "G(s)=4/(s^2+1.2s+4) 的单位阶跃响应超调量和调节时间是多少？画出响应曲线。",
-  "画出 G(s)=10/(s(s+1)) 在 0.01–100 rad/s 的 Bode 图，并说明相位裕度。",
-  "双积分器 A=[[0,1],[0,0]], B=[[0],[1]]，Q=I，R=1，求 LQR 增益 K。",
-  "G(s)=1/(s+1)，采样周期 0.1 s，ZOH 离散化。",
-  "MATLAB 中 A(:) = [0,-2,1,-3]（2×2，按列），B=[0;1]，求极点配置到 −5、−6 的 K。",
-  "G(s)=1/(s^2+2s+5) 的冲激响应。",
-];
+function examples() { return window.AEOI_I18N ? window.AEOI_I18N.examples() : []; }
 
 // ---------------------------------------------------------------- minimal markdown
 function md(text) {
@@ -89,11 +84,11 @@ async function send(text) {
   if (busy || !text.trim()) return;
   busy = true; $("#send").disabled = true;
   addMsg("user", md(text));
-  const pending = addMsg("bot", '<span class="spinner"></span> 正在思考…');
+  const pending = addMsg("bot", '<span class="spinner"></span> ' + i18n("chat.thinking"));
   const traceHeader = document.createElement("div");
   traceHeader.className = "muted";
   traceHeader.style.margin = "14px 0 6px";
-  traceHeader.textContent = "— 问题：" + text.slice(0, 80);
+  traceHeader.textContent = i18n("trace.question", { q: text.slice(0, 80) });
   const trace = $("#trace");
   if (trace.querySelector("p.muted")) trace.innerHTML = "";
   trace.appendChild(traceHeader);
@@ -102,24 +97,24 @@ async function send(text) {
   const toolSteps = [];
   try {
     const selectTools = !$("#select-tools") || $("#select-tools").checked;
-    await B.chat({ session_id: sessionId, model: currentModel(), message: text, max_steps: +$("#max-steps").value || 8, select_tools: selectTools }, (ev) => {
-      if (ev.type === "thinking") pending.innerHTML = `<span class="spinner"></span> 第 ${ev.step} 步：等待模型…`;
-      else if (ev.type === "model") { tokens += ev.turn.usage.total_tokens || 0; renderModelTurn(ev.turn); if (ev.turn.tool_calls.length) pending.innerHTML = `<span class="spinner"></span> 调用 ${ev.turn.tool_calls.map(esc).join(", ")}…`; }
+    await B.chat({ session_id: sessionId, model: currentModel(), message: text, max_steps: +$("#max-steps").value || 8, select_tools: selectTools, lang: uiLang() }, (ev) => {
+      if (ev.type === "thinking") pending.innerHTML = `<span class="spinner"></span> ${i18n("chat.stepWait", { step: ev.step })}`;
+      else if (ev.type === "model") { tokens += ev.turn.usage.total_tokens || 0; renderModelTurn(ev.turn); if (ev.turn.tool_calls.length) pending.innerHTML = `<span class="spinner"></span> ${i18n("chat.calling", { names: ev.turn.tool_calls.map(esc).join(", ") })}`; }
       else if (ev.type === "tool") { toolsN++; renderTool(ev.step); toolSteps.push(ev.step); }
       else if (ev.type === "nudge") { $("#trace").insertAdjacentHTML("beforeend", nudgeCard(ev)); }
       else if (ev.type === "tools_selected" || ev.type === "tools_loaded") { $("#trace").insertAdjacentHTML("beforeend", toolsCard(ev)); }
-      else if (ev.type === "final") { gotFinal = true; pending.innerHTML = md(ev.text || "（模型没有给出文本回答）") + toolResultsBlock(toolSteps); }
-      else if (ev.type === "error") { pending.className = "msg err"; pending.innerHTML = "模型调用失败：" + esc(ev.message); gotFinal = true; }
-      else if (ev.type === "stopped") { pending.className = "msg err"; pending.innerHTML = `达到最多步数（${ev.max_steps}）仍未得到最终回答。可调大“最多步数”后重试。`; gotFinal = true; }
+      else if (ev.type === "final") { gotFinal = true; pending.innerHTML = md(ev.text || i18n("chat.noText")) + toolResultsBlock(toolSteps); }
+      else if (ev.type === "error") { pending.className = "msg err"; pending.innerHTML = i18n("chat.modelFail", { msg: esc(ev.message) }); gotFinal = true; }
+      else if (ev.type === "stopped") { pending.className = "msg err"; pending.innerHTML = i18n("chat.maxSteps", { n: ev.max_steps }); gotFinal = true; }
       else if (ev.type === "done") {
-        const meta = `${currentModel()} · ${toolsN} 次工具调用 · 自我纠错 ${ev.self_corrections} 次 · ${tokens || "?"} tokens · ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+        const meta = i18n("chat.meta", { model: currentModel(), tools: toolsN, corr: ev.self_corrections, tokens: tokens || "?", sec: ((performance.now() - t0) / 1000).toFixed(1) });
         pending.insertAdjacentHTML("beforeend", `<div class="meta">${esc(meta)}</div>`);
       }
       $("#trace-col .tab.active").scrollTop = 1e9;
     });
-    if (!gotFinal) pending.innerHTML = "（连接已结束，没有收到回答）";
+    if (!gotFinal) pending.innerHTML = i18n("chat.ended");
   } catch (e) {
-    pending.className = "msg err"; pending.textContent = "请求失败：" + e.message;
+    pending.className = "msg err"; pending.textContent = i18n("chat.reqFail", { msg: e.message });
   } finally { busy = false; $("#send").disabled = false; $("#chat").scrollTop = 1e9; }
 }
 
@@ -128,23 +123,23 @@ async function send(text) {
 // not an AEOI error; the bench re-prompts once or twice.
 function nudgeCard(ev) {
   const malformed = /MALFORMED_FUNCTION_CALL/.test(ev.reason || "");
-  const head = malformed ? "模型的函数调用格式错误（模型端）" : "模型这一步没有输出";
+  const head = malformed ? i18n("nudge.malformed") : i18n("nudge.empty");
   const why = malformed
-    ? "模型想调用工具，但写出的不是合法的函数调用格式，服务商退回了这一步。这不是 AEOI 的错误；测试台已提示模型按工具 schema 重新调用（最多两次）。"
-    : "测试台已提示模型重试或向用户提问（最多两次）。";
-  return `<div class="card"><h4><span class="badge warn">重试</span> 第 ${ev.step} 步：${head}</h4><div class="muted">${esc(why)}<br>原因码：<code>${esc(ev.reason || "")}</code></div></div>`;
+    ? i18n("nudge.malformedWhy")
+    : i18n("nudge.emptyWhy");
+  return `<div class="card"><h4><span class="badge warn">${i18n("nudge.retry")}</span> ${i18n("nudge.step", { step: ev.step, head })}</h4><div class="muted">${esc(why)}<br>${i18n("nudge.reason")}<code>${esc(ev.reason || "")}</code></div></div>`;
 }
-const GROUP_TITLES = { control: "控制", linalg: "线性代数", signal: "信号处理", fit: "多项式、插值与拟合", calculus: "微积分与 ODE", optim: "非线性方程与优化", stats: "统计" };
+const groupTitle = (g) => i18n("group." + g) !== "group." + g ? i18n("group." + g) : g;
 // Which tool groups the model was given (aeoi_bridge::select): fewer declarations, fewer tokens per step.
 function toolsCard(ev) {
-  const names = (ev.groups || []).map((g) => GROUP_TITLES[g] || g).join("、");
+  const names = (ev.groups || []).map((g) => groupTitle(g)).join(uiLang()==="en"?", ": "、");
   if (ev.type === "tools_loaded") {
-    const added = (ev.loaded || []).map((g) => GROUP_TITLES[g] || g).join("、") || "无";
-    return `<div class="card"><h4><span class="badge">加载工具</span> 第 ${ev.step} 步：模型要求加载 ${esc(added)}</h4><div class="muted">现在声明 ${ev.count} / ${ev.total} 个工具（${esc(names)}）。</div></div>`;
+    const added = (ev.loaded || []).map((g) => groupTitle(g)).join(uiLang()==="en"?", ": "、") || i18n("tools.none");
+    return `<div class="card"><h4><span class="badge">${i18n("tools.loaded")}</span> ${i18n("tools.loadedHead", { step: ev.step, added: esc(added) })}</h4><div class="muted">${i18n("tools.now", { count: ev.count, total: ev.total, names: esc(names) })}</div></div>`;
   }
   const text = ev.all
-    ? `向模型声明全部 ${ev.total} 个工具${$("#select-tools") && !$("#select-tools").checked ? "（已关闭“筛选工具”）" : "（问题里没有识别出类别）"}。`
-    : `按问题向模型声明 ${ev.count} / ${ev.total} 个工具：${names}。模型需要别的类别时可以调用 aeoi_load_tools 加载。`;
+    ? i18n("tools.all", { total: ev.total, why: $("#select-tools") && !$("#select-tools").checked ? i18n("tools.all.off") : i18n("tools.all.unknown") })
+    : i18n("tools.some", { count: ev.count, total: ev.total, names });
   return `<div class="muted" style="margin:2px 0 8px">${esc(text)}</div>`;
 }
 
@@ -221,7 +216,7 @@ function matHtml(m, name) {
   const label = name ? `${name} = ` : "";
   if (texable(mm)) return `<span class="mat">${tex((name ? texName(name) + " = " : "") + matTex(mm), false)}</span>`;
   const rows = mm.cells.slice(0, 60).map((row) => `<tr>${row.slice(0, 40).map((v) => `<td>${esc(v)}</td>`).join("")}${mm.c > 40 ? "<td>…</td>" : ""}</tr>`).join("");
-  return `<div class="bigmat"><span class="muted">${esc(label)}[${mm.r}×${mm.c}]${mm.r > 60 || mm.c > 40 ? "（只显示前 60 行、40 列）" : ""}</span><table>${rows}</table></div>`;
+  return `<div class="bigmat"><span class="muted">${esc(label)}[${mm.r}×${mm.c}]${mm.r > 60 || mm.c > 40 ? i18n("mat.truncated") : ""}</span><table>${rows}</table></div>`;
 }
 function texable(mm) { return mm.r * mm.c <= MAX_TEX_ENTRIES && mm.c <= MAX_TEX_COLS && mm.r <= MAX_TEX_ROWS; }
 function isSmallMat(m) { const mm = matOf(m); return !!mm && texable(mm); }
@@ -278,7 +273,7 @@ function mlex(src) {
     if (/[A-Za-z_]/.test(ch)) { const m = src.slice(i).match(/^[A-Za-z_]\w*/); t.push({ k: "id", v: m[0] }); i += m[0].length; continue; }
     if (ch === "'" || ch === '"') {
       if (ch === "'" && prevVal() && t[t.length - 1].k !== "sp") { t.push({ k: "op", v: "'" }); i++; continue; }
-      const j = src.indexOf(ch, i + 1); if (j < 0) throw new MErr("字符串没有结束引号");
+      const j = src.indexOf(ch, i + 1); if (j < 0) throw new MErr(i18n("m.unclosedStr"));
       t.push({ k: "str", v: src.slice(i + 1, j) }); i = j + 1; continue;
     }
     const two = src.slice(i, i + 2);
@@ -288,7 +283,7 @@ function mlex(src) {
       if (ch === "]" || ch === ")" || ch === "}") { const o = par.pop(); if (o === "[") br--; }
       t.push({ k: "op", v: ch === "{" ? "[" : ch === "}" ? "]" : ch }); i++; continue;
     }
-    throw new MErr(`不认识的字符 “${ch}”`);
+    throw new MErr(i18n("m.badChar", { ch }));
   }
   // inside [...]: whitespace separates elements, except around binary operators ("[1 - 2]" is one element,
   // "[1 -2]" two); drop the spaces that do not separate
@@ -317,7 +312,7 @@ function mParse(tokens) {
   let p = 0;
   const peek = () => tokens[p], next = () => tokens[p++];
   const isOp = (v) => peek() && peek().k === "op" && peek().v === v;
-  const expect = (v) => { if (!isOp(v)) throw new MErr(`这里应该是 “${v}”`); p++; };
+  const expect = (v) => { if (!isOp(v)) throw new MErr(i18n("m.expect", { v })); p++; };
   function statement() {
     // [a, b] = f(...)  |  name = expr  |  expr
     const save = p;
@@ -344,7 +339,7 @@ function mParse(tokens) {
   function postfix() { let e = primary(); while (isOp("'") || isOp(".'")) { p++; e = { op: "'", a: e }; } return e; }
   function primary() {
     const t = next();
-    if (!t) throw new MErr("表达式不完整");
+    if (!t) throw new MErr(i18n("m.incomplete"));
     if (t.k === "num") return { num: t.v, imag: !!t.imag };
     if (t.k === "str") return { str: t.v };
     if (t.k === "id") {
@@ -355,7 +350,7 @@ function mParse(tokens) {
     if (t.v === "[") {
       const rows = [[]];
       while (!isOp("]")) {
-        if (!peek()) throw new MErr("方括号没有闭合");
+        if (!peek()) throw new MErr(i18n("m.unclosedBr"));
         if (isOp(";")) { p++; rows.push([]); continue; }
         if (isOp(",")) { p++; continue; }
         rows[rows.length - 1].push(expr());
@@ -363,10 +358,10 @@ function mParse(tokens) {
       p++;
       return { mat: rows.filter((r, i) => r.length || i < rows.length - 1 || rows.length === 1) };
     }
-    throw new MErr(`这里不能出现 “${t.v}”`);
+    throw new MErr(i18n("m.unexpected", { v: t.v }));
   }
   const s = statement();
-  if (p < tokens.length) throw new MErr(`多余的 “${tokens[p].v ?? tokens[p].k}”`);
+  if (p < tokens.length) throw new MErr(i18n("m.extra", { v: tokens[p].v ?? tokens[p].k }));
   return s;
 }
 // split a line at top-level ';' / ',' (outside brackets); ';' suppresses display like MATLAB
@@ -387,18 +382,18 @@ function mStatements(line) {
 
 // ---- local arithmetic (building inputs)
 function bcast(a, b, f, what) {
-  if (!M.isNum(a) || !M.isNum(b)) throw new MErr(`${what} 需要数值`);
-  if (a.im || b.im) throw new MErr(`${what}：本页的本地运算只支持实数；复数结果请交给算子`);
+  if (!M.isNum(a) || !M.isNum(b)) throw new MErr(i18n("m.needNum", { what }));
+  if (a.im || b.im) throw new MErr(i18n("m.realOnly", { what }));
   const sa = a.r * a.c === 1, sb = b.r * b.c === 1;
-  if (!sa && !sb && (a.r !== b.r || a.c !== b.c)) throw new MErr(`${what}：维数不一致（${a.r}×${a.c} 与 ${b.r}×${b.c}）`);
+  if (!sa && !sb && (a.r !== b.r || a.c !== b.c)) throw new MErr(i18n("m.dim", { what, a: a.r+"×"+a.c, b: b.r+"×"+b.c }));
   const r = sa ? b.r : a.r, c = sa ? b.c : a.c;
   const re = []; for (let k = 0; k < r * c; k++) re.push(f(sa ? a.re[0] : a.re[k], sb ? b.re[0] : b.re[k]));
   return M.of(r, c, re);
 }
 function matmul(a, b) {
   if (a.r * a.c === 1 || b.r * b.c === 1) return bcast(a, b, (x, y) => x * y, "*");
-  if (a.im || b.im) throw new MErr("本地矩阵乘法只支持实数");
-  if (a.c !== b.r) throw new MErr(`矩阵乘法维数不一致（${a.r}×${a.c} 乘 ${b.r}×${b.c}）`);
+  if (a.im || b.im) throw new MErr(i18n("m.matmulReal"));
+  if (a.c !== b.r) throw new MErr(i18n("m.matmulDim", { a: a.r+"×"+a.c, b: b.r+"×"+b.c }));
   const re = new Array(a.r * b.c).fill(0);
   for (let i = 0; i < a.r; i++) for (let j = 0; j < b.c; j++) { let s = 0; for (let k = 0; k < a.c; k++) s += a.re[i * a.c + k] * b.re[k * b.c + j]; re[i * b.c + j] = s; }
   return M.of(a.r, b.c, re);
@@ -412,14 +407,14 @@ function concat(rows) {
   const blockRows = rows.map((row) => {
     if (!row.length) return null;
     const h = row[0].r;
-    for (const v of row) if (v.r !== h) throw new MErr("同一行里各块的行数不一致");
+    for (const v of row) if (v.r !== h) throw new MErr(i18n("m.rowMismatch"));
     const c = row.reduce((s, v) => s + v.c, 0), re = [], anyIm = row.some((v) => v.im), im = anyIm ? [] : null;
     for (let i = 0; i < h; i++) for (const v of row) for (let j = 0; j < v.c; j++) { re.push(v.re[i * v.c + j]); if (im) im.push(v.im ? v.im[i * v.c + j] : 0); }
     return M.of(h, c, re, im);
   }).filter(Boolean);
   if (!blockRows.length) return M.of(0, 0, []);
   const c = blockRows[0].c;
-  for (const b of blockRows) if (b.c !== c) throw new MErr(`各行的列数不一致（${blockRows.map((b) => b.c).join("、")}）`);
+  for (const b of blockRows) if (b.c !== c) throw new MErr(i18n("m.colMismatch", { cols: blockRows.map((b) => b.c).join(uiLang()==="en"?", ": "、") }));
   const anyIm = blockRows.some((b) => b.im);
   return M.of(blockRows.reduce((s, b) => s + b.r, 0), c, blockRows.flatMap((b) => b.re), anyIm ? blockRows.flatMap((b) => b.im || b.re.map(() => 0)) : null);
 }
@@ -428,7 +423,7 @@ const CONSTS = { pi: Math.PI, e: Math.E, Inf: Infinity, inf: Infinity, NaN: NaN,
 
 // ---- AEOI encodings
 function toAeoi(v, vector) {
-  if (!M.isNum(v)) throw new MErr("这里需要数值数组");
+  if (!M.isNum(v)) throw new MErr(i18n("m.needArr"));
   const shape = vector && (v.r === 1 || v.c === 1) ? [v.r * v.c] : [v.r, v.c];
   if (v.im) return { dtype: "c128", shape, data: v.re.map((x, k) => [x, v.im[k]]) };
   return { dtype: "f64", shape, data: v.re.map((x) => (Number.isFinite(x) ? x : Number.isNaN(x) ? "NaN" : x > 0 ? "Inf" : "-Inf")) };
@@ -447,11 +442,11 @@ function fromAeoi(o, orient) {
   return M.of(r, c, o.data.map((x) => (Array.isArray(x) ? numv(x[0]) : numv(x))), cplx ? o.data.map((x) => (Array.isArray(x) ? numv(x[1]) : 0)) : null);
 }
 function diagM(v) { const n = v.r * v.c, re = new Array(n * n).fill(0); for (let i = 0; i < n; i++) re[i * n + i] = v.re[i]; let im = null; if (v.im) { im = new Array(n * n).fill(0); for (let i = 0; i < n; i++) im[i * n + i] = v.im[i]; } return M.of(n, n, re, im); }
-const sval = (v, what) => { if (!M.isNum(v) || v.r * v.c !== 1) throw new MErr(`${what} 应该是标量`); return v.re[0]; };
+const sval = (v, what) => { if (!M.isNum(v) || v.r * v.c !== 1) throw new MErr(i18n("m.needScalar", { what })); return v.re[0]; };
 const strArg = (v) => (v && typeof v.str === "string" ? v.str : null);
 function nameValue(args, from) {
   const o = {};
-  for (let k = from; k + 1 < args.length; k += 2) { const n = strArg(args[k]); if (!n) throw new MErr("名称–值参数应为 'Name', 值"); o[n.toLowerCase()] = args[k + 1]; }
+  for (let k = from; k + 1 < args.length; k += 2) { const n = strArg(args[k]); if (!n) throw new MErr(i18n("m.nameValue")); o[n.toLowerCase()] = args[k + 1]; }
   return o;
 }
 
@@ -565,10 +560,7 @@ function ttestOut(r) {
     { struct: { tstat: M.scalar(numv(r.tstat)), df: M.scalar(numv(r.df)), sd: fromAeoi(Array.isArray(r.sd) ? r.sd : [r.sd]) } }];
 }
 
-const MATLAB_HELP = "直接计算支持：矩阵 [1 2; 3 4]、变量赋值、a:s:b、+ − * / ^ .* ./ .^ '、A\\b，以及 " +
-  "inv det eig svd rank pinv cond norm chol lu qr schur expm sqrtm logm roots polyval polyfit residue deconv conv fft ifft trapz interp1 " +
-  "mean std var skewness kurtosis mode median quantile prctile cov corrcoef ttest ttest2 pca resample、normcdf / tinv / chi2cdf / fcdf / binocdf / poisscdf 等分布函数；" +
-  "本地函数 zeros ones eye linspace diag sqrt exp log sin cos abs 等；format short / format long。";
+function matlabHelp() { return i18n("direct.help"); }
 
 const workspace = new Map();
 let toolIndex = new Map();
@@ -580,15 +572,15 @@ async function mEval(node, nargout, ctx) {
     if (node.id === "i" || node.id === "j") return M.of(1, 1, [0], [1]);
     if (node.id in CONSTS) return M.scalar(CONSTS[node.id]);
     if (FN[node.id] || node.id in LOCAL) return mCall(node.id, [], nargout, ctx);
-    throw new MErr(`未定义的变量 “${node.id}”`);
+    throw new MErr(i18n("m.undef", { id: node.id }));
   }
   if ("mat" in node) {
     const rows = [];
-    for (const r of node.mat) { const vals = []; for (const e of r) { const v = await mEval(e, 1, ctx); if (!M.isNum(v)) throw new MErr("矩阵元素必须是数值"); vals.push(v); } rows.push(vals); }
+    for (const r of node.mat) { const vals = []; for (const e of r) { const v = await mEval(e, 1, ctx); if (!M.isNum(v)) throw new MErr(i18n("m.matNum")); vals.push(v); } rows.push(vals); }
     return concat(rows);
   }
   if ("call" in node) {
-    if (workspace.has(node.call)) throw new MErr(`“${node.call}” 是变量；本页不支持下标`);
+    if (workspace.has(node.call)) throw new MErr(i18n("m.isVar", { name: node.call }));
     const args = []; for (const a of node.args) args.push(await mEval(a, 1, ctx));
     return mCall(node.call, args, nargout, ctx);
   }
@@ -602,26 +594,26 @@ async function mEval(node, nargout, ctx) {
     case "./": return bcast(await ev(node.l), await ev(node.r), (x, y) => x / y, "./");
     case ".^": return bcast(await ev(node.l), await ev(node.r), (x, y) => x ** y, ".^");
     case "*": return matmul(await ev(node.l), await ev(node.r));
-    case "/": { const a = await ev(node.l), b = await ev(node.r); if (b.r * b.c !== 1) throw new MErr("本页只支持除以标量；解方程请用 A\\b"); return bcast(a, b, (x, y) => x / y, "/"); }
+    case "/": { const a = await ev(node.l), b = await ev(node.r); if (b.r * b.c !== 1) throw new MErr(i18n("m.divScalar")); return bcast(a, b, (x, y) => x / y, "/"); }
     case "^": {
       const a = await ev(node.l), b = await ev(node.r);
       if (a.r * a.c === 1) return bcast(a, b, (x, y) => x ** y, "^");
-      const k = sval(b, "指数");
-      if (a.r !== a.c || !Number.isInteger(k) || k < 0) throw new MErr("矩阵的幂只支持非负整数次；其它情形用 expm 等函数");
+      const k = sval(b, i18n("m.exp"));
+      if (a.r !== a.c || !Number.isInteger(k) || k < 0) throw new MErr(i18n("m.pow"));
       let res = M.of(a.r, a.r, Array.from({ length: a.r * a.r }, (_, q) => (q % (a.r + 1) === 0 ? 1 : 0)));
       for (let q = 0; q < k; q++) res = matmul(res, a);
       return res;
     }
     case "\\": { const a = await ev(node.l), b = await ev(node.r); if (a.r * a.c === 1) return bcast(b, a, (x, y) => x / y, "\\"); return mCall("\\", [a, b], 1, ctx); }
     case "range": {
-      const a = sval(await ev(node.a), "起点"), s = node.s ? sval(await ev(node.s), "步长") : 1, b = sval(await ev(node.b), "终点");
+      const a = sval(await ev(node.a), i18n("m.start")), s = node.s ? sval(await ev(node.s), i18n("m.step")) : 1, b = sval(await ev(node.b), i18n("m.end"));
       if (s === 0) return M.of(1, 0, []);
       const n = Math.floor((b - a) / s + 1e-10) + 1;
-      if (n > 1e6) throw new MErr("区间太长");
+      if (n > 1e6) throw new MErr(i18n("m.rangeLong"));
       return M.of(1, Math.max(0, n), Array.from({ length: Math.max(0, n) }, (_, q) => a + q * s));
     }
   }
-  throw new MErr("不支持的运算");
+  throw new MErr(i18n("m.unsupported"));
 }
 const LOCAL = {
   zeros: (a) => fill(a, 0), ones: (a) => fill(a, 1),
@@ -632,8 +624,8 @@ const LOCAL = {
   transpose: (a) => transpose(a[0]),
   sum: (a) => { const v = a[0]; if (v.r === 1 || v.c === 1) return M.scalar(v.re.reduce((s, x) => s + x, 0)); return M.of(1, v.c, Array.from({ length: v.c }, (_, j) => { let s = 0; for (let i = 0; i < v.r; i++) s += v.re[i * v.c + j]; return s; })); },
 };
-for (const [k, f] of Object.entries(ELEMENTWISE)) LOCAL[k] = (a) => { const v = a[0]; if (!M.isNum(v) || v.im) throw new MErr(`${k} 需要实数`); return M.of(v.r, v.c, v.re.map(f)); };
-function dims(a) { if (!a.length) return [1, 1]; const r = sval(a[0], "行数"); return [r, a[1] ? sval(a[1], "列数") : r]; }
+for (const [k, f] of Object.entries(ELEMENTWISE)) LOCAL[k] = (a) => { const v = a[0]; if (!M.isNum(v) || v.im) throw new MErr(i18n("m.needReal", { k })); return M.of(v.r, v.c, v.re.map(f)); };
+function dims(a) { if (!a.length) return [1, 1]; const r = sval(a[0], i18n("m.rows")); return [r, a[1] ? sval(a[1], i18n("m.cols")) : r]; }
 function fill(a, x) { const [r, c] = dims(a); return M.of(r, c, new Array(r * c).fill(x)); }
 
 // A vector of k² numbers given to a function that needs a square matrix is almost always a k×k matrix written
@@ -645,16 +637,16 @@ function squareHint(name, e, args) {
   const n = a.r * a.c, k = Math.round(Math.sqrt(n));
   if (k < 2 || k * k !== n) return "";
   const rows = []; for (let i = 0; i < k; i++) rows.push(a.re.slice(i * k, i * k + k).map((x) => fmtNum(x, true)).join(", "));
-  return `\n提示：这里的 A 是 ${a.r}×${a.c} 的${a.r === 1 ? "行" : "列"}向量（逗号或空格分隔同一行的元素）。如果想要 ${k}×${k} 矩阵，行与行之间用分号：[${rows.join("; ")}]`;
+  return i18n("m.squareHint", { r: a.r, c: a.c, kind: a.r === 1 ? i18n("m.row") : i18n("m.col"), k, rows: rows.join("; ") });
 }
 
 async function mCall(name, args, nargout, ctx) {
   if (name in LOCAL) return LOCAL[name](args);
   const f = FN[name];
-  if (!f) throw new MErr(`本页不认识函数 “${name}”。${MATLAB_HELP}`);
-  if (!args.length) throw new MErr(`${name} 需要参数`);
+  if (!f) throw new MErr(i18n("direct.unknownFn", { name, help: matlabHelp() }));
+  if (!args.length) throw new MErr(i18n("direct.needArgs", { name }));
   const toolArgs = f.build(args, nargout);
-  if (!B.call) throw new MErr("这个后端不支持直接调用");
+  if (!B.call) throw new MErr(i18n("direct.noBackend"));
   const t0 = performance.now();
   const tool = typeof f.tool === "function" ? f.tool(args, nargout) : f.tool;
   const r = await B.call(tool, toolArgs);
@@ -665,16 +657,16 @@ async function mCall(name, args, nargout, ctx) {
   ctx.calls.push(step);
   if (step.is_error) {
     const e = env.error || {};
-    throw new MErr(`${name}：${e.code || "错误"}：${e.message || ""}${e.agent_hint ? "（" + e.agent_hint + "）" : ""}${squareHint(name, e, args)}`);
+    throw new MErr(`${name}: ${e.code || i18n("err.generic")}: ${opText(e.message || "")}${e.agent_hint ? " (" + opText(e.agent_hint) + ")" : ""}${squareHint(name, e, args)}`);
   }
   const outs = f.out(env.result, nargout, args);
-  if (env.receipt && env.receipt.evidence && env.receipt.evidence.claim === "unverified") ctx.notes.push(`${name}：收据为 unverified（后置条件不满足），结果不可直接依赖，见右侧轨迹`);
-  for (const w of env.warnings || []) ctx.notes.push(`${name}：${w.code}：${w.message}`);
+  if (env.receipt && env.receipt.evidence && env.receipt.evidence.claim === "unverified") ctx.notes.push(i18n("direct.unverified", { name }));
+  for (const w of env.warnings || []) ctx.notes.push(`${name}: ${w.code}: ${opText(w.message)}`);
   return nargout > 1 ? outs : outs[0];
 }
 
 function mValueHtml(name, v) {
-  if (v && v.struct) return `<div><b>${esc(name)}</b> = 结构体</div>` + Object.entries(v.struct).map(([k, x]) => `<div style="margin-left:1.5em">${mValueHtml(k, x)}</div>`).join("");
+  if (v && v.struct) return `<div><b>${esc(name)}</b> = ${i18n("direct.struct")}</div>` + Object.entries(v.struct).map(([k, x]) => `<div style="margin-left:1.5em">${mValueHtml(k, x)}</div>`).join("");
   if (v && "str" in v) return `<div>${esc(name)} = '${esc(v.str)}'</div>`;
   if (v.r * v.c === 0) return `<div>${esc(name)} = []</div>`;
   const m = { dtype: v.im ? "c128" : "f64", shape: [v.r, v.c], data: v.im ? v.re.map((x, k) => [x, v.im[k]]) : v.re };
@@ -683,10 +675,10 @@ function mValueHtml(name, v) {
 
 async function runDirect(text) {
   const user = addMsg("user", `<pre class="mcode">${esc(text)}</pre>`);
-  const bot = addMsg("bot", '<span class="spinner"></span> 计算中…');
+  const bot = addMsg("bot", '<span class="spinner"></span> ' + i18n("direct.computing"));
   const trace = $("#trace");
   if (trace.querySelector("p.muted")) trace.innerHTML = "";
-  trace.insertAdjacentHTML("beforeend", `<div class="muted" style="margin:14px 0 6px">— 直接计算：${esc(text.slice(0, 80))}</div>`);
+  trace.insertAdjacentHTML("beforeend", `<div class="muted" style="margin:14px 0 6px">${i18n("trace.direct", { q: esc(text.slice(0, 80)) })}</div>`);
   const shown = [], ctx = { calls: [], notes: [] };
   const t0 = performance.now();
   try {
@@ -695,7 +687,7 @@ async function runDirect(text) {
         const s = st.src.trim();
         if (/^format\s+(short|long)\b/.test(s)) { setFormat(s.split(/\s+/)[1]); continue; }
         if (/^(clear|clc)\b/.test(s)) { workspace.clear(); continue; }
-        if (s === "help") { shown.push(() => `<div class="muted">${esc(MATLAB_HELP)}</div>`); continue; }
+        if (s === "help") { shown.push(() => `<div class="muted">${esc(matlabHelp())}</div>`); continue; }
         const ast = mParse(mlex(s));
         const nout = ast.assign ? ast.assign.length : 1;
         const val = await mEval(ast.expr, nout, ctx);
@@ -707,12 +699,12 @@ async function runDirect(text) {
       }
     }
     const notes = ctx.notes.map((n) => `<div class="warn-box">${esc(n)}</div>`).join("");
-    bot.innerHTML = (shown.length ? formatHost(() => shown.map((f) => f()).join("")) : '<span class="muted">（已执行；行末的分号不显示结果）</span>') + notes +
-      `<div class="meta">直接计算 · ${ctx.calls.length} 次算子调用 · 不经过模型 · ${((performance.now() - t0) / 1000).toFixed(2)} s</div>`;
+    bot.innerHTML = (shown.length ? formatHost(() => shown.map((f) => f()).join("")) : '<span class="muted">' + i18n("direct.silent") + '</span>') + notes +
+      `<div class="meta">${i18n("direct.meta", { n: ctx.calls.length, sec: ((performance.now() - t0) / 1000).toFixed(2) })}</div>`;
   } catch (e) {
     // like MATLAB: what ran before the error stays shown
     const done = shown.length ? formatHost(() => shown.map((f) => f()).join("")) : "";
-    bot.innerHTML = done + `<div class="err-box">${esc(e instanceof MErr ? e.message : "出错：" + (e.message || e))}</div>`;
+    bot.innerHTML = done + `<div class="err-box">${esc(e instanceof MErr ? e.message : i18n("direct.error", { msg: e.message || e }))}</div>`;
   }
   $("#chat").scrollTop = 1e9;
 }
@@ -741,7 +733,7 @@ async function updatePreview() {
         try { const ast = mParse(mlex(m[2])); const v = await literalValue(ast.expr); if (v) parts.push(mValueHtml(m[1], v)); } catch { /* not a MATLAB literal */ }
       }
     }
-    el.innerHTML = parts.length ? `<span class="muted">${direct ? "预览" : "识别出的矩阵"}：</span>` + parts.join("") : "";
+    el.innerHTML = parts.length ? `<span class="muted">${direct ? i18n("direct.preview") : i18n("direct.detected")}:</span>` + parts.join("") : "";
   } catch (e) {
     el.innerHTML = direct && text.trim() ? `<span class="warn-box">${esc(e.message || e)}</span>` : "";
   }
@@ -765,35 +757,35 @@ function toolResultsBlock(steps) {
     const r = s.response.result, rows = [];
     for (const [k, v] of Object.entries(r)) {
       if (rows.length >= 4) break;
-      const h = v && typeof v === "object" && "data" in v ? (isSmallMat(v) ? matHtml(v, k) : `${esc(k)}：[${esc((v.shape || []).join("×"))}]，见右侧轨迹`) : v && typeof v === "object" && "unit" in v && "value" in v ? (typeof v.value === "number" ? `${esc(k)} = ${esc(fmtNum(v.value, true))} ${esc(v.unit)}` : v.value && v.value.data ? (isSmallMat(v.value) ? `${matHtml(v.value, k)} <span class="muted">${esc(v.unit)}</span>` : `${esc(k)}：[${esc((v.value.shape || []).join("×"))}] ${esc(v.unit)}，见右侧轨迹`) : null) : typeof v === "number" ? `${esc(k)} = ${esc(fmtNum(v, true))}` : null;
+      const h = v && typeof v === "object" && "data" in v ? (isSmallMat(v) ? matHtml(v, k) : `${esc(k)}：[${esc((v.shape || []).join("×"))}] ${i18n("see.trace")}`) : v && typeof v === "object" && "unit" in v && "value" in v ? (typeof v.value === "number" ? `${esc(k)} = ${esc(fmtNum(v.value, true))} ${esc(v.unit)}` : v.value && v.value.data ? (isSmallMat(v.value) ? `${matHtml(v.value, k)} <span class="muted">${esc(v.unit)}</span>` : `${esc(k)}：[${esc((v.value.shape || []).join("×"))}] ${esc(v.unit)} ${i18n("see.trace")}`) : null) : typeof v === "number" ? `${esc(k)} = ${esc(fmtNum(v, true))}` : null;
       if (h) rows.push(`<div class=\"mres\">${h}</div>`);
     }
     const claim = s.response.receipt && s.response.receipt.evidence ? s.response.receipt.evidence.claim : null;
-    const badge = claim ? `<span class=\"badge ${(CLAIM_TEXT[claim] || ["warn"])[0]}\">${esc(claim)}</span>` : "";
+    const badge = claim ? `<span class=\"badge ${claimInfo(claim)[0]}\">${esc(claim)}</span>` : "";
     return rows.length ? `<div class=\"tr-item\"><div class=\"muted\"><code>${esc(s.tool)}</code> ${badge}</div>${rows.join("")}</div>` : "";
   };
   const body = () => ok.map(one).join("");
-  return `<details class=\"toolres\" open><summary>工具结果（直接来自算子，不经模型转述）</summary>${formatHost(body)}</details>`;
+  return `<details class=\"toolres\" open><summary>${i18n("toolres.summary")}</summary>${formatHost(body)}</details>`;
 }
 
 // ---------------------------------------------------------------- trace rendering
 function usageStr(u) {
   if (!u) return "";
   const p = [];
-  if (u.prompt_tokens != null) p.push(`输入 ${u.prompt_tokens}`);
-  if (u.completion_tokens != null) p.push(`输出 ${u.completion_tokens}`);
-  if (u.thought_tokens) p.push(`思考 ${u.thought_tokens}`);
-  if (u.total_tokens != null) p.push(`合计 ${u.total_tokens}`);
-  return p.length ? p.join(" / ") + " tokens" : "无 token 统计";
+  if (u.prompt_tokens != null) p.push(i18n("usage.in", { n: u.prompt_tokens }));
+  if (u.completion_tokens != null) p.push(i18n("usage.out", { n: u.completion_tokens }));
+  if (u.thought_tokens) p.push(i18n("usage.think", { n: u.thought_tokens }));
+  if (u.total_tokens != null) p.push(i18n("usage.total", { n: u.total_tokens }));
+  return p.length ? p.join(" / ") + " tokens" : i18n("usage.none");
 }
 
 function renderModelTurn(t) {
   const c = document.createElement("div");
   c.className = "card";
-  const calls = t.tool_calls.length ? `→ 调用 ${t.tool_calls.map((x) => `<code>${esc(x)}</code>`).join(", ")}` : "→ 最终回答";
-  c.innerHTML = `<h4><span class="badge model">模型 · 第 ${t.step} 步</span> ${calls}</h4>
-    <div class="kv">耗时 <b>${fmtMs(t.latency_ms)}</b> · ${usageStr(t.usage)}${t.model_version ? " · " + esc(t.model_version) : ""}${t.finish_reason ? " · " + esc(t.finish_reason) : ""}${t.http_retries ? ` · <span class="badge warn">HTTP 重试 ${t.http_retries}</span>` : ""}</div>
-    ${t.text && t.tool_calls.length ? `<details><summary>伴随文本</summary><div>${md(t.text)}</div></details>` : ""}`;
+  const calls = t.tool_calls.length ? i18n("turn.call", { names: t.tool_calls.map((x) => `<code>${esc(x)}</code>`).join(", ") }) : i18n("turn.final");
+  c.innerHTML = `<h4><span class="badge model">${i18n("turn.badge", { step: t.step })}</span> ${calls}</h4>
+    <div class="kv">${i18n("turn.latency")} <b>${fmtMs(t.latency_ms)}</b> · ${usageStr(t.usage)}${t.model_version ? " · " + esc(t.model_version) : ""}${t.finish_reason ? " · " + esc(t.finish_reason) : ""}${t.http_retries ? ` · <span class="badge warn">${i18n("turn.retry", { n: t.http_retries })}</span>` : ""}</div>
+    ${t.text && t.tool_calls.length ? `<details><summary>${i18n("turn.aside")}</summary><div>${md(t.text)}</div></details>` : ""}`;
   $("#trace").appendChild(c);
 }
 
@@ -814,7 +806,7 @@ function arrStr(m) {
   const d = m.data || [];
   const fmt = (x) => (Array.isArray(x) ? `${+x[0].toPrecision(6)}${x[1] >= 0 ? "+" : "−"}${Math.abs(+x[1].toPrecision(6))}j` : typeof x === "number" ? +x.toPrecision(6) : JSON.stringify(x));
   const head = d.slice(0, 12).map(fmt).join(", ");
-  return `<span class="muted">[${(m.shape || []).join("×")}]</span> ${esc(head)}${d.length > 12 ? ` … (${d.length} 个)` : ""}`;
+  return `<span class="muted">[${(m.shape || []).join("×")}]</span> ${esc(head)}${d.length > 12 ? i18n("arr.more", { n: d.length }) : ""}`;
 }
 function resultTable(r) {
   if (!r || typeof r !== "object") return "";
@@ -838,16 +830,16 @@ function renderTool(s) {
   const c = document.createElement("div");
   c.className = "card";
   const warns = env.warnings || [];
-  let body = `<h4><span class="badge ${ok ? "ok" : "bad"}">${ok ? "成功" : "错误"}</span> <code>${esc(s.tool)}</code>
-    <span class="muted">${esc(s.operator_id || "")}</span> <span class="kv">耗时 <b>${fmtMs(s.latency_ms)}</b></span>
-    ${warns.length ? `<span class="badge warn">${warns.length} 条警告</span>` : ""}</h4>`;
-  body += `<details><summary>请求 JSON（${s.direct ? "由 MATLAB 语句生成的参数" : "模型生成的参数"}）</summary><pre>${esc(JSON.stringify(s.request, null, 2))}</pre></details>`;
+  let body = `<h4><span class="badge ${ok ? "ok" : "bad"}">${ok ? i18n("tool.ok") : i18n("tool.err")}</span> <code>${esc(s.tool)}</code>
+    <span class="muted">${esc(s.operator_id || "")}</span> <span class="kv">${i18n("turn.latency")} <b>${fmtMs(s.latency_ms)}</b></span>
+    ${warns.length ? `<span class="badge warn">${i18n("tool.warns", { n: warns.length })}</span>` : ""}</h4>`;
+  body += `<details><summary>${i18n("tool.req", { src: s.direct ? i18n("tool.req.direct") : i18n("tool.req.model") })}</summary><pre>${esc(JSON.stringify(s.request, null, 2))}</pre></details>`;
   if (!ok && env.error) {
     const e = env.error;
-    body += `<div class="err-box"><b>${esc(e.code)}</b>：${esc(e.message)}${e.agent_hint ? `<br><span class="muted">agent_hint：</span>${esc(e.agent_hint)}` : ""}${e.details && e.details.path ? `<br><span class="muted">path：</span><code>${esc(e.details.path)}</code>` : ""}</div>`;
-    if (e.remediation && e.remediation.length) body += `<details open><summary>remediation（已回传给模型）</summary><pre>${esc(JSON.stringify(e.remediation, null, 2))}</pre></details>`;
+    body += `<div class="err-box"><b>${esc(e.code)}</b>: ${esc(opText(e.message))}${e.agent_hint ? `<br><span class="muted">${i18n("tool.hint")}</span>${esc(opText(e.agent_hint))}` : ""}${e.details && e.details.path ? `<br><span class="muted">${i18n("tool.path")}</span><code>${esc(e.details.path)}</code>` : ""}</div>`;
+    if (e.remediation && e.remediation.length) body += `<details open><summary>${i18n("tool.remediation")}</summary><pre>${esc(JSON.stringify(e.remediation, null, 2))}</pre></details>`;
   }
-  for (const w of warns) body += `<div class="warn-box"><b>${esc(w.code)}</b>：${esc(w.message)}</div>`;
+  for (const w of warns) body += `<div class="warn-box"><b>${esc(w.code)}</b>: ${esc(opText(w.message))}</div>`;
   if (ok && env.result) {
     const pid = "plot-" + (++plotSeq);
     const plot = plotKind(env.result);
@@ -858,41 +850,41 @@ function renderTool(s) {
     setTimeout(() => plot && drawPlot(pid, plot, env.result, s.tool), 0);
   }
   if (env.receipt) body += receiptBox(env.receipt);
-  if (env.trust) body += `<details><summary>trust（可信度元数据）</summary><pre>${esc(JSON.stringify(env.trust, null, 2))}</pre></details>`;
-  body += `<details><summary>完整 AEOI 响应信封</summary><pre>${esc(JSON.stringify(env, null, 2))}</pre></details>`;
+  if (env.trust) body += `<details><summary>${i18n("tool.trust")}</summary><pre>${esc(JSON.stringify(env.trust, null, 2))}</pre></details>`;
+  body += `<details><summary>${i18n("tool.envelope")}</summary><pre>${esc(JSON.stringify(env, null, 2))}</pre></details>`;
   c.innerHTML = body;
   const vb = c.querySelector(".verify-btn");
   if (vb) vb.addEventListener("click", async () => {
     const out = c.querySelector(".verify-out");
-    vb.disabled = true; out.textContent = "重放中…";
+    vb.disabled = true; out.textContent = i18n("verify.running");
     try {
       const v = await B.verify(s.tool, s.request, env);
       const good = ["bitwise_match", "tolerance_match", "error_reproduced"].includes(v.verdict);
       out.innerHTML = `<span class="badge ${good ? "ok" : "bad"}">${esc(v.verdict)}</span> ` +
-        `<span class="muted">同 build：${v.same_build ? "是" : "否"} · 同平台：${v.same_platform ? "是" : "否"}${v.max_rel_diff != null ? " · 最大相对差 " + Number(v.max_rel_diff).toExponential(1) : ""}${v.note ? " · " + esc(v.note) : ""}</span>`;
-    } catch (e) { out.textContent = "验证失败：" + (e.message || e); }
+        `<span class="muted">${i18n("verify.sameBuild", { v: v.same_build ? i18n("yes") : i18n("no") })} · ${i18n("verify.samePlat", { v: v.same_platform ? i18n("yes") : i18n("no") })}${v.max_rel_diff != null ? " · " + i18n("verify.maxRel", { v: Number(v.max_rel_diff).toExponential(1) }) : ""}${v.note ? " · " + esc(opText(v.note)) : ""}</span>`;
+    } catch (e) { out.textContent = i18n("verify.fail", { msg: e.message || e }); }
     vb.disabled = false;
   });
   $("#trace").appendChild(c);
 }
 
 // spec 4.3: result receipt — evidence claim, exactness, unchecked assumptions, fingerprint, replay button
-const CLAIM_TEXT = { verified: ["ok", "已验证：后置条件全部通过"], unchecked: ["warn", "未检查：该算子没有独立后验检查"], unverified: ["bad", "未通过：后置条件不满足"] };
+function claimInfo(claim) { const cls = { verified: "ok", spot_checked: "warn", unchecked: "warn", unverified: "bad" }[claim] || "warn"; return [cls, i18n("claim." + claim) !== "claim." + claim ? i18n("claim." + claim) : claim]; }
 function receiptBox(r) {
   const ev = r.evidence || {}, ex = r.exactness || {}, fp = r.fingerprint || {};
-  const [cls, txt] = CLAIM_TEXT[ev.claim] || ["warn", ev.claim];
+  const [cls, txt] = claimInfo(ev.claim);
   const post = Object.entries(ev.postconditions || {}).map(([k, v]) => `<code>${esc(k)}</code> ${v === true ? "✓" : "✗"}`).join("　");
-  const caller = (r.assumptions || []).filter((a) => a.enforced_by === "caller").map((a) => `<li>${esc(a.statement)}</li>`).join("");
-  const checked = (r.assumptions || []).filter((a) => a.enforced_by !== "caller").map((a) => `<li>${esc(a.statement)} <span class="muted">← ${esc(a.enforced_by)}</span></li>`).join("");
-  const bound = ex.bound ? Object.entries(ex.bound).map(([k, v]) => `${esc(k)} ≈ ${Number(v).toExponential(1)}`).join("，") : "无数值界";
-  return `<details class="receipt" open><summary>收据（receipt）<span class="badge ${cls}">${esc(txt)}</span></summary>
-    <div class="kvs"><div><span class="muted">方法</span> <code>${esc(r.method && r.method.id)}</code></div>
-    <div><span class="muted">精确性</span> ${esc(ex.class)} · ${esc(ex.bound_kind)} · ${bound}</div>
-    ${post ? `<div><span class="muted">后置条件</span> ${post}</div>` : ""}
-    <div><span class="muted">结果指纹</span> <code title="${esc(fp.scheme)}">${esc((fp.result || "").slice(0, 23))}…</code> <span class="muted">${esc(r.replay && r.replay.platform)}</span></div></div>
-    ${caller ? `<div class="muted">算子不检查、由调用方负责的前提：</div><ul>${caller}</ul>` : ""}
-    ${checked ? `<details><summary>已由算子检查的前提</summary><ul>${checked}</ul></details>` : ""}
-    <div><button class="verify-btn" type="button">重放验证</button> <span class="verify-out muted"></span></div></details>`;
+  const caller = (r.assumptions || []).filter((a) => a.enforced_by === "caller").map((a) => `<li>${esc(uiLang()==="en" ? (a.id || a.enforced_by) : a.statement)}</li>`).join("");
+  const checked = (r.assumptions || []).filter((a) => a.enforced_by !== "caller").map((a) => `<li>${esc(uiLang()==="en" ? (a.id || "") : a.statement)} <span class="muted">← ${esc(a.enforced_by)}</span></li>`).join("");
+  const bound = ex.bound ? Object.entries(ex.bound).map(([k, v]) => `${esc(k)} ≈ ${Number(v).toExponential(1)}`).join(uiLang()==="en"? ", ": "，") : i18n("receipt.noBound");
+  return `<details class="receipt" open><summary>${i18n("receipt.summary")}<span class="badge ${cls}">${esc(txt)}</span></summary>
+    <div class="kvs"><div><span class="muted">${i18n("receipt.method")}</span> <code>${esc(r.method && r.method.id)}</code></div>
+    <div><span class="muted">${i18n("receipt.exact")}</span> ${esc(ex.class)} · ${esc(ex.bound_kind)} · ${bound}</div>
+    ${post ? `<div><span class="muted">${i18n("receipt.post")}</span> ${post}</div>` : ""}
+    <div><span class="muted">${i18n("receipt.fp")}</span> <code title="${esc(fp.scheme)}">${esc((fp.result || "").slice(0, 23))}…</code> <span class="muted">${esc(r.replay && r.replay.platform)}</span></div></div>
+    ${caller ? `<div class="muted">${i18n("receipt.caller")}</div><ul>${caller}</ul>` : ""}
+    ${checked ? `<details><summary>${i18n("receipt.checked")}</summary><ul>${checked}</ul></details>` : ""}
+    <div><button class="verify-btn" type="button">${i18n("receipt.verify")}</button> <span class="verify-out muted"></span></div></details>`;
 }
 
 // ---------------------------------------------------------------- plots
@@ -941,7 +933,7 @@ function svgPlot(el, panels) {
       <text x="12" y="${(H - m.b + m.t) / 2}" font-size="10" transform="rotate(-90 12 ${(H - m.b + m.t) / 2})" text-anchor="middle">${esc(p.ylabel)}</text></svg>`;
   }
   el.style.height = "auto";
-  el.innerHTML = html + '<div class="muted">（Plotly 未能加载，使用内置简易图）</div>';
+  el.innerHTML = html + '<div class="muted">' + i18n("plot.fallback") + '</div>';
 }
 async function drawPlot(id, kind, r, tool) {
   const el = document.getElementById(id);
@@ -950,12 +942,12 @@ async function drawPlot(id, kind, r, tool) {
     if (kind === "bode") {
       const w = r.w.value.data;
       svgPlot(el, [
-        { title: "Bode 幅值", xlog: true, xlabel: `ω (${r.w.unit})`, ylabel: "dB", series: channels(r.magnitude).map((c) => ({ x: w, y: c.y })) },
-        { title: "Bode 相位", xlog: true, xlabel: `ω (${r.w.unit})`, ylabel: "deg", series: channels(r.phase).map((c) => ({ x: w, y: c.y })) },
+        { title: i18n("plot.bodeMag"), xlog: true, xlabel: `ω (${r.w.unit})`, ylabel: "dB", series: channels(r.magnitude).map((c) => ({ x: w, y: c.y })) },
+        { title: i18n("plot.bodePhase"), xlog: true, xlabel: `ω (${r.w.unit})`, ylabel: "deg", series: channels(r.phase).map((c) => ({ x: w, y: c.y })) },
       ]);
     } else {
       const t = r.t.value.data;
-      svgPlot(el, [{ title: tool.includes("impulse") ? "冲激响应" : "阶跃响应", xlog: false, xlabel: `t (${r.t.unit})`, ylabel: "y", series: channels(r.y).map((c) => ({ x: t, y: c.y })) }]);
+      svgPlot(el, [{ title: tool.includes("impulse") ? i18n("plot.impulse") : i18n("plot.step"), xlog: false, xlabel: `t (${r.t.unit})`, ylabel: "y", series: channels(r.y).map((c) => ({ x: t, y: c.y })) }]);
     }
     return;
   }
@@ -968,16 +960,16 @@ async function drawPlot(id, kind, r, tool) {
     ph.forEach((c) => traces.push({ x: w, y: c.y, name: "∠G " + c.label, xaxis: "x2", yaxis: "y2", mode: "lines" }));
     if (w.length < 8) traces.forEach((t) => (t.mode = "lines+markers"));
     Object.assign(layout, {
-      title: { text: "Bode 图", font: { size: 12 } }, grid: { rows: 2, columns: 1, pattern: "independent" },
-      xaxis: { type: "log", title: "" }, yaxis: { title: "幅值 (dB)" },
-      xaxis2: { type: "log", title: `ω (${r.w.unit})` }, yaxis2: { title: "相位 (deg)" },
+      title: { text: i18n("plot.bode"), font: { size: 12 } }, grid: { rows: 2, columns: 1, pattern: "independent" },
+      xaxis: { type: "log", title: "" }, yaxis: { title: i18n("plot.mag") },
+      xaxis2: { type: "log", title: `ω (${r.w.unit})` }, yaxis2: { title: i18n("plot.phase") },
     });
     el.style.height = "420px";
     Plotly.newPlot(el, traces, layout, { responsive: true, displaylogo: false });
   } else {
     const t = r.t.value.data;
     const traces = channels(r.y).map((c) => ({ x: t, y: c.y, name: c.label, mode: t.length < 30 ? "lines+markers" : "lines" }));
-    const title = tool.includes("impulse") ? "冲激响应" : tool.includes("step") ? "阶跃响应" : "时间响应";
+    const title = tool.includes("impulse") ? i18n("plot.impulse") : tool.includes("step") ? i18n("plot.step") : i18n("plot.time");
     Object.assign(layout, { title: { text: title, font: { size: 12 } }, xaxis: { title: `t (${r.t.unit})` }, yaxis: { title: "y" } });
     if (r.info && r.info.steady_state && typeof r.info.steady_state.value === "number") {
       layout.shapes = [{ type: "line", x0: t[0], x1: t[t.length - 1], y0: r.info.steady_state.value, y1: r.info.steady_state.value, line: { dash: "dot", color: "#999", width: 1 } }];
@@ -986,29 +978,96 @@ async function drawPlot(id, kind, r, tool) {
   }
 }
 
+let lastCfg = null, lastTools = null;
+function renderExamples() {
+  const box = $("#examples");
+  if (!box) return;
+  box.innerHTML = "";
+  for (const ex of examples()) { const b = document.createElement("button"); b.textContent = ex.length > 28 ? ex.slice(0, 28) + "…" : ex; b.title = ex; b.onclick = () => { $("#input").value = ex; $("#input").focus(); }; box.appendChild(b); }
+}
+function renderToolsTab(tools) {
+  $("#tab-tools").innerHTML = tools.map((t) => `<div class="card"><h4><code>${esc(t.name)}</code><span class="muted">${esc(t.operator_id)}</span>${t.lossy_mappings.length ? `<span class="badge warn">${i18n("tools.lossy", { n: t.lossy_mappings.length })}</span>` : ""}</h4>
+      <div class="kv">${esc(uiLang()==="en" && t.title ? t.title : t.description)}</div>
+      <details><summary>${i18n("tools.gemini")}</summary><pre>${esc(JSON.stringify(t.gemini_schema, null, 2))}</pre></details>
+      <details><summary>${i18n("tools.json")}</summary><pre>${esc(JSON.stringify(t.json_schema, null, 2))}</pre></details>
+      <details><summary>${i18n("tools.lossyDetail")}</summary><pre>${esc(t.lossy_mappings.map((l) => l.path + "  " + (uiLang()==="en" ? "" : l.what)).join("\n"))}</pre></details></div>`).join("");
+}
+function renderProviders(cfg) {
+  const note = cfg.note ? (uiLang() === "en" && window.AEOI_I18N && window.AEOI_I18N.hasCjk(cfg.note) ? i18n("cfg.note.browser") : cfg.note) + " · " : "";
+  $("#providers").textContent = note + i18n("cfg.configured", { list: cfg.providers.filter((p) => p.configured).map((p) => p.provider).join(", ") || i18n("tools.none") }) + ` · ${cfg.spec} · ${i18n("cfg.tools", { n: cfg.tools.length })}`;
+}
+function refreshMathUiLabels() {
+  const fmt = $("#num-format");
+  if (fmt && fmt.parentElement) {
+    fmt.parentElement.childNodes[0].textContent = i18n("hdr.format") + " ";
+    fmt.title = i18n("hdr.format.title");
+  }
+  const selLab = $("#select-tools") && $("#select-tools").parentElement;
+  if (selLab) {
+    selLab.title = i18n("hdr.select.title");
+    const box = $("#select-tools");
+    selLab.innerHTML = "";
+    selLab.appendChild(box);
+    selLab.appendChild(document.createTextNode(" " + i18n("hdr.select")));
+  }
+  const bar = $("#direct-bar");
+  if (bar) {
+    const checked = $("#direct-mode") && $("#direct-mode").checked;
+    bar.innerHTML = '<label title="' + i18n("direct.title") + '"><input type="checkbox" id="direct-mode"> ' + i18n("direct.label") + '</label> <span class="muted">' + i18n("direct.example") + '</span><div id="input-preview"></div>';
+    $("#direct-mode").checked = !!checked;
+    $("#direct-mode").addEventListener("change", (e) => {
+      $("#input").placeholder = e.target.checked ? i18n("direct.ph") : i18n("ask.ph");
+      updatePreview();
+    });
+    $("#input").placeholder = checked ? i18n("direct.ph") : i18n("ask.ph");
+  } else if ($("#input") && !($("#direct-mode") && $("#direct-mode").checked)) {
+    $("#input").placeholder = i18n("ask.ph");
+  }
+}
+async function refreshLangUi() {
+  if (window.AEOI_I18N) window.AEOI_I18N.applyDom();
+  const n = $("#op-count");
+  const saved = n ? n.textContent : "";
+  if (window.AEOI_I18N) window.AEOI_I18N.applyDom();
+  if (n && saved && saved !== "{n}") n.textContent = saved;
+  refreshMathUiLabels();
+  renderExamples();
+  try {
+    lastCfg = await B.config();
+    renderProviders(lastCfg);
+    $("#prompt").textContent = lastCfg.system_prompt;
+  } catch { /* keep previous prompt */ }
+  if (lastTools) renderToolsTab(lastTools);
+  const empty = $("#trace p.muted");
+  if (empty && $("#trace").children.length === 1) empty.innerHTML = i18n(document.getElementById("keys") ? "trace.empty.pages" : "trace.empty");
+  if (window.AEOI_REFRESH_PROXY) window.AEOI_REFRESH_PROXY();
+}
+
 // ---------------------------------------------------------------- init
 async function init() {
   if (window.AEOI_BACKEND_READY) B = await window.AEOI_BACKEND_READY;
   const cfg = await B.config();
+  lastCfg = cfg;
   const sel = $("#model");
   for (const m of cfg.models) { const o = document.createElement("option"); o.value = o.textContent = m; sel.appendChild(o); }
   sel.value = cfg.default_model;
   $("#max-steps").value = cfg.max_steps;
-  $("#providers").textContent = (cfg.note ? cfg.note + " · " : "") + "已配置：" + (cfg.providers.filter((p) => p.configured).map((p) => p.provider).join(", ") || "无") + ` · ${cfg.spec} · ${cfg.tools.length} 个工具`;
+  renderProviders(cfg);
   $("#prompt").textContent = cfg.system_prompt;
   const tools = await B.tools();
-  $("#tab-tools").innerHTML = tools.map((t) => `<div class="card"><h4><code>${esc(t.name)}</code><span class="muted">${esc(t.operator_id)}</span>${t.lossy_mappings.length ? `<span class="badge warn">${t.lossy_mappings.length} 处有损映射</span>` : ""}</h4>
-      <div class="kv">${esc(t.description)}</div>
-      <details><summary>Gemini parameters（OpenAPI 子集）</summary><pre>${esc(JSON.stringify(t.gemini_schema, null, 2))}</pre></details>
-      <details><summary>JSON Schema（OpenAI 兼容 provider）</summary><pre>${esc(JSON.stringify(t.json_schema, null, 2))}</pre></details>
-      <details><summary>有损映射明细</summary><pre>${esc(t.lossy_mappings.map((l) => l.path + "  " + l.what).join("\n"))}</pre></details></div>`).join("");
+  lastTools = tools;
+  renderToolsTab(tools);
   // deep link: /?model=mock:demo&ask=... preselects a model and sends a question (demos, smoke tests)
   const qp = new URLSearchParams(location.search);
   if (qp.get("model")) $("#model-custom").value = qp.get("model");
   if (qp.get("ask")) setTimeout(() => send(qp.get("ask")), 0);
   toolIndex = new Map(tools.map((t) => [t.name, t]));
   setupMathUi();
-  for (const ex of EXAMPLES) { const b = document.createElement("button"); b.textContent = ex.length > 28 ? ex.slice(0, 28) + "…" : ex; b.title = ex; b.onclick = () => { $("#input").value = ex; $("#input").focus(); }; $("#examples").appendChild(b); }
+  renderExamples();
+  document.querySelectorAll(".lang-toggle button").forEach((b) => b.addEventListener("click", () => {
+    if (window.AEOI_I18N) window.AEOI_I18N.setLang(b.dataset.lang);
+  }));
+  window.addEventListener("aeoi:lang", () => { refreshLangUi(); });
 }
 
 $("#ask").addEventListener("submit", (e) => {
@@ -1023,15 +1082,15 @@ $("#input").addEventListener("input", () => { clearTimeout(previewTimer); previe
 function setupMathUi() {
   if (!$("#num-format")) {
     const lab = document.createElement("label");
-    lab.innerHTML = '数字 <select id="num-format" title="同 MATLAB 的 format short / format long"><option value="short">format short</option><option value="long">format long</option></select>';
+    lab.innerHTML = i18n("hdr.format") + ' <select id="num-format" title="' + i18n("hdr.format.title") + '"><option value="short">format short</option><option value="long">format long</option></select>';
     $("#reset").before(lab);
     $("#num-format").value = numFormat;
     $("#num-format").addEventListener("change", (e) => setFormat(e.target.value));
   }
   if (!$("#select-tools")) {
     const lab = document.createElement("label");
-    lab.title = "按问题只向模型声明需要的工具类别（省 token；模型可再加载其他类别）。关闭则每步声明全部工具。";
-    lab.innerHTML = '<input type="checkbox" id="select-tools"> 筛选工具';
+    lab.title = i18n("hdr.select.title");
+    lab.innerHTML = '<input type="checkbox" id="select-tools"> ' + i18n("hdr.select");
     $("#reset").before(lab);
     let on = true;
     try { on = localStorage.getItem("aeoi.selectTools") !== "off"; } catch { /* storage disabled */ }
@@ -1041,11 +1100,11 @@ function setupMathUi() {
   if (!$("#direct-bar")) {
     const bar = document.createElement("div");
     bar.id = "direct-bar";
-    bar.innerHTML = '<label title="MATLAB 语法，逐句执行；每个数值函数是一次 AEOI 算子调用，不经过模型、不花 token"><input type="checkbox" id="direct-mode"> 直接计算（MATLAB 语法，不经过模型）</label> <span class="muted">例：A = [1 2; 3 4]; inv(A)　[V, D] = eig(A)　x = A\\[5; 6]　normcdf(3, \'upper\')</span><div id="input-preview"></div>';
+    bar.innerHTML = '<label title="' + i18n("direct.title") + '"><input type="checkbox" id="direct-mode"> ' + i18n("direct.label") + '</label> <span class="muted">' + i18n("direct.example") + '</span><div id="input-preview"></div>';
     $("#ask").before(bar);
     const ph = $("#input").placeholder;
     $("#direct-mode").addEventListener("change", (e) => {
-      $("#input").placeholder = e.target.checked ? "MATLAB 语法，例如：A = [1 2; 3 4]; inv(A)　（Ctrl+Enter 执行，help 列出支持的函数）" : ph;
+      $("#input").placeholder = e.target.checked ? i18n("direct.ph") : i18n("ask.ph");
       updatePreview();
     });
   }
@@ -1054,7 +1113,7 @@ $("#input").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctr
 $("#reset").addEventListener("click", async () => {
   await B.reset(sessionId);
   workspace.clear(); formatHosts.clear();
-  sessionId = newSession(); $("#chat").innerHTML = ""; $("#trace").innerHTML = '<p class="muted">新会话。</p>';
+  sessionId = newSession(); $("#chat").innerHTML = ""; $("#trace").innerHTML = '<p class="muted">' + i18n("trace.new") + '</p>';
 });
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button, .tab").forEach((x) => x.classList.remove("active"));

@@ -17,6 +17,7 @@ use tokio_stream::wrappers::UnboundedReceiverStream;
 
 const INDEX: &str = include_str!("../static/index.html");
 const APP_JS: &str = include_str!("../static/app.js");
+const I18N_JS: &str = include_str!("../static/i18n.js");
 const STYLE: &str = include_str!("../static/style.css");
 /// Vendored Plotly (basic bundle: scatter/bar/pie, MIT) so plots work offline; no CDN.
 const PLOTLY: &str = include_str!("../static/vendor/plotly-basic-2.35.2.min.js");
@@ -65,6 +66,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/", get(|| async { ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], INDEX) }))
         .route("/app.js", get(|| async { ([(header::CONTENT_TYPE, "application/javascript; charset=utf-8")], APP_JS) }))
+        .route("/i18n.js", get(|| async { ([(header::CONTENT_TYPE, "application/javascript; charset=utf-8")], I18N_JS) }))
         .route("/style.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8")], STYLE) }))
         .route("/vendor/plotly-basic-2.35.2.min.js", get(|| async { ([(header::CONTENT_TYPE, "application/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=86400")], PLOTLY) }))
         .route("/vendor/katex-0.16.47/{*path}", get(katex_file))
@@ -77,7 +79,13 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-async fn config(State(st): State<Arc<AppState>>) -> Json<Value> {
+#[derive(serde::Deserialize, Default)]
+struct ConfigQuery {
+    lang: Option<String>,
+}
+
+async fn config(State(st): State<Arc<AppState>>, axum::extract::Query(q): axum::extract::Query<ConfigQuery>) -> Json<Value> {
+    let lang = agent::ui_lang(q.lang.as_deref());
     let mut models: Vec<String> = vec![];
     if let Ok(g) = provider::Gemini::from_env("x") {
         if let Ok(list) = g.list_models().await {
@@ -96,12 +104,13 @@ async fn config(State(st): State<Arc<AppState>>) -> Json<Value> {
         "spec": aeoi_core::SPEC,
         "tools": st.bridge.tools.iter().map(|t| json!({"name": t.name, "operator_id": t.operator_id})).collect::<Vec<_>>(),
         "max_steps": AgentCfg::default().max_steps,
-        "system_prompt": agent::SYSTEM_PROMPT,
+        "system_prompt": agent::system_prompt_for(lang),
+        "lang": lang,
     }))
 }
 
 async fn tools(State(st): State<Arc<AppState>>) -> Json<Value> {
-    Json(json!(st.bridge.tools.iter().map(|t| json!({"name": t.name, "operator_id": t.operator_id, "description": t.description, "json_schema": t.json_schema, "gemini_schema": t.gemini_schema, "lossy_mappings": t.losses.iter().map(|l| json!({"path": l.path, "what": l.what})).collect::<Vec<_>>()})).collect::<Vec<_>>()))
+    Json(json!(st.bridge.tools.iter().map(|t| json!({"name": t.name, "operator_id": t.operator_id, "description": t.description, "title": t.title, "json_schema": t.json_schema, "gemini_schema": t.gemini_schema, "lossy_mappings": t.losses.iter().map(|l| json!({"path": l.path, "what": l.what})).collect::<Vec<_>>()})).collect::<Vec<_>>()))
 }
 
 #[derive(serde::Deserialize)]
@@ -112,11 +121,14 @@ struct ChatReq {
     max_steps: Option<usize>,
     /// Declare only the tool groups the question needs (default true).
     select_tools: Option<bool>,
+    /// UI language (`zh` or `en`); selects the system prompt and the mock demo text.
+    lang: Option<String>,
 }
 
 async fn chat(State(st): State<Arc<AppState>>, Json(req): Json<ChatReq>) -> Response {
     let model = req.model.clone().unwrap_or_else(|| st.default_model.clone());
-    let prov = match provider::make(&model) {
+    let lang = agent::ui_lang(req.lang.as_deref());
+    let prov = match provider::make_for(&model, lang) {
         Ok(p) => p,
         Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({"error": e}))).into_response(),
     };
@@ -131,7 +143,7 @@ async fn chat(State(st): State<Arc<AppState>>, Json(req): Json<ChatReq>) -> Resp
                 _ => vec![],
             }
         };
-        let cfg = AgentCfg { max_steps: req.max_steps.unwrap_or(8).clamp(1, 20), select_tools: req.select_tools.unwrap_or(true), ..Default::default() };
+        let cfg = AgentCfg { max_steps: req.max_steps.unwrap_or(8).clamp(1, 20), select_tools: req.select_tools.unwrap_or(true), lang: lang.to_string(), ..Default::default() };
         let _ = tx.send(json!({"type": "start", "model": model, "history_len": hist.len()}));
         agent::run(prov.as_ref(), &st2.bridge, &mut hist, &req.message, &cfg, Some(tx)).await;
         st2.sessions.lock().unwrap().insert(req.session_id.clone(), (model, hist));
@@ -196,6 +208,9 @@ mod tests {
         assert!(html.contains("AEOI"));
         let js = c.get(format!("http://{addr}/app.js")).send().await.unwrap();
         assert_eq!(js.status(), 200);
+        let i18n = c.get(format!("http://{addr}/i18n.js")).send().await.unwrap();
+        assert_eq!(i18n.status(), 200);
+        assert!(html.contains("/i18n.js"));
         assert!(html.contains("/vendor/plotly-basic-2.35.2.min.js") && !html.contains("cdn."), "Plotly must be vendored");
         let pl = c.get(format!("http://{addr}/vendor/plotly-basic-2.35.2.min.js")).send().await.unwrap().text().await.unwrap();
         assert!(pl.len() > 500_000 && pl.contains("plotly.js"));

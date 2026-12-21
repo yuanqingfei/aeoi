@@ -8,14 +8,19 @@
 <script src="/vendor/plotly-basic-2.35.2.min.js" charset="utf-8" defer></script>
 <link rel="stylesheet" href="/vendor/katex-0.16.47/katex.min.css">
 <script src="/vendor/katex-0.16.47/katex.min.js" charset="utf-8" defer></script>
+<script src="/i18n.js"></script>
 </head>
 <body>
 <header>
-  <div class="brand">AEOI <span>× LLM 端到端测试台</span></div>
-  <label>模型 <select id="model"></select></label>
-  <input id="model-custom" placeholder="或输入 provider:model，如 groq:llama-3.3-70b-versatile" size="38">
-  <label>最多步数 <input id="max-steps" type="number" min="1" max="20" value="8" style="width:4em"></label>
-  <button id="reset" title="清空对话与轨迹">新会话</button>
+  <div class="brand">AEOI <span data-i18n="brand.sub">× LLM 端到端测试台</span></div>
+  <label><span data-i18n="hdr.model">模型</span> <select id="model"></select></label>
+  <input id="model-custom" data-i18n-placeholder="hdr.model.ph" placeholder="或输入 provider:model，如 groq:llama-3.3-70b-versatile" size="38">
+  <label><span data-i18n="hdr.maxSteps">最多步数</span> <input id="max-steps" type="number" min="1" max="20" value="8" style="width:4em"></label>
+  <button id="reset" data-i18n="hdr.reset" data-i18n-title="hdr.reset.title" title="清空对话与轨迹">新会话</button>
+  <span class="lang-toggle" role="group" data-i18n-title="hdr.lang" title="语言">
+    <button type="button" id="lang-zh" data-lang="zh" aria-pressed="true">中</button>
+    <button type="button" id="lang-en" data-lang="en" aria-pressed="false">EN</button>
+  </span>
   <span id="providers" class="muted"></span>
 </header>
 <main>
@@ -23,17 +28,17 @@
     <div id="chat"></div>
     <div id="examples"></div>
     <form id="ask">
-      <textarea id="input" rows="3" placeholder="用中文提问，例如：开环 G(s)=4/(s(s+1)(s+2)) 的相位裕度是多少？（Ctrl+Enter 发送）"></textarea>
-      <button type="submit" id="send">发送</button>
+      <textarea id="input" rows="3" data-i18n-placeholder="ask.ph" placeholder="用中文提问，例如：开环 G(s)=4/(s(s+1)(s+2)) 的相位裕度是多少？（Ctrl+Enter 发送）"></textarea>
+      <button type="submit" id="send" data-i18n="ask.send">发送</button>
     </form>
   </section>
   <section id="trace-col">
     <nav class="tabs">
-      <button data-tab="trace" class="active">调用轨迹</button>
-      <button data-tab="tools">工具声明</button>
-      <button data-tab="prompt">系统提示词</button>
+      <button data-tab="trace" class="active" data-i18n="tab.trace">调用轨迹</button>
+      <button data-tab="tools" data-i18n="tab.tools">工具声明</button>
+      <button data-tab="prompt" data-i18n="tab.prompt">系统提示词</button>
     </nav>
-    <div id="tab-trace" class="tab active"><div id="trace"><p class="muted">每次模型回合与工具调用会显示在这里：选择的工具、发送的请求 JSON、AEOI 响应（result / trust / warnings / error）、耗时与 token 用量。</p></div></div>
+    <div id="tab-trace" class="tab active"><div id="trace"><p class="muted" data-i18n="trace.empty">每次模型回合与工具调用会显示在这里：选择的工具、发送的请求 JSON、AEOI 响应（result / trust / warnings / error）、耗时与 token 用量。</p></div></div>
     <div id="tab-tools" class="tab"></div>
     <div id="tab-prompt" class="tab"><pre id="prompt"></pre></div>
   </section>

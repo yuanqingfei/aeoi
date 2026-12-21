@@ -177,6 +177,7 @@ pub fn meta_tool(sel: &Selection) -> ToolDef {
     ToolDef {
         name: META_TOOL.into(),
         operator_id: "aeoi.meta.load_tools".into(),
+        title: "Load tool groups".into(),
         description,
         json_schema: js,
         gemini_schema: g,

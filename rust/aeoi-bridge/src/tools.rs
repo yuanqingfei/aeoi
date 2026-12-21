@@ -16,6 +16,8 @@ static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0
 pub struct ToolDef {
     pub name: String,
     pub operator_id: String,
+    /// English title from the operator manifest (UI); the model still sees `description`.
+    pub title: String,
     pub description: String,
     /// Provider-independent JSON Schema (OpenAI-compatible providers use this as-is).
     pub json_schema: Value,
@@ -117,6 +119,7 @@ impl Bridge {
                 ToolDef {
                     name: op.meta().manifest["mcp"]["tool_name"].as_str().unwrap().to_string(),
                     operator_id: op.meta().id.clone(),
+                    title: op.meta().manifest["title"].as_str().unwrap_or("").to_string(),
                     description,
                     json_schema: js,
                     gemini_schema: g,
