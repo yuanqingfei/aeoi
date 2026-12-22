@@ -4,8 +4,8 @@
     "en": "9398bf520be91edde0b0959a719fde7bed01c1a84f4633717bcffba9195d291e"
   },
   "reading-paths": {
-    "zh": "92cf4e10138f6078d783a9e100e6e8df744b099d7616d6bab195f764dcb071a5",
-    "en": "9e907a09cbf220f8eecc095be6df219a8bf014b45d7e44daf63b4afc38aafae4"
+    "zh": "fdcf4946f68080b6f2ae7827f651b34a74b5038e2ca59d46891a1ee3c2dbd81f",
+    "en": "05a3281f51d3472e3fca2db7656ad556af32324d9f8e1a481cf82decd31e648e"
   },
   "scope": {
     "zh": "96f7333d688697b5d4b752b7eb48f4529e81d477441ed36add43a5bd3e03604c",
@@ -182,6 +182,10 @@
   "sec-8-5": {
     "zh": "2045ece09ee3f7d421eced710adb0cf5f7bc2d222d0ae1969fcbcab4450840a4",
     "en": "1a5bad2d4c638b5f8a1381b5b08160cd365967601e28a701609e7640541e5179"
+  },
+  "sec-8-6": {
+    "zh": "589258055d132ea1cabc27e44b1755bf5ae1d38f84a9c0ce5b0e7417fe993ad0",
+    "en": "0fe10238e7eae32ec7e0f744671da33cd90f7301d5ff3fc32f3928a232cfa889"
   },
   "sec-9": {
     "zh": "87d1aaede48a9ef098da7e4a8e609f05b9f59e35f3bbe09d9ee57aae30c2a6a9",

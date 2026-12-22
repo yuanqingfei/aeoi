@@ -22,6 +22,7 @@ AEOI 规定工程计算的调用契约，MCP 负责工具调用与传输。调�
 | 实现一个算子 | [术语](#sec-1) → [接入清单](#sec-9-3) → [manifest](#sec-2) → [输入输出](#sec-3) → [复现](#sec-6) |
 | 接入 MCP、模型或浏览器 | [工具映射](#sec-8) → [函数调用限制](#sec-3-11) → [方法选择](#sec-3-14) → [收据](#sec-4-3) |
 | 验收独立实现 | [参考数据与容差](#sec-7) → [合规等级](#sec-9-1) → [一致性套件](#sec-9-4) |
+| 新建一个第三方实现 | [能力协商](#sec-8-6) → [第三方 SDK](sdk/python/README.md) → [接入清单](#sec-9-3) → [一致性套件](#sec-9-4) |
 | 验收模型绑定 | [绑定契约](#sec-8-4) → [CF-12 离线与真实模型评测](conformance/binding/README.md) |
 | 查实现和计划 | [参考实现](#sec-11) · [开放问题与计划](#sec-12) · [变更历史](#sec-13) · [文件清单](#files) |
 
@@ -872,6 +873,22 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 浏览器通过 WebAssembly 调用同一套算子，绑定细节见[参考实现 §8.5](docs/reference-impl.md)。[在线测试台](https://yuanqingfei.me/aeoi/)支持 `?lang=zh` 与 `?lang=en`。切换界面语言会改变提示词和界面文案，算子标识、错误码和原始信封保持不变。详见[测试台说明](docs/testbench.md)。
 
 参考绑定在来源核对时排除以 `（系统提示）` 或 `(system note)` 开头的注入消息。模型不能把这些消息用作用户提供参数的证据。
+
+<a id="sec-8-6"></a>
+
+### 8.6 能力协商
+
+- NG-1 **位置**。客户端在 `initialize` 的 `params.capabilities.experimental.aeoi` 中声明自己理解的特性，服务端在结果的 `capabilities.experimental.aeoi` 中声明自己支持的特性。MCP 没有为第三方能力规定顶层键，`experimental` 是约定的扩展位。
+- NG-2 **声明对象**。两侧用同一结构，各字段均可省略：`spec` 是理解的线协议标识数组，按偏好降序；`request` 是请求侧可选特性的 id 数组（`method_policy`、`output_encoding_b64`、`sparse`、`units`）；`envelope` 是信封中可选部分的 id 数组（`method_selection`、`composition`、`units`、`guards`）;`verifier` 是布尔值，表示提供或使用 `aeoi_verify`（C-6）。未知 id MUST 被忽略而不是报错，新特性才能逐步铺开。
+- NG-3 **服务端回复**。服务端 MUST 回 `capabilities.experimental.aeoi`，内含自己的完整声明，再加 `negotiated`：`spec` 取客户端偏好序中服务端也支持的第一个；`request`、`envelope` 取交集并按声明顺序排列；`verifier` 取两侧的逻辑与。`negotiated` 只陈述本次会话双方都认的特性。
+- NG-4 **缺省**。客户端没有给出 `experimental.aeoi` 时，服务端 MUST 按基线行为，与本节引入之前逐字节相同，并把 `negotiated` 置为基线集合。MUST NOT 因为客户端没有声明而拒绝任何请求。
+- NG-5 **协商不改变数值**。`negotiated` MUST NOT 影响任何算子的计算结果：同一请求在任何协商结果下 `output_hash` 相同。它只决定客户端可以发哪些可选请求字段、服务端可以主动使用哪种编码；编码本来就不进 `output_hash`（3.7）。
+- NG-6 **服务端不得越界**。服务端 MUST NOT 主动使用 `negotiated` 之外的特性，例如客户端未声明 `output_encoding_b64` 时 MUST NOT 自行返回 `DenseMatrixB64`。客户端在 `exec` 中显式要求时不受此限，那是请求本身，按 L-5 处理。
+- NG-7 **未协商的请求特性**。客户端仍可以发送未协商的字段，服务端 MUST 按既有规则处理，错误码不因协商而改变：不支持 `method_policy` 的实现仍按 MS-8 返回 `E.VALIDATION.SCHEMA`。协商让客户端事先知道，不改变失败方式。
+- NG-8 **`spec` 无交集**。服务端 MUST NOT 因此让 `initialize` 失败，而是照常回自己的声明并把 `negotiated.spec` 置为 null，由客户端决定是否继续。直接拒绝会让客户端连诊断信息都拿不到。
+- NG-9 **资源镜像**。服务端 SHOULD 提供只读资源 `aeoi://capabilities`，内容为服务端的完整声明，不含 `negotiated`（它与会话有关）。不建立会话的目录工具据此发现实现支持的特性。
+
+[第三方 SDK](sdk/python/README.md) 按本节实现协商，可作为新实现的起点。
 
 <a id="sec-9"></a>
 
