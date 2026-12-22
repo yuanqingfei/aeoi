@@ -138,14 +138,14 @@
 | [8.4/AL-3/2](../spec-src.md#L865) | auto | [`def budget(`](../conformance/binding/run.py#L214) |
 | [8.4/text/3](../spec-src.md#L867) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
 | [8.4/text/4](../spec-src.md#L867) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
-| [8.6/NG-2/1](../spec-src.md#L882) | auto | [`NG-2`](../conformance/capability_check.py#L87) |
-| [8.6/NG-3/1](../spec-src.md#L883) | auto | [`NG-3`](../conformance/capability_check.py#L64) |
-| [8.6/NG-4/1](../spec-src.md#L884) | auto | [`NG-4`](../conformance/capability_check.py#L51) |
-| [8.6/NG-4/2](../spec-src.md#L884) | auto | [`NG-4/call`](../conformance/capability_check.py#L56) |
-| [8.6/NG-5/1](../spec-src.md#L885) | auto | [`NG-5`](../conformance/capability_check.py#L72) |
+| [8.6/NG-2/1](../spec-src.md#L882) | auto | [`NG-2`](../conformance/capability_check.py#L107) |
+| [8.6/NG-3/1](../spec-src.md#L883) | auto | [`NG-3`](../conformance/capability_check.py#L80) |
+| [8.6/NG-4/1](../spec-src.md#L884) | auto | [`NG-4`](../conformance/capability_check.py#L61) |
+| [8.6/NG-4/2](../spec-src.md#L884) | auto | [`NG-4/call`](../conformance/capability_check.py#L67) |
+| [8.6/NG-5/1](../spec-src.md#L885) | auto | [`NG-5`](../conformance/capability_check.py#L20) |
 | [8.6/NG-6/1](../spec-src.md#L886) | auto | [`NG-6`](../conformance/capability_check.py#L19) |
-| [8.6/NG-7/1](../spec-src.md#L887) | auto | [`NG-7`](../conformance/capability_check.py#L103) |
-| [8.6/NG-8/1](../spec-src.md#L888) | auto | [`NG-8`](../conformance/capability_check.py#L97) |
+| [8.6/NG-7/1](../spec-src.md#L887) | auto | [`NG-7`](../conformance/capability_check.py#L129) |
+| [8.6/NG-8/1](../spec-src.md#L888) | auto | [`NG-8`](../conformance/capability_check.py#L123) |
 | [9.4/CF-2/2](../spec-src.md#L959) | auto | [`SI.unique(results)`](../conformance/aeoi_conformance.py#L612) |
 | [9.4/CF-2/3](../spec-src.md#L959) | auto | [`def derived_id(`](../conformance/suite_identity.py#L26) |
 | [9.4/CF-2/4](../spec-src.md#L959) | auto | [`unknown or unselected deviation IDs`](../conformance/aeoi_conformance.py#L458) |

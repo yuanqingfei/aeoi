@@ -434,8 +434,13 @@ def _shape_product(shape, path):
     return n
 
 
-def read_array(obj, path, allowed=("f64", "i64", "c128"), max_elements=10 ** 7, sparse_policy="reject"):
-    """Decode a Matrix (3.1). Order of checks: encoding -> declared size (SEC-2) -> digest (SEC-3) -> T-3 -> dtype -> R-2."""
+def read_array(obj, path, allowed=("f64", "i64", "c128"), max_elements=10 ** 7, sparse_policy="reject",
+               allow_nonfinite=False):
+    """Decode a Matrix (3.1). Order of checks: encoding -> declared size (SEC-2) -> digest (SEC-3) -> T-3 -> dtype -> R-2.
+
+    allow_nonfinite is the X-4c exception: the statistics operators read "NaN" / "Inf" / "-Inf"
+    as observations rather than as a malformed input. Every other operator keeps the R-2 default.
+    """
     if not isinstance(obj, dict):
         raise Fail("E.VALIDATION.SCHEMA", f"{path} 必须是数组对象 {{dtype, shape, data}}", path)
     dtype = obj.get("dtype")
@@ -513,6 +518,9 @@ def read_array(obj, path, allowed=("f64", "i64", "c128"), max_elements=10 ** 7, 
             out.append(complex(float(x[0]), float(x[1])))
         else:
             if isinstance(x, str) and x in _NONFIN:
+                if allow_nonfinite:
+                    out.append(_NONFIN[x])
+                    continue
                 raise Fail("E.VALIDATION.NON_FINITE", f"{ep} = {x}：输入默认拒绝非有限值（R-2）", ep,
                            {"index": i}, [ask_user("去掉或替换非有限值（数据缺失时先问用户怎么处理）")])
             if isinstance(x, bool) or not isinstance(x, (int, float)) or isinstance(x, list):
@@ -520,7 +528,7 @@ def read_array(obj, path, allowed=("f64", "i64", "c128"), max_elements=10 ** 7, 
             if dtype == "i64" and (isinstance(x, float) and not float(x).is_integer()):
                 raise Fail("E.VALIDATION.DTYPE", f"{ep}：i64 元素必须是整数", ep)
             fx = float(x)
-            if not math.isfinite(fx):
+            if not math.isfinite(fx) and not allow_nonfinite:
                 raise Fail("E.VALIDATION.NON_FINITE", f"{ep} 不是有限值", ep)
             out.append(fx)
     npdt = {"bool": bool, "c128": np.complex128}.get(dtype, np.float64)

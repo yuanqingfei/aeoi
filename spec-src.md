@@ -1204,8 +1204,8 @@ Rust 参考实现的结构、运行方式、已知限制与内核复用规则（
 [开发路线与冻结评审条件](roadmap/v1.md)记录优先级。已完成的里程碑见[变更历史](CHANGELOG.md)，当前的验证证据与缺口见[覆盖报告](reports/verification.md)。
 
 1. 按[错误清单](reports/error-coverage.tsv)复核例外，补非领域触发用例及缺失的数值比较规则。
-2. 按 v0.7.0 计划提供第三方 SDK 示例与能力协商，扩展跨实现验证。
-3. 用[第二实现](conformance/impls/python_scipy/)检验第三方能否依据契约独立实现算子。数值规则覆盖率的开发下限为 30%，当前数字见[套件说明](conformance/README.md)。
+2. v0.7.0 已提供[第三方 SDK](sdk/python/README.md)与[能力协商](#sec-8-6)；下一步按 v1.0 的冻结评审条件复核兼容性、证据分级与认证规则。
+3. 用[第二实现](conformance/impls/python_scipy/)检验第三方能否依据契约独立实现算子；v0.7.0 起覆盖 30 个算子，达到 v1.0 的目标线。数值规则覆盖率的开发下限为 30%，当前数字见[套件说明](conformance/README.md)。
 
 独立参考仍待补充。BMD 需要 BMDS 3.x 或 pybmds 的实际输出。MATLAB 对照依赖有授权的运行环境。PyO3 与 C ABI 绑定见 §8.3。
 

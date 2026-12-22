@@ -1204,8 +1204,8 @@ The [open questions](roadmap/open-questions.md) are grouped by topic and retain 
 The [roadmap and freeze criteria](roadmap/v1.md) set project priorities. See the [changelog](CHANGELOG.md) for completed milestones and the [verification report](reports/verification.md) for the current evidence and gaps.
 
 1. Review exceptions in the [error inventory](reports/error-coverage.tsv), add cases that trigger non-domain errors and fill gaps in numerical comparison rules.
-2. Provide third-party SDK examples and capability negotiation in v0.7.0 and extend cross-implementation validation.
-3. Test whether a third party can implement operators from their contracts using the [second implementation](conformance/impls/python_scipy/). The development floor for numerical rule coverage is 30%. See [suite documentation](conformance/README.md) for current figures.
+2. v0.7.0 delivered the [third-party SDK](sdk/python/README.md) and [capability negotiation](#sec-8-6); next comes the v1.0 freeze review of compatibility, evidence grading and certification.
+3. Test whether a third party can implement operators from their contracts using the [second implementation](conformance/impls/python_scipy/), which covers 30 operators from v0.7.0, the v1.0 target. The development floor for numerical rule coverage is 30%. See [suite documentation](conformance/README.md) for current figures.
 
 Independent comparisons remain open. BMD still needs actual BMDS 3.x or pybmds output. MATLAB comparisons require a licensed environment. See §8.3 for the PyO3 and C ABI bindings.
 
