@@ -83,14 +83,14 @@
 | 要求 | 类型 | 检查位置或原因 |
 |---|---|---|
 | [0/text/3](../spec-src.md#L54) | auto | [`"const": true`](../schemas/manifest.schema.json#L133) |
-| [2.1/M-1/1](../spec-src.md#L113) | auto | [`man_validator.iter_errors(m)`](../conformance/aeoi_conformance.py#L484) |
-| [2.1/M-1/2](../spec-src.md#L113) | auto | [`manifest resource not readable`](../conformance/aeoi_conformance.py#L479) |
+| [2.1/M-1/1](../spec-src.md#L113) | auto | [`man_validator.iter_errors(m)`](../conformance/aeoi_conformance.py#L488) |
+| [2.1/M-1/2](../spec-src.md#L113) | auto | [`manifest resource not readable`](../conformance/aeoi_conformance.py#L483) |
 | [2.1/M-2/1](../spec-src.md#L114) | auto | [`domain.subdomain.name`](../schemas/manifest.schema.json#L27) |
 | [3.2/U-6/1](../spec-src.md#L192) | auto | [`fn unknown_is_not_dimensionless`](../rust/aeoi-ops/tests/units.rs#L53) |
 | [3.2/U-7/1](../spec-src.md#L193) | auto | [`fn declarations_and_legacy_values`](../rust/aeoi-ops/tests/units.rs#L21) |
 | [3.2/U-8/1](../spec-src.md#L195) | auto | [`fn dose_transfer_is_recorded_and_guarded`](../rust/aeoi-ops/tests/units.rs#L78) |
 | [3.2/U-9/1](../spec-src.md#L198) | auto | [`fn grid_time_and_closed_loop_basis`](../rust/aeoi-ops/tests/units.rs#L100) |
-| [3.7/H-1/2](../spec-src.md#L257) | auto | [`same_in =`](../conformance/aeoi_conformance.py#L596) |
+| [3.7/H-1/2](../spec-src.md#L257) | auto | [`same_in =`](../conformance/aeoi_conformance.py#L600) |
 | [3.11/F-5/9](../spec-src.md#L348) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
 | [3.11/F-5/10](../spec-src.md#L348) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
 | [3.11/F-5/11](../spec-src.md#L348) | auto | [`def grounding(`](../conformance/binding/run.py#L121) |
@@ -146,11 +146,11 @@
 | [8.6/NG-6/1](../spec-src.md#L886) | auto | [`NG-6`](../conformance/capability_check.py#L19) |
 | [8.6/NG-7/1](../spec-src.md#L887) | auto | [`NG-7`](../conformance/capability_check.py#L129) |
 | [8.6/NG-8/1](../spec-src.md#L888) | auto | [`NG-8`](../conformance/capability_check.py#L123) |
-| [9.4/CF-2/2](../spec-src.md#L960) | auto | [`SI.unique(results)`](../conformance/aeoi_conformance.py#L612) |
+| [9.4/CF-2/2](../spec-src.md#L960) | auto | [`SI.unique(results)`](../conformance/aeoi_conformance.py#L616) |
 | [9.4/CF-2/3](../spec-src.md#L960) | auto | [`def derived_id(`](../conformance/suite_identity.py#L26) |
-| [9.4/CF-2/4](../spec-src.md#L960) | auto | [`unknown or unselected deviation IDs`](../conformance/aeoi_conformance.py#L458) |
-| [9.4/CF-2/5](../spec-src.md#L961) | auto | [`same_out =`](../conformance/aeoi_conformance.py#L595) |
-| [9.4/CF-2/6](../spec-src.md#L961) | auto | [`same_fp =`](../conformance/aeoi_conformance.py#L598) |
+| [9.4/CF-2/4](../spec-src.md#L960) | auto | [`unknown or unselected deviation IDs`](../conformance/aeoi_conformance.py#L462) |
+| [9.4/CF-2/5](../spec-src.md#L961) | auto | [`same_out =`](../conformance/aeoi_conformance.py#L599) |
+| [9.4/CF-2/6](../spec-src.md#L961) | auto | [`same_fp =`](../conformance/aeoi_conformance.py#L602) |
 | [9.4/CF-3/1](../spec-src.md#L962) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L413) |
 | [9.4/CF-4/1](../spec-src.md#L967) | auto | [`operator identity matches manifest`](../conformance/aeoi_conformance.py#L328) |
 | [9.4/CF-4/2](../spec-src.md#L968) | auto | [`expected warning {w}`](../conformance/aeoi_conformance.py#L353) |
