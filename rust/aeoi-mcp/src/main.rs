@@ -4,7 +4,8 @@
 //!   --data-root DIR    enable file:// MatrixRef inputs under DIR (canonicalized; symlink escapes rejected)
 //!   --namespace PREFIX only expose operators whose id starts with PREFIX (e.g. "control.lti")
 //!
-//! Implemented: initialize, notifications/*, ping, tools/list, tools/call, resources/list, resources/read.
+//! Implemented: initialize (with §8.6 capability negotiation), notifications/*, ping, tools/list,
+//! tools/call, resources/list, resources/read.
 //! tools/call returns the AEOI envelope as structuredContent, plus the same JSON as a text block (for clients
 //! that ignore structuredContent). isError = (envelope.status == "error").
 use aeoi_core::{schema, HostCtx};
@@ -137,6 +138,7 @@ impl Server {
         for s in ["common", "envelope", "error", "manifest"] {
             r.push(json!({"uri": format!("aeoi://schemas/{s}/0.3"), "name": format!("{s}.schema.json"), "mimeType": "application/schema+json"}));
         }
+        r.push(json!({"uri": "aeoi://capabilities", "name": "capabilities", "title": "AEOI capability declaration", "mimeType": "application/json"}));
         for s in ["composition", "composition-result"] {
             r.push(json!({"uri":format!("aeoi://schemas/{s}/1"),"name":format!("{s}.schema.json"),"mimeType":"application/schema+json"}));
         }
@@ -154,6 +156,8 @@ impl Server {
                 [id, ver, "manifest"] => self.reg.iter().find(|o| o.meta().id == *id && o.meta().version == *ver).map(|o| o.meta().manifest_resolved()),
                 _ => None,
             }
+        } else if uri == "aeoi://capabilities" {
+            Some(aeoi_core::capabilities::declaration()) // NG-9: the declaration, without the session's negotiated set
         } else if uri == "aeoi://schemas/composition/1" {
             Some(aeoi_ops::composition::schema())
         } else if uri == "aeoi://schemas/composition-result/1" {
@@ -179,9 +183,13 @@ impl Server {
             "initialize" => {
                 let req = p["protocolVersion"].as_str().unwrap_or("");
                 let v = if SUPPORTED.contains(&req) { req } else { SUPPORTED[0] };
+                // §8.6 NG-1/NG-3: the client declares under capabilities.experimental.aeoi and we
+                // answer with our declaration plus the negotiated set. Absent declaration = baseline.
+                let aeoi_caps = aeoi_core::capabilities::negotiate(&p["capabilities"]["experimental"]["aeoi"]);
                 ok(&id, json!({
                     "protocolVersion": v,
-                    "capabilities": {"tools": {"listChanged": false}, "resources": {"listChanged": false, "subscribe": false}},
+                    "capabilities": {"tools": {"listChanged": false}, "resources": {"listChanged": false, "subscribe": false},
+                                     "experimental": {"aeoi": aeoi_caps}},
                     "serverInfo": {"name": "aeoi-mcp", "title": "AEOI engineering operators", "version": env!("CARGO_PKG_VERSION")},
                     "instructions": "Tools return AEOI envelopes (spec aeoi/0.4) in structuredContent. Matrices are row-major. \
                                      On status=error, read error.remediation (RFC 6902 patches) before retrying; \

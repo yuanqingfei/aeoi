@@ -78,6 +78,11 @@ sys.path.insert(0, HERE)
 
 import aeoi_common as C  # noqa: E402
 import op_fft  # noqa: E402
+import op_trapz  # noqa: E402
+import op_norm  # noqa: E402
+import op_conv  # noqa: E402
+import op_quantile  # noqa: E402
+import op_fzero  # noqa: E402
 import op_integral  # noqa: E402
 import op_interp1  # noqa: E402
 import op_linsolve  # noqa: E402
@@ -107,7 +112,7 @@ OPERATORS = [op_lyap.Lyap(), op_fft.FFT(), op_linsolve.LinSolve(), op_interp1.In
              op_rank.Rank(), op_pinv.Pinv(), op_qr.QR(), op_chol.Chol(), op_det.Det(),
              op_filtfilt.FiltFilt(), op_freqz.Freqz(), op_cheby.Cheby1(), op_cheby.Cheby2(), op_fminbnd.Fminbnd(),
              op_lstsq.Lstsq(), op_care.Care(), op_dare.Dare(), op_kalman.Kalman(),
-             op_quadprog.Quadprog(), op_nyquist.Nyquist()]
+             op_quadprog.Quadprog(), op_nyquist.Nyquist(), op_trapz.Trapz(), op_norm.Norm(), op_conv.Conv(), op_quantile.Quantile(), op_fzero.Fzero()]
 for _op in OPERATORS:   # E-11c: publish where a non-finite result is legitimate (v0.4.49)
     if _op.OP_ID in C.NONFINITE_ALLOWED:
         _op.MANIFEST["receipt"].setdefault("nonfinite_allowed", C.NONFINITE_ALLOWED[_op.OP_ID])

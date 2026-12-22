@@ -1,27 +1,28 @@
 id	digest	mode	evidence
 0/text/1	d93b6fccbf72fc4bed7d	manual	核对算法出处、许可证和净室开发记录。- **净室原则（normative）**：算子实现 MUST 仅依据公开文献、教科书、标准与开源许可兼容的代码；MUST NOT 反编译、反汇编、阅读或复制 MATLAB（或任何闭源软件）的实现代码、`.p` 文件、二进制或未公开文档。
+0/text/10	53627f0754a14c614e43	manual	核对矩阵展平、传输格式与非对称输入反例。输入里根本没有矩阵的算子（v0.3.5 的 `control.design.pid`、`control.lti.pade`）MUST 在 parity.yaml 写明 `memory_order_nonsymmetric: not_applicable` 以及原因，而不是造一个无关的矩阵参数。
 0/text/2	d93b6fccbf72fc4bed7d	manual	核对算法出处、许可证和净室开发记录。MUST NOT 反编译、反汇编、阅读或复制 MATLAB（或任何闭源软件）的实现代码、`.p` 文件、二进制或未公开文档。
-0/text/3	d93b6fccbf72fc4bed7d	auto	schemas/manifest.schema.json#"const": true
+0/text/3	d93b6fccbf72fc4bed7d	auto	"schemas/manifest.schema.json#""const"": true"
 0/text/4	7dfab646ff1668c44c97	manual	核对矩阵展平、传输格式与非对称输入反例。> - 从 MATLAB 生成 AEOI 数据 MUST 先转置再展平：`data = reshape(A.', 1, [])`；N 维数组用 `reshape(permute(X, ndims(X):-1:1), 1, [])`。
-0/text/5	8190d94386b4b62c5910	manual	核对矩阵展平、传输格式与非对称输入反例。> - 从 NumPy 生成 MUST 使用 `A.ravel(order="C")`（或 `A.tolist()` 后按行展平）；Fortran 序数组（`A.flags.f_contiguous`）MUST 先 `np.ascontiguousarray`。
+0/text/5	8190d94386b4b62c5910	manual	"核对矩阵展平、传输格式与非对称输入反例。> - 从 NumPy 生成 MUST 使用 `A.ravel(order=""C"")`（或 `A.tolist()` 后按行展平）；Fortran 序数组（`A.flags.f_contiguous`）MUST 先 `np.ascontiguousarray`。"
 0/text/6	8190d94386b4b62c5910	manual	核对矩阵展平、传输格式与非对称输入反例。Fortran 序数组（`A.flags.f_contiguous`）MUST 先 `np.ascontiguousarray`。
-0/text/7	112efe9df4b1471d1198	manual	核对矩阵展平、传输格式与非对称输入反例。> - 二进制编码（`data_b64`、`MatrixRef`）同样是 row-major，`order` 字段 MUST 为 `"C"`（不接受 `"F"`）。
+0/text/7	112efe9df4b1471d1198	manual	"核对矩阵展平、传输格式与非对称输入反例。> - 二进制编码（`data_b64`、`MatrixRef`）同样是 row-major，`order` 字段 MUST 为 `""C""`（不接受 `""F""`）。"
 0/text/8	53627f0754a14c614e43	manual	核对矩阵展平、传输格式与非对称输入反例。> - 每个**输入里含有矩阵或状态空间**的算子，其 parity 测试集 MUST 至少包含一个**非对称矩阵**用例（case family `memory_order_nonsymmetric`），并 MUST 断言：把同一矩阵按 column-major 展平的请求，其结果与参考值的偏差远超容差（v0.3 参考实现 12 个算子实测为容差的 4.3×10⁸ – 1.0×10¹³ 倍；`margin` 的错误请求直接得到不同的交越点集合；`place` 的 MIMO 用例只能通过在测试中用参考请求重算 eig(A − BK) 来检出，见 V-5a）。
 0/text/9	53627f0754a14c614e43	manual	核对矩阵展平、传输格式与非对称输入反例。> - 每个**输入里含有矩阵或状态空间**的算子，其 parity 测试集 MUST 至少包含一个**非对称矩阵**用例（case family `memory_order_nonsymmetric`），并 MUST 断言：把同一矩阵按 column-major 展平的请求，其结果与参考值的偏差远超容差（v0.3 参考实现 12 个算子实测为容差的 4.3×10⁸ – 1.0×10¹³ 倍；`margin` 的错误请求直接得到不同的交越点集合；`place` 的 MIMO 用例只能通过在测试中用参考请求重算 eig(A − BK) 来检出，见 V-5a）。
-0/text/10	53627f0754a14c614e43	manual	核对矩阵展平、传输格式与非对称输入反例。输入里根本没有矩阵的算子（v0.3.5 的 `control.design.pid`、`control.lti.pade`）MUST 在 parity.yaml 写明 `memory_order_nonsymmetric: not_applicable` 以及原因，而不是造一个无关的矩阵参数。
 2.1/M-1/1	c5f86c3330a58539c848	auto	conformance/aeoi_conformance.py#man_validator.iter_errors(m)
 2.1/M-1/2	c5f86c3330a58539c848	auto	conformance/aeoi_conformance.py#manifest resource not readable
+2.1/M-10/1	4855ea16619d5d51da21	manual	逐项复核注册表、manifest 和实际后端。- M-10 **编码与上限**：manifest MUST 含 `encodings {input: [...], output: [...]}`（取值 `json`、`b64`、`ref`），以及 `limits`（算子特有的规模上限，如 `max_grid_points`、`max_states`）。
+2.1/M-10/2	4855ea16619d5d51da21	manual	逐项复核注册表、manifest 和实际后端。上限检查 MUST 在主计算前完成。
 2.1/M-2/1	0fce768b92c9a564d3fb	auto	schemas/manifest.schema.json#domain.subdomain.name
 2.1/M-2/2	0fce768b92c9a564d3fb	manual	逐项复核注册表、manifest 和实际后端。一个 `id` 一旦发布，语义 MUST NOT 改变；语义改变需新 `id` 或主版本升级。
 2.1/M-3/1	ede38d0623aaca670342	manual	逐项复核注册表、manifest 和实际后端。- M-3 `version` MUST 遵循 SemVer 2.0（见 9.2 的破坏性变更定义）。
-2.1/M-4/1	01efab8d2b496952e3c7	manual	逐项复核注册表、manifest 和实际后端。- M-4 `applicability.preconditions` MUST 列出所有数学前提（如"R 对称正定"）。
+2.1/M-4/1	01efab8d2b496952e3c7	manual	"逐项复核注册表、manifest 和实际后端。- M-4 `applicability.preconditions` MUST 列出所有数学前提（如""R 对称正定""）。"
 2.1/M-4/2	01efab8d2b496952e3c7	manual	逐项复核注册表、manifest 和实际后端。凡是可以机器检查的前提，`validate()` MUST 检查并在违反时返回对应 `E.VALIDATION.*` 或 `E.DOMAIN.*`。
 2.1/M-5/1	24441ba94232a21645ce	manual	逐项复核注册表、manifest 和实际后端。- M-5 `provenance.references` MUST 至少一条可查证的公开文献（论文 SHOULD 带 DOI）。
-2.1/M-5/2	24441ba94232a21645ce	manual	逐项复核注册表、manifest 和实际后端。`provenance.algorithm` MUST 用一句话说明实际采用的算法（而非"调用某库"）。
+2.1/M-5/2	24441ba94232a21645ce	manual	"逐项复核注册表、manifest 和实际后端。`provenance.algorithm` MUST 用一句话说明实际采用的算法（而非""调用某库""）。"
 2.1/M-6/1	dd8d3cd7367aabb4fa47	manual	逐项复核注册表、manifest 和实际后端。- M-6 `backend` MUST 写明库名、例程名、版本、`binding`（`native` | `ffi`）与 SPDX 许可证。
 2.1/M-6/2	dd8d3cd7367aabb4fa47	manual	逐项复核注册表、manifest 和实际后端。许可证 MUST 与平台分发方式兼容。
 2.1/M-7/1	d4ceb0f922f33291d6d3	manual	逐项复核注册表、manifest 和实际后端。- M-7 `determinism` MUST 取以下之一：
-2.1/text/1	a7f789d99a5d919c320f	manual	逐项复核注册表、manifest 和实际后端。声明 `bitwise` 时，wasm 与原生也 MUST 逐位相同（M-7a）。
 2.1/M-7a/1	8be077e93dfd51594546	manual	逐项复核注册表、manifest 和实际后端。- M-7a **声明 `bitwise` 的前提**：超越函数 MUST 来自编入 build 的数学库（库名与版本记入 `reproducibility.libm` 和 `build`），MUST NOT 来自运行时的系统库，也 MUST NOT 在编译期用编译机的 C 库求值（常量折叠）；任何运算路径 MUST NOT 按运行时检测到的 CPU 特性分派。
 2.1/M-7a/2	8be077e93dfd51594546	manual	逐项复核注册表、manifest 和实际后端。- M-7a **声明 `bitwise` 的前提**：超越函数 MUST 来自编入 build 的数学库（库名与版本记入 `reproducibility.libm` 和 `build`），MUST NOT 来自运行时的系统库，也 MUST NOT 在编译期用编译机的 C 库求值（常量折叠）；任何运算路径 MUST NOT 按运行时检测到的 CPU 特性分派。
 2.1/M-7a/3	8be077e93dfd51594546	manual	逐项复核注册表、manifest 和实际后端。- M-7a **声明 `bitwise` 的前提**：超越函数 MUST 来自编入 build 的数学库（库名与版本记入 `reproducibility.libm` 和 `build`），MUST NOT 来自运行时的系统库，也 MUST NOT 在编译期用编译机的 C 库求值（常量折叠）；任何运算路径 MUST NOT 按运行时检测到的 CPU 特性分派。
@@ -29,15 +30,10 @@ id	digest	mode	evidence
 2.1/M-7b/1	2338e11dc145158cbf52	manual	逐项复核注册表、manifest 和实际后端。每个实现按 M-7a 自定：超越函数来自系统数学库的实现 MUST 声明 `platform_bitwise`，哪怕 profile 写的是 `bitwise`；只用 + − × / 与 sqrt（正确舍入）的算子，任何实现都可以声明 `bitwise`。
 2.1/M-7b/2	2338e11dc145158cbf52	manual	逐项复核注册表、manifest 和实际后端。`tolerance_class` 不同：它是 profile 的规定，manifest MUST 与 profile 及 parity.yaml 一致（filtfilt 的示例 manifest 曾写 T1，profile 写 T2，PY-81）。
 2.1/M-8/1	5373206e48e4558e986c	manual	逐项复核注册表、manifest 和实际后端。- M-8 `tolerance_class` MUST 取 7.2 表中的一个值。
-2.1/M-9/1	03ffaba6719876eb75c9	manual	逐项复核注册表、manifest 和实际后端。- M-9 **稀疏支持声明**：manifest MUST 含 `sparse_support`，以输入字段的 JSON Pointer 为键，值为 `{"policy": "native" | "densify" | "reject", "max_dense_elements": <int>}`。
+2.1/M-9/1	03ffaba6719876eb75c9	manual	"逐项复核注册表、manifest 和实际后端。- M-9 **稀疏支持声明**：manifest MUST 含 `sparse_support`，以输入字段的 JSON Pointer 为键，值为 `{""policy"": ""native"" | ""densify"" | ""reject"", ""max_dense_elements"": <int>}`。"
 2.1/M-9/2	03ffaba6719876eb75c9	manual	逐项复核注册表、manifest 和实际后端。`densify` 时算子 MUST 返回 `W.PERFORMANCE.SPARSE_DENSIFIED`；稠密化后元素数超过 `max_dense_elements` MUST 返回 `E.RESOURCE.INPUT_TOO_LARGE`。
 2.1/M-9/3	03ffaba6719876eb75c9	manual	逐项复核注册表、manifest 和实际后端。稠密化后元素数超过 `max_dense_elements` MUST 返回 `E.RESOURCE.INPUT_TOO_LARGE`。
-2.1/M-10/1	4855ea16619d5d51da21	manual	逐项复核注册表、manifest 和实际后端。- M-10 **编码与上限**：manifest MUST 含 `encodings {input: [...], output: [...]}`（取值 `json`、`b64`、`ref`），以及 `limits`（算子特有的规模上限，如 `max_grid_points`、`max_states`）。
-2.1/M-10/2	4855ea16619d5d51da21	manual	逐项复核注册表、manifest 和实际后端。上限检查 MUST 在主计算前完成。
-3.1/text/1	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。F-3 诊断 oneOf 失败时 MUST 用这些互斥必填字段选分支，MUST NOT 把仅出现在部分分支上的字符串常量（如 DenseMatrixB64 / MatrixRef 的 `order`）当成判别字段。
-3.1/text/2	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。F-3 诊断 oneOf 失败时 MUST 用这些互斥必填字段选分支，MUST NOT 把仅出现在部分分支上的字符串常量（如 DenseMatrixB64 / MatrixRef 的 `order`）当成判别字段。
-3.1/text/3	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`{dtype, shape, data}` 形式的矩阵若 `data` 不是展平的一维数组，MUST 报告 `data` 的形状问题（F-4 可给无损展平补丁），MUST NOT 报告缺少 `order`。
-3.1/text/4	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`{dtype, shape, data}` 形式的矩阵若 `data` 不是展平的一维数组，MUST 报告 `data` 的形状问题（F-4 可给无损展平补丁），MUST NOT 报告缺少 `order`。
+2.1/text/1	a7f789d99a5d919c320f	manual	逐项复核注册表、manifest 和实际后端。声明 `bitwise` 时，wasm 与原生也 MUST 逐位相同（M-7a）。
 3.1/T-1/1	608aa9b631678cf40351	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- T-1 矩阵 MUST 使用上表规范形式之一。
 3.1/T-1/2	608aa9b631678cf40351	manual	构造边界输入与反例，核对 schema、算子和绑定结果。绑定层 MAY 接受嵌套数组 `[[1,2],[3,4]]` 作为便捷输入，但 MUST 在校验前规范化；哈希只针对规范内容计算（3.7）。
 3.1/T-2/1	f7244980476d76a5061d	manual	构造边界输入与反例，核对 schema、算子和绑定结果。复数元素 MUST 为 `[re, im]`。
@@ -49,6 +45,10 @@ id	digest	mode	evidence
 3.1/T-5/3	114c40294f03f6b03db6	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`ss` 的 `A,B,C,D` 维数 MUST 一致。
 3.1/T-5/4	114c40294f03f6b03db6	manual	构造边界输入与反例，核对 schema、算子和绑定结果。内部转换（如 tf→ss）MUST 在 trust 中注明所用 realization（v0.2：controllable canonical form，与 scipy `tf2ss` 约定一致；MIMO tf 为逐通道块对角实现）。
 3.1/T-6/1	eb05c62d6284c7023dc9	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- T-6 **多项式前导零**：前导零 MUST 被去除并返回 `W.VALIDATION.LEADING_ZEROS_STRIPPED`（v0.1 规定为报错，实践中前导零常来自数值计算，报错对 Agent 不友好）。
+3.1/text/1	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。F-3 诊断 oneOf 失败时 MUST 用这些互斥必填字段选分支，MUST NOT 把仅出现在部分分支上的字符串常量（如 DenseMatrixB64 / MatrixRef 的 `order`）当成判别字段。
+3.1/text/2	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。F-3 诊断 oneOf 失败时 MUST 用这些互斥必填字段选分支，MUST NOT 把仅出现在部分分支上的字符串常量（如 DenseMatrixB64 / MatrixRef 的 `order`）当成判别字段。
+3.1/text/3	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`{dtype, shape, data}` 形式的矩阵若 `data` 不是展平的一维数组，MUST 报告 `data` 的形状问题（F-4 可给无损展平补丁），MUST NOT 报告缺少 `order`。
+3.1/text/4	7d722d0d26cb32324fde	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`{dtype, shape, data}` 形式的矩阵若 `data` 不是展平的一维数组，MUST 报告 `data` 的形状问题（F-4 可给无损展平补丁），MUST NOT 报告缺少 `order`。
 3.2/U-1/1	f9305accba5acb7bcac4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- U-1 单位字符串 MUST 使用 **UCUM 大小写敏感码（c/s）**：`s`、`ms`、`rad`、`rad/s`、`Hz`、`deg`、`m`、`N`、`N.m`、`kg.m2`、`%`、`1`（无量纲）。
 3.2/U-2/1	af1cd55a26a446f49172	manual	构造边界输入与反例，核对 schema、算子和绑定结果。功率比 MUST 另用 `dB[pow]`。
 3.2/U-3/1	13a715bb23e882605e4a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- U-3 每个带物理意义的输入 MUST 在 schema 中声明允许的单位（`enum`）；算子 MAY 接受多个单位（如 `rad/s` 与 `Hz`）并在内部换算，输出 MUST 以规范单位返回并标注 `unit`（例：`bode` 输入 `Hz`，输出 `w` 为 `rad/s`）。
@@ -66,12 +66,12 @@ id	digest	mode	evidence
 3.5/S-2/1	f5b98b435a2c1c568899	manual	构造边界输入与反例，核对 schema、算子和绑定结果。索引 MUST 在 `[0, n)`（CSR）或 `[0, m)`（CSC）内；每行（列）内索引 MUST **严格递增**（已排序）。
 3.5/S-2/2	f5b98b435a2c1c568899	manual	构造边界输入与反例，核对 schema、算子和绑定结果。每行（列）内索引 MUST **严格递增**（已排序）。
 3.5/S-6/1	e953c02680a42abf236c	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- S-6 `structure`（`general`/`symmetric`/…）只是声明，算子 MUST NOT 据此跳过校验（例如 `lqr` 仍检查 Q 的对称性）。
-3.6/L-1/1	4fa012310253c465aa9d	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`order` MUST 为 `"C"`，`byte_order` MUST 为 `"little"`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。
-3.6/L-1/2	4fa012310253c465aa9d	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`order` MUST 为 `"C"`，`byte_order` MUST 为 `"little"`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。
+3.6/L-1/1	4fa012310253c465aa9d	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。`order` MUST 为 `""C""`，`byte_order` MUST 为 `""little""`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。"
+3.6/L-1/2	4fa012310253c465aa9d	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。`order` MUST 为 `""C""`，`byte_order` MUST 为 `""little""`（v0.2 只允许这一种，避免 Agent 侧组合爆炸）。"
 3.6/L-2/1	8fb4181fe9bcb81bf67a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。服务端 MUST 校验摘要，不符返回 `E.VALIDATION.DIGEST_MISMATCH`。
 3.6/L-3/1	aca56456801d8be60be1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- L-3 `MatrixRef.uri`：v0.2 服务端只解析 `file://` URI，且路径 MUST 位于宿主配置的 data root 之下；其他 scheme（含 `http(s)`）返回 `E.VALIDATION.REF_UNSUPPORTED`，越界路径返回 `E.VALIDATION.REF_FORBIDDEN`。
 3.6/L-3/2	aca56456801d8be60be1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`byte_length` MUST 等于文件实际长度与 dtype×shape 推导的长度。
-3.7/H-1/1	d99c10032ee5927370c0	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- H-1 计算 `input_hash` 前，每个数组 MUST 被替换为 `{"$array": {"dtype","shape","sparse": bool, "sha256"}}`，其中稠密数组的 `sha256` 是 row-major 小端原始缓冲区的 SHA-256（与 L-2 的 `sha256` 字段同值）。
+3.7/H-1/1	d99c10032ee5927370c0	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- H-1 计算 `input_hash` 前，每个数组 MUST 被替换为 `{""$array"": {""dtype"",""shape"",""sparse"": bool, ""sha256""}}`，其中稠密数组的 `sha256` 是 row-major 小端原始缓冲区的 SHA-256（与 L-2 的 `sha256` 字段同值）。"
 3.7/H-1/2	d99c10032ee5927370c0	auto	conformance/aeoi_conformance.py#same_in =
 3.8/SEC-1/1	17398c6d631fdaea4cdd	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- SEC-1 `file://` 解析 MUST 先规范化路径（解析 `..` 与符号链接，`canonicalize`），再判断是否位于 data root 之内；MUST NOT 只做字符串前缀比较。
 3.8/SEC-1/2	17398c6d631fdaea4cdd	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 只做字符串前缀比较。
@@ -85,46 +85,46 @@ id	digest	mode	evidence
 3.9/J-1/1	664a769066ca03cf5c77	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- J-1 schema 里的 `$ref` MUST 是标准 JSON Schema 2020-12 引用：只按 `$id` 与 JSON Pointer 就能解析，不需要任何 AEOI 专用规则。
 3.9/J-1/2	664a769066ca03cf5c77	manual	构造边界输入与反例，核对 schema、算子和绑定结果。v0.4 及以前用过的简写 `aeoi://schemas/common/0.4/Matrix`（把定义名当作 `$id` 下的路径）不是合法引用：实现 MUST NOT 在发布的 schema 里使用它，消费者与一致性套件按无法解析处理（9.4）。
 3.9/J-2/1	344ca1d96f6ab9156ace	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- J-2 引用核心 schema 时，`$id` 中的版本 MUST 与 manifest 的 `spec` 一致（`aeoi/0.4` 对应 `aeoi://schemas/<name>/0.4`）。
-3.10/R-1/1	0bf4952c942be382381f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`gain_margin`、`phase_margin`、`crossings`），MUST NOT 用位置数组表示多个输出。
-3.10/R-2/1	987e4b4718a80739d5a4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-2 复数集合（极点、零点、闭环极点）的顺序没有规范意义：参考实现按实部升序、虚部降序输出，但消费者与 parity 测试 MUST 按集合匹配比较（V-5）。
-3.10/R-3/1	e6e4215ebe1d1cd30ec2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-3 "不存在"的标量用 JSON 字符串 `"Inf"`/`"NaN"` 并在 schema 中允许（如无相位交越时 `gain_margin = "Inf"`、对应频率 `"NaN"`），MUST NOT 用 `null` 表达"无穷大"。
-3.10/R-4/1	802bd7992e65653e953c	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-4 选择一个"代表值"的输出（如多个交越中的 GM/PM）MUST 同时返回全部候选（`crossings.phase[]`、`crossings.gain[]`、`crossings.stability[]`），并在 10.x 写明选择规则。
-3.10/R-5/1	2fec2a44af0bab3900de	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-5 返回 LTI 系统的算子（`convert`、`c2d`）MUST 在 `result.system` 中返回完整的 `LtiSystem`（含 `ts`、`time_unit`），可直接作为下一个算子的输入。
-3.10/R-6/1	ffec916a19775737c63a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。返回 ss 的算子 MUST 用 `realization` 字段（枚举）说明所用实现：`identity`、`controllable_canonical`（scipy `tf2ss` 约定：A 第一行为 −a₁…−aₙ，B = e₁；zpk→ss 先乘积展开成 tf 再用它，PY-38）、`block_diagonal_controllable_canonical`（MIMO tf 逐元素；块按 (i, j) 行主序，块 (i, j) 只占 B 的第 j 列、C 的第 i 行，10.4 CV-2）、`ss2tf_characteristic_polynomial`、`expanded_product`、`polynomial_roots`、`invariant_zeros_eigenvalues_markov_gain`，以及 v0.3.5 的 `polynomial_product`、`polynomial_sum`、`polynomial_feedback`、`series_block`、`parallel_block`、`feedback_block`、`pid_closed_form`、`pade_coefficients`。
-3.10/R-6/2	ffec916a19775737c63a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MIMO 转换得到非最小实现时 MUST 给 `W.DOMAIN.NONMINIMAL_REALIZATION`：MIMO tf→ss 与 MIMO ss→tf（共享分母）都属于这种情形（10.4 CV-3）。
-3.10/R-8/1	3145d50cdcb457982aca	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MIMO → zpk MUST 返回 `E.DOMAIN.MIMO_NOT_SUPPORTED`（remediation 建议 `to: "tf"` 或逐通道调用）。
-3.10/R-9/1	5b57cee2810ec0bda943	manual	构造边界输入与反例，核对 schema、算子和绑定结果。返回零点集合的算子（`poles_zeros`）在系统矩阵不是满法秩（例如传递函数恒为零）时，零点无定义，MUST 返回 `E.DOMAIN.DEGENERATE_SYSTEM`，MUST NOT 返回空集合冒充"没有零点"。
-3.10/R-9/2	5b57cee2810ec0bda943	manual	构造边界输入与反例，核对 schema、算子和绑定结果。返回零点集合的算子（`poles_zeros`）在系统矩阵不是满法秩（例如传递函数恒为零）时，零点无定义，MUST 返回 `E.DOMAIN.DEGENERATE_SYSTEM`，MUST NOT 返回空集合冒充"没有零点"。
-3.10/D-3/1	4851b9e5862b887fcc64	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- D-3 离散脉冲响应的幅值约定 MUST 显式：`discrete_scaling = "unit_area"`（默认，u₀ = 1/ts，与 python-control 一致，使离散脉冲响应逼近连续冲激响应）或 `"unit_pulse"`（u₀ = 1，即 Kronecker δ）。
+3.10/D-3/1	4851b9e5862b887fcc64	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- D-3 离散脉冲响应的幅值约定 MUST 显式：`discrete_scaling = ""unit_area""`（默认，u₀ = 1/ts，与 python-control 一致，使离散脉冲响应逼近连续冲激响应）或 `""unit_pulse""`（u₀ = 1，即 Kronecker δ）。"
 3.10/D-4/1	919a6c0945ef614be18d	manual	构造边界输入与反例，核对 schema、算子和绑定结果。D·δ(t) 项无法采样，MUST 去掉并在 `result.direct_feedthrough` 中返回 D，同时给 `W.DOMAIN.DIRECT_FEEDTHROUGH_IGNORED`。
 3.10/O-1/1	3b30f467e2a77294c97f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- O-1 改变数学定义的选项 MUST 是 input schema 中带默认值的枚举，并在结果中回显（如 `c2d.method ∈ {zoh, foh, tustin}`、`lyap.type ∈ {continuous, discrete}`、`convert.to ∈ {tf, ss, zpk}`、`impulse.discrete_scaling ∈ {unit_area, unit_pulse}`、`c2d.output_kind ∈ {same, tf, ss, zpk}`）。
 3.10/O-2/1	0fa06340fe3a19720db2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- O-2 互相矛盾的选项组合 MUST 返回 `E.VALIDATION.OPTION_CONFLICT`，remediation 给出去掉冲突项的 patch（例：`prewarp_frequency` 只对 `tustin` 有意义）。
 3.10/O-2/2	0fa06340fe3a19720db2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 静默忽略选项。
 3.10/O-3/1	a89a44b88743462e65cd	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- O-3 方程约定 MUST 写清符号：`lyap` 连续为 A X + X Aᵀ + Q = 0，离散为 A X Aᵀ − X + Q = 0（= python-control `lyap(A, Q)` / `dlyap(A, Q)`，= scipy `solve_continuous_lyapunov(A, −Q)` / `solve_discrete_lyapunov(A, Q)`）；`dlqr` 的 u = −Kx，代价 Σ xᵀQx + uᵀRu + 2xᵀNu。
+3.10/R-1/1	0bf4952c942be382381f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`gain_margin`、`phase_margin`、`crossings`），MUST NOT 用位置数组表示多个输出。
+3.10/R-2/1	987e4b4718a80739d5a4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-2 复数集合（极点、零点、闭环极点）的顺序没有规范意义：参考实现按实部升序、虚部降序输出，但消费者与 parity 测试 MUST 按集合匹配比较（V-5）。
+3.10/R-3/1	e6e4215ebe1d1cd30ec2	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- R-3 ""不存在""的标量用 JSON 字符串 `""Inf""`/`""NaN""` 并在 schema 中允许（如无相位交越时 `gain_margin = ""Inf""`、对应频率 `""NaN""`），MUST NOT 用 `null` 表达""无穷大""。"
+3.10/R-4/1	802bd7992e65653e953c	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- R-4 选择一个""代表值""的输出（如多个交越中的 GM/PM）MUST 同时返回全部候选（`crossings.phase[]`、`crossings.gain[]`、`crossings.stability[]`），并在 10.x 写明选择规则。"
+3.10/R-5/1	2fec2a44af0bab3900de	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- R-5 返回 LTI 系统的算子（`convert`、`c2d`）MUST 在 `result.system` 中返回完整的 `LtiSystem`（含 `ts`、`time_unit`），可直接作为下一个算子的输入。
+3.10/R-6/1	ffec916a19775737c63a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。返回 ss 的算子 MUST 用 `realization` 字段（枚举）说明所用实现：`identity`、`controllable_canonical`（scipy `tf2ss` 约定：A 第一行为 −a₁…−aₙ，B = e₁；zpk→ss 先乘积展开成 tf 再用它，PY-38）、`block_diagonal_controllable_canonical`（MIMO tf 逐元素；块按 (i, j) 行主序，块 (i, j) 只占 B 的第 j 列、C 的第 i 行，10.4 CV-2）、`ss2tf_characteristic_polynomial`、`expanded_product`、`polynomial_roots`、`invariant_zeros_eigenvalues_markov_gain`，以及 v0.3.5 的 `polynomial_product`、`polynomial_sum`、`polynomial_feedback`、`series_block`、`parallel_block`、`feedback_block`、`pid_closed_form`、`pade_coefficients`。
+3.10/R-6/2	ffec916a19775737c63a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MIMO 转换得到非最小实现时 MUST 给 `W.DOMAIN.NONMINIMAL_REALIZATION`：MIMO tf→ss 与 MIMO ss→tf（共享分母）都属于这种情形（10.4 CV-3）。
+3.10/R-8/1	3145d50cdcb457982aca	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。MIMO → zpk MUST 返回 `E.DOMAIN.MIMO_NOT_SUPPORTED`（remediation 建议 `to: ""tf""` 或逐通道调用）。"
+3.10/R-9/1	5b57cee2810ec0bda943	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。返回零点集合的算子（`poles_zeros`）在系统矩阵不是满法秩（例如传递函数恒为零）时，零点无定义，MUST 返回 `E.DOMAIN.DEGENERATE_SYSTEM`，MUST NOT 返回空集合冒充""没有零点""。"
+3.10/R-9/2	5b57cee2810ec0bda943	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。返回零点集合的算子（`poles_zeros`）在系统矩阵不是满法秩（例如传递函数恒为零）时，零点无定义，MUST 返回 `E.DOMAIN.DEGENERATE_SYSTEM`，MUST NOT 返回空集合冒充""没有零点""。"
 3.11/F-1/1	b3d5023deb44a89ccaf2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- F-1 input schema 的每个顶层属性 MUST 有 `description`，写明物理含义、维数（如 `[n,m]`）、单位与默认值；枚举 SHOULD 逐值说明含义（如 `c2d.method`、`lyap.type` 写出方程）。
 3.11/F-2/1	4ecf507d064fd13ab04c	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- F-2 只存在于扩展关键字中的约束（`x-aeoi-shape-constraints` 等）MUST 同时写进 description，因为函数调用子集会丢弃未知关键字。
 3.11/F-3/1	74bb974b4e62ad55531b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- F-3 `E.VALIDATION.SCHEMA` 的 `details.violations` MUST 是叶子级违规：`oneOf` 失败时 MUST 先按各分支独有的必填字段选出调用方意图的分支（Matrix 为 `data` / `data_b64` / `uri` / `format`），再按每个分支都有的字符串常量判别字段（`kind`、`mode` 等）选择；判别字段缺失或取值无效时直接报告该字段及可选值；仍无法判定时取违规最少的分支递归诊断。
 3.11/F-3/2	74bb974b4e62ad55531b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- F-3 `E.VALIDATION.SCHEMA` 的 `details.violations` MUST 是叶子级违规：`oneOf` 失败时 MUST 先按各分支独有的必填字段选出调用方意图的分支（Matrix 为 `data` / `data_b64` / `uri` / `format`），再按每个分支都有的字符串常量判别字段（`kind`、`mode` 等）选择；判别字段缺失或取值无效时直接报告该字段及可选值；仍无法判定时取违规最少的分支递归诊断。
 3.11/F-3/3	74bb974b4e62ad55531b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 把只出现在部分分支上的常量（例如 Matrix 二进制/引用编码上的 `order`）当作判别字段；`{dtype, shape, data}` 对象的 oneOf 失败 MUST NOT 被报告为缺少 `order`。
 3.11/F-3/4	74bb974b4e62ad55531b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`{dtype, shape, data}` 对象的 oneOf 失败 MUST NOT 被报告为缺少 `order`。
-3.11/F-3/5	74bb974b4e62ad55531b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。频率网格（`mode` = `explicit` / `logspace`）的违规 `message` MUST 附带一个可粘贴的合法例子（参考实现：`{"mode":"explicit","values":[0.1,1,10],"unit":"rad/s"}` 或 `{"mode":"logspace","min":0.1,"max":100,"n":50,"unit":"Hz"}`）。
-3.11/F-3/6	74bb974b4e62ad55531b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 只返回"is not valid under any of the schemas listed in the 'oneOf' keyword"。
+3.11/F-3/5	74bb974b4e62ad55531b	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。频率网格（`mode` = `explicit` / `logspace`）的违规 `message` MUST 附带一个可粘贴的合法例子（参考实现：`{""mode"":""explicit"",""values"":[0.1,1,10],""unit"":""rad/s""}` 或 `{""mode"":""logspace"",""min"":0.1,""max"":100,""n"":50,""unit"":""Hz""}`）。"
+3.11/F-3/6	74bb974b4e62ad55531b	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 只返回""is not valid under any of the schemas listed in the 'oneOf' keyword""。"
 3.11/F-4/1	a84b30c7355d0d956b1c	manual	构造边界输入与反例，核对 schema、算子和绑定结果。有歧义的修正（一维数组是行向量还是列向量）MUST NOT 自动给补丁。
 3.11/F-5/1	4772a2f399ab69956c1e	manual	构造边界输入与反例，核对 schema、算子和绑定结果。** 有物理含义且无法安全默认的输入（采样周期 `ts`、频率单位 `rad/s`/`Hz` 等）MUST 是必填字段，缺失时只给 `ask_user`。
-3.11/F-5/2	a23a739a8b555b756e70	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (a) 算子 MUST NOT 为它们设默认值；input schema 中 MUST 用 `"x-aeoi-provenance": "user"` 标出（v0.3.1：`control.lti.c2d` 的 `ts`），其 description MUST 写明"必须由用户给出；用户没给时先询问，不得假设"。
-3.11/F-5/3	a23a739a8b555b756e70	manual	构造边界输入与反例，核对 schema、算子和绑定结果。input schema 中 MUST 用 `"x-aeoi-provenance": "user"` 标出（v0.3.1：`control.lti.c2d` 的 `ts`），其 description MUST 写明"必须由用户给出；用户没给时先询问，不得假设"。
-3.11/F-5/4	a23a739a8b555b756e70	manual	构造边界输入与反例，核对 schema、算子和绑定结果。input schema 中 MUST 用 `"x-aeoi-provenance": "user"` 标出（v0.3.1：`control.lti.c2d` 的 `ts`），其 description MUST 写明"必须由用户给出；用户没给时先询问，不得假设"。
-3.11/F-5/5	69e697fe3373437cff91	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (b) 绑定层与系统提示词 MUST NOT 代填或"补上常用值"（如 0.1 s）；LLM 看到的工具描述 MUST 列出这些参数并写明"用户没给时先询问，不要调用"，系统提示词 MUST 有同样的规定。
-3.11/F-5/6	69e697fe3373437cff91	manual	构造边界输入与反例，核对 schema、算子和绑定结果。LLM 看到的工具描述 MUST 列出这些参数并写明"用户没给时先询问，不要调用"，系统提示词 MUST 有同样的规定。
-3.11/F-5/7	69e697fe3373437cff91	manual	构造边界输入与反例，核对 schema、算子和绑定结果。LLM 看到的工具描述 MUST 列出这些参数并写明"用户没给时先询问，不要调用"，系统提示词 MUST 有同样的规定。
-3.11/F-5/8	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。数值核对 MUST 接受至少 k/M/m/µ（及 kilo/mega/milli/micro、K、u/μ、G、n）后接已识别单位（Hz、s、rad/s 等）的 SI 词头换算：`3.5kHz` 满足参数值 3500；没有单位的词头（如单独的 `3.5k`）不得换算。
-3.11/F-5/9	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-5/10	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-5/11	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-5/12	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-5/13	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。不满足时 MUST 不调用算子，返回 `E.VALIDATION.UNGROUNDED_INPUT`。
 3.11/F-5/14	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-5/15	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
+3.11/F-5/2	a23a739a8b555b756e70	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- (a) 算子 MUST NOT 为它们设默认值；input schema 中 MUST 用 `""x-aeoi-provenance"": ""user""` 标出（v0.3.1：`control.lti.c2d` 的 `ts`），其 description MUST 写明""必须由用户给出；用户没给时先询问，不得假设""。"
+3.11/F-5/3	a23a739a8b555b756e70	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。input schema 中 MUST 用 `""x-aeoi-provenance"": ""user""` 标出（v0.3.1：`control.lti.c2d` 的 `ts`），其 description MUST 写明""必须由用户给出；用户没给时先询问，不得假设""。"
+3.11/F-5/4	a23a739a8b555b756e70	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。input schema 中 MUST 用 `""x-aeoi-provenance"": ""user""` 标出（v0.3.1：`control.lti.c2d` 的 `ts`），其 description MUST 写明""必须由用户给出；用户没给时先询问，不得假设""。"
+3.11/F-5/5	69e697fe3373437cff91	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- (b) 绑定层与系统提示词 MUST NOT 代填或""补上常用值""（如 0.1 s）；LLM 看到的工具描述 MUST 列出这些参数并写明""用户没给时先询问，不要调用""，系统提示词 MUST 有同样的规定。"
+3.11/F-5/6	69e697fe3373437cff91	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。LLM 看到的工具描述 MUST 列出这些参数并写明""用户没给时先询问，不要调用""，系统提示词 MUST 有同样的规定。"
+3.11/F-5/7	69e697fe3373437cff91	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。LLM 看到的工具描述 MUST 列出这些参数并写明""用户没给时先询问，不要调用""，系统提示词 MUST 有同样的规定。"
+3.11/F-5/8	a8e8f2002c90de52e1d1	manual	构造边界输入与反例，核对 schema、算子和绑定结果。数值核对 MUST 接受至少 k/M/m/µ（及 kilo/mega/milli/micro、K、u/μ、G、n）后接已识别单位（Hz、s、rad/s 等）的 SI 词头换算：`3.5kHz` 满足参数值 3500；没有单位的词头（如单独的 `3.5k`）不得换算。
+3.11/F-5/9	a8e8f2002c90de52e1d1	auto	conformance/binding/run.py#def grounding(
 3.11/F-6/1	e5ee8704c74aa59a4192	auto	conformance/binding/run.py#def catalog(
 3.11/F-6/2	e5ee8704c74aa59a4192	auto	conformance/binding/run.py#def repairs(
 3.11/F-6/3	e5ee8704c74aa59a4192	auto	conformance/binding/run.py#def compact(
@@ -142,9 +142,17 @@ id	digest	mode	evidence
 3.11/F-8/5	5331e3dcd6351eca6afa	manual	构造边界输入与反例，核对 schema、算子和绑定结果。两种做法都要猜调用方意图时，`confidence` 为 `medium`，并 MUST 另给 `ask_user`。
 3.11/F-8/6	052747aeb95e4ada6b80	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (c) 有物理含义的禁止值 MUST 用一句说明原因的话报错，而不是 schema 的比较句：`Ti = 0` 的含义是“没有积分项”，参考实现报 `OPTION_CONFLICT`，消息写明“没有积分项就省略 Ti，不要写 0”，补丁 `omit_integral` 去掉 `Ti`；负的 `Ti`/`Td`/`Tf` 报 `E.VALIDATION.RANGE`。
 3.11/F-8/7	64d4c8b03018274585a8	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- (d) 工具描述（F-1）MUST 在每个只属于某一模式的字段上写“只用于 form = …”，并写明“不需要的项直接省略，不要用 0 占位”。
+3.12/A-1/1	a1697f1c7ddd5808c30f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- A-1 结果是某个命名数学对象的近似（不是该对象在 f64 里的舍入）时，MUST 在 `result.approximation` 给出：`target`、`method`、匹配的泰勒阶、下一阶系数、一个写明网格的 `certificate`（计算值），以及 `bound`。
+3.12/A-1/2	a1697f1c7ddd5808c30f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。没有在规范里证明的严格上界时 `bound` MUST 为 null，`bound_kind` 为 `none`。
+3.12/A-1/3	a1697f1c7ddd5808c30f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 把逼近误差填进“系数算得有多准”的那一项。
+3.12/A-2/1	fce3d5111fe284b79406	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`trust.approximation` 若存在，收据 `evidence.approximation` MUST 抄过去；没有近似的算子 MUST NOT 出现这个字段（这样已发布收据的字节不变）。
+3.12/A-2/2	fce3d5111fe284b79406	manual	构造边界输入与反例，核对 schema、算子和绑定结果。没有近似的算子 MUST NOT 出现这个字段（这样已发布收据的字节不变）。
 3.12/I-1/1	2008ffa04ace43927609	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- I-1 返回 LTI 系统的算子 MUST 把完整的 `LtiSystem` 放在 `result.system`（§3.10 R-5）。
 3.12/I-1/2	2008ffa04ace43927609	manual	构造边界输入与反例，核对 schema、算子和绑定结果。它 MUST 能原样作为任何接受 `LtiSystem` 的算子的输入，包括另一个组合算子。
 3.12/I-1/3	2008ffa04ace43927609	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 返回句柄或“对象 id”。
+3.12/I-10/1	f1cf21a0849e76eae0a4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。与连续时间穿越点之差 ≤ dt，MUST 写入 `error_estimate.time_quantization_s`，MUST NOT 把它算进 T2 的 rtol。
+3.12/I-10/2	f1cf21a0849e76eae0a4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。与连续时间穿越点之差 ≤ dt，MUST 写入 `error_estimate.time_quantization_s`，MUST NOT 把它算进 T2 的 rtol。
+3.12/I-11/1	9107ac3b94c213d8d10e	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- I-11 阈值是 F-7 的 `convention`，MUST 在 `result.definition` 回显。
 3.12/I-2/1	e79bfdf7491e356ad7a7	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- I-2 `result.composition` MUST 给出 `operation`，以及每个操作数的 `sha256`（对该操作数在**本次请求里出现的 JSON 值**做 JCS-SHA-256，与 input_hash 同一套规范化）。
 3.12/I-3/1	0f389d932d30ac8bcec9	manual	构造边界输入与反例，核对 schema、算子和绑定结果。可选输入 `lineage`（上游 `receipt.fingerprint.request` 的字符串数组）MUST 原样回显到 `composition.lineage`，`lineage_checked` MUST 为 false。
 3.12/I-3/2	0f389d932d30ac8bcec9	manual	构造边界输入与反例，核对 schema、算子和绑定结果。可选输入 `lineage`（上游 `receipt.fingerprint.request` 的字符串数组）MUST 原样回显到 `composition.lineage`，`lineage_checked` MUST 为 false。
@@ -153,14 +161,6 @@ id	digest	mode	evidence
 3.12/I-4/1	a2e07bd3328b14e93109	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- I-4 两个操作数的 `ts` MUST 完全相等（解析后的 f64 相等，没有容差）。
 3.12/I-7/1	6e36a51da8ea15f0558a	manual	构造边界输入与反例，核对 schema、算子和绑定结果。结果 improper 时 MUST 设 `proper: false` 并给 `W.DOMAIN.IMPROPER_RESULT`。
 3.12/I-9/1	ef075591179613b13e4e	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- I-9 成功结果 MUST 有一个后置条件，在若干不靠近极点的测试点上核对互联恒等式（串联 G = G₂G₁，并联 G = G₁+G₂，反馈 (I − sign·G₁G₂)G = G₁），相对残差写入 `trust.residual`。
-3.12/I-10/1	f1cf21a0849e76eae0a4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。与连续时间穿越点之差 ≤ dt，MUST 写入 `error_estimate.time_quantization_s`，MUST NOT 把它算进 T2 的 rtol。
-3.12/I-10/2	f1cf21a0849e76eae0a4	manual	构造边界输入与反例，核对 schema、算子和绑定结果。与连续时间穿越点之差 ≤ dt，MUST 写入 `error_estimate.time_quantization_s`，MUST NOT 把它算进 T2 的 rtol。
-3.12/I-11/1	9107ac3b94c213d8d10e	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- I-11 阈值是 F-7 的 `convention`，MUST 在 `result.definition` 回显。
-3.12/A-1/1	a1697f1c7ddd5808c30f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- A-1 结果是某个命名数学对象的近似（不是该对象在 f64 里的舍入）时，MUST 在 `result.approximation` 给出：`target`、`method`、匹配的泰勒阶、下一阶系数、一个写明网格的 `certificate`（计算值），以及 `bound`。
-3.12/A-1/2	a1697f1c7ddd5808c30f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。没有在规范里证明的严格上界时 `bound` MUST 为 null，`bound_kind` 为 `none`。
-3.12/A-1/3	a1697f1c7ddd5808c30f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。MUST NOT 把逼近误差填进“系数算得有多准”的那一项。
-3.12/A-2/1	fce3d5111fe284b79406	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`trust.approximation` 若存在，收据 `evidence.approximation` MUST 抄过去；没有近似的算子 MUST NOT 出现这个字段（这样已发布收据的字节不变）。
-3.12/A-2/2	fce3d5111fe284b79406	manual	构造边界输入与反例，核对 schema、算子和绑定结果。没有近似的算子 MUST NOT 出现这个字段（这样已发布收据的字节不变）。
 3.13/K-1/1	875d595e9ec3850c4181	manual	构造边界输入与反例，核对 schema、算子和绑定结果。** 组合算子 MUST 接受具名角色：`series(controller, plant)` 得到 L₀ = plant·controller；`feedback(plant, controller, sensor)` 得到 T = G·C/(1 + H·G·C)，`controller` 永远在前向通路，`sensor` 是反馈通路。
 3.13/K-1/2	875d595e9ec3850c4181	manual	构造边界输入与反例，核对 schema、算子和绑定结果。**两种写法在同一个请求里混用 MUST 报 `E.VALIDATION.OPTION_CONFLICT`**（F-8），remediation 给出“只保留具名角色”和“只保留位置参数”两个补丁。
 3.13/K-2/1	95395fdc6a65d758c287	manual	构造边界输入与反例，核对 schema、算子和绑定结果。具名调用 MUST 在 `composition.topology` 写出这条拓扑文字，以便模型和读者核对。
@@ -169,10 +169,11 @@ id	digest	mode	evidence
 3.13/K-4/1	c689261d9a6034461473	manual	构造边界输入与反例，核对 schema、算子和绑定结果。它 MUST 等于把原语串起来（K-1 的 `series`/`feedback` → `margin(L)` → `stepinfo(T)`）：参考实现内部直接调用这些算子（DynOperator），golden 用 python-control 的 `series`/`feedback`/`stability_margins`/`bandwidth`/`step_info` 生成（`scripts/golden/gen_golden_loopsens.py`，12 例）。
 3.13/K-5/1	d2794cae007c45b51bf5	manual	构造边界输入与反例，核对 schema、算子和绑定结果。** 返回频率的字段名 MUST 带单位后缀，并且两种单位都给：`gain_crossover_rad_s` / `gain_crossover_hz`（|L(jω)| = 1，开环穿越频率），`bandwidth_rad_s` / `bandwidth_hz`（闭环 T 的带宽）。
 3.13/K-5/2	d2794cae007c45b51bf5	manual	构造边界输入与反例，核对 schema、算子和绑定结果。`_hz` MUST 恰好等于 `_rad_s / 2π`。
-3.13/K-5/3	d2794cae007c45b51bf5	manual	构造边界输入与反例，核对 schema、算子和绑定结果。带宽的定义 MUST 回显在 `bandwidth_definition`：`{drop_db, reference: "dc_gain", of: "closed_loop", method}`，即第一个使 |T(jω)| < |T(0)|·10^{drop_db/20} 的频率；连续系统用 |T(jω)|² 在 ω² 上的偶多项式求根再二分精化，离散系统在 (0, π/ts) 的网格上找第一个跨越再二分。
+3.13/K-5/3	d2794cae007c45b51bf5	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。带宽的定义 MUST 回显在 `bandwidth_definition`：`{drop_db, reference: ""dc_gain"", of: ""closed_loop"", method}`，即第一个使 |T(jω)| < |T(0)|·10^{drop_db/20} 的频率；连续系统用 |T(jω)|² 在 ω² 上的偶多项式求根再二分精化，离散系统在 (0, π/ts) 的网格上找第一个跨越再二分。"
 3.13/K-6/1	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def compact(
 3.13/K-6/2	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def catalog(
 3.13/K-6/3	10fdd62b37fa76278d43	auto	conformance/binding/run.py#def catalog(
+3.14/MS-10/1	2b0a9568576ae8c58883	auto	conformance/binding/run.py#def policy(
 3.14/MS-2/1	337bff4edeb83ed0bf2b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<implementation>:<short operator name>:<algorithm>`，MUST NOT 使用 `aeoi:`。
 3.14/MS-2/2	337bff4edeb83ed0bf2b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。其他实现 MUST 用自己的前缀，写成 `<implementation>:<short operator name>:<algorithm>`，MUST NOT 使用 `aeoi:`。
 3.14/MS-2/3	337bff4edeb83ed0bf2b	manual	构造边界输入与反例，核对 schema、算子和绑定结果。同一算子内方法 id MUST 唯一，字符集沿用 manifest schema 对 `method_id` 的限制 `^[a-z0-9_.:+-]+$`。
@@ -185,8 +186,7 @@ id	digest	mode	evidence
 3.14/MS-6/2	f941253218440f830655	auto	conformance/aeoi_conformance.py#hard constraint not honoured
 3.14/MS-7/1	2eb76b8e841c74e9609a	auto	conformance/method_cases.py#method_selection echoes policy
 3.14/MS-8/1	f0855b7b72cfa6969746	manual	构造边界输入与反例，核对 schema、算子和绑定结果。实现 MUST NOT 为了兼容而忽略 `method_policy`：硬约束被静默忽略比报错更危险。
-3.14/MS-9/1	16b3f95cb2b0292cad90	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- MS-9 重放（4.3 R-5）：收据带 `method_selection` 时，重放 MUST 以 `exec.method_policy = {"require": [<used>]}` 重新运行，不使用原来的策略，因为策略可能来自当时的宿主（MS-10），重放时未必还有同样的宿主策略；`used` 才是结果实际来自的方法。
-3.14/MS-10/1	2b0a9568576ae8c58883	auto	conformance/binding/run.py#def policy(
+3.14/MS-9/1	16b3f95cb2b0292cad90	manual	"构造边界输入与反例，核对 schema、算子和绑定结果。- MS-9 重放（4.3 R-5）：收据带 `method_selection` 时，重放 MUST 以 `exec.method_policy = {""require"": [<used>]}` 重新运行，不使用原来的策略，因为策略可能来自当时的宿主（MS-10），重放时未必还有同样的宿主策略；`used` 才是结果实际来自的方法。"
 3.15/EX-2/1	fd5cd167dfd803cfa9d2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。变量名 MUST 符合 `name` 的语法，MUST NOT 与函数名、`pi` 或算子的保留名（ODE 的保留名是 `t`）相同，同一作用域里的变量名也 MUST NOT 重复。
 3.15/EX-2/2	fd5cd167dfd803cfa9d2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。变量名 MUST 符合 `name` 的语法，MUST NOT 与函数名、`pi` 或算子的保留名（ODE 的保留名是 `t`）相同，同一作用域里的变量名也 MUST NOT 重复。
 3.15/EX-2/3	fd5cd167dfd803cfa9d2	manual	构造边界输入与反例，核对 schema、算子和绑定结果。变量名 MUST 符合 `name` 的语法，MUST NOT 与函数名、`pi` 或算子的保留名（ODE 的保留名是 `t`）相同，同一作用域里的变量名也 MUST NOT 重复。
@@ -198,21 +198,6 @@ id	digest	mode	evidence
 3.15/EX-8/1	f5d4a3eea8aadc6f768f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- EX-8 **自动微分**（作者决定）：需要导数的算子（如 `fsolve`、`fmincon`、`ode15s`）MUST 对表达式做前向自动微分，得到精确到舍入误差的导数，MUST NOT 用有限差分。
 3.15/EX-8/2	f5d4a3eea8aadc6f768f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- EX-8 **自动微分**（作者决定）：需要导数的算子（如 `fsolve`、`fmincon`、`ode15s`）MUST 对表达式做前向自动微分，得到精确到舍入误差的导数，MUST NOT 用有限差分。
 4.1/E-1/1	d26174131338e949672e	auto	conformance/aeoi_conformance.py#envelope validates against envelope schema
-4.1/E-2/1	431f7bc727ed352b590e	manual	对照成功、失败及不适用信封核对证据。只要 `warnings` 非空，`status` MUST 为 `ok_with_warnings`。
-4.1/E-2/2	431f7bc727ed352b590e	auto	schemas/envelope.schema.json#"const": null
-4.1/E-3/1	6b2ec52d2be81520ddbb	auto	schemas/envelope.schema.json#"reproducibility"
-4.1/text/1	a0bb214e98dc5ba1c801	manual	对照成功、失败及不适用信封核对证据。| `convergence` | MUST | `applicable`；迭代算法另需 `converged`、`iterations`、`criterion`、`final_value` |
-4.1/text/2	a062e72433f71ea8bb1b	manual	对照成功、失败及不适用信封核对证据。| `residual` | 若算法有自然残差则 MUST | 如 CARE 残差、阶跃响应终点一致性偏差 |
-4.1/text/3	4cd583ded086e2e8cee4	manual	对照成功、失败及不适用信封核对证据。| `error_estimate` | MUST（可为 null） | 误差估计值 + `basis`。
-4.1/text/4	4cd583ded086e2e8cee4	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 显式给出 JSON `null`；省略该键（与设为 null 不同）会使信封不符合 schema，一致性套件按 CF-8 失败。
-4.1/text/5	b57caf8453279fedd1a3	manual	对照成功、失败及不适用信封核对证据。| `accuracy_grade` | MUST | 当前版本的精度等级 A/B/C/U（第 7 章） |
-4.1/text/6	c2daa34a30a9759549eb	manual	对照成功、失败及不适用信封核对证据。| `credentials` | L3 MUST，否则 MAY 为 `null` | 指向验证凭证的 URI |
-4.1/E-5/1	b6045ea24a59fe2a5919	manual	对照成功、失败及不适用信封核对证据。- E-5 误差估计不得夸大：若只有启发式估计，`basis` MUST 写明"非严格上界"。
-4.1/E-5/2	b6045ea24a59fe2a5919	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 写 `null`，MUST NOT 编造数字。
-4.1/E-5/3	b6045ea24a59fe2a5919	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 写 `null`，MUST NOT 编造数字。
-4.1/E-7/1	94274df69cc96cbc9c02	manual	对照成功、失败及不适用信封核对证据。算子 MUST 在 manifest `warnings[]` 中声明所有可能返回的 warning code。
-4.1/E-7a/1	3fba0f7dcf196c83d78d	manual	对照成功、失败及不适用信封核对证据。E-7 的"MUST 声明"只约束算子自己产生的码。
-4.1/E-8/1	33ce5038010594800327	manual	对照成功、失败及不适用信封核对证据。`content` 中 MUST 给出一段简短文本摘要（status、精度等级、warning 列表），并 SHOULD 再给出信封的 JSON 文本，以兼容不读 `structuredContent` 的客户端。
 4.1/E-11/1	5451735b33025a5621f3	manual	对照成功、失败及不适用信封核对证据。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。
 4.1/E-11/2	5451735b33025a5621f3	manual	对照成功、失败及不适用信封核对证据。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
 4.1/E-11a/1	bc03c0dfdc84f7269f36	manual	对照成功、失败及不适用信封核对证据。** profile（第 10 章）里点名的后置条件（如 FT-6 的 `parseval`、`dft_spot_check`），每个实现 MUST 在 manifest 的 `receipt.postconditions` 里声明，并以同样的 `coverage` 报告；实现 MAY 另加。
@@ -230,6 +215,21 @@ id	digest	mode	evidence
 4.1/E-13/1	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
 4.1/E-13/2	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
 4.1/E-13/3	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
+4.1/E-2/1	431f7bc727ed352b590e	manual	对照成功、失败及不适用信封核对证据。只要 `warnings` 非空，`status` MUST 为 `ok_with_warnings`。
+4.1/E-2/2	431f7bc727ed352b590e	auto	"schemas/envelope.schema.json#""const"": null"
+4.1/E-3/1	6b2ec52d2be81520ddbb	auto	"schemas/envelope.schema.json#""reproducibility"""
+4.1/E-5/1	b6045ea24a59fe2a5919	manual	"对照成功、失败及不适用信封核对证据。- E-5 误差估计不得夸大：若只有启发式估计，`basis` MUST 写明""非严格上界""。"
+4.1/E-5/2	b6045ea24a59fe2a5919	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 写 `null`，MUST NOT 编造数字。
+4.1/E-5/3	b6045ea24a59fe2a5919	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 写 `null`，MUST NOT 编造数字。
+4.1/E-7/1	94274df69cc96cbc9c02	manual	对照成功、失败及不适用信封核对证据。算子 MUST 在 manifest `warnings[]` 中声明所有可能返回的 warning code。
+4.1/E-7a/1	3fba0f7dcf196c83d78d	manual	"对照成功、失败及不适用信封核对证据。E-7 的""MUST 声明""只约束算子自己产生的码。"
+4.1/E-8/1	33ce5038010594800327	manual	对照成功、失败及不适用信封核对证据。`content` 中 MUST 给出一段简短文本摘要（status、精度等级、warning 列表），并 SHOULD 再给出信封的 JSON 文本，以兼容不读 `structuredContent` 的客户端。
+4.1/text/1	a0bb214e98dc5ba1c801	manual	对照成功、失败及不适用信封核对证据。| `convergence` | MUST | `applicable`；迭代算法另需 `converged`、`iterations`、`criterion`、`final_value` |
+4.1/text/2	a062e72433f71ea8bb1b	manual	对照成功、失败及不适用信封核对证据。| `residual` | 若算法有自然残差则 MUST | 如 CARE 残差、阶跃响应终点一致性偏差 |
+4.1/text/3	4cd583ded086e2e8cee4	manual	对照成功、失败及不适用信封核对证据。| `error_estimate` | MUST（可为 null） | 误差估计值 + `basis`。
+4.1/text/4	4cd583ded086e2e8cee4	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 显式给出 JSON `null`；省略该键（与设为 null 不同）会使信封不符合 schema，一致性套件按 CF-8 失败。
+4.1/text/5	b57caf8453279fedd1a3	manual	对照成功、失败及不适用信封核对证据。| `accuracy_grade` | MUST | 当前版本的精度等级 A/B/C/U（第 7 章） |
+4.1/text/6	c2daa34a30a9759549eb	manual	对照成功、失败及不适用信封核对证据。| `credentials` | L3 MUST，否则 MAY 为 `null` | 指向验证凭证的 URI |
 4.3/R-2/1	07b6d46d92a110e43e5e	manual	对照成功、失败及不适用信封核对证据。即使 `lqr` 0.3.0 在 50 位真值上测得的误差为 0（10.3），也没有证明，MUST NOT 写成 `correctly_rounded`。
 4.3/R-3/1	19e3adedd90434b2a49d	manual	对照成功、失败及不适用信封核对证据。声明 `bitwise` 的算子在任何机器上同 build、同输入时 MUST 相同（M-7a）。
 4.3/R-5/1	9fc2ecbef5a07e49d01a	manual	对照成功、失败及不适用信封核对证据。即使容差比较会通过，verdict 也 MUST 是 `determinism_mismatch`，不得降为 `tolerance_match`；
@@ -239,26 +239,26 @@ id	digest	mode	evidence
 4.4/CP-4/1	03ca63951c608878b410	auto	conformance/tests/test_composition.py#def test_block_and_recheck
 4.4/CP-5/1	fbc03d3f87ea4d173443	auto	rust/aeoi-ops/tests/composition.rs#fn non_overlapping_field
 4.4/CP-6/1	5b21437f99fb825bdd2b	auto	conformance/tests/test_composition.py#solve_continuous_are(A
-4.4/CP-7/1	d91257cd31da44b8475e	auto	conformance/tests/test_composition.py#self.assertEqual(node["chain"]
+4.4/CP-7/1	d91257cd31da44b8475e	auto	"conformance/tests/test_composition.py#self.assertEqual(node[""chain""]"
 4.5/UN-1/1	d464c026e0b28658f4d2	auto	rust/aeoi-ops/tests/units.rs#fn independent_uncertainty_categories
 4.5/UN-2/1	aafe30a20167ef5aef8b	auto	rust/aeoi-ops/tests/units.rs#fn profile_limits_follow_the_bound_input_only
-5.1/text/1	45baee57ec38768bf7a6	manual	构造错误请求，核对错误分类与修复是否改变物理模型。`NAME` 由注册表统一登记，算子 MUST 在 manifest `errors[]` 中列出可能返回的全部错误码（参考实现在 parity 测试中逐次断言这一点）。
-5.1/text/2	f341e53d6f28cbe4661d	manual	构造错误请求，核对错误分类与修复是否改变物理模型。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。
-5.1/text/3	2fcdeb7ac79aea9cc614	manual	构造错误请求，核对错误分类与修复是否改变物理模型。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。
-5.1/X-1/1	d1df22988c31a160eb33	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent"别再调参了，问题本身不成立"，后者告诉 Agent"换个数值处理可能成功"。
+5.1/X-1/1	d1df22988c31a160eb33	manual	"构造错误请求，核对错误分类与修复是否改变物理模型。- X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent""别再调参了，问题本身不成立""，后者告诉 Agent""换个数值处理可能成功""。"
 5.1/X-2/1	3c5e792dfac36435f101	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-2 FFI 后端的每个返回码 MUST 映射到具体错误码；MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。
 5.1/X-2/2	3c5e792dfac36435f101	manual	构造错误请求，核对错误分类与修复是否改变物理模型。MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。
 5.1/X-3/1	c4104658133c08cddad7	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-3 Rust `panic` MUST 被 `catch_unwind` 捕获并转为 `E.INTERNAL.PANIC`，FFI 边界 MUST NOT 让 panic 或 Fortran 异常跨越。
 5.1/X-3/2	c4104658133c08cddad7	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-3 Rust `panic` MUST 被 `catch_unwind` 捕获并转为 `E.INTERNAL.PANIC`，FFI 边界 MUST NOT 让 panic 或 Fortran 异常跨越。
 5.1/X-4/1	f01850adea7c5128b5a2	manual	构造错误请求，核对错误分类与修复是否改变物理模型。阈值 MUST 写在 manifest。
-5.1/X-4a/1	8f5943ade3bbaa97196b	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-4a **数值判据 MUST 与问题尺度无关**：判断"特征值在虚轴上"、"矩阵奇异"等的阈值 MUST 以机器精度 u 与相关范数表达（如 `|Re λ| ≤ 10³·u·‖H‖₁`），MUST NOT 用与尺度无关的固定小数。
-5.1/X-4a/2	8f5943ade3bbaa97196b	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-4a **数值判据 MUST 与问题尺度无关**：判断"特征值在虚轴上"、"矩阵奇异"等的阈值 MUST 以机器精度 u 与相关范数表达（如 `|Re λ| ≤ 10³·u·‖H‖₁`），MUST NOT 用与尺度无关的固定小数。
-5.1/X-4a/3	8f5943ade3bbaa97196b	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-4a **数值判据 MUST 与问题尺度无关**：判断"特征值在虚轴上"、"矩阵奇异"等的阈值 MUST 以机器精度 u 与相关范数表达（如 `|Re λ| ≤ 10³·u·‖H‖₁`），MUST NOT 用与尺度无关的固定小数。
+5.1/X-4a/1	8f5943ade3bbaa97196b	manual	"构造错误请求，核对错误分类与修复是否改变物理模型。- X-4a **数值判据 MUST 与问题尺度无关**：判断""特征值在虚轴上""、""矩阵奇异""等的阈值 MUST 以机器精度 u 与相关范数表达（如 `|Re λ| ≤ 10³·u·‖H‖₁`），MUST NOT 用与尺度无关的固定小数。"
+5.1/X-4a/2	8f5943ade3bbaa97196b	manual	"构造错误请求，核对错误分类与修复是否改变物理模型。- X-4a **数值判据 MUST 与问题尺度无关**：判断""特征值在虚轴上""、""矩阵奇异""等的阈值 MUST 以机器精度 u 与相关范数表达（如 `|Re λ| ≤ 10³·u·‖H‖₁`），MUST NOT 用与尺度无关的固定小数。"
+5.1/X-4a/3	8f5943ade3bbaa97196b	manual	"构造错误请求，核对错误分类与修复是否改变物理模型。- X-4a **数值判据 MUST 与问题尺度无关**：判断""特征值在虚轴上""、""矩阵奇异""等的阈值 MUST 以机器精度 u 与相关范数表达（如 `|Re λ| ≤ 10³·u·‖H‖₁`），MUST NOT 用与尺度无关的固定小数。"
 5.1/X-4a/4	8f5943ade3bbaa97196b	manual	构造错误请求，核对错误分类与修复是否改变物理模型。）**（v0.3.2 补充）** 以机器精度表达仍不够：范数本身 MUST 不被某个可任意缩放的块主导。
 5.1/X-4b/1	1a95333d616ac058364c	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-4b **规模类错误要区分**：`COMPUTE_LIMIT`（计算量超限，remediation 改粗网格）与 `OUTPUT_TOO_LARGE`（计算可做但返回体过大，remediation 抽样或只返回指标）MUST 分开，因为两者的有效修复不同。
 5.1/X-4c/1	9634312a276390683c3a	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-4c **解同一个数学问题的算子，存在性判定 MUST 一致。
 5.1/X-4c/2	9634312a276390683c3a	manual	构造错误请求，核对错误分类与修复是否改变物理模型。** 两个算子在某些输入上解的是同一个方程（`lqr` 与权重半正定时的 `care`，`dlqr` 与 `dare`，`kalman` 与对偶的 `care` / `dare`）时，对这些输入：一个报 `DOMAIN` 错误，另一个 MUST NOT 返回成功，反之亦然；两者都成功时，解 MUST 在各自的容差类内一致。
 5.1/X-4c/3	9634312a276390683c3a	manual	构造错误请求，核对错误分类与修复是否改变物理模型。两者都成功时，解 MUST 在各自的容差类内一致。
+5.1/text/1	45baee57ec38768bf7a6	manual	构造错误请求，核对错误分类与修复是否改变物理模型。`NAME` 由注册表统一登记，算子 MUST 在 manifest `errors[]` 中列出可能返回的全部错误码（参考实现在 parity 测试中逐次断言这一点）。
+5.1/text/2	f341e53d6f28cbe4661d	manual	构造错误请求，核对错误分类与修复是否改变物理模型。v0.4.30 起：若能在用户原话中唯一确定与参数值相符的原文片段，remediation MUST 给出改写 `_user_quote` 的 `modify_input` 补丁，不必先问用户；无法唯一确定时列出 `details.candidate_spans` 并附 `ask_user`。
+5.1/text/3	2fcdeb7ac79aea9cc614	manual	构造错误请求，核对错误分类与修复是否改变物理模型。经由变换后的问题求解的算子，错误码与 path MUST 映射回本算子的输入（KF-6）。
 5.2/X-5/1	75ed2b9668b7e62013e6	auto	conformance/remediation.py#def apply_json_patch
 5.2/X-5/2	75ed2b9668b7e62013e6	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-5 `remediation[].kind` ∈ `modify_input`（MUST 带 RFC 6902 `patch`，作用于原请求 arguments）、`relax_tolerance`、`regularize`、`call_operator`（MUST 带 `operator`，参数用 `arguments_from` 以 JSON Pointer 引用原请求）、`retry_same`、`ask_user`。
 5.2/X-6/1	52e5aa108537c5e35758	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-6 凡改变物理模型含义的修复（改 A/B、改系统阶次、加滤波器、改 Q）MUST 设 `requires_user_confirmation: true`。
@@ -278,8 +278,12 @@ id	digest	mode	evidence
 6/P-6/1	947d0b3dfdde281cc15c	manual	复核运行环境、编码和重放记录。- P-6 **容差**：算子内部的收敛容差 MUST 写在 manifest（含默认值）；允许调用方覆盖的容差（如 `lqr.symmetry_tolerance`）MUST 出现在 input schema 中并回显。
 6/P-6/2	947d0b3dfdde281cc15c	manual	复核运行环境、编码和重放记录。允许调用方覆盖的容差（如 `lqr.symmetry_tolerance`）MUST 出现在 input schema 中并回显。
 6/P-7/1	a41c63642b4658f0fed0	auto	conformance/aeoi_conformance.py#repeat run gives the same output_hash
-6/P-7/2	a41c63642b4658f0fed0	manual	复核运行环境、编码和重放记录。CI MUST 有"同机重放"测试（参考实现：`deterministic_repeat_calls_bitwise_equal`，以及示例响应的 `output_hash` 回归比对；另实测 debug 与 release 构建的三个示例 `output_hash` 相同）。
+6/P-7/2	a41c63642b4658f0fed0	manual	"复核运行环境、编码和重放记录。CI MUST 有""同机重放""测试（参考实现：`deterministic_repeat_calls_bitwise_equal`，以及示例响应的 `output_hash` 回归比对；另实测 debug 与 release 构建的三个示例 `output_hash` 相同）。"
 6/P-8/1	4685c8b4a4329b7af01b	manual	复核运行环境、编码和重放记录。- P-8 **无隐藏状态**：算子 MUST 是纯函数，不得读取环境变量、时钟（`timing` 除外）或全局可变状态影响结果；文件读取仅限 3.6 的 `ref` 输入，且受 data root 约束。
+7.1/V-10/1	e8248a53619aaa86c2aa	manual	核对参考来源、独立计算与容差报告。这类规则 MUST 在报告中单独标注。
+7.1/V-11/1	27c68906e4bb3dfe33cc	manual	核对参考来源、独立计算与容差报告。- V-11 **参考值入库前 MUST 验证。
+7.1/V-11/2	27c68906e4bb3dfe33cc	manual	核对参考来源、独立计算与容差报告。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（§7.1 V-7）。
+7.1/V-11/3	27c68906e4bb3dfe33cc	manual	核对参考来源、独立计算与容差报告。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（§7.1 V-7）。
 7.1/V-2/1	af0ae5c844b34480b757	manual	核对参考来源、独立计算与容差报告。脚本 MUST 遵守第 0 章内存序规则。
 7.1/V-3/1	fced3d9e25c3ead86c01	manual	核对参考来源、独立计算与容差报告。每个文件 MUST 带 `reference_env`（引擎与版本）。
 7.1/V-3/2	fced3d9e25c3ead86c01	manual	核对参考来源、独立计算与容差报告。golden 文件 MUST 纳入版本库或制品仓库，MUST NOT 在 CI 中重新生成。
@@ -290,42 +294,52 @@ id	digest	mode	evidence
 7.1/V-4/1	6626623491405d82da21	manual	核对参考来源、独立计算与容差报告。- V-4 parity 测试 MUST 使用显式输入（显式频点、显式时间网格），MUST NOT 依赖参考实现的自动网格/自动选择逻辑。
 7.1/V-4/2	6626623491405d82da21	manual	核对参考来源、独立计算与容差报告。- V-4 parity 测试 MUST 使用显式输入（显式频点、显式时间网格），MUST NOT 依赖参考实现的自动网格/自动选择逻辑。
 7.1/V-5/1	c8d4b2cb6a41bf5d5b73	manual	核对参考来源、独立计算与容差报告。- V-5 非唯一输出（特征向量、状态空间实现、Schur 基）MUST 比较不变量（特征值集合、传递函数、投影子），不得逐元素比较。
+7.1/V-5a/1	496b0749efbf682b2f9b	manual	"核对参考来源、独立计算与容差报告。- V-5a **非唯一的设计结果**：多输入极点配置的 K 不唯一，MUST NOT 与参考的 K 比较；parity 测试 MUST 用**参考请求中的 A、B**（而不是算子自报的 `achieved_poles`）重算 eig(A − B·K) 并与期望极点比较——否则把 A 按 column-major 传错的请求也会""成功配置极点""，内存序错误无法检出。"
+7.1/V-5a/2	496b0749efbf682b2f9b	manual	"核对参考来源、独立计算与容差报告。parity 测试 MUST 用**参考请求中的 A、B**（而不是算子自报的 `achieved_poles`）重算 eig(A − B·K) 并与期望极点比较——否则把 A 按 column-major 传错的请求也会""成功配置极点""，内存序错误无法检出。"
 7.1/V-6/1	8096018c4aa648e618c5	manual	核对参考来源、独立计算与容差报告。在参考实现自身的 parity 测试中，病态问题的容差 MAY 按以下方式放宽，且 MUST 写入 parity spec、MUST 在测试报告中单独统计被放宽的用例数：
 7.1/V-6/2	8096018c4aa648e618c5	manual	核对参考来源、独立计算与容差报告。在参考实现自身的 parity 测试中，病态问题的容差 MAY 按以下方式放宽，且 MUST 写入 parity spec、MUST 在测试报告中单独统计被放宽的用例数：
-7.1/V-5a/1	496b0749efbf682b2f9b	manual	核对参考来源、独立计算与容差报告。- V-5a **非唯一的设计结果**：多输入极点配置的 K 不唯一，MUST NOT 与参考的 K 比较；parity 测试 MUST 用**参考请求中的 A、B**（而不是算子自报的 `achieved_poles`）重算 eig(A − B·K) 并与期望极点比较——否则把 A 按 column-major 传错的请求也会"成功配置极点"，内存序错误无法检出。
-7.1/V-5a/2	496b0749efbf682b2f9b	manual	核对参考来源、独立计算与容差报告。parity 测试 MUST 用**参考请求中的 A、B**（而不是算子自报的 `achieved_poles`）重算 eig(A − B·K) 并与期望极点比较——否则把 A 按 column-major 传错的请求也会"成功配置极点"，内存序错误无法检出。
 7.1/V-7/1	bb69dfd92d59032ccb0b	auto	conformance/aeoi_conformance.py#expected error {exp_err}
 7.1/V-7/2	bb69dfd92d59032ccb0b	auto	conformance/aeoi_conformance.py#expected warning {w}
 7.1/V-9/1	7b36464ab8d9212d2fdb	manual	核对参考来源、独立计算与容差报告。- V-9 **参考值的后处理** MUST 写入 parity spec 并说明原因。
-7.1/V-10/1	e8248a53619aaa86c2aa	manual	核对参考来源、独立计算与容差报告。这类规则 MUST 在报告中单独标注。
-7.1/V-11/1	27c68906e4bb3dfe33cc	manual	核对参考来源、独立计算与容差报告。- V-11 **参考值入库前 MUST 验证。
-7.1/V-11/2	27c68906e4bb3dfe33cc	manual	核对参考来源、独立计算与容差报告。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（§7.1 V-7）。
-7.1/V-11/3	27c68906e4bb3dfe33cc	manual	核对参考来源、独立计算与容差报告。生成器 MUST 用与参考引擎无关的判据检查每个参考输出（方程残差、所求解的定义性质，例如“稳定化”），不满足的用例 MUST NOT 作为期望值入库：要么丢弃并在 parity spec 记下丢弃的数目与理由，要么在实现报错与参考同样无解时作为预期报错用例（§7.1 V-7）。
-7.2/text/1	a7472cc3c5b3bbd22d08	manual	核对参考来源、独立计算与容差报告。| T4 | 变步长 ODE / 一般仿真 | rtol 1e-6、atol 1e-9，或"求解器容差 × 10" | 参考与被测 MUST 用相同容差设置 |
+7.2/text/1	a7472cc3c5b3bbd22d08	manual	"核对参考来源、独立计算与容差报告。| T4 | 变步长 ODE / 一般仿真 | rtol 1e-6、atol 1e-9，或""求解器容差 × 10"" | 参考与被测 MUST 用相同容差设置 |"
 7.3/text/1	6b47ca82a8c07d7058d3	manual	核对参考来源、独立计算与容差报告。生产注册表 MUST NOT 默认暴露 U 级算子 |
 7.3/text/2	62e3950f579fab994bc8	manual	核对参考来源、独立计算与容差报告。没有凭证的实现（例如刚写成的第二实现）MUST 报 C 或 U，即使它已通过一致性套件：一致性证明的是与参考实现等价，不是等级本身。
 7.4/V-7/1	edf5b1426dc8755174bd	manual	核对参考来源、独立计算与容差报告。- V-7 凭证 MUST 与 `build` 绑定；任何后端或数值依赖升级 MUST 重新跑 parity 并生成新凭证。
 7.4/V-7/2	edf5b1426dc8755174bd	manual	核对参考来源、独立计算与容差报告。任何后端或数值依赖升级 MUST 重新跑 parity 并生成新凭证。
-7.4/V-8/1	8ac6f2436097b12a7941	manual	核对参考来源、独立计算与容差报告。- V-8 凭证 SHOULD 由 CI 签名（如 Sigstore），平台展示"verified"标识前 MUST 校验签名。
-8.1/text/1	53cbcf1ebecbe2ed0ea8	manual	回放工具声明及多轮调用，核对模型可见内容。| `inputSchema` | `manifest.input_schema`（`$ref` 全部内联） | MUST 完全展开 `$ref`，因部分客户端不解析外部引用 |
-8.1/text/2	bf672887928ec33beb2f	manual	回放工具声明及多轮调用，核对模型可见内容。| `outputSchema` | 信封 schema，`result` 替换为 `oneOf [null, output_schema]` | 错误信封的 `result` 是 null，所以 MUST 允许 null |
+7.4/V-8/1	8ac6f2436097b12a7941	manual	"核对参考来源、独立计算与容差报告。- V-8 凭证 SHOULD 由 CI 签名（如 Sigstore），平台展示""verified""标识前 MUST 校验签名。"
 8.1/C-1/1	9c6f06e7b279fe85e657	manual	回放工具声明及多轮调用，核对模型可见内容。- C-1 算子层错误（`E.*`，含 schema 校验失败）MUST 作为正常 tool result 返回，`isError: true` 且 `structuredContent` 为错误信封；MUST NOT 用 JSON-RPC 协议错误，否则 Agent 看不到 remediation。
 8.1/C-1/2	9c6f06e7b279fe85e657	manual	回放工具声明及多轮调用，核对模型可见内容。MUST NOT 用 JSON-RPC 协议错误，否则 Agent 看不到 remediation。
+8.1/text/1	53cbcf1ebecbe2ed0ea8	manual	回放工具声明及多轮调用，核对模型可见内容。| `inputSchema` | `manifest.input_schema`（`$ref` 全部内联） | MUST 完全展开 `$ref`，因部分客户端不解析外部引用 |
+8.1/text/2	bf672887928ec33beb2f	manual	回放工具声明及多轮调用，核对模型可见内容。| `outputSchema` | 信封 schema，`result` 替换为 `oneOf [null, output_schema]` | 错误信封的 `result` 是 null，所以 MUST 允许 null |
 8.3/B-1/1	6b72fe85a8d1eac56304	manual	回放工具声明及多轮调用，核对模型可见内容。- B-1 所有绑定 MUST 返回同一信封结构；绑定层 MUST NOT 自行改写数值或错误码。
 8.3/B-1/2	6b72fe85a8d1eac56304	manual	回放工具声明及多轮调用，核对模型可见内容。绑定层 MUST NOT 自行改写数值或错误码。
 8.3/B-2/1	b36fcd5f2d2d5b1a3a6c	manual	回放工具声明及多轮调用，核对模型可见内容。- B-2 Python 绑定 MUST 释放 GIL 执行长计算。
-8.4/text/1	2fdffe0157e0e8265219	manual	回放工具声明及多轮调用，核对模型可见内容。有损的映射 MUST 只让模型看到的约束变少，算子仍按完整 input schema 校验：
-8.4/text/2	430b668e7eb5a57ad42e	auto	conformance/binding/run.py#def catalog(
 8.4/AL-1/1	cb87f85f1ed4b5aca792	auto	conformance/binding/run.py#def budget(
 8.4/AL-2/1	0c3b0717715a004ff67e	auto	conformance/binding/run.py#def budget(
 8.4/AL-2/2	0c3b0717715a004ff67e	auto	conformance/binding/run.py#def budget(
 8.4/AL-3/1	28af8d8faaa4be682ee0	auto	conformance/binding/run.py#def budget(
 8.4/AL-3/2	28af8d8faaa4be682ee0	auto	conformance/binding/run.py#def budget(
+8.4/text/1	2fdffe0157e0e8265219	manual	回放工具声明及多轮调用，核对模型可见内容。有损的映射 MUST 只让模型看到的约束变少，算子仍按完整 input schema 校验：
+8.4/text/2	430b668e7eb5a57ad42e	auto	conformance/binding/run.py#def catalog(
 8.4/text/3	84ac453d0c822f5ce55b	auto	conformance/binding/run.py#def grounding(
 8.4/text/4	84ac453d0c822f5ce55b	auto	conformance/binding/run.py#def grounding(
+8.6/NG-2/1	845afe1a55044500857b	auto	conformance/capability_check.py#NG-2
+8.6/NG-3/1	3697e559d983bd66fd37	auto	conformance/capability_check.py#NG-3
+8.6/NG-4/1	4b41054ec8011b9534d6	auto	conformance/capability_check.py#NG-4
+8.6/NG-4/2	4b41054ec8011b9534d6	auto	conformance/capability_check.py#NG-4/call
+8.6/NG-5/1	94c9df9b85408c84e0ed	auto	conformance/capability_check.py#NG-5
+8.6/NG-6/1	8b430a81b5dc9a749459	auto	conformance/capability_check.py#NG-6
+8.6/NG-6/2	8b430a81b5dc9a749459	manual	客户端在 exec 中显式要求 b64 时按 L-5 处理，不受协商限制；由 L-5 的既有用例覆盖。
+8.6/NG-7/1	457716ed4b26c8fda673	auto	conformance/capability_check.py#NG-7
+8.6/NG-8/1	ff8aab7ac5b9bddc1539	auto	conformance/capability_check.py#NG-8
 9.2/G-5/1	525671eaee6a8b65df13	manual	复查注册、变更记录与一致性报告。调用时 MUST 返回 `W.LIFECYCLE.DEPRECATED`；弃用期 ≥ 2 个 MINOR 版本或 90 天，取较长者。
 9.2/G-6/1	a347da29e3cf798a15f9	manual	复查注册、变更记录与一致性报告。- G-6 注册表 MUST 允许同一 `id` 的多个 MAJOR 版本并存；MCP tool 默认指向最新稳定 MAJOR。
 9.3/text/1	f67e0bfd8888027adf3c	manual	复查注册、变更记录与一致性报告。7. 写 parity spec：case families（输入含矩阵或状态空间时 MUST 含 `memory_order_nonsymmetric`，见 §0）、容差类、比较模式、预期报错/warning 用例
+9.4/CF-10/1	576a70758520ea05bf1a	auto	conformance/method_cases.py#for mid in entries:
+9.4/CF-10/2	576a70758520ea05bf1a	gap	运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage
+9.4/CF-11/1	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告。因此实现 MUST 在 `backend` 里如实写出数值核心所用的库例程；所用内核与数值库及其版本。
+9.4/CF-11/2	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告。同源的参考值只能证明套件可移植，不能证明实现可替换，所以声明 MUST 把“同源通过”和“独立通过”（mpmath、解析解，V-1 ②）分开列出。
+9.4/CF-11a/1	9fe2b5c2e5ea07b6b59a	auto	conformance/tests/test_suite_identity.py#test_component_sensitivity
 9.4/CF-2/1	ad771fc6a1c8faddee3c	manual	复查注册、变更记录与一致性报告。含矩阵输入的算子 MUST 带 `memory_order_nonsymmetric` 族（第 0 章）：运行器断言按列主序展平的请求，其结果偏离参考超过容差：取该算子全部数值检查里最大的“偏差 / 容差”，须 > 1e3（或请求被拒绝）。
 9.4/CF-2/2	785b61b6f98c6ebb4ed8	auto	conformance/aeoi_conformance.py#SI.unique(results)
 9.4/CF-2/3	785b61b6f98c6ebb4ed8	auto	conformance/suite_identity.py#def derived_id(
@@ -348,16 +362,7 @@ id	digest	mode	evidence
 9.4/CF-9/1	b868fb99b6864eff634f	gap	部分覆盖，逐项见错误清单。未触发的声明须补反例或审核声明范围
 9.4/CF-9/2	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#passes validation [CF-9]
 9.4/CF-9/3	b868fb99b6864eff634f	auto	conformance/aeoi_conformance.py#yields refinement_consistent
-9.4/CF-10/1	576a70758520ea05bf1a	auto	conformance/method_cases.py#for mid in entries:
-9.4/CF-10/2	576a70758520ea05bf1a	gap	运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage
-9.4/CF-11/1	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告。因此实现 MUST 在 `backend` 里如实写出数值核心所用的库例程；所用内核与数值库及其版本。
-9.4/CF-11/2	2419620a3db81550664d	manual	复查注册、变更记录与一致性报告。同源的参考值只能证明套件可移植，不能证明实现可替换，所以声明 MUST 把“同源通过”和“独立通过”（mpmath、解析解，V-1 ②）分开列出。
-9.4/CF-11a/1	9fe2b5c2e5ea07b6b59a	auto	conformance/tests/test_suite_identity.py#test_component_sensitivity
 10/text/1	ff0643f1bf7eb2284d6c	manual	核对契约对应的独立参考、边界算例及实际响应。每个 profile MUST 在开头写明各算子的版本号与容差类。
-12.3/TG-1/1	58bdabbfd0dc29341850	manual	复核目标映射和 manifest 描述。- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。
-12.3/TG-1/2	58bdabbfd0dc29341850	manual	复核目标映射和 manifest 描述。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
-12.3/TG-2/1	38618ae454eaa8214c9a	manual	复核目标映射和 manifest 描述。- TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = "discrete"）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。
-12.3/TG-2/2	38618ae454eaa8214c9a	manual	复核目标映射和 manifest 描述。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。
 10.1/BD-1/1	8515a783f1269158a34d	manual	用独立参考或边界输入复核 10.01-bode。- `explicit`：`values` MUST 严格递增（相位展开依赖顺序），否则 `E.VALIDATION.GRID`，path 指向第一个不大于前一个点的位置；补丁把 `values` 换成升序排序并去重后的数组（去重后仍有问题，例如落在极点上，由后续检查另行报告）。
 10.2/ST-2/1	09c0680aebea82a9e482	manual	用独立参考或边界输入复核 10.02-step。离散系统 MUST 满足 |dt − ts| ≤ 1e-9·ts，否则 `E.VALIDATION.GRID`，补丁把 dt 设为 ts。
 10.3/LQ-1/1	68008915749c3b7b85e2	manual	用独立参考或边界输入复核 10.03-lqr。缩放残差 > 1e-6 的 S MUST NOT 返回，报 `E.NUMERICAL.NO_CONVERGENCE`（`details.care_rel_scaled`）；Hamiltonian 疑似有虚轴特征值时同样的条件报 `E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG`（AR-3）。
@@ -367,21 +372,19 @@ id	digest	mode	evidence
 10.4/CV-7/1	ed8b3ae7959ff01fb465	manual	用独立参考或边界输入复核 10.04-convert。它 > 1e-6 时 MUST 发 `W.NUMERICAL.CONVERSION_DISCREPANCY`，后置条件 `response_consistent` 为 false（E-12；coverage `test_points`）；全部跳过时 `response_consistent` 为 true（没有可比的点）。
 10.4/CV-8/1	a4ba1ad8225c2dc4eb03	manual	用独立参考或边界输入复核 10.04-convert。套件从请求独立重算：在 CV-7 的测试点上，被测结果相对**输入系统**的频率响应差 d_impl MUST 不大于 max(1e-8, 10·d_ref)，d_ref 是 golden 期望系统相对输入系统的同一差值（容差来自套件与参考，不来自被测实现的自报值，CF-6）。
 10.9/text/1	e2360aecae78535f80c9	manual	用独立参考或边界输入复核 10.09-impulse。- 离散：`dt` MUST 等于 `ts`（否则 `E.VALIDATION.GRID`）；幅值按 D-3（默认 unit_area，u₀ = 1/ts）。
+10.10/LY-2/1	88f9b4e78be0af2c461c	manual	用独立参考或边界输入复核 10.10-lyap。`rel` > 1e-6 的 X MUST NOT 返回，报 `E.NUMERICAL.NO_CONVERGENCE`（`details.rel`）。
 10.10/text/1	99a07866bd524878462e	manual	用独立参考或边界输入复核 10.10-lyap。** Q 可以不对称：方程对任意 Q 有唯一解（非奇异时），实现 MUST 按原样求解，MUST NOT 把 Q 对称化，那会换成另一个方程（golden 有 4 个非对称 Q 的用例，一致性套件的第二实现第一版就因对称化 Q 在这 4 个用例上失败）。
 10.10/text/2	99a07866bd524878462e	manual	用独立参考或边界输入复核 10.10-lyap。** Q 可以不对称：方程对任意 Q 有唯一解（非奇异时），实现 MUST 按原样求解，MUST NOT 把 Q 对称化，那会换成另一个方程（golden 有 4 个非对称 Q 的用例，一致性套件的第二实现第一版就因对称化 Q 在这 4 个用例上失败）。
-10.10/LY-2/1	88f9b4e78be0af2c461c	manual	用独立参考或边界输入复核 10.10-lyap。`rel` > 1e-6 的 X MUST NOT 返回，报 `E.NUMERICAL.NO_CONVERGENCE`（`details.rel`）。
-10.100/PD-3/1	c50ab1287f81e9416fd8	auto	rust/aeoi-numeric/tests/parity_pdepe.rs#E.DOMAIN.NON_PARABOLIC
-10.100/PD-5/1	65e1216c88b5ef2ea2d9	auto	conformance/rules_numeric.py#PDE spatial consistency reporting
-10.12/text/1	113d171a7b36876e883f	manual	用独立参考或边界输入复核 10.12-dlqr。K = (R + BᵀSB)⁻¹(BᵀSA + Nᵀ)，MUST 由返回的 S 按此式计算（LQ-3）。
 10.12/DL-1/1	181d6c4e1de15fe48869	manual	用独立参考或边界输入复核 10.12-dlqr。缩放残差 > 1e-6 的 S MUST NOT 返回，报 `E.NUMERICAL.NO_CONVERGENCE`（`details.dare_rel_scaled`）。
 10.12/DL-2/1	fc00d73fb279f2fec56e	manual	用独立参考或边界输入复核 10.12-dlqr。** 输出的 K MUST 由返回的 S 按定义计算（LQ-3 的离散对应： (R+BᵀSB)K = BᵀSA + Nᵀ）。
+10.12/text/1	113d171a7b36876e883f	manual	用独立参考或边界输入复核 10.12-dlqr。K = (R + BᵀSB)⁻¹(BᵀSA + Nᵀ)，MUST 由返回的 S 按此式计算（LQ-3）。
 10.15/LS-1/1	dc89544dd799d7c7902b	manual	用独立参考或边界输入复核 10.15-lsim。行数不等于 nu MUST 报 `E.VALIDATION.SHAPE`，`details.expected_rows = nu`（最常见的错误是按表格习惯给成 `[nt, nu]`）。
 10.15/LS-1/2	dc89544dd799d7c7902b	manual	用独立参考或边界输入复核 10.15-lsim。`u` 可省略：省略即零输入（`initial`），此时 MUST 给 `x0`，且 `time` 必须给 `n` 或 `t_final`；省略 `u` 而没有 `x0`，或没有网格长度，报 `E.VALIDATION.OPTION_CONFLICT`。
 10.15/LS-2/1	8bc3f9fd278b71202e9f	manual	用独立参考或边界输入复核 10.15-lsim。离散系统 `dt` MUST 等于 `ts`（相对 1e-9），否则 `E.VALIDATION.GRID`。
 10.15/LS-3/1	1440f3f488507b12061f	manual	用独立参考或边界输入复核 10.15-lsim。实现 MUST NOT 根据输入数据自动选择（MATLAB 不给 method 时会按输入是否光滑自动选），因为同一个请求必须是同一个问题。
-10.15/LS-3/2	1440f3f488507b12061f	manual	用独立参考或边界输入复核 10.15-lsim。离散系统没有“采样之间”，写出 `interpolation` MUST 报 `E.VALIDATION.OPTION_CONFLICT`（F-8，`conflicting_fields = ["interpolation"]`）。
+10.15/LS-3/2	1440f3f488507b12061f	manual	"用独立参考或边界输入复核 10.15-lsim。离散系统没有“采样之间”，写出 `interpolation` MUST 报 `E.VALIDATION.OPTION_CONFLICT`（F-8，`conflicting_fields = [""interpolation""]`）。"
 10.15/LS-4/1	57b7a27120e7c348f258	manual	用独立参考或边界输入复核 10.15-lsim。`x0` 是状态向量，它的坐标由状态空间实现决定，所以 MUST 只用于 `kind = ss` 的系统。
-10.15/LS-4/2	57b7a27120e7c348f258	manual	用独立参考或边界输入复核 10.15-lsim。tf、zpk 没有状态坐标，给 `x0` MUST 报 `E.VALIDATION.OPTION_CONFLICT`（`conflicting_fields = ["x0"]`），提示先用 `control.lti.convert` 转成 ss：那个实现有规范定义（可控标准型，10.4），这样 `x0` 才有确定的含义。
+10.15/LS-4/2	57b7a27120e7c348f258	manual	"用独立参考或边界输入复核 10.15-lsim。tf、zpk 没有状态坐标，给 `x0` MUST 报 `E.VALIDATION.OPTION_CONFLICT`（`conflicting_fields = [""x0""]`），提示先用 `control.lti.convert` 转成 ss：那个实现有规范定义（可控标准型，10.4），这样 `x0` 才有确定的含义。"
 10.16/PT-3/1	0b48093d96ee21065c3f	manual	用独立参考或边界输入复核 10.16-pidtune。∠C* = 0° 是纯 P：−4u·ωc·|C*| ≤ Ki < 0 MUST 按 Ki = 0 处理，否则可达性会因舍入翻转（1/(s+1)³ 在 ωc = 1、PM = 45° 时 ∠C* 恰为 0°，是 golden 用例）。
 10.16/PT-5/1	dc691465ac1a74385727	manual	用独立参考或边界输入复核 10.16-pidtune。闭环不稳定 MUST 报 `TARGET_NOT_ACHIEVABLE`（附闭环极点与增益），不返回一个不能用的控制器。
 10.16/text/1	cc53f10b9b6c954c011f	manual	用独立参考或边界输入复核 10.16-pidtune。若存在更低的可达 ωc，`remediation` MUST 给出计算得到（不得猜测）的 `modify_input` 补丁，把 `/wc_rad_s` 降到可达范围内（参考实现在低于所给 ωc 的对数网格上取满足相位可达、且在闭环稳定性被作为失败原因时还要求闭环稳定的最大候选；`requires_user_confirmation: true`），并附 `ask_user`。
@@ -406,13 +409,13 @@ id	digest	mode	evidence
 10.35/IV-2/1	e870bc2b9dc92325eb9d	manual	用独立参考或边界输入复核 10.35-inv。- IV-2 **算法**：LU 分解，部分选主元，规则与 10.19 LS-2 相同，并且 MUST 是同一内核（11.5 RI-1：参考实现是 `kernels::dense::lu_factor`）。
 10.35/IV-4/1	b6944ab80a63f2ac3076	manual	用独立参考或边界输入复核 10.35-inv。- rcond < ε 时 MUST 发 `W.NUMERICAL.ILL_CONDITIONED`，`details` 给出 rcond 与 κ₁，**仍返回结果**（作者决定，2026-11-26，与 MATLAB 和 LS-5 相同）。
 10.36/DT-2/1	fc4fbb13378aff26c934	manual	用独立参考或边界输入复核 10.36-det。乘积 MUST 分成尾数 m ∈ [0.5, 1) 与二进制指数 e 累乘：每一步把 |u_kk| 精确拆成尾数与指数，尾数相乘（一次舍入）后再精确拆开。
-10.36/DT-3/1	b0aba34812ce3e5c6f1d	manual	用独立参考或边界输入复核 10.36-det。v0.4.25 写明，PY-78），`det` 为 `"Inf"` / `"-Inf"` 或下溢后的值（可能为 0），MUST 发 `W.NUMERICAL.DET_OUT_OF_RANGE`（新码），`log_abs_det` 与 `sign` 仍然有效。
-10.36/DT-4/1	eeff58cc3b510d9c0c2a	manual	用独立参考或边界输入复核 10.36-det。- ε ≥ 1，或某步主元恰为 0（此时 `det = 0`、`sign = 0`、`log_abs_det = "-Inf"`、ε = `"Inf"`）时，`zero_within_error = true`，MUST 发 `W.NUMERICAL.DET_NOT_SIGNIFICANT`（新码），后置条件 `significant` 不成立，`/det`、`/sign`、`/log_abs_det` 列为不可依赖（E-13）；`relative_error_estimate` 与 `zero_within_error` 本身仍可依赖。
+10.36/DT-3/1	b0aba34812ce3e5c6f1d	manual	"用独立参考或边界输入复核 10.36-det。v0.4.25 写明，PY-78），`det` 为 `""Inf""` / `""-Inf""` 或下溢后的值（可能为 0），MUST 发 `W.NUMERICAL.DET_OUT_OF_RANGE`（新码），`log_abs_det` 与 `sign` 仍然有效。"
+10.36/DT-4/1	eeff58cc3b510d9c0c2a	manual	"用独立参考或边界输入复核 10.36-det。- ε ≥ 1，或某步主元恰为 0（此时 `det = 0`、`sign = 0`、`log_abs_det = ""-Inf""`、ε = `""Inf""`）时，`zero_within_error = true`，MUST 发 `W.NUMERICAL.DET_NOT_SIGNIFICANT`（新码），后置条件 `significant` 不成立，`/det`、`/sign`、`/log_abs_det` 列为不可依赖（E-13）；`relative_error_estimate` 与 `zero_within_error` 本身仍可依赖。"
 10.36/DT-5/1	c4efd251658bb7af770e	manual	用独立参考或边界输入复核 10.36-det。`sign` MUST 是 JSON 整数（−1、0、1），不能写成 −1.0（schema 改为 `type: integer`，PY-79）。
 10.37/RK-1/1	19a8c630f1f9e146a5bf	manual	用独立参考或边界输入复核 10.37-rank。奇异值按 10.23 SV-2 计算，MUST 与 `linalg.decomp.svd` 同一内核；重构与正交性检查同 SV-5，后置条件 `svd_reconstructs`。
 10.37/RK-3/1	69194d561764f74dddf3	manual	用独立参考或边界输入复核 10.37-rank。- RK-3 **秩不明确**（作者决定，2026-11-26）：**算出的**奇异值中有落在 (tol/10, 100·tol] 内的，MUST 发 `W.NUMERICAL.RANK_AMBIGUOUS`，后置条件 `rank_well_separated` 不成立，依赖秩的字段列为不可依赖（E-13）：rank 是 `/rank`、`/smallest_kept`、`/largest_dropped`（哪两个奇异值在阈值两侧取决于 r），basis 是 `/rank`、`/orth`、`/null`，pinv 是 `/X`、`/rank`、`/cond_r`（v0.4.25 列全，PY-71）。
 10.38/BS-2/1	b92c80a508b88bcc8164	manual	用独立参考或边界输入复核 10.38-basis。基不唯一（重奇异值、零空间维数 > 1 时更是如此）：消费者与一致性套件 MUST 比较张成的子空间（投影矩阵 QQᵀ），不比较列本身。
-10.41/CN-1/1	2acfbffb7ee6bcd663d2	manual	用独立参考或边界输入复核 10.41-cond。p ∈ {1, "inf", "fro"} 时 A MUST 是方阵，否则报 `E.VALIDATION.SHAPE`，remediation 给 p = 2 的补丁（`requires_user_confirmation: true`）。
+10.41/CN-1/1	2acfbffb7ee6bcd663d2	manual	"用独立参考或边界输入复核 10.41-cond。p ∈ {1, ""inf"", ""fro""} 时 A MUST 是方阵，否则报 `E.VALIDATION.SHAPE`，remediation 给 p = 2 的补丁（`requires_user_confirmation: true`）。"
 10.41/CN-2/1	6ec06992bbe6a70e8b0c	manual	用独立参考或边界输入复核 10.41-cond。其余 p：cond = ‖A‖_p·‖A⁻¹‖_p，A⁻¹ MUST 与 `linalg.matrix.inv` 同一算法（参考实现 `kernels::dense::inverse_refined`）。
 10.42/LU-2/1	0d56fb1f749ead9f3760	manual	用独立参考或边界输入复核 10.42-lu。- LU-2 **算法与置换**：部分选主元，每列取 |a_ik| 最大的第一行（LAPACK dgetf2 顺序），MUST 与 10.19 LS-2 同一内核。
 10.42/LU-3/1	ebdbc80d369938c8250d	manual	用独立参考或边界输入复核 10.42-lu。分解仍然成立并照常返回（同 MATLAB），MUST 发 `W.NUMERICAL.ZERO_PIVOT`（新码），`zero_pivot` 给出第一个这样的步。
@@ -441,12 +444,12 @@ id	digest	mode	evidence
 10.49/KF-8/1	08fcd1ad58a6c6136891	manual	用独立参考或边界输入复核 10.49-kalman。0.5.2（v0.4.42，PY-109）：L（及离散的 M、Z）MUST 由返回的 P 按 KF-2 的定义计算，对偶侧即 LQ-3（L = Kdᵀ，P = Xd）。
 10.50/text/1	c07fbcefc22ad1e33bda	manual	用独立参考或边界输入复核 10.50-filtfilt。所以延拓方式与长度 MUST 回显（O-1）。
 10.51/FZ-2/1	820fe741c13b469266cf	manual	用独立参考或边界输入复核 10.51-freqz。括号表示 f64 的运算次序（2π 是 f64 的 2·π），w 与 f 都 MUST 逐位按此计算，一致性套件逐位比较（PY-90）。
-10.52/text/1	67b75a38e3e416febee5	manual	用独立参考或边界输入复核 10.52-cheby1。参数名相同（都沿用 MATLAB 的 Wn），所以含义 MUST 在结果里回显。
 10.52/CH-2/1	3fa02fa28fde0154f9b5	manual	用独立参考或边界输入复核 10.52-cheby1。- CH-2 **构造**：模拟原型 p_m = −sinh(μ + iπm/(2n))，m = −n+1, −n+3, …, n−1，μ = asinh(1/ε)/n，ε² = 10^(Rp/10) − 1 MUST 用 expm1 算（或等价的无抵消写法）；k = Re Π(−p)，偶数阶再除以 √(1 + ε²)，使通带峰值为 0 dB（因此偶数阶的直流增益是 −Rp dB，奇数阶是 0 dB；同 MATLAB、scipy）。
+10.52/text/1	67b75a38e3e416febee5	manual	用独立参考或边界输入复核 10.52-cheby1。参数名相同（都沿用 MATLAB 的 Wn），所以含义 MUST 在结果里回显。
 10.54/NQ-6/1	d4020e7e1d09cff3a496	manual	用独立参考或边界输入复核 10.54-nyquist。`contour` MUST 仍为对象（围线种类、缺口方向、方向约定与 Z = N + P），不得为 null：output schema 把 `contour` 列为必填 object，NQ-6 只把计数字段置空。
 10.54/NQ-7/1	c7d761511abd22256658	manual	用独立参考或边界输入复核 10.54-nyquist。- NQ-7 **与其他算子一致（X-4c）**：`closed_loop_stable` 与 `control.analysis.margin`、`control.analysis.loopsens` 的同名字段由同一个函数判定（`freq_pipeline::closed_loop` / `strictly_stable`，NQ-2 的边界带），对同一个 L MUST 相同。
-10.55/DG-2/1	b7f0bd0585b05b2e6a2a	manual	用独立参考或边界输入复核 10.55-dcgain。按 R-2 非有限值 MUST 是字符串 `"Inf"`、`"-Inf"`、`"NaN"`，MUST NOT 用 null 表示无穷。
-10.55/DG-2/2	b7f0bd0585b05b2e6a2a	manual	用独立参考或边界输入复核 10.55-dcgain。按 R-2 非有限值 MUST 是字符串 `"Inf"`、`"-Inf"`、`"NaN"`，MUST NOT 用 null 表示无穷。
+10.55/DG-2/1	b7f0bd0585b05b2e6a2a	manual	"用独立参考或边界输入复核 10.55-dcgain。按 R-2 非有限值 MUST 是字符串 `""Inf""`、`""-Inf""`、`""NaN""`，MUST NOT 用 null 表示无穷。"
+10.55/DG-2/2	b7f0bd0585b05b2e6a2a	manual	"用独立参考或边界输入复核 10.55-dcgain。按 R-2 非有限值 MUST 是字符串 `""Inf""`、`""-Inf""`、`""NaN""`，MUST NOT 用 null 表示无穷。"
 10.55/DG-4/1	792f9a810687b361acf6	manual	用独立参考或边界输入复核 10.55-dcgain。> 1e-6 时 X MUST NOT 返回，报 `E.NUMERICAL.SINGULAR`。
 10.56/EM-3/1	be45cd4cb1488189b7ab	manual	用独立参考或边界输入复核 10.56-expm。ρ > 1e-6 时 MUST 返回 `E.NUMERICAL.NO_CONVERGENCE`，不得给出 E。
 10.56/EM-4/1	cedff56a4dde15a24518	manual	用独立参考或边界输入复核 10.56-expm。- EM-4 **溢出**：A 的谱在正半平面上太大，使中间量或结果不能表示为有限 f64（或缩放后 Padé 分母奇异）时，MUST 返回 `E.NUMERICAL.OVERFLOW`（`retryable: false`；缩小 A 的尺度是换了一个问题，不是对同一问题的重试）。
@@ -456,7 +459,7 @@ id	digest	mode	evidence
 10.57/SH-6/1	19c597086adf68271700	manual	用独立参考或边界输入复核 10.57-schur。Francis 迭代在预算内未收敛时 MUST 返回 `E.NUMERICAL.NO_CONVERGENCE`。
 10.58/LM-3/1	5ef2b56c477d5d865e1b	manual	用独立参考或边界输入复核 10.58-lstsq。某个奇异值落在 (tol/10, 100·tol] 时 MUST 给出 `W.NUMERICAL.RANK_AMBIGUOUS`，此时 `/X`、`/rank`、`/cond_r`、`/residual_norms` 不可依赖。
 10.58/LM-4/1	4a463ea334a4b9ca7120	manual	用独立参考或边界输入复核 10.58-lstsq。η > 1e-6 时 MUST 返回 `E.NUMERICAL.NO_CONVERGENCE`（E-11b）。
-10.60/QQ-3/1	f266f72d88ce4fa9f70a	manual	用独立参考或边界输入复核 10.60-quantile。这与 numpy 缺省的 type 7（`"linear"`）在小样本上不同，比较时 MUST 用 type 5 / `method="hazen"`，不得静默改用 type 7。
+10.60/QQ-3/1	f266f72d88ce4fa9f70a	manual	"用独立参考或边界输入复核 10.60-quantile。这与 numpy 缺省的 type 7（`""linear""`）在小样本上不同，比较时 MUST 用 type 5 / `method=""hazen""`，不得静默改用 type 7。"
 10.61/LN-5/1	8e4ed905fd61500d9a60	manual	用独立参考或边界输入复核 10.61-lsqnonlin。`η_s > 1e-6` 时 MUST 返回 `E.NUMERICAL.NO_CONVERGENCE`，不得给出 x。
 10.63/LL-2/1	89a36e26af398d89459c	manual	用独立参考或边界输入复核 10.63-lsqlin。H MUST 正定：用与 `linalg.decomp.chol` 同一内核做 Cholesky 检验，失败报 `E.DOMAIN.NOT_POSITIVE_DEFINITE`（含义与 quadprog 相同：本版本只解严格凸问题，C 必须列满秩）。
 10.65/PW-3/1	fee19f99043c28e6bd96	manual	用独立参考或边界输入复核 10.65-pwelch。频率轴 MUST 与 `signal.spectral.fft` 在相同 nfft、sides、fs 下的 `frequency` 逐位相同（FT-4，X-4c）。
@@ -485,3 +488,9 @@ id	digest	mode	evidence
 10.93/RL-4/1	2d607ef6e823d53baa45	manual	用独立参考或边界输入复核 10.93-rlocus。- RL-4 **有限极点约束**：若 `1 + k·D = 0`（`p_k` 首项为 0，特征多项式降次、有一个极点趋于无穷），该 `k` MUST 报 `E.VALIDATION.RANGE`（path `/k`）；本算子不返回 `Inf` 根，也不静默丢根。
 10.97/BMD-7/1	7603eb276e08004be3db	auto	conformance/rules_bmd.py#prof = _bmd_profile_ll
 10.99/BV-6/1	6ed6460597ee5fdd474d	auto	conformance/rules_bvp.py#BVP condition diagnostic
+10.100/PD-3/1	c50ab1287f81e9416fd8	auto	rust/aeoi-numeric/tests/parity_pdepe.rs#E.DOMAIN.NON_PARABOLIC
+10.100/PD-5/1	65e1216c88b5ef2ea2d9	auto	conformance/rules_numeric.py#PDE spatial consistency reporting
+12.3/TG-1/1	58bdabbfd0dc29341850	manual	复核目标映射和 manifest 描述。- TG-1 一个 MATLAB 函数只是某个已有算子的参数变体（同一内核路径、同样的输入输出、同样的错误码）时，MUST 映射为该算子的选项，不另立算子。
+12.3/TG-1/2	58bdabbfd0dc29341850	manual	复核目标映射和 manifest 描述。算法、存在性判据、错误码或规模限制不同时 MUST 分立，例如 `care` 与 `dare`，`lyap` 与 `care`。
+12.3/TG-2/1	38618ae454eaa8214c9a	manual	"复核目标映射和 manifest 描述。- TG-2 按 TG-1 合并时，算子的 `description` MUST 点名它覆盖的 MATLAB 函数及对应的选项（例：“离散 Lyapunov 方程（= MATLAB dlyap，type = ""discrete""）”），使只按 MATLAB 名字找工具的模型能找到它（3.11）。"
+12.3/TG-2/2	38618ae454eaa8214c9a	manual	复核目标映射和 manifest 描述。roadmap 中该函数的条目 MUST 写成“算子（选项）”的形式并计为已覆盖。

@@ -2,6 +2,27 @@
 
 > 从规范第 13 章移出（v0.4.18）。每个版本：起因、规范改动、已做的改动、开发中发现的问题、结果。最新的在前。
 
+## v0.7.0（草案）— 第三方接入：能力协商、SDK 与第二实现补到 30 个
+
+**起因.** 规范要别人能照着实现，才算规范。此前第三方只能通读规范自己摸索：没有办法在建立连接时问清楚对方支持哪些可选特性（结果是先发请求、再看报错），也没有现成的骨架可抄。第二实现虽有 25 个算子，但统计与非线性两个领域一个都没有，这两块的契约从未被第二个人检验过。
+
+**规范改动.**
+
+| 条款 | 内容 |
+|---|---|
+| 8.6 NG-1 … NG-9（新增） | 能力协商：客户端在 `initialize` 的 `capabilities.experimental.aeoi` 声明理解的特性，服务端回自己的完整声明加本次会话的 `negotiated` 交集；未声明时按基线、逐字节与引入本节之前相同；协商不改变任何数值结果；服务端不得主动使用交集之外的特性；未协商的请求字段按既有规则处理、错误码不变；`spec` 无交集时不让 `initialize` 失败，`negotiated.spec` 置 null；`aeoi://capabilities` 资源镜像完整声明 |
+| 导航表、12.2 | 新增「新建一个第三方实现」一行；12.2 第 2 条改为已完成，指向 SDK 与 8.6 |
+
+**已做的改动.** `aeoi-core::capabilities` 给出声明与协商规则，`aeoi-mcp` 的 `initialize` 用它应答并提供 `aeoi://capabilities` 资源。`conformance/capability_check.py` 按条款独立实现检查（每条开一个会话，探针算子可用 `--probe` 指定，因此可用于任意实现）。`sdk/python` 是第三方 SDK：manifest、信封、收据、结构化错误、RFC 8785 哈希、请求校验与 8.6 协商，外加最小算子与数值算子两个示例；`sdk/python/test_sdk.py` 用仓库的 `schemas/*.schema.json` 校验它产出的 manifest 与信封。第二实现新增 `trapz`、`norm`、`conv`、`quantile`、`fzero`，共 30 个算子。CI 增加协商检查与 SDK 检查两步。
+
+**开发中发现的问题.**
+- 写 SDK 示例时发现 SDK 自己违反 MS-8：没有按声明的 input schema 校验请求，`exec.method_policy` 被静默忽略。硬约束被忽略比报错危险，已加校验层（F-3 / F-4 的叶子级报错）。
+- SDK 最初产出的 manifest 与收据不符合 `schemas/*.schema.json`（缺 `applicability`、`provenance`、`backend`，`accuracy_grade` 形状不对，`receipt.evidence.postconditions` 应是映射而不是名字数组）。对真 schema 校验之后才发现，因此把这项校验做成了 SDK 的测试。
+- `capability_check.py` 第一版把探针算子写死成参考实现的 `linalg_matrix_inv`，对别的实现直接失败；改为可指定、缺失时跳过相关条款。NG-2 的子检查同样写死了 `method_policy`，改为取服务端自己声明的第一项。
+- 第二实现的 `trapz`：先按 x 网格相减得到步长，给了 `dx` 时合成网格再相减会引入一个舍入，与套件按精确有理数的重算差 8.9 个舍入单位；改为直接用 `dx`。两处补偿求和的 Neumaier 补偿项写错（应为 `(s − t) + v`），`norm` 因此在矩阵 1 / inf / fro 范数上全错。
+
+**结果.** 一致性 5781 通过 / 0 失败；第二实现 2048 通过 / 0 失败（原 1837）；SDK 6 项测试通过；协商检查对参考实现 11 项通过、对 SDK 示例 10 项通过 1 项跳过（它不声明可选请求特性）。
+
 ## 工具声明改为英文（无算子版本变化）
 
 `scripts/write_manifests.py` 里约 2079 条人类可读字符串（说明、前提、算法注记、字段描述）改为英文，并重新生成 `examples/*/manifest.json` 与 I/O schema。共享 `schemas/common.schema.json`、桥接层拼进 Gemini/OpenAI 参数的说明、有损映射、`aeoi_load_tools`、schema 诊断和设计评测附加提示一并改为英文。schema 结构、默认值、枚举、数值和算子行为不变。中文 UI 文案与中文规范保留。算子运行时错误/警告/trust 正文仍为中文。六条过长的英文 description 收短到 schema 的 1024 字符上限以内。

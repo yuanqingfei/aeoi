@@ -1,5 +1,6 @@
 //! aeoi-core — AEOI v0.3 core: arrays (dense/b64/ref/sparse), LTI parsing, schema inlining &
 //! validation, envelopes, structured errors, canonical hashing, and small dense linear-algebra helpers.
+pub mod capabilities;
 pub mod error;
 pub mod jcs;
 pub mod kernels;

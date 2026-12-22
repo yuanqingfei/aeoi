@@ -22,6 +22,7 @@ AEOI defines a verifiable contract for engineering computations over MCP. A sing
 | Implement an operator | [Terminology](#sec-1) → [Checklist](#sec-9-3) → [Manifest](#sec-2) → [Inputs and outputs](#sec-3) → [Reproducibility](#sec-6) |
 | Integrate with MCP, a model or a browser | [Tool mapping](#sec-8) → [Function-calling constraints](#sec-3-11) → [Method selection](#sec-3-14) → [Receipts](#sec-4-3) |
 | Assess an independent implementation | [Reference data and tolerances](#sec-7) → [Conformance levels](#sec-9-1) → [Conformance suite](#sec-9-4) |
+| Build a third-party implementation | [Capability negotiation](#sec-8-6) → [Third-party SDK](sdk/python/README.md) → [Checklist](#sec-9-3) → [Conformance suite](#sec-9-4) |
 | Test a model binding | [Binding contract](#sec-8-4) → [CF-12 offline checks and live model evaluation](conformance/binding/README.md) |
 | Find project information | [Reference implementation](#sec-11) · [Open questions and plans](#sec-12) · [Changelog](#sec-13) · [File index](#files) |
 
@@ -873,6 +874,22 @@ The browser calls the same operators via WebAssembly. See [Reference implementat
 
 For provenance checks the reference binding excludes injected messages beginning with `（系统提示）` or `(system note)`. The model cannot use these messages as evidence that a user supplied a parameter.
 
+<a id="sec-8-6"></a>
+
+### 8.6 Capability negotiation
+
+- NG-1 **Location**. The client declares the features it understands in `params.capabilities.experimental.aeoi` of `initialize`, and the server declares the features it supports in `capabilities.experimental.aeoi` of the result. MCP reserves no top-level key for third-party capabilities, so `experimental` is the agreed extension point.
+- NG-2 **Declaration object**. Both sides use one structure and every field is optional: `spec` is an array of wire protocol identifiers understood, in descending order of preference; `request` is an array of optional request-side feature IDs (`method_policy`, `output_encoding_b64`, `sparse`, `units`); `envelope` is an array of optional envelope section IDs (`method_selection`, `composition`, `units`, `guards`); `verifier` is a boolean stating that `aeoi_verify` (C-6) is offered or used. Unknown IDs MUST be ignored rather than rejected, so that new features can be rolled out gradually.
+- NG-3 **Server reply**. The server MUST answer with `capabilities.experimental.aeoi` holding its own complete declaration plus `negotiated`: `spec` is the first identifier in the client order that the server also supports; `request` and `envelope` are intersections ordered as declared; `verifier` is the logical and of both sides. `negotiated` states only the features both sides accept for this session.
+- NG-4 **Default**. When the client sends no `experimental.aeoi`, the server MUST keep the baseline behavior, byte for byte as before this section, and set `negotiated` to the baseline set. It MUST NOT reject any request because the client declared nothing.
+- NG-5 **Negotiation does not change numbers**. `negotiated` MUST NOT affect the computed result of any operator: one request has the same `output_hash` under every negotiated set. It decides only which optional request fields a client may send and which encoding a server may use on its own; encoding is already outside `output_hash` (3.7).
+- NG-6 **The server stays inside the set**. The server MUST NOT use a feature outside `negotiated` on its own initiative; with no `output_encoding_b64` declared by the client it MUST NOT return `DenseMatrixB64` by itself. An explicit request in `exec` is exempt, because that is the request itself and follows L-5.
+- NG-7 **Request features that were not negotiated**. A client may still send such fields and the server MUST handle them under the existing rules, with error codes unchanged by negotiation: an implementation without `method_policy` still returns `E.VALIDATION.SCHEMA` under MS-8. Negotiation informs the client in advance; it does not change how a call fails.
+- NG-8 **No overlap in `spec`**. The server MUST NOT fail `initialize` for this reason. It answers with its declaration as usual and sets `negotiated.spec` to null, leaving the decision to the client. Refusing the connection would deny the client even the diagnostic information.
+- NG-9 **Resource mirror**. The server SHOULD offer the read-only resource `aeoi://capabilities` holding the server declaration without `negotiated`, which belongs to a session. Catalog tools that open no session discover the supported features there.
+
+The [third-party SDK](sdk/python/README.md) implements this section and serves as a starting point for a new implementation.
+
 <a id="sec-9"></a>
 
 ## 9. Governance
@@ -1187,8 +1204,8 @@ The [open questions](roadmap/open-questions.md) are grouped by topic and retain 
 The [roadmap and freeze criteria](roadmap/v1.md) set project priorities. See the [changelog](CHANGELOG.md) for completed milestones and the [verification report](reports/verification.md) for the current evidence and gaps.
 
 1. Review exceptions in the [error inventory](reports/error-coverage.tsv), add cases that trigger non-domain errors and fill gaps in numerical comparison rules.
-2. Provide third-party SDK examples and capability negotiation in v0.7.0 and extend cross-implementation validation.
-3. Test whether a third party can implement operators from their contracts using the [second implementation](conformance/impls/python_scipy/). The development floor for numerical rule coverage is 30%. See [suite documentation](conformance/README.md) for current figures.
+2. v0.7.0 delivered the [third-party SDK](sdk/python/README.md) and [capability negotiation](#sec-8-6); next comes the v1.0 freeze review of compatibility, evidence grading and certification.
+3. Test whether a third party can implement operators from their contracts using the [second implementation](conformance/impls/python_scipy/), which covers 30 operators from v0.7.0, the v1.0 target. The development floor for numerical rule coverage is 30%. See [suite documentation](conformance/README.md) for current figures.
 
 Independent comparisons remain open. BMD still needs actual BMDS 3.x or pybmds output. MATLAB comparisons require a licensed environment. See §8.3 for the PyO3 and C ABI bindings.
 
