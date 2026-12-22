@@ -27,6 +27,11 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+- **v0.7.0 发布准备（本会话，2026-12-22，提交 `8e37f45`）。** 作者已在 `b27c08d` 上打了 tag `v0.7.0`，但那棵树的版本串还停在 0.5.0（`rust/Cargo.toml` 0.5.0、规范文件头 v0.6.2-draft、README 写“最新发布 v0.5.0”、`release/NOTES.md` 写 101 个算子），而 `tools/write_server_json.py` 的版本取自 tag，所以发布出去的注册表清单会和二进制自报的版本对不上。作者同意取消那次 release 运行（run 50968326510，8 个作业全部 cancelled，没有发布任何东西），本提交把版本串对齐：Cargo 0.7.0、规范两版文件头 v0.7.0（发布版）、README / CHANGELOG / NOTES / AGENTS 改为已发布、mcpb 与 server.json 描述改为 105 个算子 / 115 项。
+  - 同时补上**规范 9.2 G-7 与版本表对应的一行**：线协议标识 `aeoi/<MAJOR>.<MINOR>` 只在消息结构**不兼容**时才升，与规范草案号、算子版本无关；可选的新增（单位、不确定度、组合、方法选择、能力协商）由 8.6 能力协商告知，不升标识。此前规范里没有任何条款说明这件事——是作者 2026-12-21 问“规范是否也要从 v0.4 改成 v0.7”时才发现的空缺。按 G-7，标识**仍是 `aeoi/0.4`**，构建版文件名仍为 `spec-v0.4.md` / `spec-v0.4.en.md`。
+  - 两处新增的一致性检查，都已对着 0.5.0 的旧二进制确认会失败（不是只看通过）：`write_server_json.py` 比对 tag 与 `rust/Cargo.toml`；`write_mcpb_manifest.py` 比对 tag 与二进制自报的 `serverInfo.version`。另外把 `write_server_json.py` 里那条**死断言**改活：它原本断言一个写死的字符串副本的长度，改了描述也不会报。
+  - 验证（均看退出码）：cargo test --workspace --release=0、一致性 5792 通过 / 0 失败 / 386 跳过、变异测试=0、write_manifests=0、validate_examples=0、spec sync=0、trace --check=0、构建版 `{{` 计数 0；CI `check` 在 `8e37f45` 上 success。
+  - **待作者做：** tag `v0.7.0` 目前指向 `b27c08d`（版本串不一致的那棵树），需要删掉重打在 `8e37f45` 上，重打后 release 工作流会自己跑（5 平台构建、一致性、跨平台哈希比对、mcpb、GitHub Release、MCP 注册表）。Claude 的 git 代理不能推 tag 也不能删远程引用。
 - **v0.7.0（本会话，2026-12-21）——第三方接入三件事全部完成，等作者打 tag。** 作者 2026-12-21 经 AskUserQuestion 决定：SDK 做成 Python 包、能力协商放在 `initialize` 并加资源镜像、第二实现补到 30 个。
   - **规范 8.6 能力协商（NG-1 … NG-9，中英双语同一提交）**：客户端在 `capabilities.experimental.aeoi` 声明，服务端回完整声明 + 本次会话的 `negotiated` 交集；未声明时按基线、与引入本节前逐字节相同；**协商不改变任何数值结果**；服务端不得主动用交集外的特性；未协商的请求字段错误码不变（仍按 MS-8）；`spec` 无交集时不让 `initialize` 失败。实现在 `aeoi-core::capabilities` + `aeoi-mcp`，资源 `aeoi://capabilities`。
   - **`conformance/capability_check.py`**：按条款独立写的检查，每条开一个会话；探针算子用 `--probe` 指定，所以可用于任意实现。参考实现 11 项全过。CI 已接。
