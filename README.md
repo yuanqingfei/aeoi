@@ -1,8 +1,12 @@
 # AEOI — AI Engineering Operator Interface
 
-[中文规范](spec-v0.4.md) · [English specification](spec-v0.4.en.md) · [算子契约索引](spec-v0.4.md#sec-10) · [规范可验证性](reports/verification.md) · [v1.0 开发路线](roadmap/v1.md)
+[中文规范](spec-v0.4.md) · [English specification](spec-v0.4.en.md) · [算子契约索引](spec-v0.4.md#sec-10) · [规范可验证性](reports/verification.md) · [v1.0 开发路线](roadmap/v1.md) · [维护状态](#maintenance)
 
-AEOI 是面向 AI Agent 的工程计算接口规范（v0.6.2-draft），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
+> **维护状态（2026-12-22 起）**：v0.7.0 之后本项目转入维护，不再主动增加算子。用于正式结论之前，请先看[已知限制](#maintenance)。
+>
+> **Maintenance mode**: no new operators are planned after v0.7.0. Bug reports are welcome. Read the [known limitations](#maintenance) before relying on results for formal decisions.
+
+AEOI 是面向 AI Agent 的工程计算接口规范（v0.7.0，线协议 `aeoi/0.4`），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
 让 AI 做工程计算，难点不在"算出一个数"，而在于知道这个数能不能信。AEOI 的每个算子除了返回结果，还要说明：
 
@@ -43,7 +47,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 | 统计 | 12 | 12 |
 | 合计 | 111 | 111（100%） |
 
-**发布后新增的四项**（当前草案共覆盖 115 项）
+**发布后新增的四项**（v0.7.0 共覆盖 115 项）
 
 | 功能 | 调用方式 | 可运行的请求 |
 |---|---|---|
@@ -52,7 +56,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 | [两点边值问题](profiles/10.99-bvp.md) | `ode.bvp.solve`，给出网格与初猜 | [bvp4c](examples/ode.bvp.solve/request.json) |
 | [一维标量抛物型方程](profiles/10.100-pdepe.md) | `pde.parabolic.pdepe`，定值或通量边界 | [pdepe](examples/pde.parabolic.pdepe/request.json) |
 
-发布版的 111 个函数由 101 个 AEOI 算子提供（几个 MATLAB 函数可以是同一个算子的选项，例如 `dlyap` 就是 `lyap` 的 `type = "discrete"`，`initial` 就是 `lsim` 的零输入选项）：
+v0.5.0 的 111 个函数由 101 个 AEOI 算子提供（几个 MATLAB 函数可以是同一个算子的选项，例如 `dlyap` 就是 `lyap` 的 `type = "discrete"`，`initial` 就是 `lsim` 的零输入选项）：
 
 - 控制（31 个）：`control.lti.{convert, step, impulse, lsim, bode, nyquist, poles_zeros, dcgain, c2d, d2c, minreal, pade, series, parallel, feedback, stepinfo, balreal, nichols}`、`control.analysis.{margin, ctrb_obsv, loopsens, rlocus}`、`control.design.{lqr, dlqr, place, pid, pidtune, kalman}`、`control.math.{lyap, care, dare}`
 - 线性代数（19 个）：`linalg.system.{solve, lstsq}`、`linalg.func.{expm, sqrtm, logm}`、`linalg.matrix.{inv, det, pinv, norm, cond}`、`linalg.subspace.{rank, basis}`、`linalg.decomp.{lu, qr, chol, eig, svd, schur, geig}`
@@ -71,9 +75,9 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。
 - **浏览器版，不用安装**：https://yuanqingfei.me/aeoi/ 。全部算子编译成 WebAssembly 在页面里运行；可以用自己的 Gemini / OpenRouter key 对话，也可以用"直接计算"模式输入 MATLAB 语句（`inv(A)`、`[V, D] = eig(A)`、`ttest(x, 5)` 等），不经过模型。
-- **绑定层验证**。v0.6.2 草案新增 [CF-12 独立套件](conformance/binding/README.md)，离线检查工具声明、选组、引文、补丁、长数组、策略和回合限制。真实模型评测单独运行。
-- **单位与不确定度**。v0.6.1 草案支持 BMD、PDEPE、LQR 和 step。可从 [BMD 单次请求](examples/stats.doseresponse.bmd/request.units.json) 或[剂量换算计划](examples/stats.doseresponse.bmd/compose.units.json)开始。后者把第一步的 BMD 从 `mg/kg` 换成 `ug/kg`，作为第二步的一个剂量。查看 `trust.uncertainty` 时，请区分所选模型的单侧置信界和候选模型之间的差异，详见[规范 §4.5](spec-v0.4.md#sec-4-5)。
-- **多步计算**。v0.6.0 草案可用 MCP 工具 `aeoi_compose`、CLI `aeoi-call compose` 或 WASM 函数 `compose(plan_json)` 执行同一份计划。把 [LQR → 阶跃响应](examples/control.design.lqr/compose.step.json) 的 JSON 作为参数，读取 `steps[1].envelope.result.y`，先检查顶层 `effective_claim` 和每步警告。把返回的 `chain` 放到原计划的 `expected_chain` 再执行即可核对重放。详见[规范 §4.4](spec-v0.4.md#sec-4-4)。网页对话层没有自动把分开的调用合并为计划。
+- **绑定层验证**。v0.6.2 新增 [CF-12 独立套件](conformance/binding/README.md)，离线检查工具声明、选组、引文、补丁、长数组、策略和回合限制。真实模型评测单独运行。
+- **单位与不确定度**。v0.6.1 起支持 BMD、PDEPE、LQR 和 step。可从 [BMD 单次请求](examples/stats.doseresponse.bmd/request.units.json) 或[剂量换算计划](examples/stats.doseresponse.bmd/compose.units.json)开始。后者把第一步的 BMD 从 `mg/kg` 换成 `ug/kg`，作为第二步的一个剂量。查看 `trust.uncertainty` 时，请区分所选模型的单侧置信界和候选模型之间的差异，详见[规范 §4.5](spec-v0.4.md#sec-4-5)。
+- **多步计算**。v0.6.0 起可用 MCP 工具 `aeoi_compose`、CLI `aeoi-call compose` 或 WASM 函数 `compose(plan_json)` 执行同一份计划。把 [LQR → 阶跃响应](examples/control.design.lqr/compose.step.json) 的 JSON 作为参数，读取 `steps[1].envelope.result.y`，先检查顶层 `effective_claim` 和每步警告。把返回的 `chain` 放到原计划的 `expected_chain` 再执行即可核对重放。详见[规范 §4.4](spec-v0.4.md#sec-4-4)。网页对话层没有自动把分开的调用合并为计划。
 - **从源码构建**：
 
   ```
@@ -125,6 +129,25 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 - 支持命令行批量评测和设计任务评测。
 
 运行：`cd rust && cargo run --release -p aeoi-web`，再打开 http://127.0.0.1:8787/ 。API key 只放环境变量，不要写进仓库。完整说明见 [`docs/testbench.md`](docs/testbench.md)。
+
+<a id="maintenance"></a>
+## 维护状态与已知限制
+
+v0.7.0 之后，项目转入维护。
+
+- **会处理**：计算结果错误、可信度误报（结果不可信却没有标出）、安全问题、安装或构建失败，以及规范中的错误和歧义。
+- **暂不计划**：新算子、新的规范机制。v1.0 冻结评审等有真实用户或第三方实现的反馈后再定，清单见 [v1.0 开发路线](roadmap/v1.md)。
+- **兼容性**：只有消息结构出现不兼容改动时，线协议标识 `aeoi/0.4` 才会升级（规范 9.2 G-7）。v1.0 之前，规范条款仍可能修改。
+- **报告问题**：请提交 [GitHub Issue](https://github.com/yuanqingfei/aeoi/issues)，附上算子名与版本、完整请求、返回的信封（含 `receipt`），以及你认为正确的值和依据。
+
+使用前请了解这些限制：
+
+- **没有与 MATLAB 实跑比对**。约定按 MATLAB 文档确定，参考值来自 python-control、numpy、scipy 和 mpmath。
+- **BMD 没有与 EPA BMDS 的实际输出比对**。参考值是按 BMDS 定义独立复算的。补上对照之前，不要把 `stats.doseresponse.bmd` 用于正式的风险评估结论。
+- **多数规范要求没有自动检查**。498 条强制要求中，85 条有自动检查，411 条登记为人工核验（不代表已经通过），2 条有缺口，见[规范可验证性](reports/verification.md)。
+- **11 个算子没有数值一致性规则**。105 个算子中有 94 个（89.5%）有规则，其余名单见[一致性套件](conformance/README.md)。
+- **独立性有限**。第二实现只覆盖 30 个算子，且与 SDK 一样出自本项目，目前没有已知的第三方实现。
+- **`verified` 不是数学证明**。它表示声明的数值检查已通过；请同时查看警告和 `receipt.evidence.unreliable`。
 
 ## 参与开发
 

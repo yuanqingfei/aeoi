@@ -4,10 +4,10 @@
 
 2026-12-19 补记（v0.5.4-draft）：修复在线测试台 Gemini 加载 BMD 工具的 HTTP 400。仅含 `required` 的组合分支引用外层字段，Gemini 要求在本层声明。桥接层将组合改写为参数说明，保留 `dose` 必填和两种数据输入，算子继续校验二选一。新增全算子递归检查和 BMD 回归测试。核查线上时要检查 Gemini 工具声明，直接运行 WASM 算子无法发现此类错误。
 
-> 2026-12-22，最新发布 v0.7.0（tag 待重打，见下），已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
+> 2026-12-22，**项目转入维护（作者同意）**，最新版本 v0.7.0，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。给接手本仓库的 AI agent：当前状态、作者的规则与决定、待办、教训。**每个里程碑后更新本文件并随提交推送**（作者 2026-12-15）。历史细节以 `CHANGELOG.md` 为准；不变的做法见 `AGENTS.md` 与 `.claude/skills/aeoi-operator-workflow/SKILL.md`。
 
 
-仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新发布 `v0.7.0`（2026-12-21 作者同意并打 tag；发布准备提交 `8e37f45`，tag 需重打在其后的 head 上），上一个发布是 `v0.5.0`（2026-12-16；111 / 111 个目标、101 个算子；发布前复核与修正是 v0.4.68），已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。**作者 2026-12-16 同意发布 v0.5.0**：发布提交 `b5950fa`、release 工作流修正 `fa300d1`；dry run（run 49965853218）五平台通过；**tag `v0.5.0` 已由作者推送（指向 `fa300d1`）**；release 工作流 run 50054241688 于 2026-12-17 完成（mcpb 任务两次因 GitHub 分配不到 macOS arm64 机器被取消，重跑失败任务后通过）：GitHub Release `v0.5.0` 已发布（五平台包、`aeoi.mcpb`、四平台一致性报告、SHA256SUMS、构建来源证明），MCP 注册表 `io.github.yuanqingfei/aeoi` 0.5.0 已登记；上一个 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02）。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
+仓库：github.com/yuanqingfei/aeoi，分支 `main`，最新发布 `v0.7.0`（2026-12-21 作者同意并打 tag；tag 指向 `03f38c9`），上一个发布是 `v0.5.0`（2026-12-16；111 / 111 个目标、101 个算子；发布前复核与修正是 v0.4.68），已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。**作者 2026-12-16 同意发布 v0.5.0**：发布提交 `b5950fa`、release 工作流修正 `fa300d1`；dry run（run 49965853218）五平台通过；**tag `v0.5.0` 已由作者推送（指向 `fa300d1`）**；release 工作流 run 50054241688 于 2026-12-17 完成（mcpb 任务两次因 GitHub 分配不到 macOS arm64 机器被取消，重跑失败任务后通过）：GitHub Release `v0.5.0` 已发布（五平台包、`aeoi.mcpb`、四平台一致性报告、SHA256SUMS、构建来源证明），MCP 注册表 `io.github.yuanqingfei/aeoi` 0.5.0 已登记；上一个 tag 是 `v0.4.41`（`0cc43bb`，2026-12-02）。新 agent 先读 `AGENTS.md` 和 `.claude/skills/aeoi-operator-workflow/SKILL.md`。只有 `main` 一个分支。
 
 **注意：可能有两个 agent 同时往 main 推送。** 下文的“本会话”指 Claude 会话 0112VEKm，“另一会话 / 另一个 AI”指其他实现者。另一会话做了 v0.4.27–v0.4.31、v0.4.34、v0.4.36–v0.4.42，以及 v0.4.53（fft2 / ifft2 + makima）、v0.4.55（sqrtm / logm）、v0.4.57（eig(A,B) / fitlm，DeepSeek Harness）、v0.4.59（intlinprog，DeepSeek Harness）、v0.4.60（residue / deconv，DeepSeek Harness）、v0.4.62（balreal，DeepSeek Harness）、v0.4.64（minreal / d2c，DeepSeek Harness）、v0.4.65（rlocus / decimate，DeepSeek Harness）、v0.4.66（ellip + ellipfn，DeepSeek Harness）、v0.4.67（lsim initial + nichols，DeepSeek Harness）（2026-12-15/16）。本会话做 v0.4.32/33/35、v0.4.43–v0.4.52、v0.4.54、v0.4.56、v0.4.58、v0.4.61（复核 v0.4.59/v0.4.60 后修 residue）、v0.4.63（按作者决定把 intlinprog / deconv / residue 改为 MATLAB 约定）、CI `check` 工作流与按类别的依赖图。**提交前先 `git fetch` 看远端最新的版本号、profile 编号（现到 10.96）、开放问题编号（现到 37）；以仓库 CHANGELOG 为准，本文档可能落后。** 开工前在 `roadmap/targets.py` 对应行加注释“进行中：会话 …”并推送，作为认领。
 
@@ -29,11 +29,14 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+- **转入维护（本会话，2026-12-22）。** 作者同意 v0.7.0 之后收尾，README 新增“维护状态与已知限制”。只处理计算错误、可信度误报、安全、安装构建问题和规范错误；不主动加算子或规范机制，v1.0 等外部反馈再定。
+  - 作者已合并 PR #5（`959f38a`，算子工具声明译成英文），它**在 tag v0.7.0 之后，不在该发布版里**。合并后机械核对了 `examples/` 的 JSON：键、数组长度、数值与类型都没变，只有文字变化，没有残留中文；**译文语义未逐条复核**。
+  - 待确认：release 工作流 run 51068031637 完成，GitHub Release 与 MCP 注册表显示 0.7.0。
 - **v0.7.0 发布准备（本会话，2026-12-22，提交 `8e37f45`）。** 作者已在 `b27c08d` 上打了 tag `v0.7.0`，但那棵树的版本串还停在 0.5.0（`rust/Cargo.toml` 0.5.0、规范文件头 v0.6.2-draft、README 写“最新发布 v0.5.0”、`release/NOTES.md` 写 101 个算子），而 `tools/write_server_json.py` 的版本取自 tag，所以发布出去的注册表清单会和二进制自报的版本对不上。作者同意取消那次 release 运行（run 50968326510，8 个作业全部 cancelled，没有发布任何东西），本提交把版本串对齐：Cargo 0.7.0、规范两版文件头 v0.7.0（发布版）、README / CHANGELOG / NOTES / AGENTS 改为已发布、mcpb 与 server.json 描述改为 105 个算子 / 115 项。
   - 同时补上**规范 9.2 G-7 与版本表对应的一行**：线协议标识 `aeoi/<MAJOR>.<MINOR>` 只在消息结构**不兼容**时才升，与规范草案号、算子版本无关；可选的新增（单位、不确定度、组合、方法选择、能力协商）由 8.6 能力协商告知，不升标识。此前规范里没有任何条款说明这件事——是作者 2026-12-21 问“规范是否也要从 v0.4 改成 v0.7”时才发现的空缺。按 G-7，标识**仍是 `aeoi/0.4`**，构建版文件名仍为 `spec-v0.4.md` / `spec-v0.4.en.md`。
   - 两处新增的一致性检查，都已对着 0.5.0 的旧二进制确认会失败（不是只看通过）：`write_server_json.py` 比对 tag 与 `rust/Cargo.toml`；`write_mcpb_manifest.py` 比对 tag 与二进制自报的 `serverInfo.version`。另外把 `write_server_json.py` 里那条**死断言**改活：它原本断言一个写死的字符串副本的长度，改了描述也不会报。
   - 验证（均看退出码）：cargo test --workspace --release=0、一致性 5792 通过 / 0 失败 / 386 跳过、变异测试=0、write_manifests=0、validate_examples=0、spec sync=0、trace --check=0、构建版 `{{` 计数 0；CI `check` 在 `8e37f45` 上 success。
-  - **待作者做：** tag `v0.7.0` 目前指向 `b27c08d`（版本串不一致的那棵树），需要删掉重打在 main 当前 head（`8e37f45` 之后还有本文件这一条提交）上，重打后 release 工作流会自己跑（5 平台构建、一致性、跨平台哈希比对、mcpb、GitHub Release、MCP 注册表）。Claude 的 git 代理不能推 tag 也不能删远程引用。
+  - （已完成，2026-12-22：作者已把 tag 重打在 `03f38c9`）原待办：tag `v0.7.0` 当时指向 `b27c08d`（版本串不一致的那棵树），需要删掉重打在 main 当前 head（`8e37f45` 之后还有本文件这一条提交）上，重打后 release 工作流会自己跑（5 平台构建、一致性、跨平台哈希比对、mcpb、GitHub Release、MCP 注册表）。Claude 的 git 代理不能推 tag 也不能删远程引用。
 - **v0.7.0（本会话，2026-12-21）——第三方接入三件事全部完成，等作者打 tag。** 作者 2026-12-21 经 AskUserQuestion 决定：SDK 做成 Python 包、能力协商放在 `initialize` 并加资源镜像、第二实现补到 30 个。
   - **规范 8.6 能力协商（NG-1 … NG-9，中英双语同一提交）**：客户端在 `capabilities.experimental.aeoi` 声明，服务端回完整声明 + 本次会话的 `negotiated` 交集；未声明时按基线、与引入本节前逐字节相同；**协商不改变任何数值结果**；服务端不得主动用交集外的特性；未协商的请求字段错误码不变（仍按 MS-8）；`spec` 无交集时不让 `initialize` 失败。实现在 `aeoi-core::capabilities` + `aeoi-mcp`，资源 `aeoi://capabilities`。
   - **`conformance/capability_check.py`**：按条款独立写的检查，每条开一个会话；探针算子用 `--probe` 指定，所以可用于任意实现。参考实现 11 项全过。CI 已接。
