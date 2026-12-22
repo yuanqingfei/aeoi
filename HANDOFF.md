@@ -27,6 +27,20 @@
 - `pages`：网页版构建与 wasm 逐位比较。`release`：tag 触发。
 
 ## 最近完成
+- **v0.7.0（本会话，2026-12-21）——第三方接入三件事全部完成，等作者打 tag。** 作者 2026-12-21 经 AskUserQuestion 决定：SDK 做成 Python 包、能力协商放在 `initialize` 并加资源镜像、第二实现补到 30 个。
+  - **规范 8.6 能力协商（NG-1 … NG-9，中英双语同一提交）**：客户端在 `capabilities.experimental.aeoi` 声明，服务端回完整声明 + 本次会话的 `negotiated` 交集；未声明时按基线、与引入本节前逐字节相同；**协商不改变任何数值结果**；服务端不得主动用交集外的特性；未协商的请求字段错误码不变（仍按 MS-8）；`spec` 无交集时不让 `initialize` 失败。实现在 `aeoi-core::capabilities` + `aeoi-mcp`，资源 `aeoi://capabilities`。
+  - **`conformance/capability_check.py`**：按条款独立写的检查，每条开一个会话；探针算子用 `--probe` 指定，所以可用于任意实现。参考实现 11 项全过。CI 已接。
+  - **`sdk/python` 第三方 SDK**：manifest、信封、收据（claim 由后置条件推出）、结构化错误（JSON Pointer + RFC 6902 补丁）、RFC 8785 哈希、请求校验、8.6 协商；两个示例（最小算子、数值算子，后者报后验残差并在后置条件不成立时如实降级）。`sdk/python/test_sdk.py` 用仓库的 `schemas/*.schema.json` 校验它产出的 manifest 与信封，CI 已接。**SDK 不与第二实现共用代码**，否则第二实现就不独立了。
+  - **第二实现补到 30 个算子**（v1.0 的目标线）：新增 `trapz`、`norm`、`conv`、`quantile`、`fzero`，补上此前完全空白的统计与非线性领域。全部按 profile 独立写，不看参考实现代码。第二实现一致性 2048 通过 / 0 失败（原 1837）。
+  - 全套验证：cargo test 0、write_manifests 无改动、validate_examples 0、一致性 5792 通过 / 0 失败 / 386 跳过、变异全部按预期失败、spec 花括号 0、双语同步检查 0、需求追踪 0。CI `check` 在 `b27c08d` 通过。
+  - **开发中发现并修掉的问题（都是自己写的代码）：**
+    ① SDK 自己违反 MS-8：没按声明的 input schema 校验请求，`exec.method_policy` 被静默忽略。加了校验层（F-3 / F-4 叶子级报错）。
+    ② SDK 最初产出的 manifest 与收据不符合 `schemas/*.schema.json`（缺 `applicability` / `provenance` / `backend`，`accuracy_grade` 形状错，`receipt.evidence.postconditions` 应为映射）。**教训：产出物要用仓库的真 schema 校验，不能只看自己的定义**，所以这项校验做成了 SDK 的测试。
+    ③ `capability_check.py` 第一版把探针算子与 NG-2 的特性名写死成参考实现的，对别的实现直接失败；改为可配置 / 取服务端自己的声明。
+    ④ 第二实现 `trapz`：给了 `dx` 时合成 x 网格再相减，每个步长差一个舍入，与套件按精确有理数的重算差 8.9 个舍入单位；改为直接用 `dx`。
+    ⑤ Neumaier 补偿项写成 `(s − (t − v)) + v`（把 v 加了两次），`norm` 的矩阵 1 / inf / fro 范数因此全错。**教训：补偿求和写完要用相消数据单测，否则常规数据上看不出来。**
+  - **待作者做：打 tag `v0.7.0`。** 本会话的 git 代理推不了 tag（403），要作者本机执行：`git fetch origin && git tag -a v0.7.0 b27c08d -m "AEOI v0.7.0: capability negotiation, third-party SDK, 30-operator second implementation" && git push origin v0.7.0`。推上去后 release 工作流自动发 GitHub Release 与 mcpb 并登记 MCP 注册表。
+  - **下一步：v1.0 冻结评审**（`roadmap/v1.md` 的清单）：兼容性、证据分级与认证规则；数值规则覆盖率目标 ≥90%（当前见 conformance/README）。
 
 ### 双语核心规范与同步检查（v0.6.2 草案，协议版本不变）
 
