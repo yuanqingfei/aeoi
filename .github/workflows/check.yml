@@ -91,6 +91,8 @@ jobs:
         run: |
           python3 -I conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --report conformance-report.json > /tmp/conf.log || { tail -60 /tmp/conf.log; exit 1; }
           tail -1 /tmp/conf.log
+      - name: runner output on a cp1252 console (Windows default)
+        run: PYTHONIOENCODING=cp1252 python3 conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators control.lti.nichols > /dev/null
       - name: capability negotiation (spec 8.6)
         run: python3 -I conformance/capability_check.py --impl rust/target/release/aeoi-mcp
 

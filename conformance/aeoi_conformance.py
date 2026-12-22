@@ -435,6 +435,10 @@ def judge(case, env, is_error, manifest, validators, call):
 
 # ---------------------------------------------------------------- run
 def main():
+    # Windows consoles default to cp1252, which cannot print operator or engine names such as "G(jω)". The v0.7.0
+    # release run passed every case there and then crashed while printing the summary.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--impl", required=True)
