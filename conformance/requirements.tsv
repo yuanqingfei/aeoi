@@ -334,6 +334,9 @@ id	digest	mode	evidence
 8.6/NG-8/1	ff8aab7ac5b9bddc1539	auto	conformance/capability_check.py#NG-8
 9.2/G-5/1	525671eaee6a8b65df13	manual	复查注册、变更记录与一致性报告。调用时 MUST 返回 `W.LIFECYCLE.DEPRECATED`；弃用期 ≥ 2 个 MINOR 版本或 90 天，取较长者。
 9.2/G-6/1	a347da29e3cf798a15f9	manual	复查注册、变更记录与一致性报告。- G-6 注册表 MUST 允许同一 `id` 的多个 MAJOR 版本并存；MCP tool 默认指向最新稳定 MAJOR。
+9.2/G-7/1	113c4b56d6abd320b7ad	manual	线协议标识的版本规则：由本次发布的评审确认（标识仍为 aeoi/0.4，v0.4 以来无不兼容改动）；升版本时的联动改动（spec 取值、$id、文件名、golden 目录）在真正升版本时逐项核对。
+9.2/G-7/2	113c4b56d6abd320b7ad	manual	线协议标识的版本规则：由本次发布的评审确认（标识仍为 aeoi/0.4，v0.4 以来无不兼容改动）；升版本时的联动改动（spec 取值、$id、文件名、golden 目录）在真正升版本时逐项核对。
+9.2/G-7/3	113c4b56d6abd320b7ad	manual	线协议标识的版本规则：由本次发布的评审确认（标识仍为 aeoi/0.4，v0.4 以来无不兼容改动）；升版本时的联动改动（spec 取值、$id、文件名、golden 目录）在真正升版本时逐项核对。
 9.3/text/1	f67e0bfd8888027adf3c	manual	复查注册、变更记录与一致性报告。7. 写 parity spec：case families（输入含矩阵或状态空间时 MUST 含 `memory_order_nonsymmetric`，见 §0）、容差类、比较模式、预期报错/warning 用例
 9.4/CF-10/1	576a70758520ea05bf1a	auto	conformance/method_cases.py#for mid in entries:
 9.4/CF-10/2	576a70758520ea05bf1a	gap	运行器对全部方法使用同一规则，仍有算子缺数值规则，详见 method_coverage

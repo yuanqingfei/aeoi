@@ -66,7 +66,7 @@ v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续�
 
 ## 安装与使用
 
-**最新正式发布是 [v0.5.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.5.0)（2026-12-16），含全部 101 个算子**（上一个是 v0.4.41，70 个算子）；当前草案 v0.7.0-draft，已覆盖 115 项，105 个算子（含 BMD），45 个已实现内核。
+**最新正式发布是 [v0.7.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.7.0)（2026-12-21），覆盖 115 项、105 个算子（含 BMD）、45 个内核，并带[能力协商](spec-v0.4.md#sec-8-6)与[第三方 SDK](sdk/python/README.md)**（上一个是 v0.5.0，101 个算子）。线协议标识仍是 `aeoi/0.4`：v0.4 以来的新增都是可选的（§9.2 G-7）。
 
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。

@@ -1,8 +1,8 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.6.2-draft
+# AI Engineering Operator Interface Spec（AEOI）v0.7.0
 
 **简体中文** · [English](spec-v0.4.en.md) · [双语维护](docs/spec-editing.md)
 
-> 状态：v0.6.2-draft（v0.5.0 之后的草案）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.7.0（发布版）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
@@ -33,7 +33,7 @@ AEOI 规定工程计算的调用契约，MCP 负责工具调用与传输。调�
 | 对象 | 在哪里查看 | 用途 |
 |---|---|---|
 | 规范草案 | 本文标题 | 追踪本次编辑采用的规则。v0.x 条款仍可修订 |
-| 线协议 | `spec: "aeoi/0.4"`、schema 的 `$id` | 协商消息结构。[构建版](spec-v0.4.md) 的文件名沿用线协议版本 |
+| 线协议 | `spec: "aeoi/0.4"`、schema 的 `$id` | 协商消息结构。[构建版](spec-v0.4.md) 的文件名沿用线协议版本。**只在消息结构出现不兼容改动时才升**（§9.2 G-7），与规范草案号无关：v0.5 以来新增的单位、不确定度、组合、方法选择与能力协商都是可选的，只认 `aeoi/0.4` 的调用方照常工作，所以标识仍是 `aeoi/0.4` |
 | 算子契约 | manifest 的 `id` 与 `version` | 确定计算语义与请求指纹，见 §4.3 R-3 和 §9.2 |
 | 参考数据 | golden 的 `operator_version` | 标记生成时的算子版本。历史版本复用条件见 §7.1 V-3a |
 | 一致性套件 | 报告的 `suite_version` 和 `suite_hash` | 确定所用测试数据、规则和 schema，见 §9.4 CF-11a |
@@ -923,6 +923,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 - G-4 0.x 版本按 SemVer 约定，MINOR 也可破坏（v0.1 → v0.2 即为破坏性升级，见第 13 章）。
 - G-5 弃用：manifest 设 `deprecated {since, replaced_by, removal_after}`；调用时 MUST 返回 `W.LIFECYCLE.DEPRECATED`；弃用期 ≥ 2 个 MINOR 版本或 90 天，取较长者。
 - G-6 注册表 MUST 允许同一 `id` 的多个 MAJOR 版本并存；MCP tool 默认指向最新稳定 MAJOR。
+- G-7 **线协议标识的版本**（v0.7.0 补）：`spec`（`aeoi/<MAJOR>.<MINOR>`）与各核心 schema `$id` 里的版本是同一个数，MUST 只在消息结构发生**不兼容**改动时才升：删除或重命名信封字段、收紧公共 schema、改变既有字段的含义，或是让只认旧标识的调用方无法再正确读取响应。新增可选的请求字段、信封中的可选小节、错误码与警告码 MUST NOT 升它——这些由 [8.6 能力协商](#sec-8-6)告知调用方，不靠版本号。规范草案号（文件标题）与算子版本（G-1 … G-3）各走各的，MUST NOT 牵动线协议标识。升它时，`spec` 的取值、`$id`、构建版的文件名与 golden 目录一起改，并在 Changelog 写明不兼容在哪里。
 
 <a id="sec-9-3"></a>
 

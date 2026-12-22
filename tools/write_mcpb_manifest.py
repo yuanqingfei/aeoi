@@ -22,6 +22,12 @@ msgs = [
 ]
 out = subprocess.run([binary], input="".join(json.dumps(x) + "\n" for x in msgs), capture_output=True, text=True, check=True).stdout
 tools = next(json.loads(l)["result"]["tools"] for l in out.splitlines() if l.strip() and json.loads(l).get("id") == 2)
+# The binary reports its own CARGO_PKG_VERSION; if the tag disagrees the bundle would describe a
+# version it does not contain. v0.7.0 was tagged with Cargo still at 0.5.0, so check it here.
+served = next((json.loads(l)["result"].get("serverInfo", {}).get("version")
+               for l in out.splitlines() if l.strip() and json.loads(l).get("id") == 1), None)
+if m and served and served != version:
+    sys.exit(f"version mismatch: tag {tag} says {version}, {binary} reports {served}")
 
 
 def short(desc):
@@ -35,7 +41,7 @@ manifest = {
     "name": "aeoi",
     "display_name": "AEOI engineering operators",
     "version": version,
-    "description": "Engineering computations with evidence: 101 operators covering 111 common MATLAB functions — control, signal processing, linear algebra, optimization, fitting, calculus and ODEs, statistics. Every result carries units, accuracy, post-condition checks and a replayable receipt.",
+    "description": "Engineering computations with evidence: 105 operators covering 115 common MATLAB functions — control, signal processing, linear algebra, optimization, fitting, calculus and ODEs, statistics. Every result carries units, accuracy, post-condition checks and a replayable receipt.",
     "long_description": "AEOI (AI Engineering Operator Interface Spec) is a semantic layer on top of MCP for engineering computation. "
                         "Each tool returns an envelope with the result, its tolerance class, which post-conditions were checked, "
                         "which fields are unreliable, structured errors with remediation patches, and a receipt that `aeoi_verify` can replay. "

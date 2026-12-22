@@ -1,8 +1,8 @@
-# AI Engineering Operator Interface Spec (AEOI) v0.6.2-draft
+# AI Engineering Operator Interface Spec (AEOI) v0.7.0
 
 [简体中文](spec-v0.4.md) · **English** · [Editing both editions](docs/spec-editing.md)
 
-> Status: v0.6.2-draft, following the v0.5.0 release · 2026-12-21 · Author: Qingfei Yuan (drafting assistance from Grok Bot, Claude and DeepSeek)
+> Status: v0.7.0 (released) · 2026-12-21 · Author: Qingfei Yuan (drafting assistance from Grok Bot, Claude and DeepSeek)
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan. The specification text is licensed under CC-BY-4.0 (`LICENSE-CC-BY-4.0`). Code snippets, JSON Schemas and the reference implementation are licensed under MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`).
 
@@ -33,7 +33,7 @@ AEOI defines a verifiable contract for engineering computations over MCP. A sing
 | Component | Where to look | Purpose |
 |---|---|---|
 | Specification draft | Document title | Identifies the rules in this revision. Clauses may change during v0.x |
-| Wire protocol | `spec: "aeoi/0.4"` and schema `$id` | Negotiates message structure. The [built edition](spec-v0.4.en.md) uses the wire version in its filename |
+| Wire protocol | `spec: "aeoi/0.4"` and schema `$id` | Negotiates message structure. The [built edition](spec-v0.4.en.md) uses the wire version in its filename. **It rises only for an incompatible change to the message structure** (§9.2 G-7), independently of the draft number: units, uncertainty, composition, method selection and capability negotiation were all added as optional since v0.5, a caller that knows only `aeoi/0.4` still works, and the identifier therefore stays `aeoi/0.4` |
 | Operator contract | Manifest `id` and `version` | Identifies semantics and contributes to the request fingerprint. See §4.3 R-3 and §9.2 |
 | Reference data | `operator_version` in golden files | Records the version at generation time. See §7.1 V-3a for reuse across versions |
 | Conformance suite | `suite_version` and `suite_hash` in the report | Identifies the test data, rules and schemas. See §9.4 CF-11a |
@@ -923,6 +923,7 @@ L3 is an implementation compliance level. A `verified` claim in a single receipt
 - G-4 Under SemVer, MINOR releases in the 0.x series may introduce breaking changes (as in v0.1 → v0.2, see Chapter 13).
 - G-5 For deprecation set `deprecated {since, replaced_by, removal_after}` in the manifest. Calls MUST return `W.LIFECYCLE.DEPRECATED`. The deprecation period is ≥ 2 MINOR versions or 90 days, whichever is longer.
 - G-6 The registry MUST allow multiple MAJOR versions of the same `id` to coexist. The MCP tool defaults to the latest stable MAJOR.
+- G-7 **Version of the wire protocol identifier** (added in v0.7.0): `spec` (`aeoi/<MAJOR>.<MINOR>`) and the version inside each core schema `$id` are one number, and it MUST rise only for an **incompatible** change to the message structure: removing or renaming an envelope field, tightening a common schema, changing what an existing field means, or anything else that stops a caller who knows only the old identifier from reading a response correctly. Adding an optional request field, an optional envelope section, an error code or a warning code MUST NOT raise it: [8.6 capability negotiation](#sec-8-6) tells the caller about those, the version does not. The draft number in the document title and the operator versions (G-1 ... G-3) run on their own and MUST NOT move the wire identifier. When it does rise, the value of `spec`, the `$id`s, the generated file name and the golden directories change together, and the changelog states where the incompatibility lies.
 
 <a id="sec-9-3"></a>
 
