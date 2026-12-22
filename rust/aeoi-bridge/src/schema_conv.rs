@@ -21,7 +21,7 @@ fn is_alt_matrix_branch(v: &Value) -> bool {
     req.contains(&"data_b64") || req.contains(&"uri") || (req.contains(&"format") && req.contains(&"indices")) || (req.contains(&"format") && v["properties"].get("row_indices").is_some()) || (req.contains(&"format") && v["properties"]["format"].get("enum").is_some() && v["properties"].get("data").is_none())
 }
 
-const DENSE_SHORT: &str = "稠密矩阵 {dtype:\"f64\", shape:[行,列], data:[...]}；data 按 row-major（逐行）展平，长度 = 行×列";
+const DENSE_SHORT: &str = "dense matrix {dtype:\"f64\", shape:[rows, cols], data:[...]}; data is row-major (row by row), length = rows*cols";
 /// Optional, defaulted or cosmetic properties hidden from the model (the operator applies defaults).
 const HIDDEN: &[&str] = &["time_unit", "state_names", "input_names", "output_names", "structure"];
 
@@ -37,8 +37,8 @@ fn slim(v: &Value) -> Value {
         Value::Object(o) => {
             if is_dense_matrix(o) {
                 let d = o.get("description").and_then(|d| d.as_str()).unwrap_or("");
-                let field = if d.starts_with("内联 JSON 稠密数组") { String::new() } else { d.split("内联 JSON 稠密数组").next().unwrap_or("").trim_end_matches('。').to_string() };
-                let desc = if field.is_empty() { DENSE_SHORT.to_string() } else { format!("{field}。{DENSE_SHORT}") };
+                let field = if d.starts_with("Inline JSON dense array") { String::new() } else { d.split("Inline JSON dense array").next().unwrap_or("").trim_end_matches(['.', '。']).trim().to_string() };
+                let desc = if field.is_empty() { DENSE_SHORT.to_string() } else { format!("{field}. {DENSE_SHORT}") };
                 return json!({"type": "object", "description": desc, "properties": {"dtype": {"enum": ["f64"]}, "shape": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2}, "data": {"type": "array", "items": {"type": "number"}}}, "required": ["dtype", "shape", "data"]});
             }
             let mut m = Map::new();
@@ -48,13 +48,13 @@ fn slim(v: &Value) -> Value {
                     m.insert(k.clone(), Value::Object(props));
                 } else if k == "description" {
                     let d = x.as_str().unwrap_or("");
-                    let d = d.split("。前导零").next().unwrap_or(d);
+                    let d = d.split(". Leading zeros").next().unwrap_or(d);
                     m.insert(k.clone(), json!(d));
                 } else if k == "x-aeoi-shape-constraints" {
                     // mirrored into the description (unknown keywords are dropped by function-calling subsets)
                     let sc: Vec<&str> = x.as_array().map(|a| a.iter().filter_map(|s| s.as_str()).collect()).unwrap_or_default();
                     let prev = m.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string();
-                    m.insert("description".into(), json!(format!("{}维数约束：{}", if prev.is_empty() { String::new() } else { format!("{prev}；") }, sc.join("，"))));
+                    m.insert("description".into(), json!(format!("{}Shape constraints: {}", if prev.is_empty() { String::new() } else { format!("{prev}; ") }, sc.join(", "))));
                 } else if k == "$schema" || k == "$id" || k == "x-aeoi-provenance" {
                     continue;
                 } else {
@@ -84,13 +84,13 @@ pub fn llm_surface(schema: &Value) -> Value {
     if !fields.is_empty() {
         let mut qp = Map::new();
         for f in &fields {
-            qp.insert(f.clone(), json!({"type": "string", "description": format!("用户消息里给出 {f} 的原文片段，逐字复制（含数值与单位，如“采样周期 T = 0.1 s”）。用户没有给出时不要调用本工具，先向用户询问")}));
+            qp.insert(f.clone(), json!({"type": "string", "description": format!("Verbatim excerpt of the user's message that states {f}, copied exactly (including the number and unit, for example \"sampling period T = 0.1 s\"). If the user did not state it, do not call this tool; ask the user first")}));
             if let Some(d) = out["properties"][f.as_str()]["description"].as_str() {
-                let d = format!("{d}【必须来自用户原话，并在 {USER_QUOTE}.{f} 中引用】");
+                let d = format!("{d} [Must come from the user's own words, and be quoted in {USER_QUOTE}.{f}]");
                 out["properties"][f.as_str()]["description"] = json!(d);
             }
         }
-        out["properties"][USER_QUOTE] = json!({"type": "object", "description": "来源证明（AEOI F-5）：以下参数必须是用户明确给出的，不能由模型假设。绑定层会核对引用确实出现在用户消息中且数值一致，否则返回 E.VALIDATION.UNGROUNDED_INPUT", "properties": qp, "required": fields});
+        out["properties"][USER_QUOTE] = json!({"type": "object", "description": "Source evidence (AEOI F-5): these parameters must be stated by the user and must not be assumed by the model. The binding checks that the quote appears in the user message and that the number matches; otherwise it returns E.VALIDATION.UNGROUNDED_INPUT", "properties": qp, "required": fields});
         if let Some(r) = out["required"].as_array_mut() {
             r.push(json!(USER_QUOTE));
         }
@@ -123,7 +123,7 @@ fn llm_surface_raw(schema: &Value) -> Value {
                                 for (bk, bv) in b {
                                     if bk == "description" {
                                         let parent = m.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string();
-                                        let merged = if parent.is_empty() || parent.starts_with("任一数组编码") { bv.as_str().unwrap_or("").to_string() } else { format!("{parent}。{}", bv.as_str().unwrap_or("")) };
+                                        let merged = if parent.is_empty() || parent.starts_with("Any array encoding") { bv.as_str().unwrap_or("").to_string() } else { format!("{parent}. {}", bv.as_str().unwrap_or("")) };
                                         m.insert("description".into(), Value::String(merged));
                                         continue;
                                     }
@@ -165,7 +165,7 @@ fn json_type_of(v: &Value) -> &'static str {
 
 fn append_desc(m: &mut Map<String, Value>, extra: &str) {
     let d = m.get("description").and_then(|d| d.as_str()).unwrap_or("").to_string();
-    let nd = if d.is_empty() { extra.to_string() } else { format!("{d}；{extra}") };
+    let nd = if d.is_empty() { extra.to_string() } else { format!("{d}; {extra}") };
     m.insert("description".into(), Value::String(nd));
 }
 
@@ -192,7 +192,7 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
             if non_null.len() == 1 {
                 m.insert("type".into(), non_null[0].clone());
             } else {
-                loss(format!("type union {ts:?} 只保留第一个类型"));
+                loss(format!("type union {ts:?} keeps only the first type"));
                 m.insert("type".into(), non_null[0].clone());
             }
             if non_null.len() < ts.len() {
@@ -208,9 +208,9 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
                 m.insert("enum".into(), json!([c]));
             }
             other => {
-                loss(format!("const {other} 非字符串，Gemini enum 只支持字符串；改写进 description"));
+                loss(format!("const {other} is not a string; Gemini enum accepts only strings; rewritten into the description"));
                 m.insert("type".into(), json!(json_type_of(other)));
-                append_desc(&mut m, &format!("必须等于 {other}"));
+                append_desc(&mut m, &format!("must equal {other}"));
             }
         }
     }
@@ -219,8 +219,8 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
             m.insert("type".into(), json!("string"));
             m.insert("enum".into(), Value::Array(e.clone()));
         } else {
-            loss("非字符串 enum 改写进 description".into());
-            append_desc(&mut m, &format!("取值之一：{}", Value::Array(e.clone())));
+            loss("non-string enum rewritten into the description".into());
+            append_desc(&mut m, &format!("one of: {}", Value::Array(e.clone())));
         }
     }
     for k in ["minItems", "maxItems", "minimum", "maximum", "minLength", "maxLength", "pattern"] {
@@ -229,18 +229,18 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
         }
     }
     if let Some(x) = o.get("exclusiveMinimum") {
-        loss(format!("exclusiveMinimum {x} → minimum（边界值本身不再被模型侧排除）"));
+        loss(format!("exclusiveMinimum {x} -> minimum (the boundary value itself is no longer excluded on the model side)"));
         m.insert("minimum".into(), x.clone());
-        append_desc(&mut m, &format!("必须 > {x}"));
+        append_desc(&mut m, &format!("must be > {x}"));
     }
     if let Some(x) = o.get("exclusiveMaximum") {
-        loss(format!("exclusiveMaximum {x} → maximum"));
+        loss(format!("exclusiveMaximum {x} -> maximum"));
         m.insert("maximum".into(), x.clone());
-        append_desc(&mut m, &format!("必须 < {x}"));
+        append_desc(&mut m, &format!("must be < {x}"));
     }
     if let Some(d) = o.get("default") {
-        loss("default 移入 description".into());
-        append_desc(&mut m, &format!("默认 {d}"));
+        loss("default moved into the description".into());
+        append_desc(&mut m, &format!("default {d}"));
     }
     if let Some(Value::Object(props)) = o.get("properties") {
         let mut pm = Map::new();
@@ -255,7 +255,7 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
         if let Some(Value::Array(req)) = o.get("required") {
             let dropped: Vec<&str> = req.iter().filter_map(|n| n.as_str()).filter(|s| !pm.contains_key(*s)).collect();
             if !dropped.is_empty() {
-                losses.push(Loss { path: path.into(), what: format!("required 中已隐藏的字段已去掉，以免 provider 拒绝声明：{}", dropped.join(", ")) });
+                losses.push(Loss { path: path.into(), what: format!("hidden fields removed from required so the provider accepts the declaration: {}", dropped.join(", ")) });
             }
             let kept: Vec<Value> = req.iter().filter(|n| n.as_str().map(|s| pm.contains_key(s)).unwrap_or(false)).cloned().collect();
             if !kept.is_empty() {
@@ -272,23 +272,23 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
             // without a property, and Gemini rejected the whole FunctionDeclaration (HTTP 400).
             // A bare object still lets the model pass {"x": 1, "v": 0}; do not emit empty
             // "properties": {} — some providers treat that as "no keys allowed".
-            losses.push(Loss { path: path.into(), what: "additionalProperties 映射收窄为无固定属性的 object（键名无法在声明中列出）".into() });
+            losses.push(Loss { path: path.into(), what: "additionalProperties map narrowed to an object with no fixed properties (key names cannot be listed in the declaration)".into() });
             let mut map_obj = Map::new();
             map_obj.insert("type".into(), json!("object"));
             if let Some(d) = o.get("description") {
                 map_obj.insert("description".into(), d.clone());
             }
-            append_desc(&mut map_obj, "键到数值的映射，键名由调用方给出，函数声明无法列出");
+            append_desc(&mut map_obj, "map from keys to numbers; key names are chosen by the caller and cannot be listed in the function declaration");
             return Value::Object(map_obj);
         }
         if ap == &Value::Bool(false) {
             // Gemini rejects unknown properties anyway is NOT guaranteed; the operator schema still enforces it
-            losses.push(Loss { path: path.into(), what: "additionalProperties:false 未表达（由算子 schema 校验兜底）".into() });
+            losses.push(Loss { path: path.into(), what: "additionalProperties:false is not expressed (the operator schema still enforces it)".into() });
         }
     }
     if let Some(Value::Array(pi)) = o.get("prefixItems") {
         let types: Vec<&Value> = pi.iter().map(|p| &p["type"]).collect();
-        losses.push(Loss { path: path.into(), what: format!("prefixItems（元组，{} 位）→ 同构 items + minItems/maxItems", pi.len()) });
+        losses.push(Loss { path: path.into(), what: format!("prefixItems (tuple of {} entries) -> uniform items + minItems/maxItems", pi.len()) });
         let item = if types.iter().all(|t| *t == types[0]) { conv(&pi[0], &format!("{path}/0"), losses) } else { json!({}) };
         m.insert("type".into(), json!("array"));
         m.insert("items".into(), item);
@@ -307,21 +307,21 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
             }) {
                 let groups = br.iter().map(|b| {
                     b["required"].as_array().unwrap().iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")
-                }).collect::<Vec<_>>().join(" 或 ");
+                }).collect::<Vec<_>>().join(" or ");
                 let desc = m.get("description").and_then(Value::as_str).unwrap_or("");
-                let hint = format!("{desc} 请选择一组完整字段（{groups}）。");
+                let hint = format!("{desc} Provide one complete set of fields ({groups}).");
                 m.insert("description".into(), json!(hint.trim()));
-                losses.push(Loss { path: format!("{path}/{key}"), what: format!("必填字段组合改为文字说明（{groups}）") });
+                losses.push(Loss { path: format!("{path}/{key}"), what: format!("required-field combination rewritten as text ({groups})") });
                 continue;
             }
             if key == "oneOf" {
-                losses.push(Loss { path: path.into(), what: "oneOf → anyOf（互斥性丢失；以 kind/mode 等判别字段的 enum 区分分支）".into() });
+                losses.push(Loss { path: path.into(), what: "oneOf -> anyOf (exclusivity is lost; branches are distinguished by discriminator enums such as kind/mode)".into() });
             }
             let conv_br: Vec<Value> = br.iter().enumerate().map(|(i, b)| conv(b, &format!("{path}/{key}/{i}"), losses)).collect();
             // anyOf of plain scalar types that Gemini cannot mix inside arrays: collapse number|Complex|bool|NonFinite → number
             let scalarish = conv_br.iter().all(|b| b.get("properties").is_none());
             if scalarish && conv_br.iter().any(|b| b["type"] == "number") && conv_br.len() > 1 {
-                losses.push(Loss { path: path.into(), what: format!("标量联合（{} 个分支）收窄为 number；复数/布尔/非有限值不对模型开放", conv_br.len()) });
+                losses.push(Loss { path: path.into(), what: format!("scalar union ({} branches) narrowed to number; complex, boolean and non-finite values are not offered to the model", conv_br.len()) });
                 let mut n = conv_br.iter().find(|b| b["type"] == "number").unwrap().as_object().unwrap().clone();
                 if let Some(d) = m.get("description").cloned() {
                     n.insert("description".into(), d);
@@ -334,7 +334,7 @@ fn conv(v: &Value, path: &str, losses: &mut Vec<Loss>) -> Value {
     for k in o.keys() {
         let known = ["description", "type", "const", "enum", "minItems", "maxItems", "minimum", "maximum", "minLength", "maxLength", "pattern", "exclusiveMinimum", "exclusiveMaximum", "default", "properties", "required", "additionalProperties", "prefixItems", "items", "oneOf", "anyOf", "title"];
         if !known.contains(&k.as_str()) {
-            losses.push(Loss { path: path.into(), what: format!("关键字 `{k}` 不被支持，已丢弃") });
+            losses.push(Loss { path: path.into(), what: format!("keyword `{k}` is not supported and was dropped") });
         }
     }
     Value::Object(m)
@@ -411,7 +411,7 @@ mod tests {
         for name in ["response", "n", "mean", "sd"] {
             assert!(g["properties"].get(name).is_some());
         }
-        assert!(g["description"].as_str().unwrap().contains("response 或 n, mean, sd"));
+        assert!(g["description"].as_str().unwrap().contains("response or n, mean, sd"));
         assert!(losses.iter().any(|l| l.path == "/anyOf"));
     }
 
@@ -425,7 +425,7 @@ mod tests {
         assert!(g["properties"]["initial"].get("properties").is_none());
         let req: Vec<&str> = g["required"].as_array().unwrap().iter().filter_map(|x| x.as_str()).collect();
         assert!(req.contains(&"initial"), "{req:?}");
-        assert!(l.iter().any(|x| x.path.ends_with("initial") && x.what.contains("无固定属性的 object")), "{l:?}");
+        assert!(l.iter().any(|x| x.path.ends_with("initial") && x.what.contains("object with no fixed properties")), "{l:?}");
     }
 
     #[test]

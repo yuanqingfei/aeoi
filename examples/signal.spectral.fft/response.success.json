@@ -345,22 +345,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "uniform_sampling",
-        "statement": "x 是均匀采样序列；频率轴按 sample_rate_hz（或 cycles/sample）解释",
+        "statement": "x is a uniformly sampled sequence; the frequency axis is interpreted by sample_rate_hz (or cycles/sample)",
         "enforced_by": "caller"
       },
       {
         "id": "conventions",
-        "statement": "符号、归一化、单双边、频率轴顺序按请求或规范默认",
+        "statement": "sign convention, normalization, one-sided/two-sided, and frequency-axis order follow the request or the spec default",
         "enforced_by": "validation"
       },
       {
         "id": "periodic_extension",
-        "statement": "DFT 把 x 视为周期 n 的序列；截断或补零改变频谱（泄漏），不是误差",
+        "statement": "the DFT treats x as a sequence of period n; truncation or zero-padding changes the spectrum (leakage), which is not an error",
         "enforced_by": "caller"
       }
     ],

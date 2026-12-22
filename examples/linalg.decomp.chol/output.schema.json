@@ -10,7 +10,7 @@
   "properties": {
     "R": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "triangle = upper：上三角 R，RᵀR = A；lower：下三角 L，L·Lᵀ = A"
+      "description": "triangle = upper: upper-triangular R, RᵀR = A; lower: lower-triangular L, L·Lᵀ = A"
     },
     "triangle": {
       "enum": [
@@ -20,7 +20,7 @@
     },
     "asymmetry": {
       "type": "number",
-      "description": "max|a_ij − a_ji|/max|a_ij|（只读上三角，下三角被忽略）"
+      "description": "max|a_ij − a_ji|/max|a_ij| (only the upper triangle is read; the lower triangle is ignored)"
     }
   }
 }

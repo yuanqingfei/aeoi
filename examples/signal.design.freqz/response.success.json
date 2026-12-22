@@ -153,17 +153,17 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "系数有限",
+        "statement": "Coefficients are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "no_pole",
-        "statement": "频点不落在极点上",
+        "statement": "frequency points do not fall on poles",
         "enforced_by": "error:E.NUMERICAL.POLE_ON_GRID"
       },
       {
         "id": "accuracy",
-        "statement": "每点的相对误差界 ≤ 1e-6",
+        "statement": "the relative error bound at each point ≤ 1e-6",
         "enforced_by": "warning:W.NUMERICAL.NEAR_POLE"
       }
     ],

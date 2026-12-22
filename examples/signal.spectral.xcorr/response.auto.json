@@ -78,22 +78,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入有限",
+        "statement": "all inputs are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "real",
-        "statement": "输入为实数",
+        "statement": "the input is real",
         "enforced_by": "error:E.VALIDATION.DTYPE"
       },
       {
         "id": "equal_length",
-        "statement": "scale ≠ none 时 x、y 等长",
+        "statement": "x and y have equal length when scale ≠ none",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "nonzero_energy",
-        "statement": "normalized 时 x、y 都不全为零",
+        "statement": "When normalized, x and y are each not all zeros",
         "enforced_by": "error:E.DOMAIN.ZERO_ENERGY"
       }
     ],

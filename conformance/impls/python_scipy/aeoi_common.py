@@ -177,7 +177,7 @@ FREQ_LOGSPACE_EXAMPLE = '{"mode":"logspace","min":0.1,"max":100,"n":50,"unit":"H
 
 
 def frequency_example_note():
-    return f"合法例子：`{FREQ_EXPLICIT_EXAMPLE}` 或 `{FREQ_LOGSPACE_EXAMPLE}`"
+    return f"Valid examples: `{FREQ_EXPLICIT_EXAMPLE}` or `{FREQ_LOGSPACE_EXAMPLE}`"
 
 
 def _unique_required_keys(branches):
@@ -353,7 +353,7 @@ def schema_check(args, schema):
                 if extra:
                     path = "/" + extra[0]
             if "frequency" in path or "frequency" in msg or "logspace" in msg or "explicit" in msg:
-                if "合法例子" not in msg:
+                if "Valid examples" not in msg:
                     msg = msg + frequency_example_note()
             violations.append({"path": path, "message": msg})
     # F-4: lossless representation fixes (nested arrays, nested matrix data, frequency wrappers)
@@ -386,12 +386,12 @@ def schema_check(args, schema):
             seen.add(key)
             uniq.append(x)
     note = frequency_example_note()
-    if any("frequency" in x["path"] or "合法例子" in x["message"] for x in uniq):
-        if "合法例子" not in uniq[0]["message"]:
+    if any("frequency" in x["path"] or "Valid examples" in x["message"] for x in uniq):
+        if "Valid examples" not in uniq[0]["message"]:
             uniq[0]["message"] = uniq[0]["message"] + note
     remedies.append(ask_user("请对照工具的 input schema 修正参数；不确定的物理量先问用户"))
     hint = "按 details.violations 逐条修正；矩阵用 {dtype, shape, data}（row-major 展平）"
-    if any("frequency" in x["path"] or "合法例子" in x["message"] for x in uniq):
+    if any("frequency" in x["path"] or "Valid examples" in x["message"] for x in uniq):
         hint = hint + " " + note
     raise Fail("E.VALIDATION.SCHEMA", f"输入不符合 schema：{uniq[0]['path'] or '/'}: {uniq[0]['message']}",
                uniq[0]["path"], {"violations": uniq}, remedies, agent_hint=hint)

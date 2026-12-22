@@ -67,32 +67,32 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "strictly_increasing",
-        "statement": "x、y 严格递增",
+        "statement": "x, y strictly increasing",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "layout",
-        "statement": "v 为 meshgrid 布局 [len(y), len(x)]",
+        "statement": "v has meshgrid layout [len(y), len(x)]",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "uniform_for_cubic",
-        "statement": "cubic 要求等距网格",
+        "statement": "cubic requires a uniform grid",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "in_range",
-        "statement": "查询点在网格内，或调用方显式选择了范围外的处理",
+        "statement": "query points are inside the grid, or the caller explicitly chose the out-of-range handling",
         "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
       },
       {
         "id": "model",
-        "statement": "插值曲面是方法决定的一种约定曲面，不是真实函数",
+        "statement": "the interpolating surface is a conventional surface fixed by the method, not the true function",
         "enforced_by": "caller"
       }
     ],

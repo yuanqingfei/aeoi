@@ -20,11 +20,11 @@
           "string"
         ]
       },
-      "description": "FIR 系数，最低次在前，长度 = order+1"
+      "description": "FIR coefficients, lowest degree first, length = order+1"
     },
     "order": {
       "type": "integer",
-      "description": "实际使用的阶数（奇数阶高通/带阻可能比请求多 1）"
+      "description": "order actually used (an odd-order highpass or bandstop may be 1 more than requested)"
     },
     "type": {
       "enum": [
@@ -36,7 +36,7 @@
     },
     "window": {
       "type": "string",
-      "description": "规范窗名，或 custom"
+      "description": "canonical window name, or custom"
     },
     "window_symmetry": {
       "oneOf": [
@@ -50,7 +50,7 @@
           "type": "null"
         }
       ],
-      "description": "自定义窗为 null"
+      "description": "null for a custom window"
     },
     "scaled": {
       "type": "boolean"
@@ -69,7 +69,7 @@
           "maxItems": 2
         }
       ],
-      "description": "回显的归一化截止（1 = Nyquist）"
+      "description": "echoed normalized cutoff (1 = Nyquist)"
     }
   }
 }

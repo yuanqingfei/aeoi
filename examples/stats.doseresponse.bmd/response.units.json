@@ -344,27 +344,27 @@
     "assumptions": [
       {
         "id": "data",
-        "statement": "dose、n、mean、sd（或 response）准确描述连续终点；至少一组有组内方差（n≥2、sd>0）",
+        "statement": "dose, n, mean, sd (or response) accurately describe a continuous endpoint; at least one group has within-group variance (n≥2, sd>0)",
         "enforced_by": "validation"
       },
       {
         "id": "model_form",
-        "statement": "候选模型采用受限单调形式（Exp 按 BMDS 限制；Power/Hill n≥1；Poly2 系数同号；Lin 斜率随方向）",
+        "statement": "candidate models use a restricted monotonic form (Exp restricted as in BMDS; Power/Hill n≥1; Poly2 coefficients of the same sign; Lin slope follows the direction)",
         "enforced_by": "caller"
       },
       {
         "id": "distribution",
-        "statement": "正态、等方差；BMDL/BMDU 为单侧 profile likelihood 界，不是 Wald 界",
+        "statement": "normal, equal variance; BMDL/BMDU are one-sided profile-likelihood bounds, not Wald bounds",
         "enforced_by": "validation"
       },
       {
         "id": "which_model",
-        "statement": "LOF + AIC 选出的模型符合分析目的；没有唯一正确模型",
+        "statement": "the model selected by LOF + AIC suits the purpose of the analysis; there is no unique correct model",
         "enforced_by": "caller"
       },
       {
         "id": "direction",
-        "statement": "adverse direction 与 BMR 定义符合毒理学判断",
+        "statement": "adverse direction and the BMR definition match the toxicological judgment",
         "enforced_by": "caller"
       }
     ],

@@ -74,17 +74,17 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "growth",
-        "statement": "部分选主元的增长因子不大（否则分解不是后向稳定的）",
+        "statement": "the growth factor of partial pivoting is not large (otherwise the factorization is not backward stable)",
         "enforced_by": "check:reconstructs"
       }
     ],

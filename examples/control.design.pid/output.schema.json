@@ -12,7 +12,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "控制器，ts=0。proper 时也可为 ss"
+      "description": "controller, ts=0. May also be ss when proper"
     },
     "realization": {
       "enum": [
@@ -31,7 +31,7 @@
     },
     "parameters": {
       "type": "object",
-      "description": "回显的形式与增益，含规范默认值（Ki/Kd/Tf 缺省为 0）"
+      "description": "echoed form and gains, including spec defaults (Ki/Kd/Tf default to 0)"
     },
     "composition": {
       "type": "object"

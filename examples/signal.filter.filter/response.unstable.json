@@ -74,12 +74,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "one_form",
-        "statement": "b/a 与 sos 恰好给出一种",
+        "statement": "exactly one of b/a and sos is given",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
@@ -89,17 +89,17 @@
       },
       {
         "id": "stable",
-        "statement": "滤波器稳定（否则输出可能无界）",
+        "statement": "the filter is stable (otherwise the output may be unbounded)",
         "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
       },
       {
         "id": "channels",
-        "statement": "x 每行一个通道",
+        "statement": "each row of x is one channel",
         "enforced_by": "caller"
       },
       {
         "id": "coefficient_order",
-        "statement": "b、a 是 z⁻¹ 的升幂（MATLAB 约定）",
+        "statement": "b and a are ascending powers of z⁻¹ (MATLAB convention)",
         "enforced_by": "caller"
       }
     ],

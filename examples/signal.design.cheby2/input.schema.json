@@ -12,7 +12,7 @@
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "supplied",
-      "description": "阶数 n（由用户决定，不要代填）"
+      "description": "Order n (decided by the user; do not fill it in)"
     },
     "type": {
       "enum": [
@@ -22,7 +22,7 @@
         "bandstop"
       ],
       "x-aeoi-provenance": "supplied",
-      "description": "low、high、bandpass、bandstop；省略时一个截止频率为 low、两个为 bandpass"
+      "description": "low, high, bandpass, bandstop; if omitted, one cutoff is low and two cutoffs are bandpass"
     },
     "domain": {
       "enum": [
@@ -31,7 +31,7 @@
       ],
       "default": "digital",
       "x-aeoi-provenance": "convention",
-      "description": "digital（缺省）或 analog"
+      "description": "digital (default) or analog"
     },
     "cutoff_hz": {
       "oneOf": [
@@ -51,7 +51,7 @@
       ],
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "阻带边缘（Hz，同 MATLAB cheby2 的 Wn）：衰减在这里首次达到 Rs dB；不是通带边缘，也不是 −3 dB 点；一个数，或带通/带阻的 [下限, 上限]；数字滤波器必须同时给 sample_rate_hz"
+      "description": "stopband edge (Hz, same as Wn of MATLAB cheby2): the attenuation first reaches Rs dB here; it is not the passband edge, and it is not the −3 dB point; one number, or [lower, upper] for bandpass/bandstop; a digital filter must also be given sample_rate_hz"
     },
     "cutoff_normalized": {
       "oneOf": [
@@ -70,7 +70,7 @@
         }
       ],
       "x-aeoi-provenance": "user",
-      "description": "数字滤波器的归一化阻带边缘（= MATLAB cheby2 的 Wn）：0 < Wn < 1，1 = Nyquist"
+      "description": "normalized stopband edge of a digital filter (= Wn of MATLAB cheby2): 0 < Wn < 1, 1 = Nyquist"
     },
     "cutoff_rad_s": {
       "oneOf": [
@@ -90,14 +90,14 @@
       ],
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "rad/s",
-      "description": "模拟滤波器的阻带边缘（rad/s）"
+      "description": "stopband edge of an analog filter (rad/s)"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "采样率（Hz），与 cutoff_hz 一起用"
+      "description": "Sample rate (Hz), used together with cutoff_hz"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -107,7 +107,7 @@
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "supplied",
       "x-aeoi-unit": "dB",
-      "description": "阻带最小衰减 Rs（dB，= MATLAB cheby2 的 Rs）：阻带内 |H| ≤ −Rs dB；必须来自用户或题目"
+      "description": "minimum stopband attenuation Rs (dB, = Rs of MATLAB cheby2): in the stopband |H| ≤ −Rs dB; must come from the user or the problem"
     }
   }
 }

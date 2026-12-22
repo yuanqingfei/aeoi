@@ -10,11 +10,11 @@
   "properties": {
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输出，形状同 x"
+      "description": "Output, same shape as x"
     },
     "zf": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "末状态（形状同 zi 的约定），可作为下一段的 zi"
+      "description": "Final state (shape follows the zi convention); usable as zi of the next segment"
     },
     "form": {
       "enum": [

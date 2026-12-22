@@ -72,32 +72,32 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "enough_points",
-        "statement": "x 至少有 degree + 1 个不同的值",
+        "statement": "x has at least degree + 1 distinct values",
         "enforced_by": "error:E.DOMAIN.UNDERDETERMINED"
       },
       {
         "id": "numerical_rank",
-        "statement": "单项式基在 f64 下列满秩",
+        "statement": "the monomial basis has full column rank in f64",
         "enforced_by": "error:E.NUMERICAL.SINGULAR"
       },
       {
         "id": "conditioning",
-        "statement": "κ₁(R·D⁻¹) ≤ 1e10，否则数据的微小扰动会被大幅放大到系数上",
+        "statement": "κ₁(R·D⁻¹) ≤ 1e10, otherwise a small perturbation of the data is greatly amplified into the coefficients",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       },
       {
         "id": "model",
-        "statement": "数据确实可以用该次数的多项式描述；次数由用户选择",
+        "statement": "the data really are described by a polynomial of that degree; the degree is chosen by the user",
         "enforced_by": "caller"
       },
       {
         "id": "noise_model",
-        "statement": "std_errors 假设误差独立、等方差",
+        "statement": "std_errors assumes independent, equal-variance errors",
         "enforced_by": "caller"
       }
     ],

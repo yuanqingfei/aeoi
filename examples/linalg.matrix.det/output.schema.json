@@ -20,7 +20,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
         }
       ],
-      "description": "行列式；超出 f64 范围时为 \"Inf\" / \"-Inf\" 或下溢的值（看 log_abs_det）"
+      "description": "Determinant; outside the f64 range, \"Inf\" / \"-Inf\" or an underflowed value (see log_abs_det)"
     },
     "sign": {
       "type": "integer",
@@ -29,7 +29,7 @@
         0,
         1
       ],
-      "description": "det 的符号（JSON 整数）；主元为 0 时为 0"
+      "description": "Sign of det (a JSON integer); 0 when a pivot is 0"
     },
     "log_abs_det": {
       "oneOf": [
@@ -40,7 +40,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
         }
       ],
-      "description": "ln|det|（自然对数），不会溢出；det = 0 时为 \"-Inf\""
+      "description": "ln|det| (natural logarithm); does not overflow; \"-Inf\" when det = 0"
     },
     "relative_error_estimate": {
       "oneOf": [
@@ -51,11 +51,11 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
         }
       ],
-      "description": "det 的相对误差估计（启发式一阶界）；主元为 0 时为 \"Inf\""
+      "description": "Relative-error estimate of det (heuristic first-order bound); \"Inf\" when a pivot is 0"
     },
     "zero_within_error": {
       "type": "boolean",
-      "description": "true：误差估计 ≥ 1，det 与 0 不可区分（det、sign、log_abs_det 不可依赖）"
+      "description": "true: the error estimate ≥ 1, so det is indistinguishable from 0 (det, sign, and log_abs_det are not reliable)"
     },
     "method": {
       "enum": [

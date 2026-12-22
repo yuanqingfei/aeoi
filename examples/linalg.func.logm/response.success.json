@@ -69,27 +69,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "nonsingular",
-        "statement": "A 非奇异（无零特征值）",
+        "statement": "A is nonsingular (no zero eigenvalue)",
         "enforced_by": "error:E.DOMAIN.NO_LOGARITHM"
       },
       {
         "id": "principal",
-        "statement": "无负实轴特征值时返回主对数；否则按上侧分支返回非主对数",
+        "statement": "when there is no eigenvalue on the negative real axis, return the principal logarithm; otherwise return the non-principal logarithm on the upper branch",
         "enforced_by": "warning:W.DOMAIN.NON_PRINCIPAL_BRANCH"
       },
       {
         "id": "converges",
-        "statement": "逆缩放平方在 100 次平方根内达到缩放判据",
+        "statement": "inverse scaling and squaring meets the scaling criterion within 100 square roots",
         "enforced_by": "warning:W.NUMERICAL.MAX_SQUARE_ROOTS"
       }
     ],

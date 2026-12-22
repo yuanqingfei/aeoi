@@ -10,15 +10,15 @@
   "properties": {
     "r": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "留数 r，c128 [n]；与 p 一一对应；同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次排列"
+      "description": "residues r, c128 [n]; in one-to-one correspondence with p; residues of one repeated pole are ordered from low degree to high degree as 1/(s−p), 1/(s−p)² …"
     },
     "p": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "极点 p，c128 [n]；按实部升序、虚部降序（同 fit.poly.roots），重极点相邻"
+      "description": "poles p, c128 [n]; ascending real part, descending imaginary part (same as fit.poly.roots), repeated poles adjacent"
     },
     "k": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "直项 k，f64 [n_k]；deg b < deg a 时为空 [0]；否则为 b/a 的长除法商"
+      "description": "direct term k, f64 [n_k]; empty [0] when deg b < deg a; otherwise the long-division quotient of b/a"
     }
   }
 }

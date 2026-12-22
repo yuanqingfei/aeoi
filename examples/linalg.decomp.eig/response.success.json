@@ -94,32 +94,32 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "converged",
-        "statement": "Jacobi 扫描或 Schur 的 QR 迭代在上限内收敛",
+        "statement": "Jacobi sweeps or the Schur QR iterations converge within the limit",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "nondefective",
-        "statement": "特征值条件数 ≤ 1e8，否则可能亏损：特征值只有约一半有效数字，特征向量接近平行",
+        "statement": "eigenvalue condition numbers ≤ 1e8, otherwise the matrix may be defective: eigenvalues have only about half their significant digits, and eigenvectors are nearly parallel",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       },
       {
         "id": "row_major",
-        "statement": "A 按 row-major 录入",
+        "statement": "A is entered row-major",
         "enforced_by": "caller"
       },
       {
         "id": "uniqueness",
-        "statement": "特征向量只确定到规范规定的规一化；重特征值对应的特征向量只确定到子空间",
+        "statement": "eigenvectors are determined only up to the normalization specified by the spec; eigenvectors for a repeated eigenvalue are determined only up to the subspace",
         "enforced_by": "validation"
       }
     ],

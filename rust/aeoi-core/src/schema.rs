@@ -173,7 +173,7 @@ pub const FREQ_EXPLICIT_EXAMPLE: &str = r#"{"mode":"explicit","values":[0.1,1,10
 pub const FREQ_LOGSPACE_EXAMPLE: &str = r#"{"mode":"logspace","min":0.1,"max":100,"n":50,"unit":"Hz"}"#;
 
 pub fn frequency_example_note() -> String {
-    format!("合法例子：`{FREQ_EXPLICIT_EXAMPLE}` 或 `{FREQ_LOGSPACE_EXAMPLE}`")
+    format!("Valid examples: `{FREQ_EXPLICIT_EXAMPLE}` or `{FREQ_LOGSPACE_EXAMPLE}`")
 }
 
 /// Lift a nested `explicit`/`logspace` wrapper, or drop a duplicate wrapper when top-level fields are already present.
@@ -249,17 +249,17 @@ fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, de
         if branches.iter().any(is_dense_matrix_branch) && sub_inst.is_array() {
             match nested_to_dense(sub_inst) {
                 Some(dense) => {
-                    out.violations.push((full.clone(), "矩阵必须写成 {\"dtype\":\"f64\",\"shape\":[行,列],\"data\":[...]} 对象（data 为 row-major 逐行展平），收到的是嵌套数组。".into()));
+                    out.violations.push((full.clone(), "A matrix must be an object {\"dtype\":\"f64\",\"shape\":[rows,cols],\"data\":[...]} with data flattened row-major (row by row); a nested array was received.".into()));
                     out.patches.push(serde_json::json!({"op": "replace", "path": full, "value": dense}));
                 }
-                None => out.violations.push((full, "矩阵必须写成 {\"dtype\",\"shape\",\"data\"} 对象，data 为 row-major 展平的一维数组；向量也要给出二维 shape（列向量 [n,1]，行向量 [1,n]）。".into())),
+                None => out.violations.push((full, "A matrix must be an object {\"dtype\",\"shape\",\"data\"} with data a 1-D row-major array; a vector also needs a 2-D shape (column [n,1], row [1,n]).".into())),
             }
             continue;
         }
         // 2. Frequency-grid wrappers: `{explicit:{...}}` or mixed top-level + nested fields.
         if is_frequency_grid_oneof(&branches) {
             if let Some(flat) = flatten_frequency(sub_inst) {
-                out.violations.push((full.clone(), format!("频率网格应写成带顶层 mode 的对象，不要把字段放进 explicit/logspace 子对象。{}", frequency_example_note())));
+                out.violations.push((full.clone(), format!("A frequency grid must be an object with mode at the top level; do not nest the fields under explicit/logspace. {}", frequency_example_note())));
                 out.patches.push(json!({"op": "replace", "path": full, "value": flat}));
                 continue;
             }
@@ -279,7 +279,7 @@ fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, de
                         chosen = branches.iter().find(|b| b["properties"][k]["const"] == *val);
                         if chosen.is_none() {
                             let allowed: Vec<Value> = branches.iter().filter_map(|b| b["properties"][k].get("const").cloned()).collect();
-                            let mut m = format!("{k} = {val} 无效，应为 {} 之一。", Value::Array(allowed));
+                            let mut m = format!("{k} = {val} is invalid; it must be one of {}.", Value::Array(allowed));
                             if is_frequency_grid_oneof(&branches) {
                                 m = format!("{m}{}", frequency_example_note());
                             }
@@ -291,7 +291,7 @@ fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, de
             }
             if chosen.is_none() && !disc_keys.is_empty() && !disc_keys.iter().any(|k| o.contains_key(k)) {
                 let allowed: Vec<Value> = branches.iter().filter_map(|b| b["properties"][&disc_keys[0]].get("const").cloned()).collect();
-                let mut m = format!("缺少判别字段 \"{}\"（取值 {}）。", disc_keys[0], Value::Array(allowed));
+                let mut m = format!("Missing discriminator \"{}\" (one of {}).", disc_keys[0], Value::Array(allowed));
                 if is_frequency_grid_oneof(&branches) {
                     m = format!("{m}{}", frequency_example_note());
                 }
@@ -303,7 +303,7 @@ fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, de
             }
             // DenseMatrix written with nested rows in `data` — flatten losslessly.
             if let Some(flat) = flatten_nested_data(o) {
-                out.violations.push((format!("{full}/data"), "矩阵 data 必须是 row-major 展平的一维数组，收到的是嵌套行列。".into()));
+                out.violations.push((format!("{full}/data"), "Matrix data must be a 1-D row-major array; nested rows and columns were received.".into()));
                 out.patches.push(json!({"op": "replace", "path": format!("{full}/data"), "value": flat}));
                 continue;
             }
@@ -316,7 +316,7 @@ fn diagnose_in(schema: &Value, inst: &Value, base: &str, out: &mut Diagnosis, de
                     let before = out.violations.len();
                     diagnose_in(&b, sub_inst, &full, out, depth + 1);
                     for v in out.violations.iter_mut().skip(before) {
-                        if !v.1.contains("合法例子") {
+                        if !v.1.contains("Valid examples") {
                             v.1 = format!("{}{}", v.1, frequency_example_note());
                         }
                     }
@@ -470,7 +470,7 @@ mod tests {
         let wrapped = serde_json::json!({"frequency":{"explicit":{"values":[1,2,3],"mode":"explicit","unit":"rad/s"}}});
         let d = diagnose(&s, &wrapped);
         assert!(!d.violations.is_empty());
-        assert!(d.violations.iter().any(|(_, m)| m.contains("合法例子") && m.contains("mode\":\"explicit")), "{:?}", d.violations);
+        assert!(d.violations.iter().any(|(_, m)| m.contains("Valid examples") && m.contains("mode\":\"explicit")), "{:?}", d.violations);
         assert_eq!(d.patches[0]["path"], "/frequency");
         assert_eq!(d.patches[0]["value"]["mode"], "explicit");
         assert_eq!(d.patches[0]["value"]["values"], serde_json::json!([1,2,3]));
@@ -479,7 +479,7 @@ mod tests {
         assert!(d.patches.iter().any(|p| p["path"] == "/frequency"), "{:?}", d.patches);
         let missing = serde_json::json!({"frequency":{"values":[1,2],"unit":"rad/s"}});
         let d = diagnose(&s, &missing);
-        assert!(d.violations.iter().any(|(_, m)| m.contains("合法例子")), "{:?}", d.violations);
+        assert!(d.violations.iter().any(|(_, m)| m.contains("Valid examples")), "{:?}", d.violations);
     }
 
 }

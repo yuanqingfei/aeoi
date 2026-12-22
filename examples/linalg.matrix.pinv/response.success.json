@@ -66,17 +66,17 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "rank_threshold",
-        "statement": "秩取决于阈值 tol；缺省阈值只区分舍入噪声，数据本身的噪声水平要由调用方给出",
+        "statement": "the rank depends on the threshold tol; the default threshold separates only rounding noise, and the noise level of the data itself must be given by the caller",
         "enforced_by": "caller"
       },
       {
         "id": "separated",
-        "statement": "阈值附近没有奇异值",
+        "statement": "no singular value lies near the threshold",
         "enforced_by": "warning:W.NUMERICAL.RANK_AMBIGUOUS"
       }
     ],

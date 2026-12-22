@@ -10,11 +10,11 @@
   "properties": {
     "u": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "被除式 u 的系数 [m]，最高次在前；有限实数；前导 0 保留（同 MATLAB，影响 q、r 的长度）"
+      "description": "coefficients of the dividend u [m], highest degree first; finite reals; leading zeros are kept (same as MATLAB, which affects the lengths of q and r)"
     },
     "v": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "除式 v 的系数 [n]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"
+      "description": "coefficients of the divisor v [n], highest degree first; finite reals, not all zero; an exactly zero leading coefficient is removed (warning)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

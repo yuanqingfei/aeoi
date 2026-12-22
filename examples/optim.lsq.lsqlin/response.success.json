@@ -86,22 +86,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有数据有限",
+        "statement": "all data are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "full_rank",
-        "statement": "C 列满秩（H = 2CᵀC 正定）",
+        "statement": "C has full column rank (H = 2CᵀC is positive definite)",
         "enforced_by": "error:E.DOMAIN.NOT_POSITIVE_DEFINITE"
       },
       {
         "id": "feasible",
-        "statement": "约束有可行解",
+        "statement": "the constraints have a feasible solution",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "global",
-        "statement": "H 正定时最优解唯一且是全局最优",
+        "statement": "when H is positive definite the optimum is unique and is a global optimum",
         "enforced_by": "caller"
       }
     ],

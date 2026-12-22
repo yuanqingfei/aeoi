@@ -12,7 +12,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "连续 tf，ts=0，分母首项为 1"
+      "description": "continuous-time tf, ts=0, leading denominator coefficient 1"
     },
     "realization": {
       "const": "pade_coefficients"
@@ -28,7 +28,7 @@
     },
     "approximation": {
       "type": "object",
-      "description": "target、method、matched_order、next_coefficient、certificate、bound（无严格界时为 null）"
+      "description": "target, method, matched_order, next_coefficient, certificate, bound (null when there is no strict bound)"
     },
     "composition": {
       "type": "object"

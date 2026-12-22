@@ -14,11 +14,11 @@
   "properties": {
     "poles": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128 向量 [n]，按实部升序、虚部降序"
+      "description": "c128 vector [n], increasing real part, decreasing imaginary part"
     },
     "zeros": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128 向量，排序同上"
+      "description": "c128 vector, ordered as above"
     },
     "zero_definition": {
       "enum": [
@@ -33,21 +33,21 @@
         },
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-          "description": "unit=1，shape [ny,nu]；可含 \"Inf\"/\"-Inf\"/\"NaN\""
+          "description": "unit=1, shape [ny,nu]; may contain \"Inf\"/\"-Inf\"/\"NaN\""
         }
       ]
     },
     "natural_frequency": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "unit=rad/s，[n]，与 poles 同序"
+      "description": "unit=rad/s, [n], same order as poles"
     },
     "damping_ratio": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "f64 [n]，与 poles 同序；p=0 时为 \"NaN\""
+      "description": "f64 [n], same order as poles; \"NaN\" when p=0"
     },
     "stable": {
       "type": "boolean",
-      "description": "连续：所有 Re p < 0；离散：所有 |p| < 1"
+      "description": "continuous-time: all Re p < 0; discrete-time: all |p| < 1"
     }
   }
 }

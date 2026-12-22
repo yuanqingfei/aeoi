@@ -3,7 +3,7 @@
   "id": "control.lti.balreal",
   "version": "0.5.1",
   "title": "Balanced state-space realization",
-  "description": "平衡状态空间实现（= MATLAB [sysb, g, TL, TR] = balreal(sys) 的缺省形式）：稳定部分做 Gramian 平衡，TL 与 TR 为全阶互逆状态变换，g 为 Hankel 奇异值。稳定 / 不稳定按严格稳定划分（连续 Re λ < 0，离散 |λ| < 1）；不稳定及边界模态只做稳定 / 不稳定分离、不做平衡，g 对应位置为 Inf，状态排在稳定块之后（g = [稳定 Hankel 奇异值降序…, Inf…]），并发 W.DOMAIN.UNSTABLE_SYSTEM。要求输入实现最小（不可控 / 不可观报 E.DOMAIN.NONMINIMAL_REALIZATION）；tf/zpk 先转成可控标准型（MIMO 为块对角非最小实现，通常会被判非最小）。TL/TR 不是唯一：一致性只验证 TL·TR=I、相似关系与平衡 Gramian，不要求逐元素等于某个参考实现。",
+  "description": "Balanced realization (= MATLAB [sysb, g, TL, TR] = balreal(sys)): the stable part is Gramian-balanced, TL and TR are full-order mutually inverse state transformations, and g holds the Hankel singular values. Stable/unstable is split by strict stability (continuous-time Re λ < 0, discrete-time |λ| < 1). Unstable and boundary modes are separated but not balanced; their g entries are Inf, those states follow the stable block (g = [stable Hankel singular values, descending, then Inf, …]), and W.DOMAIN.UNSTABLE_SYSTEM is emitted. The realization must be minimal (otherwise E.DOMAIN.NONMINIMAL_REALIZATION). tf/zpk is first converted to controllable canonical form (MIMO uses a block-diagonal realization, usually nonminimal). TL/TR is not unique: conformance checks TL·TR = I, the similarity, and the balanced Gramians, not elementwise equality with a reference.",
   "category": "analysis",
   "tags": [
     "control",
@@ -15,22 +15,22 @@
   ],
   "applicability": {
     "preconditions": [
-      "system 为 proper；状态数 n ≤ 100",
-      "实现最小：可控性矩阵与可观性矩阵在 SVD 数值秩下都满秩",
-      "稳定部分必须严格稳定；边界模态按不稳定处理",
-      "tf/zpk 先按可控标准型（MIMO 为块对角）实现；MIMO tf 通常非最小"
+      "system is proper; number of states n ≤ 100",
+      "the realization is minimal: the controllability and observability matrices both have full rank under the SVD numerical rank",
+      "the stable part must be strictly stable; boundary modes are treated as unstable",
+      "tf/zpk is first realized in controllable canonical form (block diagonal for MIMO); a MIMO tf is usually nonminimal"
     ],
     "not_for": [
-      "非最小实现（先 minreal 或提供最小状态空间实现；MIMO tf 的块对角实现通常非最小）",
-      "MATLAB 的 Goal / Regularization 选项",
-      "模型降阶（balred / modred；本版本只给平衡实现与 g）",
-      "时滞系统",
-      "边界模态（连续虚轴 / 离散单位圆）的稳定分离（按不稳定处理并警告）"
+      "a nonminimal realization (run minreal first, or supply a minimal state-space realization; the block-diagonal realization of a MIMO tf is usually nonminimal)",
+      "the MATLAB Goal / Regularization options",
+      "model-order reduction (balred / modred; this version gives only the balanced realization and g)",
+      "time-delay systems",
+      "stable separation of boundary modes (continuous-time imaginary axis / discrete-time unit circle) (treated as unstable, with a warning)"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "把 A 做复 Schur 分解（复用 kernels::schur::complex_schur），用酉 2×2 交换把稳定对角块排到前面（稳定 = 严格 Re λ<0 / |λ|<1）；由实部 / 虚部经 SVD 取稳定与不稳定不变子空间的实正交基，得到分块对角化 T_sep。若全稳定或全不稳定则不重排（T_sep=I）。对稳定块求连续 / 离散 Lyapunov 方程得到可控 / 可观 Gramian（复用 sysalg::lyap_refined）；Cholesky 分解 Wc=RcRcᵀ、Wo=RoRoᵀ，SVD 求 RcᵀRo=UΣVᵀ；T_bal=Σ^{1/2}UᵀRc^{-1}、T_bal^{-1}=RcUΣ^{-1/2}。全阶 TL 把稳定平衡块与不稳定块组合，TR=TL^{-1}；g 的稳定块为 Σ 的降序奇异值，不稳定 / 边界模态为 Inf。最小性先用 ctrb / obsv 的 Krylov 矩阵与 SVD 数值秩判断（复用 control.analysis.ctrb_obsv 的 ctrb / num_rank）；稳定 Hankel 奇异值的最小值与最大值的相对大小再作一次数值非最小判定。后置条件用平衡 Gramian 残差、分块耦合、TL·TR=I 与有限性检查。",
+    "algorithm": "Compute the complex Schur decomposition of A (reusing kernels::schur::complex_schur), and use unitary 2×2 swaps to move the stable diagonal blocks to the front (stable = strictly Re λ<0 / |λ|<1); from the real / imaginary parts, take real orthonormal bases of the stable and unstable invariant subspaces by SVD, giving the block-diagonalizing T_sep. If the system is entirely stable or entirely unstable, do not reorder (T_sep=I). For the stable block, solve the continuous-time / discrete-time Lyapunov equation for the controllability / observability Gramians (reusing sysalg::lyap_refined); Cholesky factorizations Wc=RcRcᵀ and Wo=RoRoᵀ, and an SVD RcᵀRo=UΣVᵀ; T_bal=Σ^{1/2}UᵀRc^{-1}, T_bal^{-1}=RcUΣ^{-1/2}. The full-order TL combines the stable balanced block and the unstable block, TR=TL^{-1}; the stable block of g is the singular values of Σ in descending order, and unstable / boundary modes are Inf. Minimality is first judged from the Krylov matrices of ctrb / obsv and the SVD numerical rank (reusing ctrb / num_rank of control.analysis.ctrb_obsv); the relative size of the smallest and largest stable Hankel singular values is a further numerical nonminimality test. The postcondition uses the balanced-Gramian residual, the block coupling, TL·TR=I, and a finiteness check.",
     "references": [
       {
         "type": "paper",
@@ -43,20 +43,20 @@
       },
       {
         "type": "software",
-        "cite": "MATLAB balreal 的公开文档（[sysb,g,TL,TR]=balreal(sys)；稳定部分、不稳定模态 g=Inf；R2023b+ 的 TL/TR 命名；Goal / Regularization 选项不在本版本范围内）"
+        "cite": "MATLAB balreal public documentation ([sysb,g,TL,TR]=balreal(sys); stable part, unstable modes g=Inf; TL/TR names as of R2023b+; Goal / Regularization options are outside the scope of this version)"
       },
       {
         "type": "textbook",
-        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013（SVD 数值秩、Schur 分解）"
+        "cite": "G. H. Golub, C. F. Van Loan, Matrix Computations, 4th ed., 2013 (SVD numerical rank, Schur decomposition)"
       },
       {
         "type": "textbook",
-        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980（实现、可控/可观、PBH 判据）"
+        "cite": "T. Kailath, Linear Systems, Prentice-Hall 1980 (realization, controllability/observability, PBH test)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -156,37 +156,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "minimal",
-        "statement": "实现最小：可控性矩阵与可观性矩阵的 SVD 数值秩都为 n（非最小报 E.DOMAIN.NONMINIMAL_REALIZATION）",
+        "statement": "the realization is minimal: the SVD numerical ranks of the controllability matrix and the observability matrix are both n (nonminimal reports E.DOMAIN.NONMINIMAL_REALIZATION)",
         "enforced_by": "error:E.DOMAIN.NONMINIMAL_REALIZATION"
       },
       {
         "id": "strict_stability",
-        "statement": "稳定 = 严格 Re λ<0（连续）或 |λ|<1（离散）；边界模态按不稳定处理",
+        "statement": "stable = strictly Re λ<0 (continuous-time) or |λ|<1 (discrete-time); boundary modes are treated as unstable",
         "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
       },
       {
         "id": "realization_dependent",
-        "statement": "tf/zpk 先按可控标准型实现（MIMO 为块对角实现）；TL/TR 相对于该实现",
+        "statement": "tf/zpk is first realized in controllable canonical form (block-diagonal realization for MIMO); TL/TR are relative to that realization",
         "enforced_by": "warning:W.DOMAIN.REALIZATION_DEPENDENT"
       },
       {
         "id": "nonunique",
-        "statement": "TL/TR 与平衡表现在状态符号 / 重奇异值次序内不唯一；一致性验证相似关系、TL·TR=I 与平衡 Gramian，不要求逐元素等于参考变换",
+        "statement": "TL/TR and the balanced realization are not unique within state signs / the order of repeated singular values; conformance checks the similarity relation, TL·TR=I, and the balanced Gramian, and does not require elementwise equality with a reference transformation",
         "enforced_by": "caller"
       }
     ],

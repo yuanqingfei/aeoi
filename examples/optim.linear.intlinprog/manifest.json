@@ -3,7 +3,7 @@
   "id": "optim.linear.intlinprog",
   "version": "0.6.0",
   "title": "Mixed-integer linear programming",
-  "description": "混合整数线性规划（= MATLAB intlinprog）：min fᵀx，s.t. A·x ≤ b、Aeq·x = beq、lb ≤ x ≤ ub，intcon 中的变量取整数。intcon 是从 1 起算的列下标（同 MATLAB）；f、A、b、Aeq、beq、lb、ub 用 Matrix 编码（lb/ub 可含 \"Inf\" / \"-Inf\"，缺省全部无界，同 MATLAB）。纯分支定界：复用两阶段稠密单纯形求每个节点的 LP 松弛，best-bound 选节点、most-fractional 分支，整数容差缺省 1e-5、相对间隙容差缺省 1e-4、max_nodes 缺省 1e7（时间由 exec.timeout_ms 控制）。没有 cuts / presolve，不支持 x0 或 options 对象。relative_gap = (U−L)/(|U|+1)；optimal = true 只在树穷尽或相对间隙 ≤ 容差时出现。达到 max_nodes / 超时且已有整数可行解时，返回该可行解但 optimal = false，proven_optimal 后置条件为 false，claim 为 unverified；没有整数可行解时才报 E.RESOURCE.COMPUTE_LIMIT / TIMEOUT。若根 LP 松弛无界，先用目标 0 的可行性分支定界判断整数可行性：可行→E.DOMAIN.UNBOUNDED，不可行→E.DOMAIN.INFEASIBLE。",
+  "description": "Mixed-integer linear program (= MATLAB intlinprog): min fᵀx s.t. A·x ≤ b, Aeq·x = beq, lb ≤ x ≤ ub, with the intcon variables integer. intcon is 1-based (MATLAB). f, A, b, Aeq, beq, lb, and ub are Matrix values; lb/ub may be \"Inf\"/\"-Inf\" and default to unbounded. Branch and bound reuses the two-phase dense simplex at each node (best-bound node, most-fractional branch). Integer tolerance defaults to 1e-5, relative-gap tolerance to 1e-4, and max_nodes to 1e7; time uses exec.timeout_ms. No cuts, presolve, x0, or options object. relative_gap = (U−L)/(|U|+1). optimal is true only when the tree is exhausted or the gap meets the tolerance. If the node limit or timeout hits and an integer-feasible point exists, it is returned with optimal = false, proven_optimal false, and claim unverified. COMPUTE_LIMIT or TIMEOUT is reported only when no integer-feasible point exists. An unbounded root LP is checked with objective 0: feasible gives E.DOMAIN.UNBOUNDED, infeasible gives E.DOMAIN.INFEASIBLE.",
   "category": "design",
   "tags": [
     "optimization",
@@ -14,36 +14,36 @@
   ],
   "applicability": {
     "preconditions": [
-      "f 为 [n]（n ≥ 1）；f、A、b、Aeq、beq 有限",
-      "intcon 为非空 [k]、1-based、互异、均在 1..n 内",
-      "A、Aeq 为 [m, n]；b、beq 为 [m]；缺省表示没有相应约束",
-      "lb、ub 缺省为 −Inf / +Inf；lb ≤ ub（同 MATLAB）",
-      "n ≤ max_variables，A 与 Aeq 的总行数 ≤ max_constraints（稠密分支定界）"
+      "f is [n] (n ≥ 1); f, A, b, Aeq, and beq are finite",
+      "intcon is a nonempty [k], 1-based, distinct, and all in 1..n",
+      "A and Aeq are [m, n]; b and beq are [m]; the default means there is no corresponding constraint",
+      "lb and ub default to −Inf / +Inf; lb ≤ ub (same as MATLAB)",
+      "n ≤ max_variables, and the total number of rows of A and Aeq ≤ max_constraints (dense branch and bound)"
     ],
     "not_for": [
-      "cuts / presolve / 分支规则 / 节点选择选项（本版本只做纯分支定界）",
-      "x0 初值、options 对象、AbsoluteGapTolerance（时间用 exec.timeout_ms）",
-      "大规模稀疏 MILP（本版本稠密求解）",
-      "整数非线性规划（只接受线性约束）",
-      "复数或 bool 数据"
+      "cuts / presolve / branching-rule / node-selection options (this version does only pure branch and bound)",
+      "x0 initial value, an options object, AbsoluteGapTolerance (time uses exec.timeout_ms)",
+      "large-scale sparse MILP (this version solves it densely)",
+      "integer nonlinear programming (only linear constraints are accepted)",
+      "complex or bool data"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "分支定界：复用 kernels::lp 的两阶段稠密单纯形求每个节点的 LP 松弛；整数变量按 integer_tolerance 判定；选最分数整数变量分支；节点按 LP 下界 best-bound 排序，字典序决胜。树穷尽或相对间隙 (U−L)/(|U|+1) ≤ relative_gap_tolerance 时停止。根 LP 无界时，用目标 0 的可行性分支定界判断整数可行性：可行→UNBOUNDED，不可行→INFEASIBLE。无 cuts、无 presolve、确定性；达到 max_nodes / exec.timeout_ms 时如有可行解返回 optimal=false，否则报资源错误。",
+    "algorithm": "Branch and bound: reuse the two-phase dense simplex in kernels::lp for the LP relaxation at each node; an integer variable is accepted by integer_tolerance; branch on the most fractional integer variable; order nodes by the LP lower bound with best-bound, breaking ties lexicographically. Stop when the tree is exhausted or the relative gap (U−L)/(|U|+1) ≤ relative_gap_tolerance. When the root LP is unbounded, decide integer feasibility by a feasibility branch-and-bound with objective 0: feasible → UNBOUNDED, infeasible → INFEASIBLE. No cuts, no presolve, deterministic; when max_nodes / exec.timeout_ms is reached, return optimal=false if a feasible solution exists, otherwise report a resource error.",
     "references": [
       {
         "type": "textbook",
-        "cite": "G. L. Nemhauser, L. A. Wolsey, Integer and Combinatorial Optimization, Wiley 1988（分支定界）"
+        "cite": "G. L. Nemhauser, L. A. Wolsey, Integer and Combinatorial Optimization, Wiley 1988 (branch and bound)"
       },
       {
         "type": "software",
-        "cite": "MATLAB intlinprog 的公开文档（f、intcon、A、b、Aeq、beq、lb、ub；intcon 1-based；缺省无界；MaxNodes / IntegerTolerance / RelativeGapTolerance）"
+        "cite": "MATLAB intlinprog public documentation (f, intcon, A, b, Aeq, beq, lb, ub; intcon 1-based; unbounded by default; MaxNodes / IntegerTolerance / RelativeGapTolerance)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -133,12 +133,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "f、A、b、Aeq、beq 有限；lb / ub 可以为 ±Inf",
+        "statement": "f, A, b, Aeq, beq are finite; lb / ub may be ±Inf",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "intcon",
-        "statement": "intcon 是 1..n 内互异的 1-based 整数下标",
+        "statement": "intcon is distinct 1-based integer indices in 1..n",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
@@ -148,22 +148,22 @@
       },
       {
         "id": "feasible",
-        "statement": "存在满足线性约束和整数要求的解",
+        "statement": "a solution satisfying the linear constraints and the integer requirements exists",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "bounded",
-        "statement": "目标在整数可行域上有下界",
+        "statement": "the objective is bounded below on the integer feasible set",
         "enforced_by": "error:E.DOMAIN.UNBOUNDED"
       },
       {
         "id": "optimality_is_a_posteriori",
-        "statement": "最优性由 LP 下界与相对间隙判定；relative_gap 是数值界",
+        "statement": "optimality is decided by the LP lower bound and the relative gap; relative_gap is a numerical bound",
         "enforced_by": "caller"
       },
       {
         "id": "non_unique",
-        "statement": "最优解可能不唯一；结果给出其中一个最优（或当前最好）整数可行解",
+        "statement": "the optimum may not be unique; the result gives one optimal (or current best) integer feasible solution",
         "enforced_by": "caller"
       }
     ],

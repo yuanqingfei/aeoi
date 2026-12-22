@@ -101,37 +101,37 @@
     "assumptions": [
       {
         "id": "discrete",
-        "statement": "输入为离散系统（ts > 0）",
+        "statement": "the input is a discrete-time system (ts > 0)",
         "enforced_by": "error:E.DOMAIN.NOT_DISCRETE"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper",
+        "statement": "the system is proper",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "log_branch",
-        "statement": "zoh/foh 要求 A_d 无零特征值、无负实轴特征值，logm 为主对数且为实数",
+        "statement": "zoh/foh requires that A_d have no zero eigenvalue and no eigenvalue on the negative real axis, and that logm be the principal logarithm and real",
         "enforced_by": "error:E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT"
       },
       {
         "id": "tustin_invertible",
-        "statement": "tustin 要求 A_d + I 可逆（无特征值 −1）",
+        "statement": "tustin requires A_d + I to be invertible (no eigenvalue −1)",
         "enforced_by": "error:E.NUMERICAL.SINGULAR"
       },
       {
         "id": "prewarp",
-        "statement": "prewarp_frequency 仅用于 tustin 且 < π/ts",
+        "statement": "prewarp_frequency is used only for tustin and < π/ts",
         "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
       },
       {
         "id": "ts_formula",
-        "statement": "缺省 T_w = ts；预畸变时 T_w = 2·tan(ω_w·ts/2)/ω_w；输出 ts = 0",
+        "statement": "default T_w = ts; with prewarping T_w = 2·tan(ω_w·ts/2)/ω_w; output ts = 0",
         "enforced_by": "validation"
       }
     ],

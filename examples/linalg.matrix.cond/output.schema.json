@@ -18,14 +18,14 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
         }
       ],
-      "description": "条件数；奇异时为 \"Inf\""
+      "description": "Condition number; \"Inf\" when singular"
     },
     "rcond": {
       "type": "number",
-      "description": "1/cond（奇异时为 0）"
+      "description": "1/cond (0 when singular)"
     },
     "p": {
-      "description": "回显"
+      "description": "Echo"
     },
     "relative_error_estimate": {
       "oneOf": [
@@ -36,7 +36,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/NonFinite"
         }
       ],
-      "description": "cond 的相对误差估计（启发式）"
+      "description": "Relative-error estimate of cond (heuristic)"
     }
   }
 }

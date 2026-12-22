@@ -12,10 +12,10 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "解：b 为 [m] 时是 [n]，b 为 [m, k] 时是 [n, k]"
+      "description": "solution: [n] when b is [m], and [n, k] when b is [m, k]"
     },
     "residual_norm": {
-      "description": "‖b − A·x‖₂（每个右端项一个；b 为向量时是一个数）"
+      "description": "‖b − A·x‖₂ (one per right-hand side; a single number when b is a vector)"
     },
     "method": {
       "enum": [
@@ -25,11 +25,11 @@
     },
     "shape": {
       "type": "object",
-      "description": "m、n、rhs（右端项个数）、kind（square 或 overdetermined）"
+      "description": "m, n, rhs (number of right-hand sides), kind (square or overdetermined)"
     },
     "refinement_steps": {
       "type": "integer",
-      "description": "迭代精化实际做的步数（各右端项取最大；超定为 0）"
+      "description": "number of iterative-refinement steps actually taken (the maximum over right-hand sides; 0 when overdetermined)"
     }
   }
 }

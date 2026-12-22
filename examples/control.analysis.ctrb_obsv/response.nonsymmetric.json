@@ -157,22 +157,22 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "rank_threshold",
-        "statement": "数值秩阈值 max(n,m)·u·σ₁ 有意义（不在阈值附近）",
+        "statement": "the numerical-rank threshold max(n,m)·u·σ₁ is meaningful (not near the threshold)",
         "enforced_by": "warning:W.NUMERICAL.RANK_AMBIGUOUS"
       }
     ],

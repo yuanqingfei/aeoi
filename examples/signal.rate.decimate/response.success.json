@@ -86,32 +86,32 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "x 为有限实数",
+        "statement": "x is finite and real",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "channels",
-        "statement": "x 为 [n] 或 [k, n]，每行一个通道",
+        "statement": "x is [n] or [k, n], one channel per row",
         "enforced_by": "caller"
       },
       {
         "id": "length",
-        "statement": "n > nfact = 3·2L = 24（MATLAB filtfilt 的奇对称延拓长度）",
+        "statement": "n > nfact = 3·2L = 24 (the odd-symmetric extension length of MATLAB filtfilt)",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "r",
-        "statement": "r 为 2…100000 的整数",
+        "statement": "r is an integer in 2…100000",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "filter",
-        "statement": "滤波器固定为 MATLAB decimate 缺省的 Chebyshev I 型（8 阶、0.05 dB、0.8/r）；不实现 FIR / 自定义阶数",
+        "statement": "the filter is fixed to the MATLAB decimate default Chebyshev type I (order 8, 0.05 dB, 0.8/r); FIR / a custom order is not implemented",
         "enforced_by": "validation"
       },
       {
         "id": "edges",
-        "statement": "两端按 MATLAB filtfilt 的奇对称延拓；两端输出取决于该约定",
+        "statement": "both ends use the odd-symmetric extension of MATLAB filtfilt; the output at both ends depends on that convention",
         "enforced_by": "caller"
       }
     ],

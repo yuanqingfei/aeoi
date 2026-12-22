@@ -9,22 +9,22 @@
   "properties": {
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "数据 [n]，或 [k, n]（每行一个通道）"
+      "description": "Data [n], or [k, n] (one channel per row)"
     },
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "每个数据点的位置 [n]（与 dx 二选一）"
+      "description": "Position of each data point [n] (exactly one of this and dx)"
     },
     "dx": {
       "type": "number",
       "x-aeoi-provenance": "user",
-      "description": "等间距步长（与 x 二选一；带单位意义，不要猜 1）"
+      "description": "Uniform spacing (exactly one of this and x; it carries units, do not guess 1)"
     },
     "cumulative": {
       "type": "boolean",
       "default": false,
       "x-aeoi-provenance": "convention",
-      "description": "true 时同时返回部分和（= cumtrapz）"
+      "description": "When true, also return the partial sums (= cumtrapz)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

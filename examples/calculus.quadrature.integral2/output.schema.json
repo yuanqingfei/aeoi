@@ -28,11 +28,11 @@
     },
     "tolerances": {
       "type": "object",
-      "description": "rel_tol、abs_tol 与内层用的 inner_rel_tol、inner_abs_tol（回显）"
+      "description": "rel_tol, abs_tol, and the inner_rel_tol, inner_abs_tol used by the inner integral (echo)"
     },
     "limits": {
       "type": "object",
-      "description": "x、y 积分限（按请求回显）"
+      "description": "x and y limits (echoed as requested)"
     },
     "variables": {
       "type": "array",
@@ -48,11 +48,11 @@
     },
     "inner_integrals": {
       "type": "integer",
-      "description": "算过的内层积分个数（缓存后）"
+      "description": "Number of inner integrals evaluated (after the cache)"
     },
     "evaluations": {
       "type": "integer",
-      "description": "被积函数 f 的求值次数"
+      "description": "Number of evaluations of the integrand f"
     }
   }
 }

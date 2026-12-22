@@ -20,20 +20,20 @@
       "minItems": 1,
       "maxItems": 200,
       "uniqueItems": true,
-      "description": "待拟合参数名列表"
+      "description": "list of names of the parameters to be fitted"
     },
     "expression": {
       "type": "string",
       "minLength": 1,
       "maxLength": 10000,
-      "description": "标量模型 F(p, x)，3.15 表达式"
+      "description": "scalar model F(p, x), a 3.15 expression"
     },
     "variable": {
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
       "default": "x",
       "x-aeoi-provenance": "convention",
-      "description": "自变量名（缺省 x）"
+      "description": "Independent-variable name (default x)"
     },
     "params": {
       "type": "object",
@@ -44,7 +44,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "额外常数名 → 数值"
+      "description": "extra constant name → value"
     },
     "xdata": {
       "type": "array",
@@ -54,7 +54,7 @@
       "minItems": 1,
       "maxItems": 10000,
       "x-aeoi-provenance": "supplied",
-      "description": "一维自变量样本"
+      "description": "one-dimensional samples of the independent variable"
     },
     "ydata": {
       "type": "array",
@@ -64,7 +64,7 @@
       "minItems": 1,
       "maxItems": 10000,
       "x-aeoi-provenance": "supplied",
-      "description": "一维观测，长度必须等于 xdata"
+      "description": "one-dimensional observations; the length must equal xdata"
     },
     "p0": {
       "type": "array",
@@ -74,7 +74,7 @@
       "minItems": 1,
       "maxItems": 200,
       "x-aeoi-provenance": "supplied",
-      "description": "参数初值，按 parameters 的顺序；必须在 [lb, ub] 内"
+      "description": "parameter initial values, in the order of parameters; must lie in [lb, ub]"
     },
     "lb": {
       "type": "array",
@@ -92,7 +92,7 @@
         ]
       },
       "x-aeoi-provenance": "supplied",
-      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界"
+      "description": "lower bounds [n], write \"-Inf\" for unbounded; the default is all unbounded below"
     },
     "ub": {
       "type": "array",
@@ -110,7 +110,7 @@
         ]
       },
       "x-aeoi-provenance": "supplied",
-      "description": "上界 [n]，无界写 \"Inf\""
+      "description": "Upper bounds [n]; write \"Inf\" for unbounded"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

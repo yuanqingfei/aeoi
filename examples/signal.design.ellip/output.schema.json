@@ -23,28 +23,28 @@
   "properties": {
     "z": {
       "type": "array",
-      "description": "零点 [[re, im], …]"
+      "description": "Zeros [[re, im], …]"
     },
     "p": {
       "type": "array",
-      "description": "极点 [[re, im], …]"
+      "description": "Poles [[re, im], …]"
     },
     "k": {
       "type": "number"
     },
     "sos": {
-      "description": "二阶节 [L, 6]，每行 [b0 b1 b2 a0 a1 a2]（数字滤波器；模拟为 null）"
+      "description": "Second-order sections [L, 6], each row [b0 b1 b2 a0 a1 a2] (a digital filter; null for analog)"
     },
     "b": {
       "type": "array",
-      "description": "分子系数（数字：z⁻¹ 升幂；模拟：s 降幂）"
+      "description": "Numerator coefficients (digital: ascending powers of z⁻¹; analog: descending powers of s)"
     },
     "a": {
       "type": "array",
-      "description": "分母系数，a[0] = 1"
+      "description": "Denominator coefficients, a[0] = 1"
     },
     "system": {
-      "description": "LtiSystem（zpk）：模拟滤波器 ts = 0；数字滤波器给了采样率时 ts = 1/fs；否则 null"
+      "description": "LtiSystem (zpk): ts = 0 for an analog filter; ts = 1/fs when a digital filter is given a sample rate; otherwise null"
     },
     "type": {
       "enum": [
@@ -65,25 +65,25 @@
     },
     "cutoff": {
       "type": "object",
-      "description": "回显：数字为 normalized（1 = Nyquist）与 hz（给了采样率时），模拟为 rad_s"
+      "description": "Echo: for digital, normalized (1 = Nyquist) and hz (when a sample rate is given); for analog, rad_s"
     },
     "passband_ripple_db": {
       "type": "number",
-      "description": "通带波纹 Rp（dB）"
+      "description": "passband ripple Rp (dB)"
     },
     "stopband_attenuation_db": {
       "type": "number",
-      "description": "阻带衰减 Rs（dB）"
+      "description": "stopband attenuation Rs (dB)"
     },
     "edge_meaning": {
       "enum": [
         "passband_edge"
       ],
-      "description": "cutoff 的含义：通带边缘（|H| 首次降到 −Rp dB）"
+      "description": "meaning of cutoff: the passband edge (where |H| first falls to −Rp dB)"
     },
     "stopband_edge": {
       "type": "object",
-      "description": "导出的阻带边缘，结构与 cutoff 相同：数字为 normalized 与 hz（给了采样率时），模拟为 rad_s"
+      "description": "derived stopband edge, with the same structure as cutoff: digital gives normalized and hz (when a sample rate is given), analog gives rad_s"
     },
     "transition_ratio": {
       "oneOf": [
@@ -97,7 +97,7 @@
           }
         }
       ],
-      "description": "逐边缘的 stopband/passband 比（低通/高通一个数，带通/带阻两个数）"
+      "description": "stopband/passband ratio at each edge (one number for lowpass/highpass, two numbers for bandpass/bandstop)"
     }
   }
 }

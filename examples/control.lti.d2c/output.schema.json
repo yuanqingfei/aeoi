@@ -9,7 +9,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "连续系统（ts = 0）；输出表示按 output_kind，缺省与输入相同"
+      "description": "continuous-time system (ts = 0); the output representation follows output_kind, and by default matches the input"
     },
     "method": {
       "enum": [
@@ -20,7 +20,7 @@
     },
     "effective_ts_for_formula": {
       "type": "number",
-      "description": "tustin 预畸变时为 T_w，否则 = ts"
+      "description": "T_w when tustin prewarping is used, otherwise = ts"
     }
   }
 }

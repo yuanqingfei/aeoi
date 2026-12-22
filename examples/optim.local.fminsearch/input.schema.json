@@ -18,13 +18,13 @@
       "minItems": 1,
       "maxItems": 50,
       "uniqueItems": true,
-      "description": "未知量名"
+      "description": "Unknown names"
     },
     "objective": {
       "type": "string",
       "minLength": 1,
       "maxLength": 10000,
-      "description": "目标 f(x)，3.15 表达式，可以不光滑"
+      "description": "Objective f(x), a 3.15 expression; may be nonsmooth"
     },
     "params": {
       "type": "object",
@@ -35,7 +35,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "参数名 → 数值"
+      "description": "Parameter name → value"
     },
     "x0": {
       "type": "array",
@@ -43,27 +43,27 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "初值"
+      "description": "Initial value"
     },
     "tol_x": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 0.0001,
       "x-aeoi-provenance": "convention",
-      "description": "单纯形直径容差（缺省 1e-4，同 MATLAB）"
+      "description": "Simplex-diameter tolerance (default 1e-4, same as MATLAB)"
     },
     "tol_fun": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 0.0001,
       "x-aeoi-provenance": "convention",
-      "description": "函数值极差容差（缺省 1e-4，同 MATLAB）"
+      "description": "Tolerance on the range of function values (default 1e-4, same as MATLAB)"
     },
     "max_iterations": {
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "convention",
-      "description": "迭代上限（缺省 200·n，同 MATLAB）"
+      "description": "Iteration limit (default 200·n, same as MATLAB)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

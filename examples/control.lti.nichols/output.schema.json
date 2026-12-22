@@ -12,19 +12,19 @@
   "properties": {
     "w": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "频率，unit 固定为 rad/s（Hz 输入会被换算），shape [nw]"
+      "description": "frequency, unit fixed as rad/s (an Hz input is converted), shape [nw]"
     },
     "magnitude_db": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "20·log10|G(jω)|，unit=dB，shape [nw]；|G|=0 时为 \"-Inf\""
+      "description": "20·log10|G(jω)|, unit=dB, shape [nw]; \"-Inf\" when |G|=0"
     },
     "phase_deg": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "相位，unit=deg，shape [nw]；按 phase 选项展开或折回；|G|=0 时为 \"NaN\""
+      "description": "phase, unit=deg, shape [nw]; unwrapped or folded back by the phase option; \"NaN\" when |G|=0"
     },
     "h": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "复响应 G(jω)，c128 [nw]"
+      "description": "complex response G(jω), c128 [nw]"
     },
     "critical_point": {
       "type": "object",
@@ -41,7 +41,7 @@
           "type": "number"
         }
       },
-      "description": "Nichols 图的临界点：相位 −180°、幅值 0 dB"
+      "description": "critical point of the Nichols chart: phase −180°, magnitude 0 dB"
     }
   }
 }

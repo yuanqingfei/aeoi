@@ -3,7 +3,7 @@
   "id": "control.lti.nyquist",
   "version": "0.5.2",
   "title": "Nyquist response and stability count",
-  "description": "计算 LTI 系统（tf/ss/zpk，SISO 或 MIMO，连续或离散）在给定频点上的 Nyquist 曲线点 G(jω) = Re + j·Im（= MATLAB nyquist 的 [re, im, w]），频点规则与求值同 control.lti.bode。SISO 时另给 Nyquist 稳定判据：开环不稳定极点数 P、闭环不稳定极点数 Z、L 对 −1 点的顺时针包围次数 N = Z − P，以及负单位反馈闭环是否稳定；虚轴（离散：单位圆）上的开环极点用缺口绕过、不计入 P。N 由一次与求根无关的辐角原理计算核对。",
+  "description": "Compute the Nyquist curve points G(jω) = Re + j·Im of an LTI system (tf/ss/zpk, SISO or MIMO, continuous-time or discrete-time) at the given frequencies (= [re, im, w] of MATLAB nyquist). The frequency-point rules and the evaluation are the same as control.lti.bode. For SISO, the Nyquist stability criterion is also returned: the number P of open-loop unstable poles, the number Z of closed-loop unstable poles, the number N = Z − P of clockwise encirclements of the point −1 by L, and whether the negative unity-feedback closed loop is stable; open-loop poles on the imaginary axis (discrete-time: the unit circle) are passed by an indentation and are not counted in P. N is checked by one argument-principle computation that does not depend on the roots.",
   "category": "analysis",
   "tags": [
     "frequency-domain",
@@ -13,29 +13,29 @@
   ],
   "applicability": {
     "preconditions": [
-      "system 为 proper",
-      "频率点为正、严格递增；离散系统 ω ≤ π/ts",
-      "稳定判据只对 SISO 开环 L、负单位反馈定义（MIMO 只给曲线点）",
-      "闭环特征根不在虚轴/单位圆上（否则曲线经过 −1 点，N 为 null）"
+      "system is proper",
+      "frequency points are positive and strictly increasing; for a discrete-time system, ω ≤ π/ts",
+      "the stability test is defined only for a SISO open-loop L with negative unity feedback (MIMO returns only the curve points)",
+      "closed-loop characteristic roots are not on the imaginary axis or the unit circle (otherwise the curve passes through the point −1 and N is null)"
     ],
     "not_for": [
-      "MIMO 广义 Nyquist 判据（det(I + L) 的包围次数，以后考虑）",
-      "正反馈或非单位反馈（先用 control.lti.feedback / series 组装 L）",
-      "带时滞的系统",
-      "自动选频（频点由调用方给出，同 bode）"
+      "the MIMO generalized Nyquist criterion (encirclements of det(I + L), considered later)",
+      "positive feedback or non-unity feedback (assemble L first with control.lti.feedback / series)",
+      "systems with time delay",
+      "automatic frequency selection (the frequencies are supplied by the caller, same as bode)"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "曲线点：与 control.lti.bode 同一流程（freq_pipeline：频点校验、tf Horner / zpk 乘积 / ss 复 LU 求值与逐点误差界、极点落在频点上的判定）。稳定判据（SISO）：L 化为实系数 tf（zpk 展开，ss 用 ss2tf，与 control.analysis.margin 相同），P = roots(den) 中严格在不稳定区的个数，Z = roots(num + den) 中严格在不稳定区的个数（与 margin 的闭环判定同一代码），根到边界的距离 ≤ 1e-8（连续 |Re r| ≤ 1e-8·max(1, |r|)，离散 ||r| − 1| ≤ 1e-8）算在边界上；N = Z − P（顺时针）。核对：沿上半个带缺口的 Nyquist 围线（连续：jω，ω 从 0 到 ∞，ω = ∞ 处取 1 + L(∞)；离散：e^{jθ}，θ 从 0 到 π；边界极点处半径 1e-3·（到其他根的最小距离）的缺口伸入不稳定区）自适应二分跟踪 arg(1 + L)，每步 |Δarg| ≤ π/8，N_num = −Δarg/π，|N_num − N| ≤ 0.25 时 winding_consistent",
+    "algorithm": "Curve points: the same procedure as control.lti.bode (freq_pipeline: frequency-point validation, tf Horner / zpk product / ss complex LU evaluation and pointwise error bounds, and the test for a pole lying on a frequency point). Stability test (SISO): L is converted to a real-coefficient tf (zpk is expanded, ss uses ss2tf, the same as control.analysis.margin), P = the number of roots(den) strictly in the unstable region, Z = the number of roots(num + den) strictly in the unstable region (the same code as the closed-loop test of margin), and a root whose distance to the boundary is ≤ 1e-8 (continuous-time |Re r| ≤ 1e-8·max(1, |r|), discrete-time ||r| − 1| ≤ 1e-8) counts as on the boundary; N = Z − P (clockwise). Check: along the upper half of the indented Nyquist contour (continuous-time: jω, ω from 0 to ∞, and at ω = ∞ take 1 + L(∞); discrete-time: e^{jθ}, θ from 0 to π; at a boundary pole an indentation of radius 1e-3·(the minimum distance to the other roots) extends into the unstable region), arg(1 + L) is tracked by adaptive bisection with |Δarg| ≤ π/8 at each step, N_num = −Δarg/π, and winding_consistent when |N_num − N| ≤ 0.25",
     "references": [
       {
         "type": "textbook",
-        "cite": "G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §6.3（Nyquist 稳定判据）"
+        "cite": "G. F. Franklin, J. D. Powell, A. Emami-Naeini, Feedback Control of Dynamic Systems, 8th ed., Pearson 2019, §6.3 (Nyquist stability criterion)"
       },
       {
         "type": "textbook",
-        "cite": "K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton 2021, §10.2（Nyquist 判据、虚轴极点的缺口）"
+        "cite": "K. J. Åström, R. M. Murray, Feedback Systems, 2nd ed., Princeton 2021, §10.2 (Nyquist criterion, indentations at imaginary-axis poles)"
       },
       {
         "type": "textbook",
@@ -45,7 +45,7 @@
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -147,37 +147,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "grid",
-        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz）",
+        "statement": "the frequency grid and units are what the caller needs (rad/s or Hz)",
         "enforced_by": "caller"
       },
       {
         "id": "loop",
-        "statement": "system 是开环 L，负单位反馈（稳定判据的前提）",
+        "statement": "system is the open-loop L, with negative unity feedback (the premise of the stability test)",
         "enforced_by": "caller"
       },
       {
         "id": "siso_count",
-        "statement": "包围次数只对 SISO 给出",
+        "statement": "the encirclement count is given only for SISO",
         "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
       },
       {
         "id": "not_critical",
-        "statement": "闭环特征根不在虚轴/单位圆上",
+        "statement": "closed-loop characteristic roots are not on the imaginary axis/unit circle",
         "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
       }
     ],

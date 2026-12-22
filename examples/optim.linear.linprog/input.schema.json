@@ -13,7 +13,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "目标系数 [n]（求最小；求最大时取负）"
+      "description": "Objective coefficients [n] (minimize; negate to maximize)"
     },
     "A": {
       "type": "array",
@@ -24,7 +24,7 @@
         }
       },
       "x-aeoi-provenance": "supplied",
-      "description": "不等式约束矩阵，每行一个约束 A·x ≤ b"
+      "description": "Inequality-constraint matrix, one constraint A·x ≤ b per row"
     },
     "b": {
       "type": "array",
@@ -32,7 +32,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "不等式右端"
+      "description": "Inequality right-hand side"
     },
     "Aeq": {
       "type": "array",
@@ -43,7 +43,7 @@
         }
       },
       "x-aeoi-provenance": "supplied",
-      "description": "等式约束矩阵"
+      "description": "Equality-constraint matrix"
     },
     "beq": {
       "type": "array",
@@ -51,7 +51,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "等式右端"
+      "description": "Equality right-hand side"
     },
     "lb": {
       "type": "array",
@@ -69,7 +69,7 @@
         ]
       },
       "x-aeoi-provenance": "supplied",
-      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB，scipy 缺省是 0）"
+      "description": "Lower bounds [n]; write \"-Inf\" for unbounded. Default is all unbounded below (same as MATLAB; scipy's default is 0)"
     },
     "ub": {
       "type": "array",
@@ -87,7 +87,7 @@
         ]
       },
       "x-aeoi-provenance": "supplied",
-      "description": "上界 [n]，无界写 \"Inf\""
+      "description": "Upper bounds [n]; write \"Inf\" for unbounded"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

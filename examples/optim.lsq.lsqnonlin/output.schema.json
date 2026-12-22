@@ -19,11 +19,11 @@
   "properties": {
     "x": {
       "type": "array",
-      "description": "极小点，按 unknowns 的顺序"
+      "description": "the minimizer, in the order of unknowns"
     },
     "solution": {
       "type": "object",
-      "description": "未知量名 → 值"
+      "description": "Unknown name → value"
     },
     "residual": {
       "type": "array",
@@ -41,18 +41,18 @@
     },
     "damping": {
       "type": "number",
-      "description": "最后一次接受步的 λ"
+      "description": "λ of the last accepted step"
     },
     "jacobian": {
       "const": "automatic_differentiation"
     },
     "x0_effective": {
       "type": "array",
-      "description": "实际使用的初值（x0 投影到 [lb, ub] 之后；没有越界时与 x0 相同）"
+      "description": "initial value actually used (after x0 is projected into [lb, ub]; the same as x0 when nothing was out of bounds)"
     },
     "bounds_used": {
       "type": "object",
-      "description": "实际使用的 lb、ub（缺省为 ±Inf；无界为字符串 \"-Inf\" / \"Inf\"）"
+      "description": "lb and ub actually used (the default is ±Inf; an unbounded entry is the string \"-Inf\" / \"Inf\")"
     },
     "active_bounds": {
       "type": "object",
@@ -82,7 +82,7 @@
           }
         }
       },
-      "description": "0-based 活动集：在有限下界 / 上界上的变量、以及 lb = ub 的固定变量（固定变量只列在 fixed）"
+      "description": "0-based active set: variables on a finite lower bound / upper bound, and fixed variables with lb = ub (fixed variables are listed only in fixed)"
     },
     "lambda": {
       "type": "object",
@@ -105,7 +105,7 @@
           }
         }
       },
-      "description": "边界乘子（MATLAB 约定，非负）：g = Jᵀr = lambda.lower − lambda.upper；固定变量按 g 的符号拆到一侧"
+      "description": "bound multipliers (MATLAB convention, nonnegative): g = Jᵀr = lambda.lower − lambda.upper; a fixed variable is assigned to one side by the sign of g"
     }
   }
 }

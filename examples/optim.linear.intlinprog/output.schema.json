@@ -19,33 +19,33 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "最优或当前最好整数可行解 [n]，f64；intcon 中的分量都在 integer_tolerance 内接近整数"
+      "description": "optimal or current best integer-feasible solution [n], f64; every component in intcon is within integer_tolerance of an integer"
     },
     "fval": {
       "type": "number",
-      "description": "fᵀx（当前最好整数可行解的目标值；optimal=false 时不是已证明的最小值）"
+      "description": "fᵀx (objective of the current best integer-feasible solution; not a proven minimum when optimal=false)"
     },
     "relative_gap": {
       "type": "number",
-      "description": "(U−L)/(|U|+1)；U = fval，L = 分支定界的 LP 下界"
+      "description": "(U−L)/(|U|+1); U = fval, L = the LP lower bound from branch and bound"
     },
     "absolute_gap": {
       "type": "number",
-      "description": "U−L（≥ 0）"
+      "description": "U−L(≥ 0)"
     },
     "optimal": {
       "type": "boolean",
-      "description": "true 表示树已穷尽或相对间隙 ≤ relative_gap_tolerance；false 表示达到节点 / 时间上限"
+      "description": "true means the tree is exhausted or the relative gap ≤ relative_gap_tolerance; false means a node / time limit was reached"
     },
     "nodes": {
       "type": "integer",
       "minimum": 0,
-      "description": "已求解的 LP 节点数（含根；上限 max_nodes）"
+      "description": "number of LP nodes solved (including the root; limit max_nodes)"
     },
     "lp_iterations": {
       "type": "integer",
       "minimum": 0,
-      "description": "所有成功的 LP 松弛的单纯形迭代之和（不可行节点的迭代数未由单纯形内核报告）"
+      "description": "sum of simplex iterations over all successful LP relaxations (iteration counts of infeasible nodes are not reported by the simplex kernel)"
     },
     "bounds_used": {
       "type": "object",
@@ -90,7 +90,7 @@
               }
             }
           },
-          "description": "实际使用的下界 [n]（回显；无界为 \"-Inf\"）"
+          "description": "lower bounds actually used [n] (echo; unbounded is \"-Inf\")"
         },
         "ub": {
           "type": "object",
@@ -127,7 +127,7 @@
               }
             }
           },
-          "description": "实际使用的上界 [n]（回显；无界为 \"Inf\"）"
+          "description": "upper bounds actually used [n] (echo; unbounded is \"Inf\")"
         }
       }
     },
@@ -137,20 +137,20 @@
         "type": "integer",
         "minimum": 1
       },
-      "description": "整数变量下标（1-based，回显）"
+      "description": "integer-variable indices (1-based, echo)"
     },
     "integer_tolerance": {
       "type": "number",
-      "description": "生效的整数容差（回显）"
+      "description": "integer tolerance in effect (echo)"
     },
     "relative_gap_tolerance": {
       "type": "number",
-      "description": "生效的相对间隙容差（回显）"
+      "description": "relative-gap tolerance in effect (echo)"
     },
     "max_nodes": {
       "type": "integer",
       "minimum": 1,
-      "description": "生效的节点上限（回显）"
+      "description": "node limit in effect (echo)"
     }
   }
 }

@@ -21,11 +21,11 @@
   "properties": {
     "open_loop": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "L = sensor·plant·controller。margin、穿越频率作用在它上面"
+      "description": "L = sensor·plant·controller. margin and crossover frequencies apply to it"
     },
     "closed_loop": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "T = plant·controller/(1+L)，r→y。stepinfo/step 作用在它上面"
+      "description": "T = plant·controller/(1+L), r→y. stepinfo/step apply to it"
     },
     "sensitivity": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
@@ -33,22 +33,22 @@
     },
     "roles": {
       "type": "object",
-      "description": "每个返回系统的角色说明（open_loop/closed_loop/sensitivity → 文字定义）"
+      "description": "role description of each returned system (open_loop/closed_loop/sensitivity → text definition)"
     },
     "closed_loop_poles": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128 向量，T 的极点，按实部升序、虚部降序"
+      "description": "c128 vector, poles of T, increasing real part and decreasing imaginary part"
     },
     "closed_loop_stable": {
       "type": "boolean",
-      "description": "连续：T 的极点全部 Re < 0；离散：|p| < 1"
+      "description": "continuous-time: all poles of T have Re < 0; discrete-time: |p| < 1"
     },
     "margins": {
       "type": [
         "object",
         "null"
       ],
-      "description": "control.analysis.margin(L) 的 result；L 不 proper 时为 null"
+      "description": "the result of control.analysis.margin(L); null when L is not proper"
     },
     "gain_crossover_rad_s": {
       "oneOf": [
@@ -57,7 +57,7 @@
         },
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-          "description": "unit=rad/s：|L(jω)| = 1 的开环穿越频率（margin 选中的那个）；没有穿越为 \"NaN\""
+          "description": "unit=rad/s: the open-loop crossover frequency where |L(jω)| = 1 (the one selected by margin); \"NaN\" when there is no crossover"
         }
       ]
     },
@@ -68,7 +68,7 @@
         },
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-          "description": "unit=Hz：同一个穿越频率 / (2π)"
+          "description": "unit=Hz: the same crossover frequency / (2π)"
         }
       ]
     },
@@ -79,7 +79,7 @@
         },
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-          "description": "unit=rad/s：闭环 |T| 比 |T(0)| 低 |bandwidth_drop_db| dB 的第一个频率；T(0) = 0 或无穷时为 null，全频段不降为 \"Inf\""
+          "description": "unit=rad/s: the first frequency where the closed-loop |T| is |bandwidth_drop_db| dB below |T(0)|; null when T(0) = 0 or infinite, and \"Inf\" when it does not drop over the whole frequency range"
         }
       ]
     },
@@ -90,24 +90,24 @@
         },
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-          "description": "unit=Hz：同一个闭环带宽 / (2π)"
+          "description": "unit=Hz: the same closed-loop bandwidth / (2π)"
         }
       ]
     },
     "bandwidth_definition": {
       "type": "object",
-      "description": "drop_db、reference（dc_gain）、method（even_polynomial_roots 或 grid_bisection）"
+      "description": "drop_db, reference (dc_gain), method (even_polynomial_roots or grid_bisection)"
     },
     "step_metrics": {
       "type": [
         "object",
         "null"
       ],
-      "description": "给出 time 时为 control.lti.stepinfo(T, time) 的 result，否则为 null"
+      "description": "the result of control.lti.stepinfo(T, time) when time is given, otherwise null"
     },
     "composition": {
       "type": "object",
-      "description": "operation = loopsens，operands[]（role 与 sha256），controller_implicit、sensor_implicit、topology、lineage"
+      "description": "operation = loopsens, operands[] (role and sha256), controller_implicit, sensor_implicit, topology, lineage"
     }
   }
 }

@@ -1877,22 +1877,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "real",
-        "statement": "输入为实数",
+        "statement": "the input is real",
         "enforced_by": "error:E.VALIDATION.DTYPE"
       },
       {
         "id": "periodic_extension",
-        "statement": "FFT 法把 N 点记录当作一个周期：两端不连续时包络与瞬时频率在边缘失真",
+        "statement": "the FFT method treats the N-point record as one period: when the two ends are discontinuous, the envelope and instantaneous frequency distort at the edges",
         "enforced_by": "caller"
       },
       {
         "id": "uniform_sampling",
-        "statement": "x 是均匀采样序列",
+        "statement": "x is a uniformly sampled sequence",
         "enforced_by": "caller"
       }
     ],

@@ -10,7 +10,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "被分析的 LTI 系统：tf（num/den 按降幂）、ss（A/B/C/D 稠密矩阵，row-major）或 zpk；ts=0 连续，ts>0 为离散采样周期（s）。上一个工具返回了 result.system 时，把那个 JSON 对象原样放在这里，不要手抄或改写系数（spec K-6）"
+      "description": "LTI system being analyzed: tf (num/den in descending powers), ss (A/B/C/D dense matrices, row-major), or zpk; ts=0 is continuous-time, and ts>0 is the discrete-time sampling period (s). When a previous tool returned result.system, place that JSON object here unchanged; do not copy or rewrite the coefficients by hand (spec K-6)."
     },
     "frequency": {
       "oneOf": [
@@ -34,7 +34,7 @@
               },
               "minItems": 1,
               "maxItems": 100000,
-              "description": "必须严格递增"
+              "description": "must be strictly increasing"
             },
             "unit": {
               "enum": [
@@ -80,7 +80,7 @@
           }
         }
       ],
-      "description": "频率网格：explicit（values 严格递增）或 logspace（min..max 共 n 点，对数均匀）；unit 为 rad/s 或 Hz，必须与用户给出的单位一致（ω = 2π·f）"
+      "description": "frequency grid: explicit (values strictly increasing) or logspace (min..max, n points in all, logarithmically uniform); unit is rad/s or Hz and must agree with the unit given by the user (ω = 2π·f)"
     },
     "phase": {
       "type": "object",
@@ -93,10 +93,10 @@
         "branch_center_deg": {
           "type": "number",
           "default": 0,
-          "description": "首个频点相位落在 (c-180, c+180] 内；unwrap=false 时每个点都落在该区间"
+          "description": "the phase of the first frequency point lies in (c-180, c+180]; when unwrap=false every point lies in that interval"
         }
       },
-      "description": "相位展开与分支选择（可省略）"
+      "description": "phase unwrapping and branch selection (may be omitted)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

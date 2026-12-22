@@ -460,7 +460,7 @@
         "dose",
         "response"
       ],
-      "description": "原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"
+      "description": "Units of the original numeric values, 1 means dimensionless, unknown means unknown. State-space models are listed per channel."
     }
   }
 }

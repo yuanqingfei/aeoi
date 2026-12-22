@@ -9,12 +9,12 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "数据：[n, p]（行是观测、列是变量）或一维 [n]（一个变量）；允许 NaN / Inf"
+      "description": "Data: [n, p] (rows are observations, columns are variables) or 1-D [n] (one variable); NaN / Inf allowed"
     },
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "x-aeoi-provenance": "user",
-      "description": "可选：第二个变量，与 x 等长的一维向量（= MATLAB cov(x, y)）"
+      "description": "Optional: a second variable, a 1-D vector of the same length as x (= MATLAB cov(x, y))"
     },
     "kind": {
       "enum": [
@@ -23,7 +23,7 @@
       ],
       "default": "covariance",
       "x-aeoi-provenance": "convention",
-      "description": "covariance（缺省）或 correlation（corrcoef）"
+      "description": "covariance (default) or correlation (corrcoef)"
     },
     "normalization": {
       "enum": [
@@ -32,7 +32,7 @@
       ],
       "default": "sample",
       "x-aeoi-provenance": "convention",
-      "description": "sample（除以 n−1，缺省）或 population（除以 n）"
+      "description": "sample (divide by n−1, default) or population (divide by n)"
     },
     "nanflag": {
       "enum": [
@@ -41,14 +41,14 @@
       ],
       "default": "includenan",
       "x-aeoi-provenance": "convention",
-      "description": "includenan（缺省）或 omitrows（删去含 NaN 的行）"
+      "description": "includenan (default) or omitrows (drop rows that contain NaN)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 或 [n, p]（行是观测）",
+    "x: [n] or [n, p] (rows are observations)",
     "y: [n]"
   ]
 }

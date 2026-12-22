@@ -19,7 +19,7 @@
           "type": "null"
         }
       ],
-      "description": "向量输入时的导数 [n]；矩阵输入时为 null"
+      "description": "Derivative [n] for a vector input; null for a matrix input"
     },
     "gx": {
       "oneOf": [
@@ -30,7 +30,7 @@
           "type": "null"
         }
       ],
-      "description": "矩阵输入时沿第二个下标（x）的偏导数 [m, n]（= MATLAB FX）；向量输入时为 null"
+      "description": "Partial derivative [m, n] along the second index (x) for a matrix input (= MATLAB FX); null for a vector input"
     },
     "gy": {
       "oneOf": [
@@ -41,11 +41,11 @@
           "type": "null"
         }
       ],
-      "description": "矩阵输入时沿第一个下标（y）的偏导数 [m, n]（= MATLAB FY）；向量输入时为 null"
+      "description": "Partial derivative [m, n] along the first index (y) for a matrix input (= MATLAB FY); null for a vector input"
     },
     "spacing": {
       "type": "object",
-      "description": "回显每个方向用的采样位置：\"x\" / \"y\"（坐标）或 {dx} / {dy}"
+      "description": "Echo of the sampling location used in each direction: \"x\" / \"y\" (coordinates) or {dx} / {dy}"
     },
     "formula": {
       "const": "matlab_central"

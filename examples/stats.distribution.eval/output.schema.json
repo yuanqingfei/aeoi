@@ -24,7 +24,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "与输入同形状；inv 在 p = 0、1 处给支撑集端点（可为 ±Inf）；输入 NaN 给 NaN"
+      "description": "Same shape as the input; at p = 0 and p = 1, inv returns an endpoint of the support (which may be ±Inf); NaN in gives NaN"
     },
     "distribution": {
       "enum": [
@@ -41,7 +41,7 @@
     },
     "parameters": {
       "type": "object",
-      "description": "回显，含缺省值"
+      "description": "Echo, including default values"
     },
     "function": {
       "enum": [

@@ -9,7 +9,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "转换后的系统；ts 与输入相同"
+      "description": "the converted system; ts is the same as the input"
     },
     "realization": {
       "enum": [
@@ -21,14 +21,14 @@
         "polynomial_roots",
         "invariant_zeros_eigenvalues_markov_gain"
       ],
-      "description": "所用转换/实现约定"
+      "description": "conversion/realization convention used"
     },
     "minimal": {
       "type": [
         "boolean",
         "null"
       ],
-      "description": "v0.3 不判定最小性时为 null"
+      "description": "null when v0.3 does not decide minimality"
     }
   }
 }

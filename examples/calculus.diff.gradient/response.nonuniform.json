@@ -64,22 +64,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "spacing",
-        "statement": "每个方向的采样位置（坐标或步长）由调用方显式给出",
+        "statement": "sample locations in each direction (coordinates or spacing) are given explicitly by the caller",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "monotone",
-        "statement": "坐标严格单调",
+        "statement": "coordinates are strictly monotonic",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "sampling",
-        "statement": "数据采样足以描述背后的函数（差商对数据精确到舍入，对真实导数的截断误差算子无法估计）",
+        "statement": "the sampling suffices to describe the underlying function (divided differences are exact for the data up to rounding; the operator cannot estimate the truncation error relative to the true derivative)",
         "enforced_by": "caller"
       }
     ],

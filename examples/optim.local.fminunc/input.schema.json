@@ -18,13 +18,13 @@
       "minItems": 1,
       "maxItems": 200,
       "uniqueItems": true,
-      "description": "未知量的名字"
+      "description": "Names of the unknowns"
     },
     "objective": {
       "type": "string",
       "minLength": 1,
       "maxLength": 10000,
-      "description": "目标函数（3.15 表达式），对未知量光滑"
+      "description": "Objective function (a 3.15 expression), smooth in the unknowns"
     },
     "params": {
       "type": "object",
@@ -35,7 +35,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "表达式里用到的具名常数"
+      "description": "Named constants used in the expression"
     },
     "x0": {
       "type": "array",
@@ -43,40 +43,40 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "初值（与 unknowns 等长）"
+      "description": "Initial value (same length as unknowns)"
     },
     "optimality_tolerance": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 1e-06,
       "x-aeoi-provenance": "convention",
-      "description": "一阶最优性容差（相对 max(1, ‖∇f(x0)‖∞)），缺省 1e-6，同 MATLAB"
+      "description": "First-order optimality tolerance (relative to max(1, ‖∇f(x0)‖∞)), default 1e-6, same as MATLAB"
     },
     "step_tolerance": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 1e-06,
       "x-aeoi-provenance": "convention",
-      "description": "步长容差（相对 1 + ‖x‖∞），缺省 1e-6，同 MATLAB"
+      "description": "Step tolerance (relative to 1 + ‖x‖∞), default 1e-6, same as MATLAB"
     },
     "max_iterations": {
       "type": "integer",
       "minimum": 1,
       "default": 400,
       "x-aeoi-provenance": "convention",
-      "description": "最大迭代次数，缺省 400，同 MATLAB"
+      "description": "Maximum number of iterations, default 400, same as MATLAB"
     },
     "max_function_evaluations": {
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "convention",
-      "description": "最大求值次数（每次同时给出 f 与梯度），缺省 100·n，同 MATLAB"
+      "description": "Maximum number of evaluations (each returns f and the gradient together), default 100·n, same as MATLAB"
     },
     "objective_limit": {
       "type": "number",
       "default": -1e+20,
       "x-aeoi-provenance": "convention",
-      "description": "目标值低于它时认为无下界并报 E.DOMAIN.UNBOUNDED，缺省 −1e20，同 MATLAB 的 ObjectiveLimit"
+      "description": "When the objective falls below this value it is treated as unbounded and E.DOMAIN.UNBOUNDED is raised, default −1e20, same as MATLAB ObjectiveLimit"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

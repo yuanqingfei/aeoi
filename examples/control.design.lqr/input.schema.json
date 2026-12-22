@@ -12,29 +12,29 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "状态矩阵 A，[n,n]"
+      "description": "state matrix A, [n,n]"
     },
     "B": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入矩阵 B，[n,m]（单输入时为列向量 [n,1]）"
+      "description": "input matrix B, [n,m] (a column vector [n,1] for a single input)"
     },
     "Q": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "状态权重 Q，[n,n]，对称半正定"
+      "description": "state weight Q, [n,n], symmetric positive semidefinite"
     },
     "R": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入权重 R，[m,m]，对称正定（标量写成 [1,1]）"
+      "description": "input weight R, [m,m], symmetric positive definite (a scalar is written as [1,1])"
     },
     "N": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "交叉权重 N，[n,m]，缺省为 0"
+      "description": "cross weight N, [n,m], default 0"
     },
     "symmetry_tolerance": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 1e-10,
-      "description": "相对容差 ‖X−Xᵀ‖_F ≤ tol·‖X‖_F；超出即 E.VALIDATION.NOT_SYMMETRIC，范围内（但非精确对称）对称化并给 W.VALIDATION.SYMMETRIZED"
+      "description": "relative tolerance ‖X−Xᵀ‖_F ≤ tol·‖X‖_F; above it, E.VALIDATION.NOT_SYMMETRIC; within the range (but not exactly symmetric), symmetrize and give W.VALIDATION.SYMMETRIZED"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -178,7 +178,7 @@
         "state",
         "input"
       ],
-      "description": "原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"
+      "description": "Units of the original numeric values, 1 means dimensionless, unknown means unknown. State-space models are listed per channel."
     }
   },
   "x-aeoi-shape-constraints": [
@@ -186,6 +186,6 @@
     "B: [n,m]",
     "Q: [n,n]",
     "R: [m,m]",
-    "N: [n,m]，缺省为 0"
+    "N: [n,m], default 0"
   ]
 }

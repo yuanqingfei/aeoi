@@ -13,7 +13,7 @@
       "type": "number"
     },
     "p": {
-      "description": "回显实际使用的 p"
+      "description": "Echo the p actually used"
     },
     "treated_as": {
       "enum": [
@@ -23,7 +23,7 @@
     },
     "relative_error_bound": {
       "type": "number",
-      "description": "相对误差估计"
+      "description": "Relative-error estimate"
     }
   }
 }

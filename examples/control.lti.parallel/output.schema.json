@@ -11,7 +11,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "互联后的系统，含 ts 与 time_unit，可直接作为下一个算子的 system"
+      "description": "the interconnected system, including ts and time_unit, may be used directly as the system of the next operator"
     },
     "realization": {
       "enum": [
@@ -19,7 +19,7 @@
         "parallel_block",
         "ss2tf_characteristic_polynomial"
       ],
-      "description": "多项式算术或块状态空间公式，见 spec I-6"
+      "description": "polynomial arithmetic or block state-space formulas, see spec I-6"
     },
     "minimal": {
       "type": [
@@ -32,7 +32,7 @@
     },
     "composition": {
       "type": "object",
-      "description": "operation、operands[]（role 与 sha256：操作数 JSON 的 JCS 哈希）、sign、implicit_unity、loop_role（open_loop = L、closed_loop = T、unspecified = 用 sys1/sys2 调用，角色由调用方负责；spec K-3）、topology、lineage（只回显，不核验）"
+      "description": "operation, operands[] (role and sha256: the JCS hash of the operand JSON), sign, implicit_unity, loop_role (open_loop = L, closed_loop = T, unspecified = called with sys1/sys2, and the caller is responsible for the roles; spec K-3), topology, lineage (echo only, not checked)"
     }
   }
 }

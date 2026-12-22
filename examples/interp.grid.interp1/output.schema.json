@@ -11,7 +11,7 @@
   "properties": {
     "yq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "插值结果：y 为 [n] 时 [q]，y 为 [k, n] 时 [k, q]；extrapolation = nan 时范围外为 NaN"
+      "description": "interpolated values: [q] when y is [n], [k, q] when y is [k, n]; NaN outside the range when extrapolation = nan"
     },
     "method": {
       "enum": [
@@ -34,7 +34,7 @@
     },
     "out_of_range_count": {
       "type": "integer",
-      "description": "落在 [x_0, x_{n−1}] 之外的查询点个数"
+      "description": "number of query points lying outside [x_0, x_{n−1}]"
     }
   }
 }

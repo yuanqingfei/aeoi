@@ -86,22 +86,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "nonzero",
-        "statement": "p 不是零多项式",
+        "statement": "p is not the zero polynomial",
         "enforced_by": "error:E.DOMAIN.ZERO_POLYNOMIAL"
       },
       {
         "id": "coefficients_exact",
-        "statement": "根与半径针对给定的 f64 系数；系数本身的误差另经根的条件数放大",
+        "statement": "the roots and radii are for the given f64 coefficients; error in the coefficients themselves is further amplified by the condition numbers of the roots",
         "enforced_by": "caller"
       },
       {
         "id": "clusters",
-        "statement": "簇内各根的位置不能单独确定",
+        "statement": "positions of roots inside a cluster cannot be determined individually",
         "enforced_by": "warning:W.ACCURACY.CLUSTERED_ROOTS"
       }
     ],

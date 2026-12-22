@@ -9,7 +9,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "开环 SISO 系统 L(s) = 控制器·对象（·传感器），按单位负反馈解释；tf/ss/zpk，ts>0 为离散。不要传闭环 T（control_lti_feedback 的结果）；有对象和控制器时可直接用 control_analysis_loopsens，或把 control_lti_series(controller, plant) 返回的 result.system 原样放在这里"
+      "description": "open-loop SISO system L(s) = controller·plant (·sensor), interpreted under negative unity feedback; tf/ss/zpk, and ts>0 means discrete-time. Do not pass the closed-loop T (the result of control_lti_feedback). When a plant and a controller are available, call control_analysis_loopsens directly, or place the result.system returned by control_lti_series(controller, plant) here unchanged"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

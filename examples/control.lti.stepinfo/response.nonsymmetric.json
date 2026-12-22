@@ -111,32 +111,32 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "grid_definition",
-        "statement": "时间指标是网格点，不插值；量化误差 ≤ dt",
+        "statement": "time metrics are grid points, with no interpolation; quantization error ≤ dt",
         "enforced_by": "validation"
       },
       {
         "id": "thresholds",
-        "statement": "阈值用请求里的值；省略则是规范默认 10–90% 与 2%",
+        "statement": "thresholds use the values in the request; if omitted, the spec defaults are 10–90% and 2%",
         "enforced_by": "validation"
       },
       {
         "id": "steady",
-        "statement": "稳态取 DC 增益，不取最后采样",
+        "statement": "steady state uses the DC gain, not the last sample",
         "enforced_by": "validation"
       }
     ],

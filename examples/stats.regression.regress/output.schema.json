@@ -22,43 +22,43 @@
   "properties": {
     "b": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数 [p]，顺序同 X 的列"
+      "description": "Coefficients [p], in the same order as the columns of X"
     },
     "bint": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数的 100(1−α)% 置信区间 [p, 2]"
+      "description": "100(1−α)% confidence intervals of the coefficients [p, 2]"
     },
     "r": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "残差 [n]，跳过的行为 NaN"
+      "description": "Residuals [n]; a skipped row is NaN"
     },
     "rint": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "留一残差区间 [n, 2]（MATLAB regress 的 rint）"
+      "description": "Leave-one-out residual intervals [n, 2] (rint of MATLAB regress)"
     },
     "stats": {
       "type": "object",
-      "description": "r_squared、f_statistic、f_p_value、error_variance（p = 1 时 F 与 p 值为 NaN）"
+      "description": "r_squared, f_statistic, f_p_value, error_variance (F and the p-value are NaN when p = 1)"
     },
     "stats_vector": {
       "type": "array",
-      "description": "MATLAB 的 stats：[R², F, p, σ̂²]"
+      "description": "stats of MATLAB: [R², F, p, σ̂²]"
     },
     "std_errors": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数标准误 [p]"
+      "description": "Coefficient standard errors [p]"
     },
     "t": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "t 值 b/se [p]"
+      "description": "t values b/se [p]"
     },
     "p_values": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "双侧 p 值 [p]"
+      "description": "Two-sided p-values [p]"
     },
     "dof": {
       "type": "integer",
-      "description": "残差自由度 ν = 有效行数 − p"
+      "description": "Residual degrees of freedom ν = number of usable rows − p"
     },
     "rows_used": {
       "type": "integer"
@@ -75,11 +75,11 @@
     },
     "has_constant": {
       "type": "boolean",
-      "description": "X 是否有常数列（或能组合出常数）"
+      "description": "Whether X has a constant column (or columns that can combine into a constant)"
     },
     "outliers": {
       "type": "array",
-      "description": "rint 不含 0 的观测下标（从 0 起算）"
+      "description": "Indices of observations whose rint does not contain 0 (0-based)"
     }
   }
 }

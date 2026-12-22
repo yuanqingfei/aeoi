@@ -13,11 +13,11 @@
   "properties": {
     "x": {
       "type": "array",
-      "description": "解，按 unknowns 的顺序"
+      "description": "Solution, in the order of unknowns"
     },
     "solution": {
       "type": "object",
-      "description": "未知量名 → 值"
+      "description": "Unknown name → value"
     },
     "residual": {
       "type": "array",

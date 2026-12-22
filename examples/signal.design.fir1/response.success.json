@@ -68,22 +68,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "digital",
-        "statement": "只设计数字 FIR；截止频率低于 Nyquist",
+        "statement": "designs digital FIR only; cutoff frequency below Nyquist",
         "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
       },
       {
         "id": "type_i",
-        "statement": "奇数阶高通/带阻会把阶数加 1（MATLAB fir1 已写明的规则）",
+        "statement": "an odd order for highpass/bandstop increments the order by 1 (the rule MATLAB fir1 states)",
         "enforced_by": "warning:W.VALIDATION.ORDER_INCREMENTED"
       },
       {
         "id": "scale_nonzero",
-        "statement": "scale = true 时代表频率处 |H| ≠ 0",
+        "statement": "when scale = true, |H| ≠ 0 at the representative frequency",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       }
     ],

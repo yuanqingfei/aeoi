@@ -14,43 +14,43 @@
       ],
       "default": "parallel",
       "x-aeoi-provenance": "convention",
-      "description": "parallel（默认）：C=Kp+Ki/s+Kd·s/(Tf·s+1)。standard：C=Kp·(1+1/(Ti·s)+Td·s/(Tf·s+1))。这是定义默认值"
+      "description": "parallel (default): C=Kp+Ki/s+Kd·s/(Tf·s+1). standard: C=Kp·(1+1/(Ti·s)+Td·s/(Tf·s+1)). This is a definition default"
     },
     "Kp": {
       "type": "number",
       "x-aeoi-provenance": "supplied",
-      "description": "比例增益。设计参数，没有默认值；由调用方给定，不需要在用户原话里逐字出现，但不得在用户和题目都没给时擅自假设"
+      "description": "Proportional gain. A design parameter, with no default; supplied by the caller. It need not appear verbatim in the user's words, but must not be assumed when neither the user nor the problem gives it"
     },
     "Ki": {
       "type": "number",
       "default": 0,
       "x-aeoi-provenance": "convention",
-      "description": "只用于 form=parallel：积分增益，默认 0（该项不出现）。standard 形式不要出现 Ki"
+      "description": "Only for form=parallel: integral gain, default 0 (that term is absent). The standard form must not include Ki"
     },
     "Kd": {
       "type": "number",
       "default": 0,
       "x-aeoi-provenance": "convention",
-      "description": "只用于 form=parallel：微分增益，默认 0。Tf=0 且 Kd≠0 时结果 improper。standard 形式不要出现 Kd"
+      "description": "Only for form=parallel: derivative gain, default 0. The result is improper when Tf=0 and Kd≠0. The standard form must not include Kd"
     },
     "Ti": {
       "type": "number",
       "x-aeoi-provenance": "supplied",
-      "description": "只用于 form=standard：积分时间（秒），必须 > 0。没有积分就省略 Ti，不要写 Ti=0；parallel 形式不要出现 Ti"
+      "description": "Only for form=standard: integral time (seconds), must be > 0. If there is no integral, omit Ti; do not write Ti=0. The parallel form must not include Ti"
     },
     "Td": {
       "type": "number",
       "minimum": 0,
       "default": 0,
       "x-aeoi-provenance": "convention",
-      "description": "只用于 form=standard：微分时间（秒），默认 0。parallel 形式不要出现 Td"
+      "description": "Only for form=standard: derivative time (seconds), default 0. The parallel form must not include Td"
     },
     "Tf": {
       "type": "number",
       "minimum": 0,
       "default": 0,
       "x-aeoi-provenance": "convention",
-      "description": "微分滤波时间常数（秒），默认 0（不加滤波）。有微分项时 Tf=0 得到理想微分"
+      "description": "Derivative-filter time constant (seconds), default 0 (no filtering). When a derivative term is present, Tf=0 gives ideal differentiation"
     },
     "output_kind": {
       "enum": [
@@ -58,7 +58,7 @@
         "ss"
       ],
       "default": "tf",
-      "description": "tf（默认）或 ss。improper 时 ss 会报错"
+      "description": "tf (default) or ss. ss reports an error when improper"
     },
     "lineage": {
       "type": "array",
@@ -66,7 +66,7 @@
         "type": "string"
       },
       "maxItems": 8,
-      "description": "可选。上游 receipt 指纹，只回显"
+      "description": "Optional. Upstream receipt fingerprint, echo only"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

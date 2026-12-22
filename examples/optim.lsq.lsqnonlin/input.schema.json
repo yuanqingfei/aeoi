@@ -18,7 +18,7 @@
       "minItems": 1,
       "maxItems": 200,
       "uniqueItems": true,
-      "description": "未知量名列表"
+      "description": "List of unknown names"
     },
     "residuals": {
       "type": "array",
@@ -26,11 +26,11 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 10000,
-        "description": "AEOI 表达式（3.15）：+ − * / ^、括号、数字、已声明的名字、t、常数 pi，以及固定函数表"
+        "description": "AEOI expression (3.15): + − * / ^, parentheses, numbers, declared names, t, the constant pi, and a fixed function table"
       },
       "minItems": 1,
       "maxItems": 400,
-      "description": "残差 r_i 的表达式，个数可以多于或少于未知量个数"
+      "description": "expressions for the residuals r_i; there may be more of them than unknowns, or fewer"
     },
     "params": {
       "type": "object",
@@ -41,7 +41,7 @@
         "type": "number"
       },
       "x-aeoi-provenance": "supplied",
-      "description": "参数名 → 数值"
+      "description": "Parameter name → value"
     },
     "x0": {
       "type": "array",
@@ -51,7 +51,7 @@
       "minItems": 1,
       "maxItems": 200,
       "x-aeoi-provenance": "supplied",
-      "description": "初值，按 unknowns 的顺序（由用户给出；不同初值可能收敛到不同的驻点）；必须在 [lb, ub] 内"
+      "description": "initial value, in the order of unknowns (supplied by the user; different initial values may converge to different stationary points); must lie in [lb, ub]"
     },
     "lb": {
       "type": "array",
@@ -69,7 +69,7 @@
         ]
       },
       "x-aeoi-provenance": "supplied",
-      "description": "下界 [n]，无界写 \"-Inf\"；缺省全部无下界（同 MATLAB）"
+      "description": "lower bounds [n], write \"-Inf\" when unbounded; the default is all unbounded below (same as MATLAB)"
     },
     "ub": {
       "type": "array",
@@ -87,7 +87,7 @@
         ]
       },
       "x-aeoi-provenance": "supplied",
-      "description": "上界 [n]，无界写 \"Inf\""
+      "description": "Upper bounds [n]; write \"Inf\" for unbounded"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

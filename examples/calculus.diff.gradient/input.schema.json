@@ -9,35 +9,35 @@
   "properties": {
     "f": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "数据：向量 [n]，或矩阵 [m, n]（row-major；MATLAB 是 column-major，先转置再展平）。有限实数"
+      "description": "Data: a vector [n], or a matrix [m, n] (row-major; MATLAB is column-major, transpose then flatten). Finite reals"
     },
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "x-aeoi-provenance": "user",
-      "description": "沿第二个下标（向量时就是唯一方向）每个点的坐标 [n]，严格单调；与 dx 二选一"
+      "description": "Coordinates [n] of each point along the second index (the only direction for a vector), strictly monotonic; exactly one of this and dx"
     },
     "dx": {
       "type": "number",
       "x-aeoi-provenance": "user",
-      "description": "沿第二个下标的等间距步长（非零），带单位意义，不要猜 1；与 x 二选一"
+      "description": "Uniform spacing along the second index (nonzero); it has units, do not guess 1; exactly one of this and x"
     },
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "x-aeoi-provenance": "user",
-      "description": "矩阵时沿第一个下标每个点的坐标 [m]；与 dy 二选一；向量时不得给出"
+      "description": "For a matrix, coordinates [m] of each point along the first index; exactly one of this and dy; must not be given for a vector"
     },
     "dy": {
       "type": "number",
       "x-aeoi-provenance": "user",
-      "description": "矩阵时沿第一个下标的步长；与 y 二选一；向量时不得给出"
+      "description": "For a matrix, the spacing along the first index; exactly one of this and y; must not be given for a vector"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "f: [n] 或 [m, n]",
-    "x: [n]（n 为 f 的最后一维）",
+    "f: [n] or [m, n]",
+    "x: [n] (n is the last dimension of f)",
     "y: [m]"
   ]
 }

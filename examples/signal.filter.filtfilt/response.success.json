@@ -158,27 +158,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "length",
-        "statement": "信号长于延拓长度",
+        "statement": "the signal is longer than the extension length",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "steady_state",
-        "statement": "滤波器在 z = 1 有稳态（Σa ≠ 0）",
+        "statement": "the filter has a steady state at z = 1 (Σa ≠ 0)",
         "enforced_by": "error:E.DOMAIN.NO_STEADY_STATE"
       },
       {
         "id": "stable",
-        "statement": "滤波器稳定（极点在单位圆内）",
+        "statement": "the filter is stable (poles inside the unit circle)",
         "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
       },
       {
         "id": "edges",
-        "statement": "两端的输出取决于延拓方式（MATLAB 的奇对称延拓）",
+        "statement": "the output at both ends depends on the extension method (MATLAB odd-symmetric extension)",
         "enforced_by": "caller"
       }
     ],

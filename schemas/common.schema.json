@@ -9,7 +9,7 @@
     },
     "Unit": {
       "type": "string", "pattern": "^[\\x21-\\x7e]+$",
-      "description": "UCUM case-sensitive code（c/s），如 s, rad/s, Hz, deg, rad, 1, %, N.m；dB 为本规范登记的扩展单位，表示 20·log10(幅值比)"
+      "description": "UCUM case-sensitive code (c/s), for example s, rad/s, Hz, deg, rad, 1, %, N.m; dB is an extension registered by this spec and means 20·log10(amplitude ratio)"
     },
     "Sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
     "DType": { "enum": ["f64", "c128", "i64", "bool"] },
@@ -24,7 +24,7 @@
     },
     "DenseMatrix": {
       "type": "object", "additionalProperties": false, "required": ["dtype", "shape", "data"],
-      "description": "内联 JSON 稠密数组。data 为按 row-major (C order) 展平的一维数组；MATLAB 是 column-major，生成时必须先转置再展平。data 长度必须等于 shape 各维乘积（语义校验）",
+      "description": "Inline JSON dense array. data is a 1-D array flattened in row-major (C order); MATLAB is column-major, so transpose before flattening. data length must equal the product of the shape dimensions (checked semantically)",
       "properties": {
         "dtype": { "$ref": "#/$defs/DType" },
         "shape": { "$ref": "#/$defs/Shape" },
@@ -37,7 +37,7 @@
     },
     "DenseMatrixB64": {
       "type": "object", "additionalProperties": false, "required": ["dtype", "shape", "order", "byte_order", "data_b64", "sha256"],
-      "description": "二进制内联：data_b64 = base64(RFC 4648, 标准字母表, 带 padding) 的原始缓冲区。f64/i64 为 8 字节小端，c128 为 re,im 交错的 2×f64，bool 为 1 字节 0/1。sha256 针对解码后的原始缓冲区，同时用作编码无关的内容摘要",
+      "description": "Binary inline: data_b64 = base64 (RFC 4648, standard alphabet, with padding) of the raw buffer. f64/i64 are 8-byte little-endian, c128 is interleaved re,im as 2×f64, bool is one byte 0/1. sha256 covers the decoded raw buffer and is also the encoding-independent content digest",
       "properties": {
         "dtype": { "$ref": "#/$defs/DType" },
         "shape": { "$ref": "#/$defs/Shape" },
@@ -50,7 +50,7 @@
     },
     "MatrixRef": {
       "type": "object", "additionalProperties": false, "required": ["dtype", "shape", "order", "byte_order", "encoding", "uri", "sha256", "byte_length"],
-      "description": "外部引用：uri 指向与 DenseMatrixB64 相同布局的原始缓冲区。v0.2 服务端只解析 data root 之下的 file:// URI；其他 scheme 返回 E.VALIDATION.REF_UNSUPPORTED",
+      "description": "External reference: uri points at a raw buffer with the same layout as DenseMatrixB64. The v0.2 server resolves only file:// URIs under the data root; any other scheme returns E.VALIDATION.REF_UNSUPPORTED",
       "properties": {
         "dtype": { "$ref": "#/$defs/DType" },
         "shape": { "$ref": "#/$defs/Shape" },
@@ -65,7 +65,7 @@
     },
     "SparseMatrix": {
       "type": "object", "additionalProperties": false, "required": ["dtype", "shape", "format", "indptr", "indices", "data"],
-      "description": "压缩稀疏矩阵（0 基索引）。csr: indptr 长度 m+1，indices 为列号；csc: indptr 长度 n+1，indices 为行号。每段内索引必须严格递增；duplicates=sum 时允许相等（非递减）并在使用时求和",
+      "description": "Compressed sparse matrix (0-based indices). csr: indptr length m+1, indices are column indices; csc: indptr length n+1, indices are row indices. Indices in each segment must be strictly increasing; duplicates=sum allows equals (non-decreasing) and sums them on use",
       "properties": {
         "dtype": { "enum": ["f64", "c128", "i64", "bool"] },
         "shape": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
@@ -81,7 +81,7 @@
       }
     },
     "Matrix": {
-      "description": "任一数组编码。各分支以必填字段区分：data（内联 JSON）、data_b64（二进制）、uri（引用）、format（稀疏）",
+      "description": "Any array encoding. Branches are distinguished by required fields: data (inline JSON), data_b64 (binary), uri (reference), format (sparse)",
       "oneOf": [
         { "$ref": "#/$defs/DenseMatrix" },
         { "$ref": "#/$defs/DenseMatrixB64" },
@@ -98,7 +98,7 @@
     },
     "Polynomial": {
       "type": "array", "items": { "type": "number" }, "minItems": 1,
-      "description": "实系数，按 s（或 z）降幂排列。前导零会被去除并给出 W.VALIDATION.LEADING_ZEROS_STRIPPED"
+      "description": "Real coefficients in descending powers of s (or z). Leading zeros are stripped and W.VALIDATION.LEADING_ZEROS_STRIPPED is issued"
     },
     "LtiSystem": {
       "oneOf": [
@@ -108,7 +108,7 @@
             "kind": { "const": "tf" },
             "num": { "oneOf": [{ "$ref": "#/$defs/Polynomial" }, { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Polynomial" } } }] },
             "den": { "oneOf": [{ "$ref": "#/$defs/Polynomial" }, { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/Polynomial" } } }] },
-            "ts": { "type": "number", "minimum": 0, "description": "0 = 连续时间；>0 = 离散采样周期" },
+            "ts": { "type": "number", "minimum": 0, "description": "0 = continuous time; >0 = discrete sampling period" },
             "time_unit": { "const": "s", "default": "s" }
           }
         },
@@ -129,7 +129,7 @@
           "type": "object", "additionalProperties": false, "required": ["kind", "z", "p", "k", "ts"],
           "properties": {
             "kind": { "const": "zpk" },
-            "z": { "type": "array", "items": { "$ref": "#/$defs/Complex" }, "description": "复数必须共轭成对出现（相对容差 1e-12）" },
+            "z": { "type": "array", "items": { "$ref": "#/$defs/Complex" }, "description": "Complex values must appear in conjugate pairs (relative tolerance 1e-12)" },
             "p": { "type": "array", "items": { "$ref": "#/$defs/Complex" } },
             "k": { "type": "number" },
             "ts": { "type": "number", "minimum": 0 },
@@ -144,23 +144,23 @@
         "request_id": { "type": "string", "maxLength": 128 },
         "seed": { "type": ["integer", "null"], "minimum": 0 },
         "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 600000, "default": 30000 },
-        "tolerance": { "type": "object", "description": "仅允许覆盖 manifest 中声明为 overridable 的容差", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } },
+        "tolerance": { "type": "object", "description": "May override only tolerances the manifest declares overridable", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } },
         "trust_level": { "enum": ["summary", "full"], "default": "summary" },
-        "dry_run": { "type": "boolean", "default": false, "description": "只做校验与代价估计，不执行" },
-        "output_encoding": { "enum": ["json", "b64"], "default": "json", "description": "结果中稠密数组的编码；b64 时为 DenseMatrixB64" },
+        "dry_run": { "type": "boolean", "default": false, "description": "Validate and estimate cost only; do not execute" },
+        "output_encoding": { "enum": ["json", "b64"], "default": "json", "description": "Encoding of dense arrays in the result; b64 means DenseMatrixB64" },
         "method_policy": { "$ref": "#/$defs/MethodPolicy" }
       }
     },
     "MethodPolicy": {
       "type": "object", "additionalProperties": false,
-      "description": "v0.4 MS-5：对所用计算方法的硬约束。不进入 input_hash。候选集 = 允许的方法 ∩ require ∩ 满足 constraints 的方法；为空则 E.VALIDATION.METHOD_UNAVAILABLE",
+      "description": "v0.4 MS-5: hard constraints on the method used. Not part of input_hash. Candidates = allowed methods ∩ require ∩ methods that satisfy constraints; empty means E.VALIDATION.METHOD_UNAVAILABLE",
       "properties": {
-        "require": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9_.:+-]+$" }, "minItems": 1, "uniqueItems": true, "description": "只能用其中的方法 id" },
+        "require": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9_.:+-]+$" }, "minItems": 1, "uniqueItems": true, "description": "Only these method ids may be used" },
         "constraints": {
           "type": "object", "additionalProperties": false,
           "properties": {
-            "min_exactness": { "enum": ["exact", "correctly_rounded", "approximate"], "description": "所用方法的精确性类 MUST 不低于它（exact > correctly_rounded > approximate）" },
-            "backend_library_in": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true, "description": "所用方法的 backend.library MUST 属于其中" }
+            "min_exactness": { "enum": ["exact", "correctly_rounded", "approximate"], "description": "The method's exactness class MUST be at least this high (exact > correctly_rounded > approximate)" },
+            "backend_library_in": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true, "description": "The method's backend.library MUST be one of these" }
           }
         }
       }

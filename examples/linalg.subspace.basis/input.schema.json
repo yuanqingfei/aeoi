@@ -9,13 +9,13 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "矩阵 [m, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+      "description": "Matrix [m, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
     "tol": {
       "type": "number",
       "minimum": 0,
       "x-aeoi-provenance": "supplied",
-      "description": "可选：秩判定阈值（奇异值 > tol 的个数）。不给时用 MATLAB 缺省 max(m, n)·eps(σ_max)。阈值是建模选择（数据的噪声水平），不要代用户编一个"
+      "description": "Optional: rank threshold (the number of singular values > tol). If omitted, use the MATLAB default max(m, n)·eps(σ_max). The threshold is a modeling choice (the noise level of the data); do not invent one for the user"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

@@ -64,27 +64,27 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "方程是合法的 3.15 表达式",
+        "statement": "the equations are valid 3.15 expressions",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "square",
-        "statement": "方程个数 = 未知量个数",
+        "statement": "Number of equations = number of unknowns",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "converges",
-        "statement": "从 x0 出发收敛到根",
+        "statement": "converges from x0 to a root",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "isolated_simple_root",
-        "statement": "解处雅可比非奇异（单根）",
+        "statement": "the Jacobian at the solution is nonsingular (a simple root)",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       },
       {
         "id": "which_root",
-        "statement": "x0 附近的那个解是用户要的（方程组可能有多个解）",
+        "statement": "the solution near x0 is the one the user wants (the system may have several solutions)",
         "enforced_by": "caller"
       }
     ],

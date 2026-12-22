@@ -9,11 +9,11 @@
   "properties": {
     "gains": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "实际使用的增益 k [m]（缺省含 0）"
+      "description": "gains k actually used [m] (the default includes 0)"
     },
     "roots": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "闭环极点 c128 [n, m]：第 j 列对应 k[j]，每列按 (实部, 虚部) 升序；n = den 次数"
+      "description": "closed-loop poles c128 [n, m]: column j corresponds to k[j], each column in ascending (real part, imaginary part); n = den degree"
     }
   }
 }

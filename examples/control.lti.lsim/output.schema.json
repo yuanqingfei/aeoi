@@ -39,7 +39,7 @@
         },
         {
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-          "description": "[n, nt]，return_states = true 时给出；坐标由 realization 定义"
+          "description": "[n, nt], given when return_states = true; coordinates are defined by realization"
         }
       ]
     },
@@ -52,11 +52,11 @@
         "zoh",
         "none"
       ],
-      "description": "实际使用的插值；离散系统为 none"
+      "description": "interpolation actually used; none for a discrete-time system"
     },
     "realization": {
       "type": "string",
-      "description": "状态坐标所属的实现：given ss，或 tf/zpk 的可控标准型"
+      "description": "realization that the state coordinates belong to: the given ss, or the controllable canonical form of a tf/zpk"
     }
   }
 }

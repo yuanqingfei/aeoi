@@ -19,22 +19,22 @@ use std::time::{Duration, Instant};
 pub const ENGDESIGN: &str = include_str!("../../../eval/design/engdesign.json");
 pub const SUBMIT: &str = "submit_design";
 
-pub const DESIGN_ADDENDUM: &str = "\n\n## 设计评测模式\n\
-这是一次自动化的工程设计评测：没有用户可以追问，题目里的数值就是全部已知条件，不要提问。\n\
-流程：先给出设计，用工具把对象和控制器接起来再检查，不满足就修改，满足后调用 submit_design 提交。\
-只能提交一次。回合数有上限（见下方预算）：不提交就没有分数，所以在回合用完之前一定要提交当前最好的设计，并在说明里如实写出哪些指标没满足。\n\
-传递函数运算用工具，不要手算多项式：\
-题目给的对象只录入一次；因式乘积（例如 (0.5s+1)(s+1)(2s+1)）用 control_lti_series 相乘，不要心算展开。\
-control_design_pid 由 Kp、Ki、Kd（parallel）或 Kp、Ti、Td（standard）得到 C(s)，两组字段不要混用，不需要的项直接省略（不要写 Ti=0），Tf 省略就是不加滤波。\
-检查回路首选 control_analysis_loopsens(plant, controller, sensor 可省略, time 可选)：一次返回开环 L、闭环 T、闭环稳定性、L 的增益/相位裕度、\
-gain_crossover_rad_s / gain_crossover_hz（|L|=1 的开环穿越频率）和 bandwidth_rad_s / bandwidth_hz（闭环 −3 dB 带宽），给出 time 时还有 T 的阶跃指标（10%–90% 上升、2% 调节带是定义默认值）。\
-题目要求“带宽”时，先判断它指开环穿越频率还是闭环 −3 dB 带宽，并注意题目用 Hz 还是 rad/s。\
-需要单独的系统时：control_lti_series(controller, plant) 得到开环 L；control_lti_feedback(plant, controller, sensor) 得到闭环 T（控制器在前向通路，sensor 是反馈通路）。\
-裕度 control_analysis_margin 只接受开环 L，阶跃指标 control_lti_stepinfo 用闭环 T。\
-把上一个工具返回的 result.system 原样作为下一个工具的参数，不要重新抄写系数。\
-频响用 control_lti_bode，极点用 control_lti_poles_zeros。\
-时滞用 control_lti_pade：delay 填题目给出或由题目算出的秒数，order 题目没写时用 10 并在说明里声明（这是本评测提示的约定，不是算子默认值）；得到的 Padé 系统要和对象串联后再作为 plant。\n\
-数值请直接写成数字（不要写表达式）。";
+pub const DESIGN_ADDENDUM: &str = "\n\n## Design-evaluation mode\n\
+This is an automated engineering-design evaluation: there is no user to ask, and the numbers in the problem are the complete specification. Do not ask questions.\n\
+Procedure: propose a design, connect the plant and controller with tools and check it, revise if it fails, then call submit_design. \
+You may submit only once. There is a turn budget (see below): a run with no submission scores nothing, so submit your best design before the budget runs out and say honestly which requirements were not met.\n\
+Use tools for transfer-function arithmetic; do not expand polynomials by hand. \
+Enter the plant from the problem only once. Multiply factors such as (0.5s+1)(s+1)(2s+1) with control_lti_series; do not expand them yourself. \
+control_design_pid builds C(s) from Kp, Ki, Kd (parallel) or Kp, Ti, Td (standard). Do not mix the two groups. Omit unused terms (do not write Ti=0). Omitting Tf means no derivative filter. \
+Prefer control_analysis_loopsens(plant, controller, sensor optional, time optional) to check the loop. One call returns open-loop L, closed-loop T, closed-loop stability, gain and phase margins of L, \
+gain_crossover_rad_s / gain_crossover_hz (open-loop frequencies where |L|=1) and bandwidth_rad_s / bandwidth_hz (closed-loop -3 dB bandwidth). If time is given, step metrics of T are included (10%–90% rise and a 2% settling band are definition defaults). \
+When the problem says \"bandwidth\", decide whether it means the open-loop crossover or the closed-loop -3 dB bandwidth, and whether the unit is Hz or rad/s. \
+When you need the systems separately: control_lti_series(controller, plant) returns open-loop L; control_lti_feedback(plant, controller, sensor) returns closed-loop T (controller in the forward path, sensor in the feedback path). \
+control_analysis_margin accepts only open-loop L. control_lti_stepinfo uses closed-loop T. \
+Pass result.system from the previous tool through unchanged as the next tool's argument; do not retype coefficients. \
+Use control_lti_bode for frequency response and control_lti_poles_zeros for poles. \
+For a time delay use control_lti_pade: set delay to the seconds given or computed from the problem; if order is not given, use 10 and say so in the summary (that is a convention of this evaluation prompt, not an operator default). Series-connect the Padé system with the plant before using it as plant.\n\
+Write numbers as numbers, not as expressions.";
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct DesignResult {
@@ -136,8 +136,8 @@ Submit C(s) as num and den.",
 
 pub fn model_prompt(task: &Value) -> String {
     let fields = task["fields"].as_array().cloned().unwrap_or_default();
-    let list = fields.iter().map(|f| format!("- {}（{}）：{}", f["name"].as_str().unwrap_or(""), f["type"].as_str().unwrap_or(""), f["description"].as_str().unwrap_or(""))).collect::<Vec<_>>().join("\n");
-    format!("{}\n\n---\n完成后调用 {SUBMIT}，answer 对象包含以下字段：\n{list}", task["prompt"].as_str().unwrap_or(""))
+    let list = fields.iter().map(|f| format!("- {} ({}): {}", f["name"].as_str().unwrap_or(""), f["type"].as_str().unwrap_or(""), f["description"].as_str().unwrap_or(""))).collect::<Vec<_>>().join("\n");
+    format!("{}\n\n---\nWhen finished, call {SUBMIT}. The answer object must contain these fields:\n{list}", task["prompt"].as_str().unwrap_or(""))
 }
 
 /// The `submit_design` pseudo-tool for this task's answer fields.
@@ -157,7 +157,7 @@ pub fn submit_tool(task: &Value) -> ToolDef {
     }
     let js = json!({"type": "object", "additionalProperties": false, "required": ["answer"], "properties": {
         "answer": {"type": "object", "additionalProperties": false, "required": req, "properties": props},
-        "summary": {"type": "string", "description": "一两句话说明设计与验证结果"}
+        "summary": {"type": "string", "description": "One or two sentences on the design and what the tools verified"}
     }});
     let mut losses = vec![];
     let g = crate::schema_conv::to_gemini(&js, &mut losses);
@@ -165,7 +165,7 @@ pub fn submit_tool(task: &Value) -> ToolDef {
         name: SUBMIT.into(),
         operator_id: "aeoi-eval.submit_design".into(),
         title: "Submit design".into(),
-        description: "提交最终设计（只能调用一次，调用后评测结束）。answer 中按题目要求给出全部字段的数值。".into(),
+        description: "Submit the final design (call once; the evaluation ends after the call). answer must contain every required numeric field.".into(),
         json_schema: js,
         gemini_schema: g,
         losses,
@@ -192,11 +192,11 @@ pub struct DesignRun {
 /// spec AL-1/AL-2 (v0.3.6): the harness states the turn budget up front, warns two turns before the
 /// end, and on the last turn offers only the submission tool. It never submits for the model.
 pub fn budget_text(max_steps: usize) -> String {
-    format!("\n\n## 回合预算\n你最多有 {max_steps} 个模型回合（每次回复算一个回合，一次回复里可以并行调用多个工具）。最后一个回合只能调用 {SUBMIT}。")
+    format!("\n\n## Turn budget\nYou have at most {max_steps} model turns (each reply is one turn, and one reply may call several tools in parallel). The last turn may call only {SUBMIT}.")
 }
 
 pub async fn run_task(provider: &dyn Provider, bridge: &Bridge, task: &Value, max_steps: usize, call_timeout: Duration, mut on_turn: impl FnMut(&DesignRun)) -> DesignRun {
-    let system = format!("{}{DESIGN_ADDENDUM}{}", crate::agent::SYSTEM_PROMPT, budget_text(max_steps));
+    let system = format!("{}{DESIGN_ADDENDUM}{}", aeoi_bridge::SYSTEM_PROMPT_EN, budget_text(max_steps));
     let mut tools = bridge.tools.clone();
     tools.push(submit_tool(task));
     let prompt = model_prompt(task);
@@ -208,11 +208,11 @@ pub async fn run_task(provider: &dyn Provider, bridge: &Bridge, task: &Value, ma
         let remaining = max_steps - step + 1;
         let last = remaining == 1;
         if max_steps >= 3 && remaining == 2 {
-            hist.push(Msg::user(&format!("{}还剩 2 个回合（含这一回合）。如果设计已经可以交，现在就调用 {SUBMIT}；下一回合是最后一回合，只能提交。", aeoi_bridge::llm::NUDGE_PREFIX)));
+            hist.push(Msg::user(&format!("{}2 turns left, including this one. If the design is ready, call {SUBMIT} now; the next turn is the last and can only submit.", aeoi_bridge::llm::NUDGE_PREFIX_EN)));
             run.budget_notices += 1;
         }
         if last {
-            hist.push(Msg::user(&format!("{}这是最后一个回合，只能调用 {SUBMIT}：提交你目前最好的设计，在 summary 里如实写明哪些指标已用工具确认、哪些没有满足。", aeoi_bridge::llm::NUDGE_PREFIX)));
+            hist.push(Msg::user(&format!("{}This is the last turn and you may call only {SUBMIT}: submit your best design so far, and say in summary which requirements the tools confirmed and which were not met.", aeoi_bridge::llm::NUDGE_PREFIX_EN)));
             run.budget_notices += 1;
         }
         let tl = if last { &submit_only } else { &tools };
@@ -257,7 +257,7 @@ pub async fn run_task(provider: &dyn Provider, bridge: &Bridge, task: &Value, ma
                 hist.push(Msg::Assistant { text: resp.text.clone(), calls: vec![], raw: resp.raw.clone() });
             }
             let why = resp.finish_reason.clone().unwrap_or_default();
-            hist.push(Msg::user(&if resp.text.is_none() { aeoi_bridge::llm::nudge_text(&why) } else { format!("没有用户可以回答问题。请完成设计并调用 {SUBMIT} 提交（只能调用一次）。") }));
+            hist.push(Msg::user(&if resp.text.is_none() { aeoi_bridge::llm::nudge_text_for(&why, "en") } else { format!("There is no user who can answer a question. Finish the design and call {SUBMIT} (once only).") }));
             on_turn(&run);
             continue;
         }
@@ -1008,7 +1008,7 @@ mod tests {
         fn chat<'a>(&'a self, system: &'a str, msgs: &'a [crate::provider::Msg], tools: &'a [crate::tools::ToolDef]) -> crate::provider::BoxFut<'a, Result<crate::provider::ChatResponse, String>> {
             let names = tools.iter().map(|t| t.name.clone()).collect::<Vec<_>>();
             let last_user = msgs.iter().rev().find_map(|m| if let crate::provider::Msg::User { text } = m { Some(text.clone()) } else { None }).unwrap_or_default();
-            self.offered.lock().unwrap().push((names, last_user, system.contains("最多有 4 个模型回合")));
+            self.offered.lock().unwrap().push((names, last_user, system.contains("at most 4 model turns")));
             Box::pin(async { Ok(MockProvider::calls(vec![("control_lti_poles_zeros", json!({"system": {"kind": "tf", "num": [1.0], "den": [1.0, 1.0], "ts": 0.0}}))])) })
         }
     }
@@ -1022,10 +1022,10 @@ mod tests {
         assert_eq!(seen.len(), 4);
         assert!(seen.iter().all(|s| s.2), "system prompt states the budget");
         assert!(seen[0].0.len() > 1 && seen[1].0.len() > 1 && seen[2].0.len() > 1);
-        assert!(!seen[1].1.contains("还剩 2 个回合"));
-        assert!(seen[2].1.contains("还剩 2 个回合"), "{}", seen[2].1);
+        assert!(!seen[1].1.contains("2 turns left"));
+        assert!(seen[2].1.contains("2 turns left"), "{}", seen[2].1);
         assert_eq!(seen[3].0, vec![SUBMIT.to_string()], "last turn offers only the submission tool");
-        assert!(seen[3].1.contains("最后一个回合"));
+        assert!(seen[3].1.contains("last turn"));
         let r = &rep["results"][0];
         assert_eq!(r["budget_notices"], 2);
         assert_eq!(r["submitted"], false, "the harness never submits for the model");

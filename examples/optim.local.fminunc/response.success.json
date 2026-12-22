@@ -90,27 +90,27 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "目标是合法的 3.15 表达式",
+        "statement": "the objective is a valid 3.15 expression",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "smooth",
-        "statement": "目标在 x0 附近二阶连续可微",
+        "statement": "the objective is twice continuously differentiable near x0",
         "enforced_by": "caller"
       },
       {
         "id": "converges",
-        "statement": "迭代在上限内达到一阶最优性",
+        "statement": "the iteration reaches first-order optimality within the iteration limit",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "minimum",
-        "statement": "驻点不是鞍点或极大值",
+        "statement": "the stationary point is not a saddle or a maximum",
         "enforced_by": "check:not_saddle"
       },
       {
         "id": "local_only",
-        "statement": "只保证局部最优",
+        "statement": "only a local optimum is guaranteed",
         "enforced_by": "caller"
       }
     ],

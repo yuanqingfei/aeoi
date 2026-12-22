@@ -9,17 +9,17 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "被分析的 LTI 系统：tf（num/den 按降幂）、ss（A/B/C/D 稠密矩阵，row-major）或 zpk；ts=0 连续，ts>0 为离散采样周期（s）。上一个工具返回了 result.system 时，把那个 JSON 对象原样放在这里，不要手抄或改写系数（spec K-6）。判断可控性只需 A、B：用户没给 C、D 时用 kind=\"ss\"，C = {dtype:\"f64\", shape:[1,n], data:[0,…,0]}、D = {dtype:\"f64\", shape:[1,m], data:[0,…,0]}（不影响可控性结果，回答时只报告可控性）；判断可观性只需 A、C：没给 B、D 时 B 取 shape [n,1] 全零"
+      "description": "LTI system being analyzed: tf (num/den in descending powers), ss (A/B/C/D dense matrices, row-major), or zpk; ts=0 is continuous-time, and ts>0 is the discrete-time sampling period (s). When a previous tool returned result.system, place that JSON object here unchanged; do not copy or rewrite the coefficients by hand (spec K-6).. Controllability needs only A and B: when the user did not give C and D, use kind=\"ss\", C = {dtype:\"f64\", shape:[1,n], data:[0,…,0]}, D = {dtype:\"f64\", shape:[1,m], data:[0,…,0]} (this does not affect the controllability result; in the answer, report only controllability). Observability needs only A and C: when B and D were not given, take B of shape [n,1], all zeros"
     },
     "gramians": {
       "type": "boolean",
       "default": false,
-      "description": "是否额外计算可控/可观 Gramian（要求系统稳定），默认 false"
+      "description": "whether to also compute the controllability/observability Gramians (the system must be stable); default false"
     },
     "rank_rtol": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "description": "相对秩容差 σ_i > rank_rtol·σ_max；缺省 max(行,列)·ε"
+      "description": "relative rank tolerance σ_i > rank_rtol·σ_max; default max(rows, columns)·ε"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

@@ -10,13 +10,13 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入信号 [n] 或 [k, n]（每行一个通道），有限实数；n 必须大于零相位延拓长度 24"
+      "description": "input signal [n] or [k, n] (one channel per row), finite reals; n must exceed the zero-phase extension length 24"
     },
     "r": {
       "type": "integer",
       "minimum": 2,
       "maximum": 100000,
-      "description": "整数抽取因子（2…100000）；输出长度 ceil(n/r)",
+      "description": "integer decimation factor (2…100000); output length ceil(n/r)",
       "x-aeoi-provenance": "user"
     },
     "exec": {
@@ -24,7 +24,7 @@
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 或 [k, n]（每行一个通道），n > 24",
-    "y: 同通道布局，最后一维长度 ceil(n/r)"
+    "x: [n] or [k, n] (one channel per row), n > 24",
+    "y: the same channel layout, last dimension of length ceil(n/r)"
   ]
 }

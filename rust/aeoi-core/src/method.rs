@@ -70,17 +70,17 @@ fn violations(m: &Method, policy: &Value) -> Vec<String> {
     let mut why = Vec::new();
     if let Some(req) = policy.get("require").and_then(|r| r.as_array()) {
         if !req.iter().any(|x| x.as_str() == Some(m.id.as_str())) {
-            why.push("不在 require 中".to_string());
+            why.push("not in require".to_string());
         }
     }
     if let Some(min) = policy["constraints"].get("min_exactness").and_then(|x| x.as_str()) {
         if exactness_rank(&m.exactness) < exactness_rank(min) {
-            why.push(format!("精确性类 {} 低于 min_exactness = {min}", m.exactness));
+            why.push(format!("exactness class {} is below min_exactness = {min}", m.exactness));
         }
     }
     if let Some(libs) = policy["constraints"].get("backend_library_in").and_then(|x| x.as_array()) {
         if !libs.iter().any(|x| x.as_str() == Some(m.library.as_str())) {
-            why.push(format!("backend.library = {:?} 不在 backend_library_in 中", m.library));
+            why.push(format!("backend.library = {:?} is not in backend_library_in", m.library));
         }
     }
     why
@@ -113,8 +113,8 @@ pub fn resolve(manifest: &Value, policy: Option<&Value>) -> Result<Method, OpErr
     let ids = all.iter().map(|m| m.id.as_str()).collect::<Vec<_>>().join(", ");
     Err(OpError::new(
         METHOD_UNAVAILABLE,
-        format!("exec.method_policy 的硬约束没有任何已登记的方法能满足；该算子允许的方法：{ids}。"),
-        "method_policy 里的每一项都是硬约束，不会被静默放宽。去掉或放宽 method_policy，或向用户确认他要求的方法。",
+        format!("No registered method satisfies the hard constraints in exec.method_policy; methods this operator allows: {ids}."),
+        "Every entry in method_policy is a hard constraint and is not relaxed silently. Remove or loosen method_policy, or confirm with the user which method they require.",
     )
     .retryable(true)
     .detail("policy", policy.clone())
@@ -122,12 +122,12 @@ pub fn resolve(manifest: &Value, policy: Option<&Value>) -> Result<Method, OpErr
     .detail("unregistered_required", Value::Array(unknown))
     .remedy(modify_input(
         "relax_method_policy",
-        "去掉 exec.method_policy（改用算子的默认方法）；策略可能是用户有意设的，须先确认",
+        "Remove exec.method_policy (use the operator's default method); the policy may have been set on purpose, so confirm first",
         "medium",
         true,
         json!([{"op": "remove", "path": "/exec/method_policy"}]),
     ))
-    .remedy(ask_user("ask_method", "向用户确认允许使用哪些计算方法")))
+    .remedy(ask_user("ask_method", "Ask the user which computational methods are allowed")))
 }
 
 /// MS-10: effective policy = host policy ∩ request policy. `require` intersects, `min_exactness` takes the
@@ -237,7 +237,7 @@ mod tests {
         assert_eq!(e["code"], METHOD_UNAVAILABLE);
         assert_eq!(e["details"]["unregistered_required"], json!(["nope:x:y"]));
         assert_eq!(e["details"]["allowed_methods"].as_array().unwrap().len(), 3);
-        assert_eq!(e["details"]["allowed_methods"][0]["rejected_because"], json!(["不在 require 中"]));
+        assert_eq!(e["details"]["allowed_methods"][0]["rejected_because"], json!(["not in require"]));
         assert_eq!(e["remediation"][0]["kind"], "modify_input");
         assert_eq!(e["remediation"][0]["requires_user_confirmation"], true);
         assert_eq!(e["remediation"][0]["patch"], json!([{"op": "remove", "path": "/exec/method_policy"}]));

@@ -11,17 +11,17 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "输入信号 [n]，或 [k, n]（每行一个通道）；f64 或 c128"
+      "description": "input signal [n], or [k, n] (one channel per row); f64 or c128"
     },
     "p": {
       "type": "integer",
       "minimum": 1,
-      "description": "上采样因子（正整数）"
+      "description": "upsampling factor (positive integer)"
     },
     "q": {
       "type": "integer",
       "minimum": 1,
-      "description": "下采样因子（正整数）；输出采样率 = 输入 × p/q，p/q 先约分"
+      "description": "downsampling factor (positive integer); output sample rate = input × p/q, p/q reduced first"
     },
     "n": {
       "type": "integer",
@@ -29,7 +29,7 @@
       "maximum": 1000,
       "default": 10,
       "x-aeoi-provenance": "convention",
-      "description": "滤波器每侧覆盖的输入采样数，缺省 10（滤波器长度 2·n·max(p, q) + 1）"
+      "description": "number of input samples the filter covers on each side, default 10 (filter length 2·n·max(p, q) + 1)"
     },
     "beta": {
       "type": "number",
@@ -37,20 +37,20 @@
       "maximum": 100,
       "default": 5,
       "x-aeoi-provenance": "convention",
-      "description": "Kaiser 窗参数 β，缺省 5"
+      "description": "Kaiser window parameter β, default 5"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
-      "description": "输入采样率（Hz，可选）；给出时回显输出采样率"
+      "description": "input sample rate (Hz, optional); when given, echo the output sample rate"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x：[n] 或 [k, n]（每行一个通道），f64 / c128",
-    "y 的最后一维长度为 ⌈n·p/q⌉"
+    "x: [n] or [k, n] (one channel per row), f64 / c128",
+    "the last dimension of y has length ⌈n·p/q⌉"
   ]
 }

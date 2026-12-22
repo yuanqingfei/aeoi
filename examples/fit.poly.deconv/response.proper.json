@@ -68,22 +68,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "u、v 的系数有限",
+        "statement": "the coefficients of u and v are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "nonzero_divisor",
-        "statement": "v 不是零多项式",
+        "statement": "v is not the zero polynomial",
         "enforced_by": "error:E.VALIDATION.ZERO_DENOMINATOR"
       },
       {
         "id": "leading_zeros_stripped",
-        "statement": "最高次精确 0 被去掉，次数按去掉后计",
+        "statement": "exact leading zeros are removed, and the degree is counted after removal",
         "enforced_by": "warning:W.VALIDATION.LEADING_ZEROS_STRIPPED"
       },
       {
         "id": "order",
-        "statement": "系数按降幂排列（最高次在前）",
+        "statement": "coefficients are in descending powers (highest degree first)",
         "enforced_by": "caller"
       }
     ],

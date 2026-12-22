@@ -14,30 +14,30 @@
   "properties": {
     "h": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "复数频率响应 [K]（c128）"
+      "description": "complex frequency response [K] (c128)"
     },
     "w": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "频点（rad/sample）"
+      "description": "frequency points (rad/sample)"
     },
     "f": {
-      "description": "频点（Hz）；没给 fs 时为 null"
+      "description": "frequency points (Hz); null when fs is not given"
     },
     "magnitude_db": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "20·log10|h|；零点处为 \"-Inf\""
+      "description": "20·log10|h|; \"-Inf\" at a zero"
     },
     "phase": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "展开的相位（rad，按 bode BD-6）；零点处为 \"NaN\""
+      "description": "unwrapped phase (rad, per bode BD-6); \"NaN\" at a zero"
     },
     "grid": {
       "type": "object",
-      "description": "回显：n、whole，或 explicit"
+      "description": "echo: n, whole, or explicit"
     },
     "error_bound": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "逐点相对误差界"
+      "description": "pointwise relative error bound"
     }
   }
 }

@@ -5399,22 +5399,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "uniform_sampling",
-        "statement": "x 是均匀采样序列",
+        "statement": "x is a uniformly sampled sequence",
         "enforced_by": "caller"
       },
       {
         "id": "no_detrend",
-        "statement": "不对各段去趋势（同 pwelch）",
+        "statement": "segments are not detrended (same as pwelch)",
         "enforced_by": "validation"
       },
       {
         "id": "nfft_at_least_segment",
-        "statement": "nfft ≥ 段长",
+        "statement": "nfft ≥ segment length",
         "enforced_by": "error:E.VALIDATION.RANGE"
       }
     ],

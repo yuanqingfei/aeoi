@@ -24,7 +24,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "中位数，等于 p=1/2 的 type 5 分位数"
+      "description": "median, equal to the type-5 quantile at p=1/2"
     },
     "quantiles": {
       "oneOf": [
@@ -41,7 +41,7 @@
           "type": "null"
         }
       ],
-      "description": "查询处的分位数；未给 probabilities/percentiles 时为 null。向量上 k 个查询为 [k]；矩阵沿 dim 1 为 [k, n]，沿 dim 2 为 [m, k]"
+      "description": "quantiles at the queries; null when probabilities/percentiles is not given. k queries on a vector give [k]; a matrix along dim 1 gives [k, n], and along dim 2 gives [m, k]"
     },
     "probabilities": {
       "oneOf": [
@@ -55,7 +55,7 @@
           "type": "null"
         }
       ],
-      "description": "实际使用的 [0, 1] 概率；未给查询时为 null"
+      "description": "the [0, 1] probabilities actually used; null when no query is given"
     },
     "method": {
       "const": "matlab_type5"
@@ -70,7 +70,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "每个切片实际用到的观测个数（omitnan 之后）；标量为整数"
+      "description": "number of observations actually used in each slice (after omitnan); an integer when the result is scalar"
     },
     "nanflag": {
       "enum": [

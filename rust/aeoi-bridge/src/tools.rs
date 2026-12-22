@@ -44,26 +44,26 @@ fn description_for(op: &dyn DynOperator) -> String {
     if let Some(pre) = m["applicability"]["preconditions"].as_array() {
         let p: Vec<&str> = pre.iter().filter_map(|x| x.as_str()).collect();
         if !p.is_empty() {
-            d.push_str(" 前提：");
-            d.push_str(&p.join("；"));
-            d.push('。');
+            d.push_str(" Preconditions: ");
+            d.push_str(&p.join("; "));
+            d.push('.');
         }
     }
     if let Some(nf) = m["applicability"]["not_for"].as_array() {
         let p: Vec<&str> = nf.iter().filter_map(|x| x.as_str()).collect();
         if !p.is_empty() {
-            d.push_str(" 不适用：");
-            d.push_str(&p.join("；"));
-            d.push('。');
+            d.push_str(" Not for: ");
+            d.push_str(&p.join("; "));
+            d.push('.');
         }
     }
     if m["applicability"]["siso_only"] == true {
-        d.push_str(" 仅 SISO。");
+        d.push_str(" SISO only.");
     }
     // MS-11: tell the model which methods exist when there is a choice (single-method operators: unchanged text).
     let methods = aeoi_core::method::registered(m);
     if methods.len() > 1 {
-        d.push_str(&format!(" 可用计算方法（缺省第一个）：{}。", methods.iter().map(|x| x.id.as_str()).collect::<Vec<_>>().join("、")));
+        d.push_str(&format!(" Available methods (the first is the default): {}.", methods.iter().map(|x| x.id.as_str()).collect::<Vec<_>>().join(", ")));
     }
     d
 }
@@ -82,7 +82,7 @@ impl Bridge {
             .map(|op| {
                 let mut js = llm_surface(&op.meta().input_schema);
                 // Detect inlined LtiSystem alternatives by their discriminator, not argument names.
-                let passthrough = "把上一个工具返回的系统 JSON 原样作为下一个工具的参数，不要重新抄写或化简系数。";
+                let passthrough = "Pass the system JSON returned by the previous tool through unchanged as this argument; do not retype or simplify coefficients.";
                 let mut takes_system = false;
                 for field in js["properties"].as_object_mut().unwrap().values_mut() {
                     if field["oneOf"].as_array().is_some_and(|branches| {
@@ -111,10 +111,11 @@ impl Bridge {
                 }
                 let mut description = description_for(op.as_ref());
                 if takes_system {
+                    description.push(' ');
                     description.push_str(passthrough);
                 }
                 if !user_fields.is_empty() {
-                    description.push_str(&format!(" 必须由用户给出、不得假设的参数：{}（用户没给时先询问，不要调用本工具）。", user_fields.join("、")));
+                    description.push_str(&format!(" Parameters the user must supply and that must not be assumed: {} (if the user did not provide them, ask first and do not call this tool).", user_fields.join(", ")));
                 }
                 ToolDef {
                     name: op.meta().manifest["mcp"]["tool_name"].as_str().unwrap().to_string(),
@@ -179,12 +180,12 @@ impl Bridge {
         let env = match aeoi_ops::find(&self.reg, name) {
             None => bridge_error(
                 "E.VALIDATION.UNKNOWN_TOOL",
-                &format!("没有名为 {name} 的工具。"),
-                &format!("从可用工具中选择：{}", self.tools.iter().map(|t| t.name.as_str()).collect::<Vec<_>>().join(", ")),
+                &format!("No tool named {name}."),
+                &format!("Choose one of the available tools: {}", self.tools.iter().map(|t| t.name.as_str()).collect::<Vec<_>>().join(", ")),
             ),
             Some(op) => {
                 if !args.is_object() {
-                    bridge_error("E.VALIDATION.SCHEMA", "工具参数必须是 JSON 对象。", "按函数声明的 parameters 传入对象。")
+                    bridge_error("E.VALIDATION.SCHEMA", "Tool arguments must be a JSON object.", "Pass an object matching the function declaration's parameters.")
                 } else {
                     let mut a = args.clone();
                     let exec = a.as_object_mut().unwrap().entry("exec").or_insert_with(|| json!({}));
@@ -257,14 +258,14 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
         let q_display = raw_q.and_then(|x| x.as_str()).unwrap_or("").trim();
         let unit = t.user_units.get(f).map(|s| s.as_str());
         let problem = if pieces.is_empty() || pieces.iter().all(|p| p.is_empty()) {
-            Some(format!("缺少 {USER_QUOTE}.{f}：没有说明 {f} = {v} 来自用户的哪句话"))
+            Some(format!("Missing {USER_QUOTE}.{f}: nothing says which user sentence {f} = {v} comes from"))
         } else if let Some(p) = pieces.iter().find(|p| !squash(user_text).contains(&squash(p))) {
-            Some(format!("{USER_QUOTE}.{f} 的引用“{p}”不在用户消息中"))
+            Some(format!("The quote \"{p}\" for {USER_QUOTE}.{f} is not in the user message"))
         } else if let Some(xs) = numeric_values(v) {
             let joined = pieces.join(" ");
             let missing = xs.iter().copied().find(|x| !crate::answer::quote_states_number_in(&joined, *x, unit));
             if let Some(x) = missing {
-                Some(format!("{USER_QUOTE}.{f} 的引用“{}”里没有数值 {x}", if q_display.is_empty() { joined } else { q_display.to_string() }))
+                Some(format!("The quote \"{}\" for {USER_QUOTE}.{f} does not contain the number {x}", if q_display.is_empty() { joined } else { q_display.to_string() }))
             } else {
                 None
             }
@@ -281,15 +282,15 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
             } else {
                 None
             };
-            let mut message = format!("{p}。{f} 是有物理含义、不能假设的输入（规范 F-5），必须由用户明确给出。");
+            let mut message = format!("{p}. {f} has a physical meaning and must not be assumed (spec F-5); the user must state it.");
             if let Some(span) = &suggested {
                 let shown = span.as_str().map(|s| s.to_string()).unwrap_or_else(|| span.to_string());
-                message = format!("{message} 用户原话中的“{shown}”换算后与该值一致，可用补丁改写引用。");
+                message = format!("{message} The user's words \"{shown}\" match this value after unit conversion; a patch can rewrite the quote.");
             }
             let mut e = aeoi_core::OpError::new(
                 "E.VALIDATION.UNGROUNDED_INPUT",
                 message,
-                format!("不要猜测 {f}。请向用户询问 {f} 的取值（含单位），得到回答后再调用；不要换一个“常用值”重试。"),
+                format!("Do not guess {f}. Ask the user for {f} (including the unit) and call again after they answer; do not retry with a \"usual\" value."),
             )
             .detail("source", json!("aeoi-web bridge"))
             .detail("field", json!(f))
@@ -299,7 +300,7 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
             if let Some(span) = suggested {
                 e = e.remedy(aeoi_core::error::modify_input(
                     "replace_quote_with_source_span",
-                    &format!("把 {USER_QUOTE}.{f} 改写为用户原话中与该数值（含单位换算）相符的片段（无损）"),
+                    &format!("Rewrite {USER_QUOTE}.{f} to the span of the user's words that matches this number (including unit conversion); lossless"),
                     "high",
                     false,
                     if quotes.is_some_and(Value::is_object) {
@@ -313,7 +314,7 @@ pub fn check_grounding(t: &ToolDef, args: &Value, quotes: Option<&Value>, user_t
                 let cands = crate::answer::candidate_source_spans(user_text, unit);
                 e = e.detail("candidate_spans", json!(cands));
             }
-            let e = e.remedy(aeoi_core::error::ask_user("ask_user_for_value", &format!("向用户询问 {f}（含单位）")));
+            let e = e.remedy(aeoi_core::error::ask_user("ask_user_for_value", &format!("Ask the user for {f} (including the unit)")));
             return Some(json!({"spec": aeoi_core::SPEC, "status": "error", "result": null, "trust": null, "error": e.to_json()}));
         }
     }
@@ -356,7 +357,7 @@ pub fn compact_for_model(env: &Value, max_len: usize) -> Value {
                                 m.insert(k.clone(), x.clone());
                             }
                         }
-                        m.insert("_downsampled".into(), json!({"original_shape": shape, "kept_flat_indices": idx, "min": nums.iter().cloned().fold(f64::INFINITY, f64::min), "max": nums.iter().cloned().fold(f64::NEG_INFINITY, f64::max), "note": "数组过长，仅给出均匀抽样点（这是展示视图，不是证据，不能当作已核对的数值）；需要精确点值时请用显式频点/时间网格重新调用"}));
+                        m.insert("_downsampled".into(), json!({"original_shape": shape, "kept_flat_indices": idx, "min": nums.iter().cloned().fold(f64::INFINITY, f64::min), "max": nums.iter().cloned().fold(f64::NEG_INFINITY, f64::max), "note": "Array is too long; only evenly spaced samples are shown (a display view, not evidence, and not values that have been checked). For exact point values, call again with an explicit frequency or time grid"}));
                         m.insert("data".into(), Value::Array(idx.iter().map(|&i| json!(nums[i])).collect()));
                         return Value::Object(m);
                     }
@@ -373,7 +374,7 @@ pub fn compact_for_model(env: &Value, max_len: usize) -> Value {
         let mut short = receipt_for_model(r);
         if n > 0 {
             // spec E-13: the evidence is about the full result the operator computed, not this view
-            short["result_view"] = json!({"downsampled_arrays": n, "note": "result 中带 _downsampled 的数组只是抽样视图：claim 针对算子算出的完整结果，抽样的数值不能当作已核对的证据引用"});
+            short["result_view"] = json!({"downsampled_arrays": n, "note": "Arrays in result marked _downsampled are a sampled view: claim refers to the full result the operator computed, and the sampled numbers must not be cited as checked evidence"});
         }
         out["receipt"] = short;
     }
@@ -397,7 +398,7 @@ pub fn receipt_for_model(r: &Value) -> Value {
     }
     if let Some(u) = r["evidence"].get("unreliable") {
         out["unreliable_fields"] = u.clone();
-        out["unreliable_note"] = json!("这些结果字段由失败的后置条件保护，不能作为结论引用或用于下一步");
+        out["unreliable_note"] = json!("These result fields are guarded by a failed postcondition; do not cite them as a conclusion or use them in the next step");
     }
     out
 }
@@ -496,11 +497,12 @@ mod tests {
     fn k3_tool_descriptions_name_open_and_closed_loop() {
         let b = Bridge::new();
         let d = |t: &str| b.tool(t).unwrap().description.clone();
-        assert!(d("control_lti_feedback").contains("closed_loop") && d("control_lti_feedback").contains("不要送给 margin"));
+        let fb = d("control_lti_feedback").to_lowercase();
+        assert!(fb.contains("closed_loop") && fb.contains("margin") && (fb.contains("do not") || fb.contains("don't") || fb.contains("not to margin")), "{fb}");
         assert!(d("control_lti_series").contains("open_loop"));
         assert!(d("control_analysis_loopsens").contains("gain_crossover") && d("control_analysis_loopsens").contains("Hz"));
-        let m = &b.tool("control_analysis_margin").unwrap().json_schema["properties"]["system"]["description"];
-        assert!(m.as_str().unwrap().contains("不要传闭环 T"));
+        let m = b.tool("control_analysis_margin").unwrap().json_schema["properties"]["system"]["description"].as_str().unwrap().to_lowercase();
+        assert!(m.contains("closed-loop") && m.contains("do not"), "{m}");
         // K-6: every LtiSystem parameter tells the model to paste result.system verbatim
         let bode = &b.tool("control_lti_bode").unwrap().json_schema["properties"]["system"]["description"];
         assert!(bode.as_str().unwrap().contains("result.system"));
@@ -512,7 +514,7 @@ mod tests {
         let t = b.tool("control_lti_c2d").unwrap();
         assert_eq!(t.user_fields, vec!["ts".to_string()]);
         assert!(t.json_schema["required"].as_array().unwrap().contains(&json!(USER_QUOTE)));
-        assert!(t.description.contains("不得假设"));
+        assert!(t.description.contains("must not be assumed"));
         let sys = json!({"kind":"tf","num":[1],"den":[1,1],"ts":0});
         let q = "G(s)=1/(s+1)，用 ZOH 离散化";
         // invented ts, no quote

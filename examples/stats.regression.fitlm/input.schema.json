@@ -10,17 +10,17 @@
   "properties": {
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "响应 [n]；NaN 表示缺失，该行被跳过"
+      "description": "Response [n]; NaN means missing, and that row is skipped"
     },
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "自变量矩阵 [n, p]（p = 1 时也可写 [n]）；不要自己放常数列，intercept = true 时会自动加"
+      "description": "independent-variable matrix [n, p] ([n] is also allowed when p = 1); do not include a constant column, it is added automatically when intercept = true"
     },
     "intercept": {
       "type": "boolean",
       "default": true,
       "x-aeoi-provenance": "convention",
-      "description": "是否自动加截距列（缺省 true，同 MATLAB fitlm）；false 时设计矩阵就是 X，R² 用 Σy² 作 SST"
+      "description": "whether to add an intercept column automatically (default true, same as MATLAB fitlm); when false the design matrix is X itself, and R² uses Σy² as SST"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -28,7 +28,7 @@
   },
   "x-aeoi-shape-constraints": [
     "y: [n]",
-    "X: [n, p]（p = 1 时也可写 [n]）",
-    "有效行数 > p + (intercept ? 1 : 0)"
+    "X: [n, p] (may also be written [n] when p = 1)",
+    "number of valid rows > p + (intercept ? 1 : 0)"
   ]
 }

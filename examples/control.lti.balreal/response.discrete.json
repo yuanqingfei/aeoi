@@ -169,37 +169,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "minimal",
-        "statement": "实现最小：可控性矩阵与可观性矩阵的 SVD 数值秩都为 n（非最小报 E.DOMAIN.NONMINIMAL_REALIZATION）",
+        "statement": "the realization is minimal: the SVD numerical ranks of the controllability matrix and the observability matrix are both n (nonminimal reports E.DOMAIN.NONMINIMAL_REALIZATION)",
         "enforced_by": "error:E.DOMAIN.NONMINIMAL_REALIZATION"
       },
       {
         "id": "strict_stability",
-        "statement": "稳定 = 严格 Re λ<0（连续）或 |λ|<1（离散）；边界模态按不稳定处理",
+        "statement": "stable = strictly Re λ<0 (continuous-time) or |λ|<1 (discrete-time); boundary modes are treated as unstable",
         "enforced_by": "warning:W.DOMAIN.UNSTABLE_SYSTEM"
       },
       {
         "id": "realization_dependent",
-        "statement": "tf/zpk 先按可控标准型实现（MIMO 为块对角实现）；TL/TR 相对于该实现",
+        "statement": "tf/zpk is first realized in controllable canonical form (block-diagonal realization for MIMO); TL/TR are relative to that realization",
         "enforced_by": "warning:W.DOMAIN.REALIZATION_DEPENDENT"
       },
       {
         "id": "nonunique",
-        "statement": "TL/TR 与平衡表现在状态符号 / 重奇异值次序内不唯一；一致性验证相似关系、TL·TR=I 与平衡 Gramian，不要求逐元素等于参考变换",
+        "statement": "TL/TR and the balanced realization are not unique within state signs / the order of repeated singular values; conformance checks the similarity relation, TL·TR=I, and the balanced Gramian, and does not require elementwise equality with a reference transformation",
         "enforced_by": "caller"
       }
     ],

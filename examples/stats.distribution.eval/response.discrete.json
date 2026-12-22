@@ -65,17 +65,17 @@
     "assumptions": [
       {
         "id": "params",
-        "statement": "参数在取值范围内",
+        "statement": "parameters are inside their valid ranges",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "probability",
-        "statement": "inv 的 p ∈ [0, 1]",
+        "statement": "p of inv ∈ [0, 1]",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
         "id": "convention",
-        "statement": "参数约定同 MATLAB（exponential 的 mu 为均值，gamma 的 b 为尺度）",
+        "statement": "parameter conventions match MATLAB (mu of exponential is the mean, b of gamma is the scale)",
         "enforced_by": "caller"
       }
     ],

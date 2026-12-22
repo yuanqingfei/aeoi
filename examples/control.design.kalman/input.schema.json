@@ -12,27 +12,27 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "状态矩阵 A，[n,n]"
+      "description": "state matrix A, [n,n]"
     },
     "C": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "量测矩阵 C，[p,n]（y = Cx + v）"
+      "description": "measurement matrix C, [p,n] (y = Cx + v)"
     },
     "G": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "过程噪声输入矩阵 G，[n,w]；缺省 I（噪声直接加在每个状态上，w = n）"
+      "description": "process-noise input matrix G, [n,w]; default I (the noise is added directly on every state, w = n)"
     },
     "Qn": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "过程噪声协方差 E[wwᵀ]，[w,w]，对称半正定；必须来自用户或题目"
+      "description": "process-noise covariance E[wwᵀ], [w,w], symmetric positive semidefinite; must come from the user or the problem"
     },
     "Rn": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "量测噪声协方差 E[vvᵀ]，[p,p]，对称正定；必须来自用户或题目"
+      "description": "measurement-noise covariance E[vvᵀ], [p,p], symmetric positive definite; must come from the user or the problem"
     },
     "Nn": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "互协方差 E[wvᵀ]，[w,p]，缺省为 0"
+      "description": "cross-covariance E[wvᵀ], [w,p], the default is 0"
     },
     "type": {
       "enum": [
@@ -40,14 +40,14 @@
         "discrete"
       ],
       "default": "continuous",
-      "description": "continuous（缺省）或 discrete；离散时 A、C 是采样系统的矩阵，返回预测型增益 L 以及 M、Z"
+      "description": "continuous (default) or discrete; when discrete-time, A and C are the matrices of the sampled system, and the predictor gain L is returned together with M and Z"
     },
     "symmetry_tolerance": {
       "type": "number",
       "exclusiveMinimum": 0,
       "default": 1e-10,
       "x-aeoi-provenance": "convention",
-      "description": "Qn、Rn 的相对对称容差（缺省 1e-10）"
+      "description": "relative symmetry tolerance of Qn and Rn (default 1e-10)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -56,9 +56,9 @@
   "x-aeoi-shape-constraints": [
     "A: [n,n]",
     "C: [p,n]",
-    "G: [n,w]，缺省 I（w = n）",
+    "G: [n,w], default I (w = n)",
     "Qn: [w,w]",
     "Rn: [p,p]",
-    "Nn: [w,p]，缺省为 0"
+    "Nn: [w,p], the default is 0"
   ]
 }

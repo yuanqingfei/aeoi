@@ -13,23 +13,23 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "x 方向网格坐标 [nx]，严格递增"
+      "description": "Grid coordinates in x [nx], strictly increasing"
     },
     "y": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "y 方向网格坐标 [ny]，严格递增"
+      "description": "Grid coordinates in y [ny], strictly increasing"
     },
     "v": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "网格值 [ny, nx]：v[j][i] 是 (x_i, y_j) 处的值（同 MATLAB meshgrid 的 V；scipy / ndgrid 的 [nx, ny] 要先转置）"
+      "description": "Grid values [ny, nx]: v[j][i] is the value at (x_i, y_j) (same as V of MATLAB meshgrid; a scipy / ndgrid array [nx, ny] must be transposed first)"
     },
     "xq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "查询点的 x 坐标"
+      "description": "x coordinate of the query points"
     },
     "yq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "查询点的 y 坐标"
+      "description": "y coordinate of the query points"
     },
     "method": {
       "enum": [
@@ -40,7 +40,7 @@
       ],
       "default": "linear",
       "x-aeoi-provenance": "convention",
-      "description": "linear（缺省）、nearest、cubic（三次卷积，等距网格）、spline（张量积样条）"
+      "description": "linear (default), nearest, cubic (cubic convolution, uniform grid), spline (tensor-product spline)"
     },
     "query": {
       "enum": [
@@ -49,7 +49,7 @@
       ],
       "default": "points",
       "x-aeoi-provenance": "convention",
-      "description": "points（缺省，xq、yq 等长，逐点配对）或 grid（xq × yq 网格，结果 [len(yq), len(xq)]）"
+      "description": "points (default; xq and yq of equal length, paired pointwise) or grid (the grid xq × yq, result [len(yq), len(xq)])"
     },
     "extrapolation": {
       "enum": [
@@ -60,16 +60,16 @@
       ],
       "default": "error",
       "x-aeoi-provenance": "convention",
-      "description": "查询点超出网格时：error（缺省）、nan、clamp（坐标截到网格边界）、extrapolate（延长边上那一段）。不确定时问用户"
+      "description": "When a query is outside the grid: error (default), nan, clamp (coordinates clipped to the grid boundary), extrapolate (extend the piece on the edge). Ask the user if unsure"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [nx] 严格递增",
-    "y: [ny] 严格递增",
+    "x: [nx] strictly increasing",
+    "y: [ny] strictly increasing",
     "v: [ny, nx]",
-    "points：xq、yq 等长 [q]；grid：xq [mx]、yq [my]"
+    "points: xq and yq have equal length [q]; grid: xq [mx], yq [my]"
   ]
 }

@@ -10,11 +10,11 @@
   "properties": {
     "b": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "分子 b 的系数 [n_b]，最高次在前；有限实数；最高次精确 0 会去掉"
+      "description": "coefficients of the numerator b [n_b], highest degree first; finite reals; an exactly zero leading coefficient is removed"
     },
     "a": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "分母 a 的系数 [n_a]，最高次在前；有限实数，不能全为 0；最高次精确 0 会去掉（警告）"
+      "description": "coefficients of the denominator a [n_a], highest degree first; finite reals, not all zero; an exactly zero leading coefficient is removed (warning)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

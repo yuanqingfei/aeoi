@@ -103,32 +103,32 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "模型是合法的 3.15 表达式",
+        "statement": "the model is a valid 3.15 expression",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "shape",
-        "statement": "xdata 与 ydata 长度相同",
+        "statement": "xdata and ydata have the same length",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "bounds",
-        "statement": "lb ≤ ub（允许固定参数）；p0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "statement": "lb ≤ ub (fixed parameters are allowed); when p0 is out of bounds, project it onto [lb, ub] as MATLAB does and emit W.VALIDATION.INITIAL_CLAMPED",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "converges",
-        "statement": "从 p0 出发收敛到驻点（有界时为投影驻点）",
+        "statement": "converges from p0 to a stationary point (a projected stationary point when bounded)",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "stationary",
-        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
+        "statement": "column-scaled projected stationarity residual η_s ≤ 1e-8 (E-11b); D_j = ‖J_{:,j}‖₂ (a zero column takes 1)",
         "enforced_by": "check:residual_small"
       },
       {
         "id": "which_min",
-        "statement": "p0 附近的那个驻点是用户要的",
+        "statement": "the stationary point near p0 is the one the user wants",
         "enforced_by": "caller"
       }
     ],

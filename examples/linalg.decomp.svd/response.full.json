@@ -107,27 +107,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "converged",
-        "statement": "Jacobi 扫描在上限内收敛",
+        "statement": "Jacobi sweeps converge within the limit",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "row_major",
-        "statement": "A 按 row-major 录入",
+        "statement": "A is entered row-major",
         "enforced_by": "caller"
       },
       {
         "id": "uniqueness",
-        "statement": "奇异向量只确定到规范规定的符号；重奇异值对应的奇异向量只确定到子空间",
+        "statement": "singular vectors are determined only up to the sign specified by the spec; singular vectors for a repeated singular value are determined only up to the subspace",
         "enforced_by": "validation"
       },
       {
         "id": "absolute_accuracy",
-        "statement": "小奇异值只有绝对精度（≈ u·s_max），没有相对精度",
+        "statement": "small singular values have only absolute accuracy (≈ u·s_max), not relative accuracy",
         "enforced_by": "validation"
       }
     ],

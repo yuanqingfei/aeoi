@@ -11,7 +11,7 @@
   "properties": {
     "definition": {
       "type": "object",
-      "description": "回显的阈值、grid_point 量化、超调单位 %、稳态来源 dcgain"
+      "description": "echoed thresholds, grid_point quantization, overshoot unit %, steady-state source dcgain"
     },
     "stable": {
       "type": "boolean"
@@ -20,7 +20,7 @@
       "type": "integer"
     },
     "info": {
-      "description": "SISO 为一个对象；MIMO 为 [ny][nu]。字段：rise_time、settling_time、settling_min、settling_max、overshoot（%）、undershoot（%）、peak、peak_time、steady_state、settled、window_limited。不适用的 value 为 null；无界稳态为 \"Inf\"。"
+      "description": "SISO is one object; MIMO is [ny][nu]. Fields: rise_time, settling_time, settling_min, settling_max, overshoot (%), undershoot (%), peak, peak_time, steady_state, settled, window_limited. value is null when not applicable; an unbounded steady state is \"Inf\"."
     }
   }
 }

@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "方阵 [n, n]，row-major（行列式对转置不变，所以录入顺序不影响结果）"
+      "description": "Square matrix [n, n], row-major (the determinant is invariant under transpose, so the entry order does not affect the result)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

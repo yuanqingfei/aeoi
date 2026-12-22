@@ -9,7 +9,7 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "要估计的序列：f64 或 c128，形状 [n] 或 [m, n]（m 个通道，沿最后一维估计，与 fft 相同）。长数据可用 b64 或 ref 编码"
+      "description": "sequence to estimate: f64 or c128, shape [n] or [m, n] (m channels, estimated along the last dimension, the same as fft). Long data may use b64 or ref encoding"
     },
     "window": {
       "oneOf": [
@@ -30,7 +30,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 10000000,
-          "description": "段长，使用该长度的缺省 Hamming 窗"
+          "description": "segment length; use the default Hamming window of that length"
         },
         {
           "type": "array",
@@ -43,7 +43,7 @@
         }
       ],
       "x-aeoi-provenance": "convention",
-      "description": "窗名字（与 fir1 同一组，缺省 hamming）、正整数（该长度的缺省 Hamming 窗），或数值向量（段长等于向量长度）"
+      "description": "window name (the same set as fir1, default hamming), a positive integer (the default Hamming window of that length), or a numeric vector (the segment length equals the length of the vector)"
     },
     "window_symmetry": {
       "enum": [
@@ -51,19 +51,19 @@
         "periodic"
       ],
       "x-aeoi-provenance": "convention",
-      "description": "periodic（本算子缺省）或 symmetric；给出窗向量时不得再写"
+      "description": "periodic (the default of this operator) or symmetric; must not also be given when a window vector is supplied"
     },
     "noverlap": {
       "type": "integer",
       "minimum": 0,
       "x-aeoi-provenance": "convention",
-      "description": "重叠样点数，缺省 ⌊L/2⌋，必须 < 段长"
+      "description": "number of overlapping samples, default ⌊L/2⌋, must be < segment length"
     },
     "nfft": {
       "type": "integer",
       "minimum": 1,
       "x-aeoi-provenance": "convention",
-      "description": "DFT 长度，缺省 max(256, 2^⌈log₂ L⌉)；本版本要求 ≥ 段长"
+      "description": "DFT length, default max(256, 2^⌈log₂ L⌉); this version requires ≥ segment length"
     },
     "sides": {
       "enum": [
@@ -71,7 +71,7 @@
         "two"
       ],
       "x-aeoi-provenance": "convention",
-      "description": "one 或 two：实数缺省 one，复数缺省 two；复数不得 sides=one"
+      "description": "one or two: real input defaults to one, complex input defaults to two; complex input must not set sides=one"
     },
     "scaling": {
       "enum": [
@@ -80,14 +80,14 @@
       ],
       "default": "density",
       "x-aeoi-provenance": "convention",
-      "description": "density（缺省，功率谱密度，MATLAB 'psd'）或 spectrum（功率谱，MATLAB 'power'）"
+      "description": "density (default, power spectral density, MATLAB 'psd') or spectrum (power spectrum, MATLAB 'power')"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位，公式里 fs = 1"
+      "description": "Sample rate (Hz). When given, frequency is in Hz; otherwise in cycles/sample, and fs = 1 in the formulas"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -99,10 +99,10 @@
       ],
       "default": "welch",
       "x-aeoi-provenance": "convention",
-      "description": "welch（缺省，分段平均）或 periodogram（= MATLAB periodogram：整段一次，不得给 noverlap 或整数段长，缺省矩形窗，窗向量长度须等于 n）"
+      "description": "welch (default, segment averaging) or periodogram (= MATLAB periodogram: the whole record once; noverlap or an integer segment length must not be given; rectangular window by default; a window vector must have length n)"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n] 或 [m, n]，沿最后一维估计"
+    "x: [n] or [m, n], estimated along the last dimension"
   ]
 }

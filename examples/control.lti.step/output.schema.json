@@ -116,7 +116,7 @@
         "array",
         "null"
       ],
-      "description": "SISO 为单个对象；MIMO 为 [ny][nu] 嵌套数组，元素可为 null（该通道不稳定或 DC 增益无穷）"
+      "description": "SISO is a single object; MIMO is a nested [ny][nu] array, and an element may be null (that channel is unstable or the DC gain is infinite)"
     },
     "units": {
       "type": "object",
@@ -323,7 +323,7 @@
         "input",
         "output"
       ],
-      "description": "原始数值使用的单位，1 表示无量纲，unknown 表示未知。状态空间模型按通道列出。"
+      "description": "Units of the original numeric values, 1 means dimensionless, unknown means unknown. State-space models are listed per channel."
     }
   }
 }

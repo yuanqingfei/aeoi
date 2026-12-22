@@ -13,7 +13,7 @@
   "properties": {
     "vq": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "插值结果：points 为 [q]；grid 为 [len(yq), len(xq)]（行对应 yq）；extrapolation = nan 时范围外为 NaN"
+      "description": "Interpolated values: [q] for points; [len(yq), len(xq)] for grid (rows correspond to yq); NaN outside the range when extrapolation = nan"
     },
     "method": {
       "enum": [
@@ -39,7 +39,7 @@
     },
     "out_of_range_count": {
       "type": "integer",
-      "description": "落在网格之外的查询点个数"
+      "description": "Number of query points outside the grid"
     },
     "layout": {
       "const": "meshgrid"

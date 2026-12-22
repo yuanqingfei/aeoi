@@ -11,19 +11,19 @@
   "properties": {
     "X": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "[n,n] 对称；稳定化解（A − BK 的特征值全部在左半平面 / 单位圆内）"
+      "description": "[n,n] symmetric; the stabilizing solution (every eigenvalue of A − BK lies in the left half-plane / inside the unit circle)"
     },
     "K": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "[m,n] 增益"
+      "description": "[m,n] gain"
     },
     "L": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "c128 向量 [n]，eig(A − BK)，按实部升序、虚部降序"
+      "description": "c128 vector [n], eig(A − BK), ascending real part and descending imaginary part"
     },
     "weight_psd": {
       "type": "boolean",
-      "description": "联合权重 [[Q,S],[Sᵀ,R]] 是否半正定（是则 X ⪰ 0 为定理，trust.checks.X_psd 为后置条件；否则 X_psd 为 null）"
+      "description": "whether the joint weight [[Q,S],[Sᵀ,R]] is positive semidefinite (if it is, X ⪰ 0 is a theorem and trust.checks.X_psd is a postcondition; otherwise X_psd is null)"
     }
   }
 }

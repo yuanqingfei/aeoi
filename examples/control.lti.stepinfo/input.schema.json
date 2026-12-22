@@ -10,7 +10,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "被分析的 LTI 系统：tf（num/den 按降幂）、ss（A/B/C/D 稠密矩阵，row-major）或 zpk；ts=0 连续，ts>0 为离散采样周期（s）。上一个工具返回了 result.system 时，把那个 JSON 对象原样放在这里，不要手抄或改写系数（spec K-6）"
+      "description": "LTI system being analyzed: tf (num/den in descending powers), ss (A/B/C/D dense matrices, row-major), or zpk; ts=0 is continuous-time, and ts>0 is the discrete-time sampling period (s). When a previous tool returned result.system, place that JSON object here unchanged; do not copy or rewrite the coefficients by hand (spec K-6)."
     },
     "time": {
       "oneOf": [
@@ -62,10 +62,10 @@
               "const": "s"
             }
           },
-          "description": "启发式网格（见 manifest），不参与 parity 测试"
+          "description": "heuristic grid (see the manifest), not included in parity tests"
         }
       ],
-      "description": "时间网格，与 step 相同：uniform（t_final、dt，单位 s）或 auto。指标相对这个网格定义"
+      "description": "Time grid, same as step: uniform (t_final, dt, unit s) or auto. The metrics are defined relative to this grid"
     },
     "rise_time_limits": {
       "type": "array",
@@ -81,7 +81,7 @@
         0.9
       ],
       "x-aeoi-provenance": "convention",
-      "description": "上升时间的低/高阈值，默认 [0.1, 0.9]（10% 到 90%）。这是指标定义，不是对象的物理参数；省略即用默认，不必询问"
+      "description": "Low/high thresholds of the rise time, default [0.1, 0.9] (10% to 90%). This is a metric definition, not a physical parameter of the plant; omit it to use the default, no need to ask"
     },
     "settling_threshold": {
       "type": "number",
@@ -89,7 +89,7 @@
       "maximum": 0.5,
       "default": 0.02,
       "x-aeoi-provenance": "convention",
-      "description": "调节带半宽，默认 0.02（2%）。定义默认值，省略即用默认"
+      "description": "Settling-band half-width, default 0.02 (2%). A definition default; omit it to use the default"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

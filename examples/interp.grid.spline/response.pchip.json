@@ -128,27 +128,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "strictly_increasing",
-        "statement": "x 严格递增",
+        "statement": "x is strictly increasing",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "in_range",
-        "statement": "查询点在数据范围内，或调用方显式选择了范围外的处理",
+        "statement": "query points are inside the data range, or the caller explicitly chose the out-of-range handling",
         "enforced_by": "error:E.DOMAIN.EXTRAPOLATION_REQUIRED"
       },
       {
         "id": "model",
-        "statement": "插值曲线是方法决定的一种约定曲线，不是真实函数；导数尤其依赖端点条件",
+        "statement": "the interpolating curve is a conventional curve fixed by the method, not the true function; derivatives depend especially on the endpoint conditions",
         "enforced_by": "caller"
       },
       {
         "id": "channels",
-        "statement": "y 每行一个通道",
+        "statement": "each row of y is one channel",
         "enforced_by": "caller"
       }
     ],

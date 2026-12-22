@@ -29,7 +29,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "均值"
+      "description": "mean"
     },
     "std": {
       "oneOf": [
@@ -43,7 +43,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "标准差"
+      "description": "standard deviation"
     },
     "var": {
       "oneOf": [
@@ -57,7 +57,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "方差"
+      "description": "variance"
     },
     "n_used": {
       "oneOf": [
@@ -69,7 +69,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "每个切片实际用到的观测个数（omitnan 之后）；标量为整数"
+      "description": "number of observations actually used in each slice (after omitnan); an integer when the result is scalar"
     },
     "nanflag": {
       "enum": [
@@ -86,7 +86,7 @@
     "dim": {
       "type": "integer",
       "minimum": 1,
-      "description": "实际使用的维号（一维向量为 1）"
+      "description": "dimension index actually used (1 for a one-dimensional vector)"
     },
     "skewness": {
       "oneOf": [
@@ -100,7 +100,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"
+      "description": "a scalar is written as a JSON number or an R-2 string; several slices are written as a Matrix"
     },
     "kurtosis": {
       "oneOf": [
@@ -114,7 +114,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"
+      "description": "a scalar is written as a JSON number or an R-2 string; several slices are written as a Matrix"
     },
     "mode": {
       "oneOf": [
@@ -128,7 +128,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "标量写成 JSON 数值或 R-2 字符串；多个切片写成 Matrix"
+      "description": "a scalar is written as a JSON number or an R-2 string; several slices are written as a Matrix"
     },
     "mode_count": {
       "oneOf": [
@@ -140,7 +140,7 @@
           "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix"
         }
       ],
-      "description": "每个切片实际用到的观测个数（omitnan 之后）；标量为整数"
+      "description": "number of observations actually used in each slice (after omitnan); an integer when the result is scalar"
     },
     "bias_correction": {
       "type": "boolean"

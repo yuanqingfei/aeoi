@@ -11,7 +11,7 @@
         "type": "number"
       },
       "minItems": 1,
-      "description": "分子系数，z⁻¹ 升幂"
+      "description": "numerator coefficients, ascending powers of z⁻¹"
     },
     "a": {
       "type": "array",
@@ -19,30 +19,30 @@
         "type": "number"
       },
       "minItems": 1,
-      "description": "分母系数，z⁻¹ 升幂（缺省 [1]，FIR）"
+      "description": "denominator coefficients, ascending powers of z⁻¹ (default [1], FIR)"
     },
     "sos": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "二阶节 [L, 6]"
+      "description": "second-order sections [L, 6]"
     },
     "n": {
       "type": "integer",
       "minimum": 1,
       "default": 512,
       "x-aeoi-provenance": "convention",
-      "description": "频点数（缺省 512，同 MATLAB）"
+      "description": "number of frequency points (default 512, same as MATLAB)"
     },
     "whole": {
       "type": "boolean",
       "default": false,
       "x-aeoi-provenance": "convention",
-      "description": "true：[0, 2π)；false（缺省）：[0, π)"
+      "description": "true: [0, 2π); false (default): [0, π)"
     },
     "fs": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "supplied",
-      "description": "采样率（Hz，可选）：给了就另返回 f（Hz），显式 w 也按 Hz 理解"
+      "description": "sample rate (Hz, optional): when given, f (Hz) is also returned, and explicit w is also read in Hz"
     },
     "w": {
       "type": "array",
@@ -51,7 +51,7 @@
       },
       "minItems": 1,
       "x-aeoi-provenance": "supplied",
-      "description": "显式频点（rad/sample；给了 fs 时为 Hz）；与 n、whole 互斥"
+      "description": "explicit frequency points (rad/sample; Hz when fs is given); mutually exclusive with n and whole"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

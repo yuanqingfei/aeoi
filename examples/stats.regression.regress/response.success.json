@@ -187,22 +187,22 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "y、X 的数值有限或为 NaN（缺失）",
+        "statement": "values of y and X are finite or NaN (missing)",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "full_rank",
-        "statement": "X 的有效行列满秩",
+        "statement": "the effective rows of X have full column rank",
         "enforced_by": "error:E.VALIDATION.RANK_DEFICIENT"
       },
       {
         "id": "enough_rows",
-        "statement": "有效行数 > p",
+        "statement": "number of effective rows > p",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "constant",
-        "statement": "R²、F 按含截距的定义计算",
+        "statement": "R² and F are computed with the definitions that include an intercept",
         "enforced_by": "warning:W.DOMAIN.NO_CONSTANT"
       },
       {
@@ -212,7 +212,7 @@
       },
       {
         "id": "noise_model",
-        "statement": "区间与 p 值假设误差独立、同方差、正态",
+        "statement": "intervals and p-values assume independent, equal-variance, normal errors",
         "enforced_by": "caller"
       }
     ],

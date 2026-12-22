@@ -83,37 +83,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象",
+        "statement": "the input system accurately describes the system under study",
         "enforced_by": "caller"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "improper",
-        "statement": "相对阶 ≤ 8 的 improper tf 可作为操作数；ss 输出仍拒绝",
+        "statement": "an improper tf with relative degree ≤ 8 may be an operand; ss output is still rejected",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "same_ts",
-        "statement": "两个系统采样周期相同",
+        "statement": "the two systems have the same sampling period",
         "enforced_by": "error:E.DOMAIN.SAMPLE_TIME_MISMATCH"
       },
       {
         "id": "dims",
-        "statement": "输入数与输出数都相同",
+        "statement": "the input counts and the output counts are the same",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "no_cancel",
-        "statement": "不做零极点对消",
+        "statement": "no pole-zero cancellation",
         "enforced_by": "caller"
       },
       {
         "id": "lineage",
-        "statement": "lineage 只回显，不核验",
+        "statement": "lineage is only echoed, not verified",
         "enforced_by": "caller"
       }
     ],

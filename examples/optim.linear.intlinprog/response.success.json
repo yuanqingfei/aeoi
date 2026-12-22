@@ -104,12 +104,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "f、A、b、Aeq、beq 有限；lb / ub 可以为 ±Inf",
+        "statement": "f, A, b, Aeq, beq are finite; lb / ub may be ±Inf",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "intcon",
-        "statement": "intcon 是 1..n 内互异的 1-based 整数下标",
+        "statement": "intcon is distinct 1-based integer indices in 1..n",
         "enforced_by": "error:E.VALIDATION.RANGE"
       },
       {
@@ -119,22 +119,22 @@
       },
       {
         "id": "feasible",
-        "statement": "存在满足线性约束和整数要求的解",
+        "statement": "a solution satisfying the linear constraints and the integer requirements exists",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "bounded",
-        "statement": "目标在整数可行域上有下界",
+        "statement": "the objective is bounded below on the integer feasible set",
         "enforced_by": "error:E.DOMAIN.UNBOUNDED"
       },
       {
         "id": "optimality_is_a_posteriori",
-        "statement": "最优性由 LP 下界与相对间隙判定；relative_gap 是数值界",
+        "statement": "optimality is decided by the LP lower bound and the relative gap; relative_gap is a numerical bound",
         "enforced_by": "caller"
       },
       {
         "id": "non_unique",
-        "statement": "最优解可能不唯一；结果给出其中一个最优（或当前最好）整数可行解",
+        "statement": "the optimum may not be unique; the result gives one optimal (or current best) integer feasible solution",
         "enforced_by": "caller"
       }
     ],

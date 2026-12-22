@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "对称正定方阵 [n, n]，row-major"
+      "description": "symmetric positive definite square matrix [n, n], row-major"
     },
     "triangle": {
       "enum": [
@@ -18,13 +18,13 @@
       ],
       "default": "upper",
       "x-aeoi-provenance": "convention",
-      "description": "upper（缺省，同 MATLAB：RᵀR = A）或 lower（L·Lᵀ = A）"
+      "description": "upper (default, same as MATLAB: RᵀR = A) or lower (L·Lᵀ = A)"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "A: [n, n]，对称"
+    "A: [n, n], symmetric"
   ]
 }

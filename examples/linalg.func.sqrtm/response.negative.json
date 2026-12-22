@@ -76,27 +76,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "principal_root_exists",
-        "statement": "A 的主平方根存在（零特征值的 Schur 块须半单）",
+        "statement": "the principal square root of A exists (the Schur block of a zero eigenvalue must be semisimple)",
         "enforced_by": "error:E.DOMAIN.NO_SQUARE_ROOT"
       },
       {
         "id": "nonzero",
-        "statement": "A 非奇异",
+        "statement": "A is nonsingular",
         "enforced_by": "warning:W.DOMAIN.MATRIX_SINGULAR"
       },
       {
         "id": "branch",
-        "statement": "负实轴特征值取上侧分支 +i√|λ|（返回复数）",
+        "statement": "eigenvalues on the negative real axis take the upper branch +i√|λ| (a complex value is returned)",
         "enforced_by": "validation"
       }
     ],

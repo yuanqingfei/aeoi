@@ -139,37 +139,37 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "输入系统准确描述被研究对象（单位、符号、row-major 录入）",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "proper",
-        "statement": "系统为 proper（deg num ≤ deg den）",
+        "statement": "the system is proper (deg num ≤ deg den)",
         "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "grid",
-        "statement": "频率网格与单位为调用方所需（rad/s 或 Hz）",
+        "statement": "the frequency grid and units are what the caller needs (rad/s or Hz)",
         "enforced_by": "caller"
       },
       {
         "id": "loop",
-        "statement": "system 是开环 L，负单位反馈（稳定判据的前提）",
+        "statement": "system is the open-loop L, with negative unity feedback (the premise of the stability test)",
         "enforced_by": "caller"
       },
       {
         "id": "siso_count",
-        "statement": "包围次数只对 SISO 给出",
+        "statement": "the encirclement count is given only for SISO",
         "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
       },
       {
         "id": "not_critical",
-        "statement": "闭环特征根不在虚轴/单位圆上",
+        "statement": "closed-loop characteristic roots are not on the imaginary axis/unit circle",
         "enforced_by": "warning:W.DOMAIN.NYQUIST_COUNT_UNAVAILABLE"
       }
     ],

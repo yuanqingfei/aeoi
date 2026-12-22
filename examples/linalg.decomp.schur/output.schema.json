@@ -11,22 +11,22 @@
   "properties": {
     "U": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "正交（实）或酉（复）因子 [n, n]"
+      "description": "orthogonal (real) or unitary (complex) factor [n, n]"
     },
     "T": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "拟上三角（实）或上三角（复）因子 [n, n]；实形式的 2×2 块为 dlanv2 标准形"
+      "description": "quasi-upper-triangular (real) or upper-triangular (complex) factor [n, n]; the 2×2 blocks of the real form are in dlanv2 standard form"
     },
     "form": {
       "enum": [
         "real",
         "complex"
       ],
-      "description": "回显实际使用的形式"
+      "description": "echo of the form actually used"
     },
     "values": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "对角块的特征值，按 T 的顺序（c128 [n]）；只是方便读取，比较时按集合匹配"
+      "description": "eigenvalues of the diagonal blocks, in the order of T (c128 [n]); for convenient reading only, and matched as a set when comparing"
     }
   }
 }

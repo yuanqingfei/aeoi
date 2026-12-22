@@ -73,22 +73,22 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "f 是合法的 3.15 表达式",
+        "statement": "f is a valid 3.15 expression",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "continuous",
-        "statement": "f 在区间上连续",
+        "statement": "f is continuous on the interval",
         "enforced_by": "caller"
       },
       {
         "id": "local_only",
-        "statement": "结果只是局部极小；全局性只在 101 个探测点上抽查",
+        "statement": "the result is only a local minimum; globality is only spot-checked on 101 probe points",
         "enforced_by": "check:grid_probe"
       },
       {
         "id": "tolerance",
-        "statement": "x 只精确到 tol_x（缺省 1e-4）",
+        "statement": "x is accurate only to tol_x (default 1e-4)",
         "enforced_by": "caller"
       }
     ],

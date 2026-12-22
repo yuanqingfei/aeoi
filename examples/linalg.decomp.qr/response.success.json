@@ -71,12 +71,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "unique",
-        "statement": "满列秩时分解唯一；秩亏时 Q 的部分列与 R 不唯一",
+        "statement": "the factorization is unique at full column rank; when rank-deficient, some columns of Q and R are not unique",
         "enforced_by": "caller"
       }
     ],

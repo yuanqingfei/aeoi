@@ -12,14 +12,14 @@
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "supplied",
-      "description": "纯时滞 θ（秒），必须 > 0。没有默认值。用户没给、题目也算不出时先询问，不得假设 0.1 或 1。这不是采样周期那种必须逐字引用的测量值：由 t1、t2 算出的 θ 可以填在这里"
+      "description": "Pure time delay θ (seconds); must be > 0. No default. If the user did not give it and the problem cannot determine it, ask first; 0.1 or 1 must not be assumed. This is not a measured value that must be quoted verbatim, the way a sampling period is: a θ computed from t1 and t2 may be entered here"
     },
     "order": {
       "type": "integer",
       "minimum": 1,
       "maximum": 20,
       "x-aeoi-provenance": "supplied",
-      "description": "对角 Padé 阶次 N（1 到 20）。没有默认值，不得假设 N=1。题目没指定时先询问；设计评测的提示若写明了用哪个 N，按提示填写"
+      "description": "Diagonal Padé order N (1 to 20). No default; N=1 must not be assumed. If the problem does not specify it, ask first; if a design-evaluation prompt states which N to use, fill it in as the prompt says"
     },
     "lineage": {
       "type": "array",
@@ -27,7 +27,7 @@
         "type": "string"
       },
       "maxItems": 8,
-      "description": "可选。上游 receipt 指纹，只回显"
+      "description": "Optional. Upstream receipt fingerprint, echo only"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

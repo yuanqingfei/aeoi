@@ -14,8 +14,8 @@ pub fn validate(op: &str, args: &Value) -> Result<(), OpError> {
     if op == "control.lti.step" && system["kind"] != "ss" {
         return Err(OpError::new(
             "E.VALIDATION.SHAPE",
-            "逐通道单位需要状态空间模型。",
-            "使用 ss 并逐项提供状态、输入和输出单位。",
+            "Per-channel units require a state-space model.",
+            "Use kind ss and give one unit for each state, input and output.",
         )
         .path("/units"));
     }
@@ -27,8 +27,8 @@ pub fn validate(op: &str, args: &Value) -> Result<(), OpError> {
         if units[field].as_array().map(Vec::len) != Some(n) {
             return Err(OpError::new(
                 "E.VALIDATION.SHAPE",
-                "单位数量与通道数不符。",
-                "每个通道声明一个单位，未知用 unknown。",
+                "The number of units does not match the number of channels.",
+                "Declare one unit per channel; use unknown when it is not known.",
             )
             .path(&format!("/units/{field}"))
             .detail("expected", json!(n)));

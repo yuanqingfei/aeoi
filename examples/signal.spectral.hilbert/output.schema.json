@@ -14,15 +14,15 @@
   "properties": {
     "z": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "解析信号（c128），形状同 x（最后一维为 N）；实部等于补零/截断后的 x"
+      "description": "Analytic signal (c128), same shape as x (last dimension N); the real part equals x after zero-padding/truncation"
     },
     "envelope": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "包络 |z|（f64）"
+      "description": "Envelope |z| (f64)"
     },
     "phase": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "展开的瞬时相位（rad）：首点取 (−π, π] 的主值，之后加相邻 atan2 之差折到 (−π, π] 的值；z = 0 的点为 NaN、不更新参考"
+      "description": "Unwrapped instantaneous phase (rad): the first point takes the principal value in (−π, π], then adds the difference of adjacent atan2 values folded into (−π, π]; a point with z = 0 is NaN and does not update the reference"
     },
     "inst_frequency": {
       "oneOf": [
@@ -33,12 +33,12 @@
           "type": "null"
         }
       ],
-      "description": "瞬时频率 (φ[k+1] − φ[k]) / 2π · fs（Hz），最后一维长度 N − 1；未给 sample_rate_hz 时为 null"
+      "description": "Instantaneous frequency (φ[k+1] − φ[k]) / 2π · fs (Hz), last dimension of length N − 1; null when sample_rate_hz is not given"
     },
     "n": {
       "type": "integer",
       "minimum": 1,
-      "description": "FFT 长度 N"
+      "description": "FFT length N"
     },
     "sample_rate_hz": {
       "oneOf": [

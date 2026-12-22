@@ -274,22 +274,22 @@
     "assumptions": [
       {
         "id": "lti_model",
-        "statement": "plant、controller、sensor 准确描述回路（单位、符号、row-major 录入）",
+        "statement": "plant, controller, and sensor accurately describe the loop (units, signs, entered row-major)",
         "enforced_by": "caller"
       },
       {
         "id": "topology",
-        "statement": "单回路负反馈 r → e = r − H·y → C → G → y",
+        "statement": "single-loop negative feedback r → e = r − H·y → C → G → y",
         "enforced_by": "validation"
       },
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "same_ts",
-        "statement": "三个系统采样周期相同",
+        "statement": "the three systems have the same sampling period",
         "enforced_by": "error:E.DOMAIN.SAMPLE_TIME_MISMATCH"
       },
       {
@@ -299,17 +299,17 @@
       },
       {
         "id": "proper_for_metrics",
-        "statement": "裕度与阶跃指标要求 L、T proper，否则该项为 null",
+        "statement": "margins and step metrics require L and T to be proper, otherwise that item is null",
         "enforced_by": "warning:W.DOMAIN.ANALYSIS_SKIPPED"
       },
       {
         "id": "definitions",
-        "statement": "带宽、阶跃阈值用请求里的值；省略则是规范默认 −3 dB、10–90%、2%",
+        "statement": "bandwidth and step thresholds use the values in the request; if omitted, the spec defaults are −3 dB, 10–90%, 2%",
         "enforced_by": "validation"
       },
       {
         "id": "no_cancel",
-        "statement": "不做零极点对消",
+        "statement": "no pole-zero cancellation",
         "enforced_by": "caller"
       }
     ],

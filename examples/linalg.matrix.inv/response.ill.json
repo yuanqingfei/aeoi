@@ -234,27 +234,27 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "square",
-        "statement": "A 为方阵",
+        "statement": "A is a square matrix",
         "enforced_by": "error:E.VALIDATION.SHAPE"
       },
       {
         "id": "nonsingular",
-        "statement": "A 非奇异",
+        "statement": "A is nonsingular",
         "enforced_by": "error:E.NUMERICAL.SINGULAR"
       },
       {
         "id": "conditioning",
-        "statement": "κ·u ≪ 1，否则 X 没有有效数字（前向误差 ≈ κ·η）",
+        "statement": "κ·u ≪ 1, otherwise X has no significant digits (forward error ≈ κ·η)",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       },
       {
         "id": "row_major",
-        "statement": "A 按 row-major 录入",
+        "statement": "A is entered row-major",
         "enforced_by": "caller"
       }
     ],

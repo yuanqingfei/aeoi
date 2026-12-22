@@ -9,7 +9,7 @@
   "properties": {
     "system": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/LtiSystem",
-      "description": "SISO、proper 的 LTI（ss/tf/zpk；连续 ts=0 或离散 ts>0）；MIMO 报 E.DOMAIN.MIMO_NOT_SUPPORTED"
+      "description": "SISO, proper LTI (ss/tf/zpk; continuous-time ts=0 or discrete-time ts>0); MIMO reports E.DOMAIN.MIMO_NOT_SUPPORTED"
     },
     "k": {
       "type": "array",
@@ -19,7 +19,7 @@
       },
       "minItems": 1,
       "maxItems": 5000,
-      "description": "非负反馈增益向量（k ≥ 0，有限，1…5000 个）；省略时用 0 + 200 个系统尺度自适应的对数增益",
+      "description": "nonnegative feedback-gain vector (k ≥ 0, finite, 1…5000 values); when omitted, 0 + 200 logarithmically spaced gains adapted to the system scale",
       "x-aeoi-provenance": "user"
     },
     "exec": {

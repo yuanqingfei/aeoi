@@ -19,7 +19,7 @@
     "squarings": {
       "type": "integer",
       "minimum": 0,
-      "description": "缩放平方的次数 s"
+      "description": "number of scaling-and-squaring steps s"
     },
     "condition_estimate": {
       "oneOf": [
@@ -33,7 +33,7 @@
           "type": "null"
         }
       ],
-      "description": "κ_exp(A) 的下界估计；n > 80 或估计本身溢出时为 null / \"Inf\""
+      "description": "lower-bound estimate of κ_exp(A); null / \"Inf\" when n > 80 or the estimate itself overflows"
     }
   }
 }

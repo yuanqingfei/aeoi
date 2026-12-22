@@ -108,27 +108,27 @@
     "assumptions": [
       {
         "id": "R_pd",
-        "statement": "R 对称正定",
+        "statement": "R is symmetric positive definite",
         "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
       },
       {
         "id": "stabilizable",
-        "statement": "(A,B) 可镇定",
+        "statement": "(A,B) is stabilizable",
         "enforced_by": "error:E.DOMAIN.NOT_STABILIZABLE"
       },
       {
         "id": "no_imag_axis_eig",
-        "statement": "Hamiltonian 在虚轴上无特征值",
+        "statement": "the Hamiltonian has no eigenvalue on the imaginary axis",
         "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
       },
       {
         "id": "existence",
-        "statement": "联合权重不定时稳定化解存在（权重半正定时由定理保证）",
+        "statement": "a stabilizing solution exists when the joint weight is indefinite (when the weight is positive semidefinite it is guaranteed by the theorem)",
         "enforced_by": "caller"
       },
       {
         "id": "convention",
-        "statement": "方程约定 AᵀX + XA − (XB+S)R⁻¹(BᵀX+Sᵀ) + Q = 0（与 MATLAB care/icare、scipy solve_continuous_are 相同）",
+        "statement": "equation convention AᵀX + XA − (XB+S)R⁻¹(BᵀX+Sᵀ) + Q = 0 (the same as MATLAB care/icare and scipy solve_continuous_are)",
         "enforced_by": "caller"
       }
     ],

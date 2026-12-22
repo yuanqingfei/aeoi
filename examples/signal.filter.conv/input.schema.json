@@ -10,11 +10,11 @@
   "properties": {
     "u": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "第一个序列 [n]（有限实数）；same 的输出长度跟随它"
+      "description": "First sequence [n] (finite reals); the output length of same follows it"
     },
     "v": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "第二个序列 [m]（有限实数），例如 FIR 系数或多项式系数"
+      "description": "Second sequence [m] (finite reals), for example FIR coefficients or polynomial coefficients"
     },
     "shape": {
       "enum": [
@@ -24,7 +24,7 @@
       ],
       "default": "full",
       "x-aeoi-provenance": "convention",
-      "description": "full / same / valid；same 是 MATLAB 的定义（起点 ⌊m/2⌋），与 numpy 不同"
+      "description": "full / same / valid; same is the MATLAB definition (start at ⌊m/2⌋) and differs from numpy"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

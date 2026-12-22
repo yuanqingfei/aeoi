@@ -15,22 +15,22 @@
   "properties": {
     "roots": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "全部 n 个根，c128 [n]，实部升序、实部相同时虚部降序"
+      "description": "All n roots, c128 [n], ascending real part, and descending imaginary part when the real parts are equal"
     },
     "error_radius": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "逐根误差半径 [n]：孤立根是包含圆盘的半径；簇内根是到同簇最远点的距离"
+      "description": "Per-root error radii [n]: for an isolated root, the radius of the inclusion disk; for a root in a cluster, the distance to the farthest point of that cluster"
     },
     "multiplicity": {
       "type": "array",
       "items": {
         "type": "integer"
       },
-      "description": "每个根所在分支的根数：1 为孤立根，k > 1 为 k 个根组成的簇（重根或密集根）"
+      "description": "Number of roots in the component of each root: 1 is an isolated root, and k > 1 is a cluster of k roots (a multiple root or closely spaced roots)"
     },
     "degree": {
       "type": "integer",
-      "description": "去掉最高次 0 系数后的次数 n"
+      "description": "Degree n after dropping leading zero coefficients"
     },
     "real_count": {
       "type": "integer"
@@ -40,7 +40,7 @@
     },
     "zero_roots": {
       "type": "integer",
-      "description": "末尾 0 系数给出的精确零根个数"
+      "description": "Number of exact zero roots from trailing zero coefficients"
     },
     "leading_zeros_removed": {
       "type": "integer"

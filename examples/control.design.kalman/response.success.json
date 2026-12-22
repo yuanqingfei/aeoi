@@ -109,32 +109,32 @@
     "assumptions": [
       {
         "id": "noise_model",
-        "statement": "w、v 为零均值白噪声，协方差 Qn、Rn、Nn 准确（来自用户或题目）",
+        "statement": "w and v are zero-mean white noise, with covariances Qn, Rn, Nn accurate (from the user or the problem)",
         "enforced_by": "caller"
       },
       {
         "id": "cov_psd",
-        "statement": "[[Qn,Nn],[Nnᵀ,Rn]] 半正定",
+        "statement": "[[Qn,Nn],[Nnᵀ,Rn]] is positive semidefinite",
         "enforced_by": "error:E.DOMAIN.COVARIANCE_NOT_PSD"
       },
       {
         "id": "Rn_pd",
-        "statement": "Rn 正定",
+        "statement": "Rn is positive definite",
         "enforced_by": "error:E.DOMAIN.R_NOT_POSITIVE_DEFINITE"
       },
       {
         "id": "detectable",
-        "statement": "(C,A) 可检测",
+        "statement": "(C,A) is detectable",
         "enforced_by": "error:E.DOMAIN.NOT_DETECTABLE"
       },
       {
         "id": "excited",
-        "statement": "过程噪声激励虚轴/单位圆上的全部模态",
+        "statement": "process noise excites every mode on the imaginary axis/unit circle",
         "enforced_by": "error:E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG"
       },
       {
         "id": "discrete_form",
-        "statement": "离散增益为预测型（MATLAB kalman 的 L、python-control dlqe 的 L）",
+        "statement": "the discrete-time gain is the predictor form (L of MATLAB kalman, L of python-control dlqe)",
         "enforced_by": "caller"
       }
     ],

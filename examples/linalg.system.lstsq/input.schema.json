@@ -10,17 +10,17 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "系数矩阵 [m, n]，row-major（MATLAB 是 column-major，先转置再展平）"
+      "description": "coefficient matrix [m, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
     "B": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "右端项 [m]（一个）或 [m, k]（k 个）"
+      "description": "right-hand side [m] (one) or [m, k] (k of them)"
     },
     "tol": {
       "type": "number",
       "minimum": 0,
       "x-aeoi-provenance": "supplied",
-      "description": "可选：秩判定阈值（奇异值 > tol 的个数）。不给时用 MATLAB 缺省 max(m, n)·eps(σ_max)。阈值是建模选择（数据的噪声水平），不要代用户编一个"
+      "description": "Optional: rank threshold (the number of singular values > tol). If omitted, use the MATLAB default max(m, n)·eps(σ_max). The threshold is a modeling choice (the noise level of the data); do not invent one for the user"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -28,6 +28,6 @@
   },
   "x-aeoi-shape-constraints": [
     "A: [m, n]",
-    "B: [m] 或 [m, k]"
+    "B: [m] or [m, k]"
   ]
 }

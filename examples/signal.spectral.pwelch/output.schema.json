@@ -19,11 +19,11 @@
   "properties": {
     "pxx": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "功率谱（密度或功率），f64，形状 [K] 或 [m, K]"
+      "description": "power spectrum (density or power), f64, shape [K] or [m, K]"
     },
     "frequency": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Quantity",
-      "description": "每个输出频点的频率：unit Hz（给了 sample_rate_hz）或 cycles/sample；轴与 signal.spectral.fft 在相同 nfft、sides、fs 下逐位相同"
+      "description": "frequency of each output bin: unit Hz (when sample_rate_hz is given) or cycles/sample; the axis is bitwise identical to signal.spectral.fft for the same nfft, sides, and fs"
     },
     "sides": {
       "enum": [
@@ -39,7 +39,7 @@
     },
     "window": {
       "type": "string",
-      "description": "规范窗名，或 custom"
+      "description": "canonical window name, or custom"
     },
     "window_symmetry": {
       "oneOf": [
@@ -53,7 +53,7 @@
           "type": "null"
         }
       ],
-      "description": "自定义窗为 null"
+      "description": "null for a custom window"
     },
     "segment_length": {
       "type": "integer"
@@ -76,7 +76,7 @@
           "type": "null"
         }
       ],
-      "description": "未给时为 null；公式里此时 fs = 1"
+      "description": "null when not given; in the formula, fs = 1 in that case"
     },
     "method": {
       "enum": [

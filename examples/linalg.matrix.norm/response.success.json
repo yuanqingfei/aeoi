@@ -45,12 +45,12 @@
     "assumptions": [
       {
         "id": "finite",
-        "statement": "所有输入数值有限",
+        "statement": "all input values are finite",
         "enforced_by": "error:E.VALIDATION.NON_FINITE"
       },
       {
         "id": "representable",
-        "statement": "范数不超出 f64 范围",
+        "statement": "the norm does not exceed the f64 range",
         "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
       }
     ],

@@ -3,7 +3,7 @@
   "id": "optim.lsq.lsqnonlin",
   "version": "0.9.0",
   "title": "Nonlinear least squares with optional bounds",
-  "description": "非线性最小二乘（= MATLAB lsqnonlin 的残差形式）：残差 r_i 用 3.15 的表达式写出，雅可比由自动微分得到（与 fsolve FS-2 同一条规则，不是有限差分）。可选上下界 lb / ub（缺省无界；无界写 \"-Inf\" / \"Inf\"）；有界时用投影 Levenberg–Marquardt + 活动集，无界时用 Levenberg–Marquardt；阻尼与收敛判据都做 Marquardt 列缩放（D_j = ‖J_{:,j}‖₂），所以参数量级相差很大时小量级变量也会移动。每步薄 SVD 走与 svd / lstsq 同一内核（RI-1）。x0 越界时按 MATLAB 的做法投影到 [lb, ub] 内再求解，并回显 x0_effective、发 W.VALIDATION.INITIAL_CLAMPED。不收敛时报错并给出目前最好的点。成功不必要求 r = 0：后置条件 residual_small 检验缩放后的投影驻定残差 η_s（E-11b），另有 feasible 与 all_finite。",
+  "description": "Nonlinear least squares (= the residual form of MATLAB lsqnonlin): residuals r_i are 3.15 expressions, and the Jacobian comes from automatic differentiation (same rule as fsolve FS-2, not finite differences). Optional bounds lb/ub (unbounded by default; \"-Inf\"/\"Inf\" for an unbounded entry). Bounded: projected Levenberg–Marquardt with an active set; unbounded: Levenberg–Marquardt. Damping and the convergence test use Marquardt column scaling (D_j = ‖J_{:,j}‖₂), so a small-magnitude variable still moves when scales differ. Each step's thin SVD uses the same kernel as svd/lstsq (RI-1). An out-of-bounds x0 is projected into [lb, ub] as MATLAB does; x0_effective is echoed and W.VALIDATION.INITIAL_CLAMPED is issued. Nonconvergence returns an error and the best point so far. Success does not require r = 0: residual_small tests the scaled projected stationarity η_s (E-11b); feasible and all_finite are also checked.",
   "category": "analysis",
   "tags": [
     "optimization",
@@ -16,19 +16,19 @@
   ],
   "applicability": {
     "preconditions": [
-      "残差用 3.15 表达式写出",
-      "x0 由调用方给出；越界会被投影到 [lb, ub]（警告 W.VALIDATION.INITIAL_CLAMPED）",
-      "lb / ub 可分别省略（缺省 ±Inf）；允许 lb == ub（固定变量）；lb ≤ ub"
+      "residuals are written as 3.15 expressions",
+      "x0 is supplied by the caller; an out-of-bounds value is projected into [lb, ub] (warning W.VALIDATION.INITIAL_CLAMPED)",
+      "lb / ub may each be omitted (default ±Inf); lb == ub is allowed (a fixed variable); lb ≤ ub"
     ],
     "not_for": [
-      "一般不等式约束（用 optim.local.fmincon / optim.lsq.lsqlin）",
-      "用户提供的雅可比或有限差分",
-      "全局极小的保证（只给 x0 附近的驻点）"
+      "general inequality constraints (use optim.local.fmincon / optim.lsq.lsqlin)",
+      "a user-supplied Jacobian or finite differences",
+      "a guarantee of the global minimum (only a stationary point near x0 is returned)"
     ],
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "Marquardt 列缩放：D_j = ‖J_{:,j}‖₂（零列取 1），J_s = J·D⁻¹，g_s = D⁻¹g，阻尼方程 (J_sᵀJ_s + λI)δ_s = −g_s、δ = D⁻¹δ_s（等价于 (JᵀJ + λD²)δ = −g）；λ 初值 10⁻³·σ_max(J_s)²（σ_max=0 时取 10⁻³）。无界：在此坐标系下做 Levenberg–Marquardt（薄 SVD：δ_s = −Σ_i [σ_i/(σ_i²+λ)] (u_iᵀr)v_i）；有界：投影 Levenberg–Marquardt + 活动集——冻结「在有限边界上且梯度向外」的变量与固定变量（lb = ub），只对自由列的缩放 J_s,F 做薄 SVD，试探点夹到 [lb, ub]，以 −gᵀd_eff − ½‖Jd_eff‖² 为模型下降。增益比 ρ 与 Nielsen 更新同前。雅可比由表达式前向自动微分（3.15 EX-8）。停止（LN-4，尺度不变，不含 max(1, ‖r‖∞)）：η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F·‖r‖₂) ≤ gtol（gtol = 10⁻¹¹），或 ‖r‖₂ ≤ 10⁻¹²·‖r₀‖₂ 且逐分量 |g_s,j| ≤ gtol·|g_s,j(x₀)|，或 MINPACK 步长 ‖Dδ‖∞ ≤ 10⁻¹¹·‖Dx‖∞ 且逐变量 |δ_j| ≤ 10⁻¹¹·|x_j|，或 r = 0。后置条件（LN-5，E-11b Higham 分母）：η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·(‖r‖₂ + ‖D_F x_F‖₂) + ‖r‖₂ + 1) ≤ 1e-8（F 为自由列）；η_s > 1e-6 时报 E.NUMERICAL.NO_CONVERGENCE，不得返回 x。输出 bounds_used、active_bounds（0-based lower / upper / fixed）与 lambda（lambda.lower / lambda.upper，非负，g = λ_lower − λ_upper；固定变量按 g 的符号拆分）；feasible 检查 lb ≤ x ≤ ub。κ₂ 是缩放后 Jacobian 的条件数；> 1e8 时 W.NUMERICAL.ILL_CONDITIONED",
+    "algorithm": "Marquardt column scaling: D_j = ‖J_{:,j}‖₂ (a zero column is taken as 1), J_s = J·D⁻¹, g_s = D⁻¹g, and the damped equation is (J_sᵀJ_s + λI)δ_s = −g_s, δ = D⁻¹δ_s (equivalent to (JᵀJ + λD²)δ = −g); the initial λ is 10⁻³·σ_max(J_s)² (10⁻³ when σ_max=0). Unbounded: Levenberg–Marquardt in these coordinates (thin SVD: δ_s = −Σ_i [σ_i/(σ_i²+λ)] (u_iᵀr)v_i). Bounded: projected Levenberg–Marquardt plus an active set——variables \"at a finite bound and with the gradient pointing outward\" and fixed variables (lb = ub) are frozen, a thin SVD is applied only to the scaled free columns J_s,F, the trial point is clamped to [lb, ub], and the model decrease is −gᵀd_eff − ½‖Jd_eff‖². The gain ratio ρ and the Nielsen update are unchanged from before. The Jacobian is forward-mode automatic differentiation of the expression (3.15 EX-8). Stopping (LN-4, scale invariant, and not including max(1, ‖r‖∞)): η_rel = ‖D⁻¹g^P‖₂/(‖(JD⁻¹)_F‖_F·‖r‖₂) ≤ gtol (gtol = 10⁻¹¹), or ‖r‖₂ ≤ 10⁻¹²·‖r₀‖₂ and componentwise |g_s,j| ≤ gtol·|g_s,j(x₀)|, or the MINPACK step ‖Dδ‖∞ ≤ 10⁻¹¹·‖Dx‖∞ and, for each variable, |δ_j| ≤ 10⁻¹¹·|x_j|, or r = 0. Postcondition (LN-5, the E-11b Higham denominator): η_s = ‖D⁻¹g^P‖₂ / (‖(J D⁻¹)_F‖_F·(‖r‖₂ + ‖D_F x_F‖₂) + ‖r‖₂ + 1) ≤ 1e-8 (F denotes the free columns); when η_s > 1e-6, report E.NUMERICAL.NO_CONVERGENCE and do not return x. The outputs are bounds_used, active_bounds (0-based lower / upper / fixed), and lambda (lambda.lower / lambda.upper, nonnegative, g = λ_lower − λ_upper; a fixed variable is split by the sign of g). feasible checks lb ≤ x ≤ ub. κ₂ is the condition number of the scaled Jacobian; W.NUMERICAL.ILL_CONDITIONED when it is > 1e8",
     "references": [
       {
         "type": "paper",
@@ -37,12 +37,12 @@
       },
       {
         "type": "textbook",
-        "cite": "J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §10.3（Levenberg–Marquardt）"
+        "cite": "J. Nocedal, S. J. Wright, Numerical Optimization, 2nd ed., Springer 2006, §10.3(Levenberg–Marquardt)"
       }
     ],
     "clean_room": {
       "declared": true,
-      "sources": "仅公开文献与开源许可兼容的参考；算子命名沿用 MATLAB 的公开函数名，参考数据只来自开源实现（python-control/scipy/mpmath），没有使用 MATLAB 生成数据"
+      "sources": "References limited to public literature and open-source-license-compatible sources; operator names follow MATLAB's public function names, and reference data come only from open-source implementations (python-control/scipy/mpmath), with no data generated by MATLAB"
     }
   },
   "backend": {
@@ -116,27 +116,27 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "残差是合法的 3.15 表达式",
+        "statement": "the residual is a valid 3.15 expression",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "bounds",
-        "statement": "lb ≤ ub（允许固定变量 lb = ub）；无界时缺省 ±Inf；x0 越界时按 MATLAB 投影到 [lb, ub] 并发 W.VALIDATION.INITIAL_CLAMPED",
+        "statement": "lb ≤ ub (fixed variables lb = ub are allowed); default ±Inf when unbounded; when x0 is out of bounds, project it onto [lb, ub] as MATLAB does and emit W.VALIDATION.INITIAL_CLAMPED",
         "enforced_by": "error:E.DOMAIN.INFEASIBLE"
       },
       {
         "id": "converges",
-        "statement": "从 x0 出发收敛到驻点（有界时为投影驻点）",
+        "statement": "converges from x0 to a stationary point (a projected stationary point when bounded)",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "stationary",
-        "statement": "列缩放后的投影驻定残差 η_s ≤ 1e-8（E-11b）；D_j = ‖J_{:,j}‖₂（零列取 1）",
+        "statement": "column-scaled projected stationarity residual η_s ≤ 1e-8 (E-11b); D_j = ‖J_{:,j}‖₂ (a zero column takes 1)",
         "enforced_by": "check:residual_small"
       },
       {
         "id": "which_min",
-        "statement": "x0 附近的那个驻点是用户要的（残差平方和可能有多个局部极小）",
+        "statement": "the stationary point near x0 is the one the user wants (the residual sum of squares may have several local minima)",
         "enforced_by": "caller"
       }
     ],

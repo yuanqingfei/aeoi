@@ -81,22 +81,22 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "被积函数与 y 积分限是合法的 3.15 表达式（y 积分限不得引用内层变量）",
+        "statement": "the integrand and the y limits are valid 3.15 expressions (the y limits must not reference the inner variable)",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "integrable",
-        "statement": "二重积分收敛，区域内没有不可积奇点",
+        "statement": "the double integral converges, with no non-integrable singularities in the region",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "finite_values",
-        "statement": "被积函数与 y 积分限在求值点上有限",
+        "statement": "the integrand and the y limits are finite at evaluation points",
         "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
       },
       {
         "id": "error_estimate_heuristic",
-        "statement": "误差估计是启发式的；可能漏掉窄的尖峰",
+        "statement": "the error estimate is heuristic; it may miss narrow spikes",
         "enforced_by": "check:refinement_consistent"
       }
     ],

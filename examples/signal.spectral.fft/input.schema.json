@@ -9,12 +9,12 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "要变换的序列或矩阵：f64 或 c128，dimension = 1 时 [n] 或 [m, n]（m 个通道，沿最后一维变换）；dimension = 2 时二维矩阵 [m, n]。长数据可用 b64 或 ref 编码"
+      "description": "sequence or matrix to transform: f64 or c128; when dimension = 1, [n] or [m, n] (m channels, transform along the last dimension); when dimension = 2, a 2-D matrix [m, n]. Long data may use b64 or ref encoding"
     },
     "n": {
       "type": "integer",
       "minimum": 1,
-      "description": "一维变换长度（只用于 dimension = 1）。缺省为 x 最后一维的长度；更短则截断，更长则在末尾补零（= MATLAB fft(x, n)）"
+      "description": "1-D transform length (used only for dimension = 1). The default is the length of the last dimension of x; shorter truncates, longer zero-pads at the end (= MATLAB fft(x, n))"
     },
     "direction": {
       "enum": [
@@ -23,7 +23,7 @@
       ],
       "default": "forward",
       "x-aeoi-provenance": "convention",
-      "description": "forward（缺省）或 inverse"
+      "description": "forward (default) or inverse"
     },
     "normalization": {
       "enum": [
@@ -33,7 +33,7 @@
       ],
       "default": "backward",
       "x-aeoi-provenance": "convention",
-      "description": "backward（缺省：正变换不缩放、逆变换乘 1/n，与 MATLAB、numpy 相同）、ortho（两个方向都乘 1/√n）或 forward（正变换乘 1/n）"
+      "description": "backward (default: the forward transform is unscaled and the inverse is multiplied by 1/n, same as MATLAB and numpy), ortho (both directions multiplied by 1/√n), or forward (the forward transform is multiplied by 1/n)"
     },
     "sides": {
       "enum": [
@@ -42,14 +42,14 @@
       ],
       "default": "two",
       "x-aeoi-provenance": "convention",
-      "description": "two（缺省，全部 n 个频点）或 one（只返回 0..fs/2，仅用于实数输入的正变换）"
+      "description": "two (default, all n frequency bins) or one (return only 0..fs/2, only for a forward transform of real input)"
     },
     "sample_rate_hz": {
       "type": "number",
       "exclusiveMinimum": 0,
       "x-aeoi-provenance": "user",
       "x-aeoi-unit": "Hz",
-      "description": "采样率（Hz）。给出时 frequency 以 Hz 为单位，否则以 cycles/sample 为单位"
+      "description": "Sample rate (Hz). When given, frequency is in Hz; otherwise in cycles/sample"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
@@ -61,7 +61,7 @@
       ],
       "default": 1,
       "x-aeoi-provenance": "convention",
-      "description": "1（缺省，= MATLAB fft / ifft，沿最后一维）或 2（= MATLAB fft2 / ifft2，二维变换，要求 x 为 [m, n]，双边谱）"
+      "description": "1 (default, = MATLAB fft / ifft, along the last dimension) or 2 (= MATLAB fft2 / ifft2, 2-D transform, requires x to be [m, n], two-sided spectrum)"
     },
     "n2": {
       "type": "array",
@@ -71,11 +71,11 @@
       },
       "minItems": 2,
       "maxItems": 2,
-      "description": "二维变换尺寸 [m_fft, n_fft]（只用于 dimension = 2，= MATLAB fft2(X, m, n)）；缺省为 x 的 [m, n]，更短截断、更长在末尾补零"
+      "description": "2-D transform size [m_fft, n_fft] (used only for dimension = 2, = MATLAB fft2(X, m, n)); the default is [m, n] of x; shorter truncates, longer zero-pads at the end"
     }
   },
   "x-aeoi-shape-constraints": [
-    "dimension = 1：x 为 [n] 或 [m, n]，沿最后一维变换",
-    "dimension = 2：x 为 [m, n]，沿两维变换（n2 = [m_fft, n_fft]）"
+    "dimension = 1: x is [n] or [m, n], transform along the last dimension",
+    "dimension = 2: x is [m, n], transform along both dimensions (n2 = [m_fft, n_fft])"
   ]
 }

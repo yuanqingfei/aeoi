@@ -220,17 +220,17 @@
     "assumptions": [
       {
         "id": "spec_from_user",
-        "statement": "阶数、类型、阻带衰减 Rs与截止频率来自用户（含单位）",
+        "statement": "Order, type, stopband attenuation Rs and the cutoff frequency come from the user (including units)",
         "enforced_by": "validation"
       },
       {
         "id": "below_nyquist",
-        "statement": "数字：截止频率低于 Nyquist",
+        "statement": "digital: cutoff frequency below Nyquist",
         "enforced_by": "error:E.DOMAIN.ABOVE_NYQUIST"
       },
       {
         "id": "ba_accuracy",
-        "statement": "b/a 多项式形式未失去精度（否则用 sos 或 zpk）",
+        "statement": "the b/a polynomial form has not lost accuracy (otherwise use sos or zpk)",
         "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
       }
     ],

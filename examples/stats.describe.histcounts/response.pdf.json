@@ -155,17 +155,17 @@
     "assumptions": [
       {
         "id": "explicit_bins",
-        "statement": "箱由 nbins 或 edges 显式给出",
+        "statement": "bins are given explicitly by nbins or edges",
         "enforced_by": "error:E.VALIDATION.OPTION_CONFLICT"
       },
       {
         "id": "edges_increasing",
-        "statement": "edges 严格递增",
+        "statement": "edges strictly increasing",
         "enforced_by": "error:E.VALIDATION.GRID"
       },
       {
         "id": "nan_ignored",
-        "statement": "NaN 不计入，超出边界的值不计入（个数另报）",
+        "statement": "NaN is not counted, and values outside the edges are not counted (the counts are reported separately)",
         "enforced_by": "validation"
       }
     ],

@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "矩阵 [m, n]，row-major；p ≠ 2 时必须是方阵"
+      "description": "Matrix [m, n], row-major; must be square when p ≠ 2"
     },
     "p": {
       "oneOf": [
@@ -28,13 +28,13 @@
       ],
       "default": 2,
       "x-aeoi-provenance": "convention",
-      "description": "范数：2（缺省，σ_max/σ_min）、1、\"inf\"、\"fro\""
+      "description": "Norm: 2 (default, σ_max/σ_min), 1, \"inf\", \"fro\""
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "A: [m, n]；p ≠ 2 时 m = n"
+    "A: [m, n]; m = n when p ≠ 2"
   ]
 }

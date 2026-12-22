@@ -9,7 +9,7 @@
   "properties": {
     "x": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "向量 [n]（[1, n]、[n, 1] 也按向量处理，同 MATLAB）或矩阵 [m, n]，row-major"
+      "description": "Vector [n] ([1, n] and [n, 1] are also treated as vectors, same as MATLAB) or matrix [m, n], row-major"
     },
     "p": {
       "oneOf": [
@@ -27,13 +27,13 @@
       ],
       "default": 2,
       "x-aeoi-provenance": "convention",
-      "description": "范数类型：向量可为任意 p ≥ 1、\"inf\"、\"-inf\"、\"fro\"；矩阵为 1、2（缺省）、\"inf\"、\"fro\""
+      "description": "Norm type: a vector may use any p ≥ 1, \"inf\", \"-inf\", or \"fro\"; a matrix uses 1, 2 (default), \"inf\", or \"fro\""
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     }
   },
   "x-aeoi-shape-constraints": [
-    "x: [n]、[1, n]、[n, 1]（向量）或 [m, n]（矩阵）"
+    "x: [n], [1, n], [n, 1] (vector) or [m, n] (matrix)"
   ]
 }

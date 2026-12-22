@@ -81,7 +81,7 @@
     },
     "minimal": {
       "type": "boolean",
-      "description": "ctrb 与 obsv 同时满秩"
+      "description": "ctrb and obsv are both full rank"
     }
   }
 }

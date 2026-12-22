@@ -45,7 +45,7 @@ impl OpError {
     pub fn to_json(&self) -> Value {
         let mut rem = self.remediation.clone();
         if rem.is_empty() {
-            rem.push(ask_user("ask", "向用户确认输入与建模假设"));
+            rem.push(ask_user("ask", "Ask the user to confirm the input and the modelling assumptions"));
         }
         json!({
             "code": self.code,

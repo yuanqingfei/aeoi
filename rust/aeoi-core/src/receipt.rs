@@ -208,9 +208,9 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
         if !nonfinite.is_empty() {
             d["nonfinite_fields"] = json!(nonfinite);
         }
-        let mut msg = format!("后置条件未满足或未给出：{}；结果不能视为已验证", failed.join(", "));
+        let mut msg = format!("Postconditions failed or were not reported: {}; the result must not be treated as verified", failed.join(", "));
         if !unreliable.is_empty() {
-            msg.push_str(&format!("；不可依赖的结果字段：{}", unreliable.join(", ")));
+            msg.push_str(&format!("; result fields that are not reliable: {}", unreliable.join(", ")));
             d["unreliable"] = json!(unreliable);
         }
         warnings.push(Warning::new(W_POSTCONDITION, msg).details(d));

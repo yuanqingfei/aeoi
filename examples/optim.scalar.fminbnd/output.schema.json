@@ -22,18 +22,18 @@
     },
     "interval": {
       "type": "array",
-      "description": "回显 [x1, x2]"
+      "description": "echo of [x1, x2]"
     },
     "final_bracket": {
       "type": "array",
-      "description": "Brent 结束时的 [a, b]：f 在区间上单峰时极小点在其中"
+      "description": "[a, b] at the end of Brent: the minimizer lies in it when f is unimodal on the interval"
     },
     "iterations": {
       "type": "integer"
     },
     "evaluations": {
       "type": "integer",
-      "description": "Brent 的求值次数（不含之后的探测）"
+      "description": "number of Brent evaluations (not including the probes afterward)"
     },
     "tol_x": {
       "type": "number"
@@ -43,7 +43,7 @@
     },
     "best_probe": {
       "type": "object",
-      "description": "探测点中 f 最小的点 {x, f}"
+      "description": "the probe point with the smallest f, {x, f}"
     }
   }
 }

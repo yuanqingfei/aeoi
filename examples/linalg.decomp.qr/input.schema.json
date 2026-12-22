@@ -9,7 +9,7 @@
   "properties": {
     "A": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
-      "description": "矩阵 [m, n]，row-major"
+      "description": "matrix [m, n], row-major"
     },
     "mode": {
       "enum": [
@@ -18,7 +18,7 @@
       ],
       "default": "econ",
       "x-aeoi-provenance": "convention",
-      "description": "econ（缺省：Q 为 [m, min(m, n)]）或 full（Q 为 [m, m]）；高瘦矩阵的 full 输出很大"
+      "description": "econ (default: Q is [m, min(m, n)]) or full (Q is [m, m]); the full output of a tall thin matrix is large"
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"

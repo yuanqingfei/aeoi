@@ -15,7 +15,7 @@
       "description": "A⁻¹，[n, n]"
     },
     "kappa1": {
-      "description": "‖A‖₁·‖X‖₁（由返回的 X 算出）"
+      "description": "‖A‖₁·‖X‖₁ (computed from the returned X)"
     },
     "rcond": {
       "description": "1/kappa1"
@@ -27,7 +27,7 @@
     },
     "refinement_steps": {
       "type": "integer",
-      "description": "各列实际加上的修正步数的最大值"
+      "description": "Maximum, over columns, of the number of correction steps actually applied"
     }
   }
 }

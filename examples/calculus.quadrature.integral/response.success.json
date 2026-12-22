@@ -62,22 +62,22 @@
     "assumptions": [
       {
         "id": "expression",
-        "statement": "被积函数是合法的 3.15 表达式",
+        "statement": "the integrand is a valid 3.15 expression",
         "enforced_by": "error:E.VALIDATION.EXPRESSION"
       },
       {
         "id": "integrable",
-        "statement": "积分收敛（可积，无内部不可积奇点）",
+        "statement": "the integral converges (integrable, with no non-integrable interior singularities)",
         "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
       },
       {
         "id": "finite_values",
-        "statement": "被积函数在求值点上有限",
+        "statement": "the integrand is finite at evaluation points",
         "enforced_by": "error:E.NUMERICAL.NON_FINITE_EVALUATION"
       },
       {
         "id": "error_estimate_heuristic",
-        "statement": "误差估计是启发式的；可能漏掉区间里窄的尖峰",
+        "statement": "the error estimate is heuristic; it may miss narrow spikes inside the interval",
         "enforced_by": "check:refinement_consistent"
       }
     ],
