@@ -17,7 +17,7 @@
     "target_relative_error": {
       "type": "number",
       "minimum": 0,
-      "description": "Optional per-root relative error target including multiplicities. For positive degrees and targets below 1 (budgeted above 24), check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Cluster counts must certify matching with multiplicities. Preserve cluster warnings."
+      "description": "Optional per-root relative error target including multiplicities. For positive degrees and targets below 1 (budgeted above 24), check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Cluster counts must certify matching with multiplicities. Preserve cluster warnings. Sparse polynomials may use disjoint relative disks."
     }
   },
   "x-aeoi-shape-constraints": [

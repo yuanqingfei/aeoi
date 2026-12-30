@@ -6,6 +6,8 @@ use num_bigint::BigInt as Z;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
 
+mod structured;
+
 type Check = Result<bool, &'static str>;
 fn rational(x: f64) -> Result<Q, &'static str> {
     Q::from_float(x).ok_or("non_finite")
@@ -76,7 +78,14 @@ fn counts(p: &[Z], t: &Q) -> (usize, usize) {
     (p.len() - 1 - above - equal, equal)
 }
 
-fn real_spectrum(p: &[Z], values: &[Q], t: &Q, squared: bool) -> Check {
+fn real_spectrum(factors: &[Vec<Z>], values: &[Q], t: &Q, squared: bool) -> Check {
+    // Add counts over factors before testing the global order statistic.
+    let count = |at: &Q| {
+        factors
+            .iter()
+            .map(|p| counts(p, at))
+            .fold((0, 0), |(a, b), (c, d)| (a + c, b + d))
+    };
     // For t<1, admissible intervals have ordered endpoints. A feasible
     // bijection exists iff the sorted pairing works.
     for (i, v) in values.iter().enumerate() {
@@ -89,10 +98,10 @@ fn real_spectrum(p: &[Z], values: &[Q], t: &Q, squared: bool) -> Check {
             lo = &lo * &lo;
             hi = &hi * &hi;
         }
-        if counts(p, &lo).0 > i {
+        if count(&lo).0 > i {
             return Ok(false);
         }
-        let (below, equal) = counts(p, &hi);
+        let (below, equal) = count(&hi);
         if below + equal <= i {
             return Ok(false);
         }
@@ -348,14 +357,26 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
     if roots.is_empty() {
         return Err("no_roots");
     }
-    review.admit(
-        roots.len(),
-        "degree_limit",
-        || 24 * roots.len().pow(3),
+    let n = roots.len();
+    let inputs = || {
         p.iter()
             .copied()
-            .chain(roots.iter().flat_map(|v| [v.re, v.im])),
-    )?;
+            .chain(roots.iter().flat_map(|v| [v.re, v.im]))
+    };
+    let sparse = match review.admit(n, "degree_limit", || 24 * n.pow(3), inputs()) {
+        Err("work_budget") => {
+            let terms = p.iter().filter(|&&v| v != 0.).count();
+            if terms > 4 {
+                return Err("work_budget");
+            }
+            review.admit(n, "degree_limit", || 24 * n * n * terms, inputs())?;
+            true
+        }
+        result => {
+            result?;
+            false
+        }
+    };
     if target >= 1. {
         return Err("target_outside_certificate");
     }
@@ -391,6 +412,13 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
         let dy = &values[0].1;
         let radius = t * root;
         return Ok(&dx * &dx + dy * dy <= &radius * &radius);
+    }
+    if sparse {
+        let result = structured::sparse(&integers, &values, &t);
+        if result.is_ok() {
+            review.root_proof = Some("sparse_disks");
+        }
+        return result;
     }
     let extended = review.trigger().is_some();
     let initial = complex_spectrum(review, &integers, &values, &t);
@@ -451,15 +479,44 @@ pub fn review_spectrum(
     target: f64,
     review: &mut AccuracyReview,
 ) -> Check {
+    review.block_proof = false;
     let d = m.min(n);
-    review.admit(
+    let inputs = || {
+        a.iter()
+            .copied()
+            .chain(values.iter().flat_map(|v| [v.re, v.im]))
+    };
+    let blocks = match review.admit(
         m.max(n),
         "dimension_limit",
         || d.pow(4) + if svd { m * n * d } else { 0 },
-        a.iter()
-            .copied()
-            .chain(values.iter().flat_map(|v| [v.re, v.im])),
-    )?;
+        inputs(),
+    ) {
+        Err("work_budget") if !svd && m == n && a.len() == n * n => {
+            let blocks = structured::components(a, n).ok_or("work_budget")?;
+            // Build each factor once and count at two endpoints per value.
+            review.admit(
+                n,
+                "dimension_limit",
+                || {
+                    n * n
+                        + blocks
+                            .iter()
+                            .map(|block| {
+                                let b = block.len();
+                                b.pow(4) + 2 * n * (b + 1).pow(2)
+                            })
+                            .sum::<usize>()
+                },
+                inputs(),
+            )?;
+            Some(blocks)
+        }
+        result => {
+            result?;
+            None
+        }
+    };
     if d == 0 || a.len() != m * n || values.len() != d || (!svd && m != n) || target < 0. {
         return Err("invalid_input");
     }
@@ -492,7 +549,7 @@ pub fn review_spectrum(
     } else {
         a
     };
-    let p = polynomial(&matrix, d);
+
     if svd || (0..d * d).all(|ij| matrix[ij] == matrix[ij % d * d + ij / d]) {
         if vals
             .iter()
@@ -502,9 +559,18 @@ pub fn review_spectrum(
         }
         let mut real: Vec<_> = vals.into_iter().map(|v| v.0).collect();
         real.sort();
-        real_spectrum(&p, &real, &t, svd)
+        if let Some(blocks) = blocks {
+            let factors = structured::factors(&matrix, d, &blocks);
+            let result = real_spectrum(&factors, &real, &t, false);
+            if result.is_ok() {
+                review.block_proof = true;
+            }
+            result
+        } else {
+            real_spectrum(&[polynomial(&matrix, d)], &real, &t, svd)
+        }
     } else {
-        complex_spectrum(review, &p, &vals, &t)
+        complex_spectrum(review, &polynomial(&matrix, d), &vals, &t)
     }
 }
 
@@ -628,12 +694,101 @@ mod tests {
     }
 
     #[test]
+    fn permuted_blocks_count_global_multiplicity() {
+        let mut a = vec![0.; 40 * 40];
+        for i in 0..20 {
+            a[i * 40 + i + 20] = 2.;
+            a[(i + 20) * 40 + i] = 2.;
+        }
+        let mut values = [-2.5; 40];
+        values[..20].fill(1.5);
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(
+            review_spectrum(&a, 40, 40, &real(&values), false, 0.25, &mut review),
+            Ok(true)
+        );
+        assert!(review.block_proof());
+        values[20] = 1.5;
+        assert_eq!(
+            review_spectrum(
+                &a,
+                40,
+                40,
+                &real(&values),
+                false,
+                0.25,
+                &mut AccuracyReview::automatic()
+            ),
+            Ok(false)
+        );
+        // Even a tiny unmatched off-block entry breaks symmetry.
+        a[1] = 1e-30;
+        assert_eq!(
+            review_spectrum(
+                &a,
+                40,
+                40,
+                &real(&values),
+                false,
+                0.25,
+                &mut AccuracyReview::automatic()
+            ),
+            Err("work_budget")
+        );
+        a[1] = 0.;
+        for i in 0..19 {
+            a[i * 40 + i + 1] = 1e-30;
+            a[(i + 1) * 40 + i] = 1e-30;
+        }
+        assert_eq!(
+            review_spectrum(
+                &a,
+                40,
+                40,
+                &real(&values),
+                false,
+                0.25,
+                &mut AccuracyReview::automatic()
+            ),
+            Err("work_budget")
+        );
+    }
+
+    #[test]
+    fn sparse_ring_needs_distinct_disks() {
+        let mut p = [0.; 65];
+        p[0] = -2.;
+        p[64] = 2.;
+        let mut roots: Vec<_> = (0..64)
+            .map(|i| {
+                let t = std::f64::consts::TAU * (i as f64) / 64.;
+                C64::new(aeoi_libm::libm::cos(t), aeoi_libm::libm::sin(t))
+            })
+            .collect();
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(review_roots(&p, &roots, 1e-12, &mut review), Ok(true));
+        assert_eq!(review.root_proof(), Some("sparse_disks"));
+        roots[0] = roots[1];
+        assert_eq!(
+            review_roots(&p, &roots, 1e-12, &mut AccuracyReview::automatic()),
+            Err("unresolved_disks")
+        );
+        roots[0] = C64::new(1.1, 0.);
+        assert_eq!(
+            review_roots(&p, &roots, 1e-12, &mut AccuracyReview::automatic()),
+            Ok(false)
+        );
+        p[32] = f64::from_bits(1);
+        assert_eq!(
+            review_roots(&p, &roots, 1e-12, &mut AccuracyReview::automatic()),
+            Err("work_budget")
+        );
+    }
+
+    #[test]
     fn adaptive_budget_distinguishes_shape_and_bit_span() {
         let mut review = AccuracyReview::automatic();
-        let mut a = vec![0.; 40 * 40];
-        for i in 0..40 {
-            a[i * 41] = 1.;
-        }
+        let a = vec![1.; 40 * 40];
         assert_eq!(
             review_spectrum(&a, 40, 40, &real(&[1.; 40]), false, 0., &mut review),
             Err("work_budget")

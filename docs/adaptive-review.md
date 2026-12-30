@@ -34,6 +34,24 @@ Let m, n and k denote rows, columns and right-hand sides, d=min(m,n), p the effe
 
 Take the inclusive bit span b across set bits of coefficients, RHS, candidate values (including real and imaginary parts) and 1, excluding the target. Multiply the base units by ceil(b/128)². Above 1,500,000 units abstain with work_budget. Accuracy assessments expose the estimate, bit span and limits in review_budget. Admission still requires a successful proof. Work units are deterministic proxies, not time guarantees.
 
+## 结构证明 / Structured certificates
+
+仅当常规 eig 或 roots 估算超过工作量上限时才考虑下列替代估算。仍用相同的 128 上限、位宽乘数和 1,500,000 单位预算。准入后仍须证明，证据不足保留未决。结构从实际输入识别。
+
+These alternative estimates apply only when the ordinary eig or roots estimate exceeds the work limit. The same size cap, bit multiplier and work ceiling apply. Discover structure from the actual input and abstain if the proof fails.
+
+**eig** 对精确对称的 n 阶矩阵，以非零元素连接行列下标，求无向连通分量。至少两块时，基础工作量为 n² + Σ[b⁴ + 2n(b+1)²]，b 为各块大小。同步置换不改变特征值。分块特征多项式的实根按重数并集即全谱。对每个排序候选值允许区间的两端点，分别将各块严格小于、等于该点的根数相加，用全局序位检验。不得按返回次序将候选值分给块。
+
+For an exactly symmetric matrix, form connected components of the nonzero graph. For two or more blocks of orders b charge n² + Σ[b⁴ + 2n(b+1)²]. Simultaneous permutation preserves the spectrum. Add strict and equality counts over the real-rooted factors at each interval endpoint before testing global order statistics, including repeated and interleaved eigenvalues.
+
+**roots** 对次数 n、非零系数 s ≤ 4 的多项式，基础工作量为 24n²s。先核对并剥离零根。对非零返回值 z 展开 P(z(1+w))，常数项 C = Σaₖzᵏ，一次项系数 D = Σkaₖzᵏ。若 nr ≤ 1/2，则在 |w|=r 上高阶项总模长 ≤ Br²，其中 B = Σk(k−1)|aₖzᵏ|₁，复数的 1 范数为实虚部绝对值之和。从二次项开始的二项式上界按比率至多 1/2 递减。常数和一次项用整数平方根取模长向外界。
+
+For degree n with s ≤ 4 nonzero coefficients charge 24n²s. After checking and stripping zeros, expand P(z(1+w)) around each nonzero candidate z. Compute C and D exactly as above. At nr ≤ 1/2, consecutive binomial majorants from the quadratic term onward decrease by at least a factor of two. Bound the tail by Br² using the complex 1-norm, and bound |C| and |D| outwards with integer square roots.
+
+外半径 r=t/(1−t) 覆盖所有可能匹配，满足上面的半径限制且 |C| > |D|r + Br² 时由 Rouché 定理排除匹配。内半径取 min(t/(1+t),1/(2n))。若 |D|r > |C| + Br²，内盘恰含一根。每个内盘均成功且在原坐标中两两分离才判达标。t=0 时直接检查互异的精确单根。
+
+Every possible match lies within relative radius t/(1−t). When eligible, strict constant dominance there disproves matching. At radius min(t/(1+t),1/(2n)), strict linear dominance gives one root by Rouché. Require all inner disks to be disjoint in the original coordinates. At zero tolerance require distinct exact simple roots for this acceptance path.
+
 ## 根簇细化 / Cluster refinement
 
 对 [RT-9](../profiles/10.34-roots.md) 原有检查后仍未决的请求，另以 64p³ 为基础工作量，按上文位宽因子和同一上限决定是否允许追加证明。该检查也用于 24 次以内，超出预算时保留原有未决结论。已扩展次数的请求可先做紧模长界检查。根簇证明在每个不同的非零返回值以及满足 |Im z| ≤ t|Re z| 的共轭对中点尝试至多 5 个外盘和 9 个内盘。外盘从 t|c|/(1−t) 的向上界开始倍增，内盘从 t|c|/(1+t) 的向下界开始减半。无递归或无限重试。

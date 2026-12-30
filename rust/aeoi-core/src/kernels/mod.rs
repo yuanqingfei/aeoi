@@ -48,6 +48,7 @@ pub struct AccuracyReview {
     budget: Option<(u64, usize)>,
     trigger: Option<&'static str>,
     pub(super) system_rank: Option<usize>,
+    block_proof: bool,
     root_proof: Option<&'static str>,
 }
 
@@ -61,7 +62,11 @@ impl AccuracyReview {
         self.system_rank
     }
 
-    /// Additional certificate used after the original root disks were inconclusive.
+    pub fn block_proof(&self) -> bool {
+        self.block_proof
+    }
+
+    /// Additional certificate for polynomial roots.
     pub fn root_proof(&self) -> Option<&'static str> {
         self.root_proof
     }

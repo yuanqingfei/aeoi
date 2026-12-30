@@ -1,5 +1,9 @@
 # 精度判断与模型采纳实验
 
+## P7.1 和 P7.2 · 结构证明
+
+[回归和复现](../../reports/p7-structured.md)使用 p7_structured.py 对比 ec2237a 和当前二进制，先跑 63 题，再用 --full 跑完整 504 题。p7_structure_controls.py 另测置换块和三环根。均离线。回放下面原 P7 的模型答卷需使用原二进制。
+
 ## P7 · 独立盲测（未发布）
 
 [预注册](p7-protocol.md)及[结果和复现命令](../../reports/p7-504.md)。先用 p7_measure.py 计时和 p7_oracle.py 判分，再用 p7_model.py 做配对。默认无网络，--replay 校验本地重建的 1008 个请求哈希，--live 会产生费用。p7_stats.py 汇总成本、判分及配对错误。后续使用本批题调优时请按开发回归标注。

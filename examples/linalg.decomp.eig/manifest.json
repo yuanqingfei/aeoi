@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.eig",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "title": "Eigenvalues and eigenvectors",
   "description": "Eigenvalues and eigenvectors of a real square matrix (= MATLAB eig(A) / [V, D] = eig(A)). When A is exactly symmetric, use the symmetric algorithm: real eigenvalues ascending, orthogonal eigenvectors; otherwise the general algorithm: complex eigenvalues by ascending real part, conjugate pairs adjacent (positive imaginary part first). Each eigenvector has 2-norm 1, and its largest-modulus component is positive real. The result includes the residual of each eigenpair, the eigenvalue condition numbers, and error estimates; warn when the matrix may be defective (repeated eigenvalues).",
   "category": "analysis",
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.eig/0.8.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.eig/0.9.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

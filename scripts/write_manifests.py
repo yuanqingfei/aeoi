@@ -3018,6 +3018,11 @@ for op,(m,i,o) in ALL_OPS.items():
     if op=="linalg.system.solve": m["version"]=_bump_minor_reset(m["version"])  # LS-10: opt-in exact fallback
     if op == "fit.poly.roots":
         m["version"]=_bump_minor_reset(m["version"])
+    if op in ("fit.poly.roots", "linalg.decomp.eig"):
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]["description"] += (
+            " Sparse polynomials may use disjoint relative disks." if op=="fit.poly.roots"
+            else " Symmetric blocks may use global root counts.")
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])

@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.roots",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -21,11 +21,11 @@
         ],
         [
           1.0,
-          3.867484073256605e-9
+          3.867484073256605e-09
         ],
         [
           1.0,
-          -3.867484073256605e-9
+          -3.867484073256605e-09
         ]
       ]
     },
@@ -36,8 +36,8 @@
       ],
       "data": [
         9.473903143468045e-15,
-        1.3856515716177317e-6,
-        1.3856515716177317e-6
+        1.3856515716177317e-06,
+        1.3856515716177317e-06
       ]
     },
     "multiplicity": [
@@ -61,11 +61,11 @@
       "definition": "max_i |q(z_i)|/q̃(|z_i|)：每个根是系数相对扰动不超过该值的多项式的精确根（逐根分量后向误差，q 为去掉零根后的多项式，q̃(t) = Σ|a_k|t^k）"
     },
     "error_estimate": {
-      "abs_max": 1.3856515716177317e-6,
-      "rel_to_max_root": 6.928257858088659e-7,
+      "abs_max": 1.3856515716177317e-06,
+      "rel_to_max_root": 6.928257858088659e-07,
       "basis": "包含定理（Braess–Hadeler 1973，Carstensen 1991）：q 的根全在 ∪ D(z_i, m·|W_i|) 内，W_i = q(z_i)/(q_0·Π_{j≠i}(z_i − z_j))，k 个圆盘连成的分支恰含 k 个根；半径计入 q(z_i) 与乘积的舍入。孤立根的 error_radius 是它的圆盘半径，簇内根是到同簇最远点的距离",
       "accuracy_assessment": {
-        "target_relative_error": 1e-8,
+        "target_relative_error": 1e-08,
         "field": "/roots",
         "input_basis": "binary64",
         "metric": "per_value_relative_with_multiplicity",
@@ -97,7 +97,7 @@
     "method": {
       "id": "aeoi:roots:companion-eig-newton-inclusion",
       "routine": "poly::roots",
-      "provenance": "aeoi://operators/fit.poly.roots/0.9.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.roots/0.10.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -125,8 +125,8 @@
       "class": "approximate",
       "bound_kind": "rigorous",
       "bound": {
-        "abs_max": 1.3856515716177317e-6,
-        "rel_to_max_root": 6.928257858088659e-7
+        "abs_max": 1.3856515716177317e-06,
+        "rel_to_max_root": 6.928257858088659e-07
       },
       "basis": "包含定理（Braess–Hadeler 1973，Carstensen 1991）：q 的根全在 ∪ D(z_i, m·|W_i|) 内，W_i = q(z_i)/(q_0·Π_{j≠i}(z_i − z_j))，k 个圆盘连成的分支恰含 k 个根；半径计入 q(z_i) 与乘积的舍入。孤立根的 error_radius 是它的圆盘半径，簇内根是到同簇最远点的距离"
     },
@@ -143,11 +143,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:2ecd29fe0eaa8ce4e01716018fd45bf2392194d4c4f618826d3d3cc31c128470",
-      "result": "sha256:790c949a7dcc4a452ba24aca779109466731f3e548f905fe5d9b72f06e3ca660",
+      "request": "sha256:40a01a5ad4507124df2c6a775c34ae12f1664d0f3f164511c1084f5548afe5f5",
+      "result": "sha256:628d62e0085a8ed5e365bba040447d9d89e69a7363b554536c1c8123de25b327",
       "output_hash": "sha256:349f25d47d1852374640266c86e98eb25b7d00f2fb8d1f16afd88240210be1f5",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.roots@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.roots@0.10.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -177,7 +177,7 @@
               1.0,
               0.0
             ],
-            "radius": 1.3817840875444751e-6
+            "radius": 1.3817840875444751e-06
           }
         ],
         "unreliable_roots": [

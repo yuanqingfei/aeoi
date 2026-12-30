@@ -98,6 +98,9 @@ pub(crate) fn spectral_assessment(field: &str, target: f64, check: Result<bool, 
         Err(reason) => out["reason"] = json!(reason),
     }
     record_review(&mut out, review);
+    if review.block_proof() {
+        out["recheck"]["certificate"] = json!("symmetric_blocks");
+    }
     out
 }
 

@@ -32,7 +32,7 @@
     "target_relative_error": {
       "type": "number",
       "minimum": 0,
-      "description": "Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions through 24 with adaptive review above 24 and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."
+      "description": "Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions through 24 with adaptive review above 24 and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank. Symmetric blocks may use global root counts."
     }
   },
   "x-aeoi-shape-constraints": [
