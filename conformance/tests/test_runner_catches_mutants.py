@@ -39,6 +39,8 @@ PROXY_EXPECT = {
     "nyquist_ccw_convention": ("control.lti.nyquist", "N = Z − P"),
     "nyquist_boundary_poles_in_P": ("control.lti.nyquist", "open_loop_unstable_poles equals"),
     "dcgain_inf_sign": ("control.lti.dcgain", "dcgain: |Δ|"),
+    "pid_num": ("control.design.pid", "tf num: max absolute"),
+    "pade_den": ("control.lti.pade", "tf den: max absolute"),
     "c2d_A_wrong": ("control.lti.c2d", "transfer-function values"),
     "c2d_equivalent": ("control.lti.c2d", None),
     "lsim_y_wrong": ("control.lti.lsim", "y: max"),

@@ -482,6 +482,14 @@ def m_nyquist_boundary_poles_in_P(r):       # integrators / jω poles counted as
         r["encirclements"] -= b
 
 
+def m_tf_num(r):
+    r["system"]["num"][0] += 1.
+
+
+def m_tf_den(r):
+    r["system"]["den"][-1] *= 1.001
+
+
 def m_dcgain_inf_sign(r):                   # sign of an infinite DC gain reversed; finite entries off by 1e-9 (relative)
     flip = {"Inf": "-Inf", "-Inf": "Inf"}
     r["dcgain"]["value"]["data"] = [flip.get(v, v) if isinstance(v, str) else v * (1 + 1e-9) + 1e-12 for v in r["dcgain"]["value"]["data"]]
@@ -1525,6 +1533,8 @@ MUTANTS = {
     "nyquist_ccw_convention": ("control.lti.nyquist", m_nyquist_ccw_convention),
     "nyquist_boundary_poles_in_P": ("control.lti.nyquist", m_nyquist_boundary_poles_in_P),
     "dcgain_inf_sign": ("control.lti.dcgain", m_dcgain_inf_sign),
+    "pid_num": ("control.design.pid", m_tf_num),
+    "pade_den": ("control.lti.pade", m_tf_den),
     "c2d_A_wrong": ("control.lti.c2d", m_c2d_A_wrong),
     "c2d_equivalent": ("control.lti.c2d", m_c2d_equivalent),
     "lsim_y_wrong": ("control.lti.lsim", m_lsim_y_wrong),

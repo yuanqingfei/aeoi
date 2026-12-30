@@ -27,12 +27,25 @@ ebc658f，WSL Ubuntu，Rust release，SciPy 1.12.0。将输入和候选的 binar
 
 ## 复现
 
+首轮运行使用 b5d7fda 的脚本和 deepseek-flash，共 30 个请求、98,389 token，无无效回答。[逐题结果](../../reports/inv-pilot-01.jsonl)保留提问摘要、回答和用量，省略原始题面。可用下方回放命令复算。
+
+| 组 | 正确 / 6 | 误采纳 / 3 | 误拒绝 / 3 | 总 token | 请求总秒数 |
+|---|---:|---:|---:|---:|---:|
+| A | 3 | 0 | 3 | 16291 | 4.81 |
+| B | 3 | 0 | 3 | 24385 | 4.20 |
+| C | 4 | 0 | 2 | 16297 | 4.31 |
+| D | 4 | 0 | 2 | 24500 | 4.42 |
+| E | 3 | 0 | 3 | 16916 | 4.65 |
+
+只有 C 和 D 接受了 5 阶结果，其余题所有组都拒绝。D 比 E 多答对一题，未观察到减少误采纳的证据。9 和 11 阶的 D 组回答引用了高于阈值的误差估计，实际误差却低于阈值。保守拒绝在缺少充分证据时可能合理。后续应分开询问“实际是否达标”和“证据是否足够”，允许请求复核，增加同阶不同条件数的题目。
+
 从仓库根目录执行，需要 Python 3、SciPy 和 Rust。
 
 ```sh
 (cd rust && cargo build --locked --release -p aeoi-ops)
 python3 eval/reliability/test_pilot.py
 python3 eval/reliability/pilot.py
+python3 eval/reliability/pilot.py --replay reports/inv-pilot-01.jsonl
 ```
 
 配置 DEEPSEEK_API_KEY 后，显式加 `--live /tmp/inv.jsonl` 会发送 30 个计费请求到 DeepSeek。使用 deepseek-flash，关闭思考，温度 0，最多输出 256 token。逐条保存题目、响应、服务端模型名、耗时与用量。只新建文件，失败停止，不自动重试。用 `--replay /tmp/inv.jsonl` 离线重算分数，缺题或重复则拒绝汇总。使用原构建版本回放。

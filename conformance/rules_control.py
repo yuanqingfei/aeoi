@@ -1271,7 +1271,25 @@ def rule_nichols(case, env, manifest, req=None, expected=None):
     return out
 
 
+def rule_tf_coefficients(case, env, manifest, req=None, expected=None):
+    """PID closed form and Padé high-precision coefficients (T1)."""
+    ref = expected or case["expected"]
+    system = env["result"]["system"]
+    checks = []
+    for field in ("num", "den"):
+        name = f"tf {field}: max absolute coefficient error / max(1, max|ref|)"
+        actual, want = arr(system[field]), arr(ref[field])
+        if actual.shape != want.shape:
+            checks.append(fail(name, f"shape {actual.shape} != {want.shape}"))
+        else:
+            checks.append(check(name, np.max(np.abs(actual - want)) /
+                                max(1., np.max(np.abs(want))), 1e-12))
+    return checks
+
+
 RULES = {
+    "control.lti.pade": rule_tf_coefficients,
+    "control.design.pid": rule_tf_coefficients,
     "control.lti.poles_zeros": rule_poles_zeros,
     "control.lti.bode": rule_bode,
     "control.lti.step": rule_step,
