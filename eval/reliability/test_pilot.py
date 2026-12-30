@@ -2,9 +2,24 @@ import json
 import unittest
 from fractions import Fraction
 from pilot import prompt, relative_error, score
+from recheck import PRIORITY, summary_pair, decision
 
 
 class PilotTests(unittest.TestCase):
+    def test_summary_pair(self):
+        base = "Accuracy of /X: satisfied."
+        guards = " Keep all other reliability guards. Grade B, warnings: none"
+        pair = summary_pair(base + PRIORITY + guards)
+        self.assertEqual(pair["I"], base + guards)
+        self.assertEqual(pair["J"], base + PRIORITY + guards)
+        for bad in (base, base + PRIORITY * 2):
+            with self.assertRaises(ValueError):
+                summary_pair(bad)
+        for arm in "IJ":
+            for answer in ("accept", "reject", "review"):
+                self.assertEqual(decision(dict(arm=arm, answer=json.dumps(
+                    {"decision": answer}))), answer)
+
     def test_oracle(self):
         self.assertEqual(relative_error([[0, 1], [2, 0]], [0, .5, 1, 0]), 0)
         self.assertEqual(relative_error([[1, 0], [0, 1]], [1.5, 0, .25, 1]), Fraction(3, 4))

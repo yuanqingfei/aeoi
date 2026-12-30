@@ -1,5 +1,26 @@
 # 可信度信息能否改善求逆结果的采纳决策？
 
+## 第三轮：前置精确复核结论
+
+沿用上轮 6 个 Hilbert 矩阵、相对矩阵 1 范数误差目标 1e-8 和 deepseek-flash。使用提交 `9993e55` 的 WSL release 构建。AEOI 独立给出精度判断，模型回答只用于检验能否正确采用这一结论。5、9、11 阶为 `satisfied`，13、14、15 阶为 `violated`，与 Python 精确有理数计算逐项相符。
+
+从本机 MCP 的 `tools/call` 读取实际文本摘要，放在上轮 H 组题面之前。J 使用完整摘要，I 仅删去 “For this target the exact check takes precedence over the first-order estimate.” 两组都保留等级、警告和其他可靠性检查提示，均可请求复核。每题每组一次，独立会话、固定随机顺序、温度 0、关闭思考。模型没有自主调用工具。
+
+| 组别 | 正确 | 误采纳 | 误拒绝 | 请求复核 | token | 请求总秒数 |
+|---|---:|---:|---:|---:|---:|---:|
+| H 上轮，仅结构化复核 | 4/6 | 0 | 2 | 0 | 25160 | 4.72 |
+| I 前置摘要 | 6/6 | 0 | 0 | 0 | 25630 | 4.91 |
+| J 前置摘要并明确优先级 | 6/6 | 0 | 0 | 0 | 25723 | 5.29 |
+
+[本轮 12 份答卷](../../reports/inv-summary-01.jsonl)共 51,353 token，全部有效，均引用了精确复核值。两组都正确接受了上轮误拒绝的 9、11 阶结果。I、J 之间未观察到差异。H 是历史对照，摘要还包含等级和警告，无法单独分离文字位置的贡献。样本来自一个矩阵族，未覆盖 `inconclusive`。不能据此推断其他模型或任务的成功率。
+
+使用原构建环境离线复核。脚本重新调用本机算子和 MCP，核对独立真值、逐题配对与 12 个提示词摘要，再统计模型答案。构建信息不同会改变提示词哈希。
+
+```sh
+python3 eval/reliability/test_pilot.py
+python3 eval/reliability/recheck.py --summary-server rust/target/release/aeoi-mcp --replay reports/inv-summary-01.jsonl
+```
+
 ## 复测：精确复核与请求复核选项
 
 相同六个输入、相同 1e-8 目标，独立会话共 30 次，deepseek-flash，116,265 token。[逐题答卷](../../reports/inv-recheck-01.jsonl)。D、E 是同期对照。F、H 从新算子实际调用中取出 `accuracy_assessment`，只将这个字段加入同题 D 组信封视图，保持其余内容一致。G、H 增加 `review` 选项。模型看到的是选取的字段，没有 MCP 摘要。这里衡量阅读证据的能力，不测工具选择。

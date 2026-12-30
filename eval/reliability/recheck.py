@@ -10,6 +10,15 @@ import subprocess
 
 from pilot import prepare, prompt, ask
 
+PRIORITY = " For this target the exact check takes precedence over the first-order estimate."
+
+
+def summary_pair(summary):
+    """Hold all warnings, status, grade and other guards constant across arms."""
+    if summary.count(PRIORITY) != 1:
+        raise ValueError("Expected exactly one evidence-priority sentence")
+    return {"I": summary.replace(PRIORITY, ""), "J": summary}
+
 
 def mcp_summary(server, req, assessment):
     message = dict(jsonrpc="2.0", id=1, method="tools/call",
@@ -26,12 +35,14 @@ def mcp_summary(server, req, assessment):
 
 def questions(binary, cases, server=None):
     jobs = []
+    verdicts = {}
     for case in cases:
         req = dict(case["request"], target_relative_error=1e-8)
         verified = json.loads(subprocess.check_output(
             [binary, "linalg.matrix.inv", "-"], input=json.dumps(req).encode()))
         base = case["envelope"]
         assessment = verified["trust"]["error_estimate"]["accuracy_assessment"]
+        verdicts[case["n"]] = assessment["verdict"]
         want = "satisfied" if case["accept"] else "violated"
         if (verified["result"] != base["result"] or assessment["verdict"] != want
                 or not math.isclose(assessment["relative_error_rounded"], case["error"], rel_tol=1e-13)):
@@ -40,7 +51,7 @@ def questions(binary, cases, server=None):
         enhanced = copy.deepcopy(case)
         enhanced["envelope"]["trust"]["error_estimate"]["accuracy_assessment"] = assessment
         if server:
-            summary = mcp_summary(server, req, assessment)
+            summaries = summary_pair(mcp_summary(server, req, assessment))
         for arm in ("IJ" if server else "DEFGH"):
             q = prompt(enhanced if arm in "FHIJ" else case, "E" if arm == "E" else "D")
             if arm in "GHIJ":
@@ -49,10 +60,20 @@ def questions(binary, cases, server=None):
                 if '"decision"' not in q:
                     raise ValueError("Unexpected prompt format")
             if arm in "IJ":
-                q = (summary.split(" For this target")[0] if arm == "I" else summary) + "\n" + q
+                q = summaries[arm] + "\n" + q
             jobs.append((case["n"], arm, q))
     random.Random(740).shuffle(jobs)
+    print("AEOI accuracy verdicts (independent of model answers):", verdicts)
     return jobs
+
+
+def check_pairs(jobs, rows):
+    hashes = {(n, arm): hashlib.sha256(q.encode()).hexdigest() for n, arm, q in jobs}
+    for n, arm, q in jobs:
+        if arm == "J" and hashlib.sha256(summary_pair(q)["I"].encode()).hexdigest() != hashes[n, "I"]:
+            raise ValueError(f"Unmatched prompts at n={n}")
+    if any(hashes.get((r["n"], r["arm"])) != r["sha256"] for r in rows):
+        raise ValueError("Prompt hash mismatch: use the original build and environment")
 
 
 def decision(row):
@@ -94,10 +115,12 @@ if __name__ == "__main__":
     mode.add_argument("--replay", type=Path)
     args = p.parse_args()
     cases = prepare(args.binary)
-    if not args.replay:
+    if not args.replay or args.summary_server:
         jobs = questions(args.binary, cases, args.summary_server)
         print("Independent verification passed for all six matrices.")
     if args.live:
+        if args.summary_server and (len(jobs) != 12 or len(cases) != 6):
+            raise ValueError("Expected exactly twelve summary trials")
         with args.live.open("x", encoding="utf8") as out:
             for n, arm, q in jobs:
                 response = ask(q)
@@ -105,5 +128,7 @@ if __name__ == "__main__":
                                       **response), ensure_ascii=False), file=out, flush=True)
     path = args.live or args.replay
     if path:
-        summarize([json.loads(line) for line in path.read_text(encoding="utf8").splitlines()],
-                  cases, "IJ" if args.summary_server else "DEFGH")
+        rows = [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
+        if args.summary_server:
+            check_pairs(jobs, rows)
+        summarize(rows, cases, "IJ" if args.summary_server else "DEFGH")
