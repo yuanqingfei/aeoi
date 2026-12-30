@@ -27,8 +27,8 @@ def message(name, p, target=None):
 
 
 def reference(p, data, target):
-    """100-digit roots with bipartite matching, including exact zero roots."""
-    with mp.workdps(100):
+    """At least 100-digit roots with bipartite matching, including exact zero roots."""
+    with mp.workdps(max(100, mp.mp.dps)):
         coeffs = list(map(mp.mpf, p))
         while coeffs and coeffs[0] == 0:
             coeffs.pop(0)
