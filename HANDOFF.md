@@ -1,5 +1,70 @@
 # AEOI 交接文档（HANDOFF）
 
+## 接手入口
+
+**实现基线为 main 的 `262ffe4`。P0、P1、P3、P2 已完成，P4 尚未实现。** 作者本轮要求整理交接。下一位 AI 在收到继续 P4 的任务后，可以从下方两道 `solve` 题开始。以下设计为建议，接口和触发策略尚未定案。本页下半部保留历次记录，旧的“下一步”、上限和版本号按当时背景理解。
+
+先读 [AGENTS.md](AGENTS.md) 和[算子工作流](.claude/skills/aeoi-operator-workflow/SKILL.md)，再检查 `git status --short` 和 `git log -5 --oneline`。多人可能同时更新 main。不要覆盖工作区未跟踪文件，不要把外部交接副本当作仓库现状。每个里程碑更新本文件和变更记录，提交、推送并检查 CI。打 tag 和正式发布仍需作者当次同意。
+
+### 当前可验证的状态
+
+- 线协议为 `aeoi/0.4`，核心精度判断见 [§4.6](spec-src.md)。本轮尚未正式发布。`solve` 和 `lstsq` 算子版本为 0.9.0，`inv`、`eig`、`svd`、`roots` 为 0.8.0。算子、规范草案、线协议分别版本化。
+- [300 题回归](reports/extended-60.md)中 151 道达标、143 道超标、4 道未决、2 道保护性停止。294 个明确判断均与 120 位独立参考一致。**98% 是已知题的覆盖率**。这套题已用于开发，不再作为新盲测。上轮本地通过 284 项 Rust 测试、309 项六算子一致性检查和 2704 个 golden 请求校验。基线 [check](https://github.com/yuanqingfei/aeoi/actions/runs/52772364442) 和 [pages](https://github.com/yuanqingfei/aeoi/actions/runs/52772364501) 均通过。
+- [P0/P1 精确秩](reports/rank-14.md)区分数学秩和数值秩。[P3/P2 预算](docs/adaptive-review.md)先尝试低成本证明，再按形状、运算量与位宽决定是否精算。普通扩展上限 128，预算 1,500,000 单位，不保证毫秒时限。
+- 其余 4 个未决是 `blind-lstsq-20/39/40`（截断改变秩）和 `blind-roots-28`（圆盘证据不足）。不要为提高覆盖率而取消截断或放宽目标。后续候选依次为 P5 宽矩阵性能、P6 密集根簇、P7 新冻结至少 500 题、P8 跨模型验证。
+
+## P4 任务卡 · 高精度求解回退
+
+### 先复现两道保护性停止
+
+从[冻结输入](eval/reliability/blind-300.jsonl)按完整 ID 取 `params.arguments`，保持 binary64 存储值和原目标。两题均为超定、单右端、精确满列秩。当前 QR 触发 `E.NUMERICAL.RANK_UNRELIABLE`，无返回解。原始问题和条件数见[首次盲测报告](reports/blind-300.md)。
+
+| ID | A 形状 | QR 估计秩 / 精确秩 | 相对误差目标 | 精确最小二乘解逐分量舍入到最近 f64 后的相对 1 范数误差 |
+|---|---|---|---:|---:|
+| `blind-solve-20` | 9×8 | 7 / 8 | 1e-14 | 约 3.6217657167e-17 |
+| `blind-solve-40` | 23×6 | 5 / 6 | 5e-17 | 约 2.9634437755e-17 |
+
+交接时用 Python Fraction 在存储值上精确求解法方程，与 120 位 mpmath SVD 交叉核对，舍入后的向量逐项相同。两题的目标均可达到。表中是独立参考的可行性检查，当前 Rust 仍停止。不要把这些数字硬编码为算子答案。
+
+在仓库根目录运行以下 Bash 命令。Windows 可使用 WSL，原环境如仍存在可先 `source /tmp/aeoi-testing/bin/activate`。脚本需要 mpmath，原版本 1.4.1。以下均不调用付费模型。
+
+```bash
+set -euo pipefail
+(cd rust && cargo build --locked --release -p aeoi-mcp -p aeoi-ops)
+PYTHONPATH=eval/reliability python3 - <<'PY'
+import json
+from blind_local import SERVER, h, message, panel
+ids = {"blind-solve-20", "blind-solve-40"}
+rows = [r for r in panel() if r["id"] in ids]
+assert len(rows) == 2
+replies = h.call(SERVER, [json.loads(message(r)) for r in rows])
+for case in sorted(ids):
+    env = replies[case]["structuredContent"]
+    err = env.get("error") or {}
+    print(case, env["status"], err.get("code"), err.get("details", {}).get("rank_assessment"))
+PY
+python3 eval/reliability/rank_panel.py
+python3 eval/reliability/extended_panel.py --regression reports/extended-60-local.jsonl
+```
+
+### 建议实施顺序
+
+1. **先定触发条件。** 建议首版只做 `linalg.system.solve` 的超定 QR 保护分支。优先考虑显式可选回退，默认保留现有行为。是否仅凭 `target_relative_error` 自动启用仍需明确，因为目前该参数只请求复核。需先说明兼容性影响。不要默认改动方阵 LU、欠定系统、用户给定的 `lstsq.tol` 或已成功返回的解。
+2. **复用同一精确内核。** 从 [linsolve.rs](rust/aeoi-numeric/src/linsolve.rs) 的 `qr_threshold`、`rank_stop` 进入。[inverse_check.rs](rust/aeoi-core/src/kernels/dense/inverse_check.rs) 的 `review_system` 已经构造整数法方程并调用 `reduce`，目前仅用 `compare` 核验已有解。建议提取共享的精确解表示（分子矩阵、公共分母、秩），供求解和核验复用，避免重复消元。不得另写浮点法方程求解器或引入外部同类内核。
+3. **先检查资源，再生成候选解。** 复用 [AccuracyReview](rust/aeoi-core/src/kernels/mod.rs)，考虑生成候选时尚无 x，不能直接套用依赖候选位宽的旧估算。明确预算、取消检查及中间整数增长边界。仅在精确满列秩时尝试，秩亏、证据不足、超预算、转换非有限时给出可审计的停止原因。
+4. **验证真正返回的 f64。** 逐分量舍入并测试舍入边界，按原目标精确比较返回向量与有理真值。重新计算残差、后置条件和收据。不要把精确中间结果当作零误差，也不要沿用未完成的 QR 路径给候选解背书。保留病态警告，说明原方法停止原因、实际求解方法、复核证据与最终动作。目标超标或无法证明时不得宣称达标。
+5. **同步契约与测试。** [LS-2、LS-3、LS-6、LS-8、LS-9](profiles/10.19-linsolve.md) 规定当前方法与停止行为。由 [write_manifests.py](scripts/write_manifests.py) 生成 manifest 与 schema，检查 `method` 枚举、版本、错误码、收据、[参考版本](conformance/reference_versions.json)、示例、golden、一致性及变异测试。核对 [MCP 摘要](rust/aeoi-mcp/src/main.rs) 与 [精度字段](rust/aeoi-numeric/src/matrix.rs)。若触及核心条款按 [双语流程](docs/spec-editing.md) 同步，勿手改生成文件。
+
+### 验收与复现实验的注意事项
+
+- 先给两题各建关闭与开启回退的配对测试。关闭时重现保护性停止，开启后独立验证两题候选向量与目标。还应覆盖真实秩亏、预算不足、可表示范围溢出、多右端、零参考、极严目标不能达到、取消或超时和正常 QR 不变。保留原 300 题作回归，另报回退成功数、失败原因、误判与新增耗时。
+- [rank_panel.py](eval/reliability/rank_panel.py) 假设两道 solve 都停止。[extended_panel.py](eval/reliability/extended_panel.py) 的回归函数依赖旧结果。应保留旧路径断言并单独测试启用回退的请求。旧报告中两题没有 `met` 真值，成功后要用新返回解独立计算，不能直接沿用旧标签。
+- 按 [AGENTS.md](AGENTS.md) 的验证清单检查退出码。规范映射报告过期时先审查变更，再用 `python3 -I scripts/trace_requirements.py --write` 并运行 `--check`。对外发布和新一轮付费实验均未包含在本次交接中。历史模型答卷应在对应提交离线回放，勿把密钥或机器私有配置提交到仓库。
+
+## 历史记录
+
+以下按原文保留历次结论、作者决定和环境经验。需要继续精度工作时，以文首任务卡和当前仓库为准。
+
 P3、P2 已完成
 
 [超限题回归](reports/extended-60.md)与[工作量规则](docs/adaptive-review.md)。旧版 f2f7180、低成本证明 e324384、完整版本的明确数依次是 0、8、60。全量 294/300 明确，120 位独立复算未发现冲突。DeepSeek Flash 120 次请求，2 次网络失败。完整配对 58 题中结构化组正确 55 道，摘要组 58 道。历史 rank-14 答卷请在 f2f7180 回放。solve 与 lstsq 升到 0.9.0，其余四个精度算子升到 0.8.0。未发布。
