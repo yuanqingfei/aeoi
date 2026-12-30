@@ -452,6 +452,25 @@ mod tests {
     }
 
     #[test]
+    fn lstsq_exact_rank_keeps_svd_guard_and_user_cutoff() {
+        let mut args = json!({"A":mat(2,2,&[1.,0.,0.,5e-15]),"B":mat(2,1,&[1.,0.])});
+        let call = |v: &Value| Lstsq::new().call(v, &HostCtx::default());
+        let base = call(&args);
+        assert_eq!(base["trust"]["error_estimate"]["rank_assessment"]["exact_rank"], 2);
+        args["target_relative_error"] = json!(1e-10);
+        let checked = call(&args);
+        assert_eq!(checked["result"], base["result"]);
+        assert_eq!(checked["warnings"], base["warnings"]);
+        assert_eq!(checked["trust"]["checks"]["rank_well_separated"], false);
+        assert_eq!(checked["trust"]["error_estimate"]["accuracy_assessment"]["verdict"], "satisfied");
+        args["tol"] = json!(1e-6);
+        let cut = call(&args);
+        assert_eq!(cut["result"]["rank"], 1);
+        assert_eq!(cut["trust"]["error_estimate"]["rank_assessment"]["exact_rank"], 2);
+        assert_eq!(cut["trust"]["error_estimate"]["accuracy_assessment"]["reason"], "rank_mismatch");
+    }
+
+    #[test]
     fn basis_and_pinv() {
         let e = Basis::new().call(&json!({"A": mat(3, 3, &M3)}), &HostCtx::default());
         assert_eq!(e["status"], "ok", "{e}");
@@ -631,13 +650,21 @@ impl Operator for Lstsq {
                    "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
                    "null_component": num(nrm_null), "min_norm_threshold": num(min_thr)}),
         );
+        let mut review = aeoi_core::kernels::AccuracyReview::automatic();
         if let Some(target) = i.target {
             ctx.check()?;
-            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
-            let check = if rd.ambiguous { Err("rank_ambiguous") } else {
-                aeoi_core::kernels::dense::review_system(&i.a, &i.b, &x, (m, n, k), Some(r), target, &mut review)
-            };
+            let check = aeoi_core::kernels::dense::review_system(
+                &i.a, &i.b, &x, (m, n, k), Some(r), target, &mut review);
             trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/X", target, check, &review);
+            ctx.check()?;
+        }
+        if rd.ambiguous || r < m.min(n) || review.system_rank().is_some_and(|rank| rank != r) {
+            ctx.check()?;
+            let trigger = if rd.ambiguous { "rank_ambiguous" } else if r < m.min(n) {
+                "svd_truncation"
+            } else { "rank_mismatch" };
+            trust["error_estimate"]["rank_assessment"] = crate::linsolve::rank_assessment(
+                &i.a, m, n, review.system_rank(), Some(r), trigger);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })

@@ -120,6 +120,14 @@ impl Server {
             format!("AEOI {} → {} (grade {}, warnings: {})", op.meta().id, env["status"].as_str().unwrap_or(""),
                 env["trust"]["accuracy_grade"].as_str().unwrap_or("-"), if w.is_empty() { "none".into() } else { w.join(", ") })
         };
+        let rank = if is_error { &env["error"]["details"]["rank_assessment"] }
+                   else { &env["trust"]["error_estimate"]["rank_assessment"] };
+        let summary = match rank["verdict"].as_str() {
+            Some("inconclusive") => format!("Stored matrix rank: inconclusive. Numerical rank alone is not proof. {summary}"),
+            Some(v) => format!("Stored matrix rank: {v} (exact {} of {}). This does not certify a solution or override numerical guards. {summary}",
+                               rank["exact_rank"], rank["max_rank"]),
+            None => summary,
+        };
         let assessment = &env["trust"]["error_estimate"]["accuracy_assessment"];
         let field = assessment["field"].as_str().unwrap_or("/X");
         let summary = match assessment["verdict"].as_str() {

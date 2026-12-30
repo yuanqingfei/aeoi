@@ -954,6 +954,7 @@ linalg.system.lstsq	E.VALIDATION.SCHEMA	gap	0	-
 linalg.system.lstsq	E.VALIDATION.SHAPE	covered	2	-
 linalg.system.solve	E.DOMAIN.UNDERDETERMINED	covered	1	-
 linalg.system.solve	E.INTERNAL.PANIC	gap	0	-
+linalg.system.solve	E.NUMERICAL.RANK_UNRELIABLE	gap	0	-
 linalg.system.solve	E.NUMERICAL.SINGULAR	covered	3	-
 linalg.system.solve	E.RESOURCE.INPUT_TOO_LARGE	gap	0	-
 linalg.system.solve	E.RESOURCE.TIMEOUT	gap	0	-

@@ -46,11 +46,17 @@ pub mod delaunay;
 pub struct AccuracyReview {
     enabled: bool,
     trigger: Option<&'static str>,
+    pub(super) system_rank: Option<usize>,
 }
 
 impl AccuracyReview {
     pub fn automatic() -> Self {
-        Self { enabled: true, trigger: None }
+        Self { enabled: true, ..Self::default() }
+    }
+
+    /// Rank of the stored matrix, available even if the retained rank differs.
+    pub fn system_rank(&self) -> Option<usize> {
+        self.system_rank
     }
 
     pub fn trigger(&self) -> Option<&'static str> {

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.system.solve",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Solve a linear system",
   "description": "Solve the linear system A·X = B (A is a real dense matrix). Square: LU with partial pivoting, then at most 3 steps of iterative refinement with the residual computed in compensated arithmetic; overdetermined (more rows than columns): Householder QR for the least-squares solution; underdetermined (fewer rows than columns) is an error. The result includes the backward error, a 1-norm condition-number estimate, and a forward-error estimate (= MATLAB's A\\b for the square and overdetermined cases).",
   "category": "analysis",
@@ -26,7 +26,7 @@
     "siso_only": false
   },
   "provenance": {
-    "algorithm": "Square: LU factorization P·A = L·U with partial pivoting (in each column, the first row of maximum |a_ik|, the same as LAPACK dgetf2), solved by forward and back substitution. Iterative refinement: r = b − A·x is computed in compensated arithmetic (Dot2, Ogita–Rump–Oishi, no FMA), solve A·δ = r, x ← x + δ, and stop when ‖δ‖∞ ≤ 2u‖x‖∞ or the correction does not halve, at most 3 steps. Overdetermined: Householder QR (LAPACK dgeqr2/dlarfg convention), and x is the first n rows of R⁻¹·(Qᵀb); the rank test |r_jj| ≤ max(m, n)·u·max|r_ii| reports E.NUMERICAL.SINGULAR. Condition number: ‖A‖₁·est(‖A⁻¹‖₁) (R when overdetermined), by the Hager–Higham 1-norm estimator (at most 5 iterations plus an alternating vector). Backward error: for a square matrix, η = ‖b − A·x‖∞ / (‖A‖∞‖x‖∞ + ‖b‖∞); when overdetermined, η = ‖Aᵀr‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂)). Residuals are computed in compensated arithmetic",
+    "algorithm": "Square: LU factorization P·A = L·U with partial pivoting (in each column, the first row of maximum |a_ik|, the same as LAPACK dgetf2), solved by forward and back substitution. Iterative refinement: r = b − A·x is computed in compensated arithmetic (Dot2, Ogita–Rump–Oishi, no FMA), solve A·δ = r, x ← x + δ, and stop when ‖δ‖∞ ≤ 2u‖x‖∞ or the correction does not halve, at most 3 steps. Overdetermined: Householder QR (LAPACK dgeqr2/dlarfg convention), and x is the first n rows of R⁻¹·(Qᵀb); the rank test |r_jj| ≤ max(m, n)·u·max|r_ii| stops the solve. On a failed LU or QR rank check, exact rank is checked up to dimension 24. Only proven deficiency reports E.NUMERICAL.SINGULAR; otherwise E.NUMERICAL.RANK_UNRELIABLE. Condition number: ‖A‖₁·est(‖A⁻¹‖₁) (R when overdetermined), by the Hager–Higham 1-norm estimator (at most 5 iterations plus an alternating vector). Backward error: for a square matrix, η = ‖b − A·x‖∞ / (‖A‖∞‖x‖∞ + ‖b‖∞); when overdetermined, η = ‖Aᵀr‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂)). Residuals are computed in compensated arithmetic",
     "references": [
       {
         "type": "textbook",
@@ -93,7 +93,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.system.solve/0.7.0/credentials",
+  "credentials": "aeoi://operators/linalg.system.solve/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -104,6 +104,7 @@
     "E.VALIDATION.REF_FORBIDDEN",
     "E.DOMAIN.UNDERDETERMINED",
     "E.NUMERICAL.SINGULAR",
+    "E.NUMERICAL.RANK_UNRELIABLE",
     "E.RESOURCE.INPUT_TOO_LARGE",
     "E.RESOURCE.TIMEOUT",
     "E.INTERNAL.PANIC",

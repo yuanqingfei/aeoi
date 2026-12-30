@@ -42,7 +42,7 @@ AEOI 是面向 AI Agent 的工程计算接口规范（当前草案 v0.8.0，已�
 
 [eig](examples/linalg.decomp.eig/request.accuracy.json) 和 [svd](examples/linalg.decomp.svd/request.accuracy.json) 也支持 `target_relative_error`。按重数匹配每个谱值，判断范围仅限 `/values` 和 `/s`。向量、重构和秩仍需单独检查。任一维度超过 24、目标不小于 1 或不能确认匹配时，返回 `inconclusive`。见 [EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md) 和 [配对实验](eval/reliability/README.md)。
 
-解线性方程和最小二乘问题也可给出 `target_relative_error`。查看 [solve 示例](examples/linalg.system.solve/request.accuracy.json) 和 [lstsq 示例](examples/linalg.system.lstsq/request.accuracy.json)。解的精度目标与截断秩阈值 `tol` 分开设置。行数、列数、右端数均不超过 24 时可精确复核，秩不明确或截断改变秩时需另行验证。详见 [LS-8](profiles/10.19-linsolve.md) 和 [LM-7](profiles/10.58-lstsq.md)。
+解线性方程和最小二乘问题也可给出 `target_relative_error`。查看 [solve 示例](examples/linalg.system.solve/request.accuracy.json) 和 [lstsq 示例](examples/linalg.system.lstsq/request.accuracy.json)。解的精度目标与截断秩阈值 `tol` 分开设置。行数、列数、右端数均不超过 24 时可精确复核，数值秩不明确时自动复核精确秩，截断改变秩时仍需另行验证。详见 [LS-8](profiles/10.19-linsolve.md) 和 [LM-7](profiles/10.58-lstsq.md)。
 
 求逆时可指定 `target_relative_error`，例如 [请求](examples/linalg.matrix.inv/request.accuracy.json) 和 [返回](examples/linalg.matrix.inv/response.accuracy.json)。检查 `trust.error_estimate.accuracy_assessment.verdict`。至多 24 阶时对存储值做精确有理数复核，`satisfied` 表示达到目标，`violated` 表示超标，`inconclusive` 表示需另行验证。保留原有警告和不可依赖标记。详见 [IV-7](profiles/10.35-inv.md)。
 

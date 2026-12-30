@@ -40,6 +40,8 @@ def diagnose_rank(obj):
             t = x[i][k]/x[rank][k]
             x[i] = [u-v*t for u, v in zip(x[i], x[rank])]
         rank += 1
+    if rank < min(m, n):
+        return rank, min(m, n), 'inf'
     with h.mp.workdps(120):
         s = h.mp.svd_r(h.matrix(obj), compute_uv=False)
         return rank, min(m, n), h.mp.nstr(max(s)/min(s), 6)

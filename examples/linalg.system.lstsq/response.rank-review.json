@@ -1,0 +1,221 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.system.lstsq",
+    "version": "0.8.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        1.0,
+        0.0
+      ]
+    },
+    "residual_norms": {
+      "dtype": "f64",
+      "shape": [
+        1
+      ],
+      "data": [
+        0.0
+      ]
+    },
+    "rank": 2,
+    "tol": 6.661338147750939e-16,
+    "tol_source": "default",
+    "cond_r": 200000000000000.0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "svd_reconstruction": 0.0,
+      "svd_orthonormality": 0.0,
+      "threshold": 3.3306690738754696e-14,
+      "definition": "‖A − U·diag(s)·Vᵀ‖_F/‖A‖_F 与 max(‖UᵀU − I‖, ‖VᵀV − I‖)，同 linalg.decomp.svd SV-5",
+      "normal_equations": 0.0,
+      "normal_equations_threshold": 1e-8,
+      "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
+      "null_component": 0.0,
+      "min_norm_threshold": 6.661338147750939
+    },
+    "error_estimate": {
+      "singular_value_abs": 0.0,
+      "basis": "|Δσ_k| ≲ ‖A‖_F·重构残差 + 2σ_max·正交性误差（Weyl；小奇异值只有绝对精度）",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-10,
+        "norm": "matrix_1",
+        "field": "/X",
+        "input_basis": "binary64",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_rational",
+        "relative_error_rounded": 0.0
+      },
+      "rank_assessment": {
+        "input_basis": "binary64",
+        "max_rank": 2,
+        "numerical_rank": 2,
+        "trigger": "rank_ambiguous",
+        "exact_rank": 2,
+        "verification": "exact_rational",
+        "verdict": "full_rank"
+      }
+    },
+    "checks": {
+      "svd_reconstructs": true,
+      "rank_well_separated": false,
+      "residual_small": true,
+      "min_norm": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lstsq:jacobi-svd-minnorm",
+      "routine": "subspace::lstsq",
+      "provenance": "aeoi://operators/linalg.system.lstsq/0.8.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "shape",
+        "statement": "the number of rows of B equals the number of rows of A",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "rank_threshold",
+        "statement": "the rank depends on the threshold tol; the default threshold separates only rounding noise, and the noise level of the data itself must be given by the caller",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "separated",
+        "statement": "no singular value lies near the threshold",
+        "enforced_by": "warning:W.NUMERICAL.RANK_AMBIGUOUS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "singular_value_abs": 0.0
+      },
+      "basis": "|Δσ_k| ≲ ‖A‖_F·重构残差 + 2σ_max·正交性误差（Weyl；小奇异值只有绝对精度）"
+    },
+    "evidence": {
+      "claim": "unverified",
+      "postconditions": {
+        "svd_reconstructs": true,
+        "rank_well_separated": false,
+        "residual_small": true,
+        "min_norm": true
+      },
+      "failed": [
+        "rank_well_separated"
+      ],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "svd_reconstructs": "full",
+        "rank_well_separated": "full",
+        "residual_small": "full",
+        "min_norm": "full"
+      },
+      "unreliable": [
+        "/X",
+        "/rank",
+        "/cond_r",
+        "/residual_norms"
+      ]
+    },
+    "fingerprint": {
+      "request": "sha256:57069ee78a90af15f39498c39ea860f078513106d4ae60c1629326634d9a7e05",
+      "result": "sha256:f759518dc7aad636301bfe050d4e04cacf601d1f2e79bc66a3cfe1db424221b4",
+      "output_hash": "sha256:86d972ac719e5bae5e7dab6a585bfd00d9915237df230ceb81aac7b0a43e3249",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.RANK_AMBIGUOUS",
+      "message": "有奇异值落在阈值 tol = 6.661e-16 附近 (tol/10, 100·tol]：数值秩 2 取决于舍入与阈值的选择，rank 与最小范数最小二乘解 X 不可依赖。数据本身有噪声时，应按噪声水平给出 tol。",
+      "path": "/A",
+      "details": {
+        "tol": 6.661338147750939e-16,
+        "rank": 2,
+        "smallest_kept": 5e-15,
+        "largest_dropped": null
+      }
+    },
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "Postconditions failed or were not reported: rank_well_separated; the result must not be treated as verified; result fields that are not reliable: /X, /rank, /cond_r, /residual_norms",
+      "details": {
+        "failed": [
+          "rank_well_separated"
+        ],
+        "postconditions": {
+          "svd_reconstructs": true,
+          "rank_well_separated": false,
+          "residual_small": true,
+          "min_norm": true
+        },
+        "unreliable": [
+          "/X",
+          "/rank",
+          "/cond_r",
+          "/residual_norms"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:8a150f9192c40e5761b8e745f3357f31136feadd04bd424259c8747279052ac7",
+    "output_hash": "sha256:86d972ac719e5bae5e7dab6a585bfd00d9915237df230ceb81aac7b0a43e3249",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 38.248103
+  }
+}

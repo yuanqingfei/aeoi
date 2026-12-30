@@ -45,22 +45,21 @@ pub fn review_inverse(
         r[n + i] = scale.clone();
         rows.push(r);
     }
-    let (d, pivots) = reduce(&mut rows);
+    let (d, pivots) = reduce(&mut rows, n);
     if pivots.len() != n {
         return Err("singular");
     }
     compare(&rows, &d, x, n, limit)
 }
 
-// Fraction-free Gauss-Jordan on a square coefficient block and any RHS.
+// Fraction-free Gauss-Jordan on a rectangular coefficient block and any RHS.
 // Pivot columns form d I on the independent rows, even when free columns occur.
-fn reduce(rows: &mut [Vec<BigInt>]) -> (BigInt, Vec<usize>) {
-    let n = rows.len();
+fn reduce(rows: &mut [Vec<BigInt>], n: usize) -> (BigInt, Vec<usize>) {
     let mut d = BigInt::one();
     let mut pivots = Vec::new();
     for col in 0..n {
         let k = pivots.len();
-        let Some(p) = (k..n).find(|&i| !rows[i][col].is_zero()) else {
+        let Some(p) = (k..rows.len()).find(|&i| !rows[i][col].is_zero()) else {
             continue;
         };
         pivots.push(col);
@@ -78,6 +77,30 @@ fn reduce(rows: &mut [Vec<BigInt>]) -> (BigInt, Vec<usize>) {
         d = pivot[col].clone();
     }
     (d, pivots)
+}
+
+/// Rank only, for a failed LU/QR guard or a truncated SVD without an
+/// accuracy request. Scaling each row by a power of two preserves rank.
+pub fn exact_rank(a: &[f64], m: usize, n: usize) -> Result<usize, &'static str> {
+    AccuracyReview::automatic().check_size(m.max(n), "dimension_limit")?;
+    if m.min(n) == 0 || a.len() != m * n {
+        return Err("invalid_input");
+    }
+    let mut rows = Vec::with_capacity(m);
+    for row in a.chunks_exact(n) {
+        let values = row
+            .iter()
+            .map(|&v| Q::from_float(v).ok_or("non_finite"))
+            .collect::<Result<Vec<_>, _>>()?;
+        let scale = values.iter().map(Q::denom).max().unwrap();
+        rows.push(
+            values
+                .iter()
+                .map(|v| v.numer() * (scale / v.denom()))
+                .collect(),
+        );
+    }
+    Ok(reduce(&mut rows, n).1.len())
 }
 
 /// Check against the exact least-squares minimizer. A supplied rank requests
@@ -102,6 +125,7 @@ pub fn review_system(
     target: f64,
     review: &mut AccuracyReview,
 ) -> Result<(bool, f64), &'static str> {
+    review.system_rank = None;
     let (m, n, k) = shape;
     review.check_size(m.max(n).max(k), "dimension_limit")?;
     if m.min(n).min(k) == 0
@@ -136,7 +160,8 @@ pub fn review_system(
             }
         }
     }
-    let (mut d, pivots) = reduce(&mut rows);
+    let (mut d, pivots) = reduce(&mut rows, n);
+    review.system_rank = Some(pivots.len());
     if pivots.len() != rank.unwrap_or(n) {
         return Err("rank_mismatch");
     }
@@ -152,7 +177,7 @@ pub fn review_system(
             }
             rows[pivots.len() + i] = constraint;
         }
-        let (den, cols) = reduce(&mut rows);
+        let (den, cols) = reduce(&mut rows, n);
         if cols.len() != n {
             return Err("singular");
         }
@@ -258,5 +283,17 @@ mod tests {
             Err("non_finite")
         );
         assert_eq!(assess_inverse(&[0.5], &[2.], 1, 0.), Ok((true, 0.)));
+    }
+
+    #[test]
+    fn rectangular_rank_uses_stored_bits() {
+        assert_eq!(exact_rank(&[0., 1., 2., 0., 2., 4.], 2, 3), Ok(1));
+        assert_eq!(
+            exact_rank(&[0., 0., 1., 1., 1., 1. + f64::EPSILON], 3, 2),
+            Ok(2)
+        );
+        assert_eq!(exact_rank(&[0.; 6], 3, 2), Ok(0));
+        assert_eq!(exact_rank(&[f64::from_bits(1)], 1, 1), Ok(1));
+        assert_eq!(exact_rank(&[0.; 25], 25, 1), Err("dimension_limit"));
     }
 }

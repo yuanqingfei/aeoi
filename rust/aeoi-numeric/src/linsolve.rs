@@ -17,6 +17,39 @@ operator_struct!(LinSolve, "linalg.system.solve");
 const U: f64 = f64::EPSILON / 2.0;
 const MAX_REFINE: usize = 3;
 
+pub(crate) fn rank_assessment(a: &[f64], m: usize, n: usize, known: Option<usize>,
+                              estimate: Option<usize>, trigger: &str) -> Value {
+    let mut out = json!({"input_basis":"binary64", "max_rank":m.min(n),
+                         "numerical_rank":estimate, "trigger":trigger});
+    match known.map(Ok).unwrap_or_else(|| exact_rank(a, m, n)) {
+        Ok(rank) => {
+            out["exact_rank"] = json!(rank);
+            out["verification"] = json!("exact_rational");
+            out["verdict"] = json!(if rank == m.min(n) { "full_rank" } else { "rank_deficient" });
+        }
+        Err(reason) => {
+            out["verdict"] = json!("inconclusive");
+            out["reason"] = json!(reason);
+        }
+    }
+    out
+}
+
+fn rank_stop(a: &[f64], m: usize, n: usize, estimate: Option<usize>, trigger: &str) -> OpError {
+    let evidence = rank_assessment(a, m, n, None, estimate, trigger);
+    let (code, message) = match evidence["exact_rank"].as_u64() {
+        Some(r) if r < n as u64 => ("E.NUMERICAL.SINGULAR",
+            format!("存储矩阵的精确秩为 {r}，小于列数 {n}，无法确定唯一解。")),
+        Some(_) => ("E.NUMERICAL.RANK_UNRELIABLE",
+            format!("存储矩阵精确满列秩（{n}），但浮点分解未通过数值秩检查，停止求解。")),
+        None => ("E.NUMERICAL.RANK_UNRELIABLE",
+            "浮点分解未通过数值秩检查，精确秩未确定，停止求解。".to_string()),
+    };
+    OpError::new(code, message, "检查输入尺度与数据精度，必要时用高精度求解。不能仅凭数值秩估计删列。")
+        .path("/A").detail("rank_assessment", evidence)
+        .remedy(ask_user("check_rank", "请核对输入精度与变量尺度，是否需要最小范数解？"))
+}
+
 pub struct In {
     target: Option<f64>,
     m: usize,
@@ -116,10 +149,8 @@ impl Operator for LinSolve {
             method = "lu_partial_pivoting";
             let lu = lu_factor(&i.a, n);
             if let Some(p) = lu.zero_pivot {
-                return Err(OpError::new("E.NUMERICAL.SINGULAR", format!("A 奇异：LU 分解第 {p} 步的主元恰好为 0（部分选主元后整列为 0）。方程组无解或有无穷多解。"), "检查 A 的录入（重复行/列、漏填）；若模型本身奇异，需要补充约束或改用最小二乘/最小范数解。")
-                    .path("/A")
-                    .detail("zero_pivot_step", json!(p))
-                    .remedy(ask_user("singular_model", "A 奇异：是录入错误，还是模型本身缺少约束？")));
+                return Err(rank_stop(&i.a, m, n, None, "lu_zero_pivot")
+                    .detail("zero_pivot_step", json!(p)));
             }
             let inv1 = inv_norm1_estimate(n, &|v| lu.solve(v), &|v| lu.solve_t(v));
             kappa1 = anorm1 * inv1;
@@ -150,11 +181,9 @@ impl Operator for LinSolve {
             let tol_rank = m.max(n) as f64 * U * rmax;
             if let Some(j) = (0..n).find(|&j| qr.r(j, j).abs() <= tol_rank) {
                 let rank = (0..n).filter(|&j| qr.r(j, j).abs() > tol_rank).count();
-                return Err(OpError::new("E.NUMERICAL.SINGULAR", format!("A（{m}×{n}）列秩不足：R 的第 {j} 个对角元 |r_jj| ≤ max(m, n)·u·max|r_ii|（估计秩 {rank} < {n}）。最小二乘解不唯一。"), "去掉线性相关的列（未知数），或改用带秩判定的最小范数解（将来作为另一方法）。")
-                    .path("/A")
-                    .detail("rank_estimate", json!(rank))
-                    .detail("n", json!(n))
-                    .remedy(ask_user("rank_deficient", "A 的列线性相关：哪些未知数应当合并或去掉？")));
+                return Err(rank_stop(&i.a, m, n, Some(rank), "qr_threshold")
+                    .detail("rank_estimate", json!(rank)).detail("n", json!(n))
+                    .detail("diagonal_index", json!(j)).detail("threshold", num(tol_rank)));
             }
             let inv1 = inv_norm1_estimate(n, &|v| qr.solve_r(v), &|v| qr.solve_rt(v));
             let rnorm1 = (0..n).map(|j| (0..=j).map(|ii| qr.r(ii, j).abs()).sum::<f64>()).fold(0.0, f64::max);
@@ -208,6 +237,10 @@ impl Operator for LinSolve {
             ctx.check()?;
             let mut review = aeoi_core::kernels::AccuracyReview::automatic();
             let check = review_system(&i.a, &i.b, &x_all, (m, n, k), None, target, &mut review);
+            if check == Err("rank_mismatch") {
+                trust["error_estimate"]["rank_assessment"] =
+                    rank_assessment(&i.a, m, n, review.system_rank(), Some(n), "rank_mismatch");
+            }
             trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/x", target, check, &review);
             ctx.check()?;
         }
@@ -265,6 +298,23 @@ mod tests {
         assert_eq!(e["error"]["code"], "E.VALIDATION.SHAPE");
         let e = call(json!({"A": mat(3, 2, &[1.0, 2.0, 2.0, 4.0, 3.0, 6.0]), "b": {"dtype": "f64", "shape": [3], "data": [1.0, 2.0, 3.0]}}));
         assert_eq!(e["error"]["code"], "E.NUMERICAL.SINGULAR");
+    }
+
+    #[test]
+    fn rank_stop_distinguishes_proof_from_threshold() {
+        for (m, small, verdict, code) in [
+            (3, 0., "rank_deficient", "E.NUMERICAL.SINGULAR"),
+            (3, 1e-20, "full_rank", "E.NUMERICAL.RANK_UNRELIABLE"),
+            (25, 1e-20, "inconclusive", "E.NUMERICAL.RANK_UNRELIABLE"),
+        ] {
+            let mut a = vec![0.; 2*m];
+            a[0] = 1.;
+            a[3] = small;
+            let e = call(json!({"A":mat(m,2,&a),"b":mat(m,1,&vec![1.;m])}));
+            assert_eq!(e["error"]["code"], code, "{e}");
+            assert_eq!(e["error"]["details"]["rank_assessment"]["verdict"], verdict);
+            assert!(e["result"].is_null());
+        }
     }
 
     #[test]

@@ -1,0 +1,51 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "error",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.system.solve",
+    "version": "0.8.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": null,
+  "trust": null,
+  "receipt": null,
+  "reproducibility": null,
+  "error": {
+    "code": "E.NUMERICAL.RANK_UNRELIABLE",
+    "category": "numerical",
+    "retryable": true,
+    "message": "存储矩阵精确满列秩（2），但浮点分解未通过数值秩检查，停止求解。",
+    "agent_hint": "检查输入尺度与数据精度，必要时用高精度求解。不能仅凭数值秩估计删列。",
+    "details": {
+      "path": "/A",
+      "rank_assessment": {
+        "input_basis": "binary64",
+        "max_rank": 2,
+        "numerical_rank": 1,
+        "trigger": "qr_threshold",
+        "exact_rank": 2,
+        "verification": "exact_rational",
+        "verdict": "full_rank"
+      },
+      "rank_estimate": 1,
+      "n": 2,
+      "diagonal_index": 1,
+      "threshold": 3.3306690738754696e-16
+    },
+    "remediation": [
+      {
+        "id": "check_rank",
+        "kind": "ask_user",
+        "description": "请核对输入精度与变量尺度，是否需要最小范数解？",
+        "confidence": "high",
+        "requires_user_confirmation": true
+      }
+    ]
+  },
+  "warnings": [],
+  "timing": {
+    "wall_ms": 32.665074000000004
+  }
+}
