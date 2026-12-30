@@ -123,6 +123,14 @@ impl Server {
         let assessment = &env["trust"]["error_estimate"]["accuracy_assessment"];
         let field = assessment["field"].as_str().unwrap_or("/X");
         let summary = match assessment["verdict"].as_str() {
+            Some(verdict) if assessment["scope"] == "values_only" => {
+                let basis = if verdict == "inconclusive" {
+                    format!("Request independent verification ({}).", assessment["reason"])
+                } else {
+                    "Exact polynomial certificate takes precedence over estimates for this target.".into()
+                };
+                format!("Accuracy of {field}: {verdict}. Per-value relative target {} including multiplicities. {basis} Values only. Keep vector, subspace and rank checks separate. {summary}", assessment["target_relative_error"])
+            }
             Some("inconclusive") => format!("Accuracy of {field}: inconclusive ({}). Request independent verification. A first-order estimate cannot establish failure. {summary}", assessment["reason"]),
             Some(verdict @ ("satisfied" | "violated")) => format!(
                 "Accuracy of {field}: {verdict}. Exact rational check for binary64 inputs: relative matrix 1-norm error {} (rounded), target {}. For this target the exact check takes precedence over the first-order estimate. Keep all other reliability guards. {summary}",

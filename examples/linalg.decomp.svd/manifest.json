@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.decomp.svd",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Singular value decomposition",
   "description": "Singular value decomposition of a real matrix A = U·diag(s)·Vᵀ (= MATLAB svd). mode = values returns only the singular values; thin (default, = svd(A, \"econ\")) returns U and V of shapes [m, p] and [n, p] (p = min(m, n)); full returns square U and V. Singular values descend; the sign of each singular-vector pair is fixed so that the largest-modulus component of u_k is positive. The result includes the numerical rank (tolerance max(m, n)·eps(s_max); eps(x) is the floating-point spacing at x, same as MATLAB rank), the 2-norm condition number, the reconstruction residual, and orthogonality.",
   "category": "analysis",
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.decomp.svd/0.5.0/credentials",
+  "credentials": "aeoi://operators/linalg.decomp.svd/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

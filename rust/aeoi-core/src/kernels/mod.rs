@@ -4,6 +4,7 @@ pub mod cdense;
 pub mod bmd;
 pub mod dense;
 pub mod eig;
+pub mod spectral_check;
 pub mod fft;
 pub mod filter;
 pub mod lp;

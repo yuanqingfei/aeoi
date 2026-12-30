@@ -93,14 +93,16 @@ def score(rows,jobs):
         print(arm,sum(r["correct"] for r in group),"/6",sum(r["usage"]["total_tokens"] for r in group),"tokens")
 
 
-if __name__ == "__main__":
+def run_experiment(prepare_jobs):
     p = argparse.ArgumentParser()
     p.add_argument("--server",default="rust/target/release/aeoi-mcp")
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--live",type=Path,help="New file, 12 paid requests")
     mode.add_argument("--replay",type=Path)
     args = p.parse_args()
-    jobs = prepare(args.server)
+    jobs = prepare_jobs(args.server)
+    if len(jobs) != 12:
+        raise ValueError("Expected twelve trials")
     if args.live:
         with args.live.open("x",encoding="utf8") as out:
             for meta,q in jobs:
@@ -108,3 +110,7 @@ if __name__ == "__main__":
     path = args.live or args.replay
     if path:
         score([json.loads(line) for line in path.read_text(encoding="utf8").splitlines()],jobs)
+
+
+if __name__ == "__main__":
+    run_experiment(prepare)

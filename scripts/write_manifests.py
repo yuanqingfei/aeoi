@@ -2995,6 +2995,10 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_72: m["version"]=EXTRA_BUMP_72[op](m["version"])
     if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     if op in EXTRA_BUMP_75: m["version"]=EXTRA_BUMP_75[op](m["version"])
+    if op in ("linalg.decomp.eig","linalg.decomp.svd"):
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]={"type":"number","minimum":0,
+            "description":"Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions up to 16 and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."}
     if op in ("linalg.system.solve","linalg.system.lstsq"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,

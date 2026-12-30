@@ -65,6 +65,21 @@ pub(crate) fn assessment(field: &str, target: f64, check: Result<(bool, f64), &'
     assessment
 }
 
+pub(crate) fn spectral_assessment(field: &str, target: f64, check: Result<bool, &'static str>) -> Value {
+    let mut out = json!({"target_relative_error":target, "field":field, "input_basis":"binary64",
+        "metric":"per_value_relative_with_multiplicity", "scope":"values_only",
+        "verdict":"inconclusive", "recommended_action":"independent_verification"});
+    match check {
+        Ok(met) => {
+            out["verification"] = json!("exact_polynomial_certificate");
+            out["verdict"] = json!(if met { "satisfied" } else { "violated" });
+            out["recommended_action"] = json!(if met { "check_other_guards" } else { "reject" });
+        }
+        Err(reason) => out["reason"] = json!(reason),
+    }
+    out
+}
+
 fn singular_err(p: usize) -> OpError {
     OpError::new("E.NUMERICAL.SINGULAR", format!("A 奇异：LU 分解第 {p} 步的主元恰好为 0（部分选主元后该列在对角线以下全为 0），逆矩阵不存在。"), "检查 A 的录入（重复行/列、漏填）；需要“广义逆”时用 linalg.matrix.pinv；只是要解方程组时用 linalg.system.solve。")
         .path("/A")

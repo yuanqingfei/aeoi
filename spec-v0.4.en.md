@@ -1071,8 +1071,8 @@ Plant G(s) = 4 / (s² + 1.2s + 4) with ωn = 2 rad/s, ζ = 0.3 and poles −0.6 
 | Contract | Operators and examples | Description |
 |---|---|---|
 | [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | Linear systems of equations (optional accuracy target and exact verification) |
-| [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | Eigenvalues and eigenvectors |
-| [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | Singular value decomposition |
+| [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | Eigenvalues and eigenvectors (optional spectral value accuracy target) |
+| [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | Singular value decomposition (optional spectral value accuracy target) |
 | [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | Matrix inverse (columnwise refinement, condition number, reliability flag, optional accuracy target and exact verification) |
 | [10.36](profiles/10.36-det.md) | [`linalg.matrix.det`](examples/linalg.matrix.det/) | Determinant (overflow-safe log magnitude and sign, error estimate and distinguishability from zero) |
 | [10.37](profiles/10.37-rank.md) | [`linalg.subspace.rank`](examples/linalg.subspace.rank/) | Numerical rank (threshold and ambiguity) |

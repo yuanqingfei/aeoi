@@ -1,0 +1,200 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.decomp.eig",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "values": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        0.5857864376269051,
+        2.0,
+        3.414213562373095
+      ]
+    },
+    "vectors": {
+      "dtype": "f64",
+      "shape": [
+        3,
+        3
+      ],
+      "data": [
+        0.5,
+        0.7071067811865476,
+        -0.5,
+        0.7071067811865476,
+        -9.111855352308912e-17,
+        0.7071067811865476,
+        0.5000000000000001,
+        -0.7071067811865476,
+        -0.5000000000000002
+      ]
+    },
+    "structure": "symmetric",
+    "ordering": "ascending"
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 1.2412670766236366e-16,
+      "threshold": 3.3306690738754696e-14,
+      "definition": "max_k ‖A·v_k − λ_k·v_k‖₂ / ‖A‖_F",
+      "orthonormality": 4.440892098500626e-16
+    },
+    "condition": {
+      "eigenvalue_condition": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "note": "对称矩阵的特征值条件数都是 1"
+    },
+    "error_estimate": {
+      "value_abs": [
+        1.6653345369377348e-16,
+        3.980749787885307e-17,
+        4.965068306494546e-16
+      ],
+      "vector_angle": [
+        1.1775693440128314e-16,
+        2.814815169220612e-17,
+        3.5108334685767017e-16
+      ],
+      "basis": "|λ̂_k − λ| ≤ ‖r_k‖₂（对称矩阵的残差界）；特征向量夹角 sinθ ≲ ‖r_k‖₂ / gap_k（Davis–Kahan，gap_k 为到其余特征值的最小距离；重特征值时 gap = 0，向量只确定到子空间）",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-8,
+        "field": "/values",
+        "input_basis": "binary64",
+        "metric": "per_value_relative_with_multiplicity",
+        "scope": "values_only",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_polynomial_certificate"
+      }
+    },
+    "checks": {
+      "residual_small": true,
+      "orthonormal": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "orthonormal_applies": true,
+      "symmetry": "A 与 Aᵀ 逐位相等"
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:eig:symmetric-jacobi-or-schur-backsubstitution",
+      "routine": "eig::eig",
+      "provenance": "aeoi://operators/linalg.decomp.eig/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A is a square matrix",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "converged",
+        "statement": "Jacobi sweeps or the Schur QR iterations converge within the limit",
+        "enforced_by": "error:E.NUMERICAL.NO_CONVERGENCE"
+      },
+      {
+        "id": "nondefective",
+        "statement": "eigenvalue condition numbers ≤ 1e8, otherwise the matrix may be defective: eigenvalues have only about half their significant digits, and eigenvectors are nearly parallel",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      },
+      {
+        "id": "row_major",
+        "statement": "A is entered row-major",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "uniqueness",
+        "statement": "eigenvectors are determined only up to the normalization specified by the spec; eigenvectors for a repeated eigenvalue are determined only up to the subspace",
+        "enforced_by": "validation"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none_reported",
+      "bound": null,
+      "basis": "|λ̂_k − λ| ≤ ‖r_k‖₂（对称矩阵的残差界）；特征向量夹角 sinθ ≲ ‖r_k‖₂ / gap_k（Davis–Kahan，gap_k 为到其余特征值的最小距离；重特征值时 gap = 0，向量只确定到子空间）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "residual_small": true,
+        "orthonormal": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "residual_small": "full",
+        "orthonormal": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:6da0597e3824f7e91007dc49c16adee7299b8c7990e83716dc90bde495420050",
+      "result": "sha256:13cf3a5ae3e7f866d6b299ffc8965d8bdbe64a93b30e7b8c8ed745ae50a57dd6",
+      "output_hash": "sha256:4c478c6bfdf8590d49b0d9ca642f073eb5cdb0dbee37cd370ee33799ee9fb655",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.decomp.eig@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:d50f9a33a94582b8b701ae4714948bb222a8f8dd19c374d3f531cce42474df57",
+    "output_hash": "sha256:4c478c6bfdf8590d49b0d9ca642f073eb5cdb0dbee37cd370ee33799ee9fb655",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 44.582141
+  }
+}

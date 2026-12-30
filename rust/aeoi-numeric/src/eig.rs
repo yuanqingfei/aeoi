@@ -26,6 +26,7 @@ const U: f64 = f64::EPSILON / 2.0;
 pub const COND_WARN: f64 = 1e8;
 
 pub struct In {
+    target: Option<f64>,
     n: usize,
     a: Vec<f64>,
     force_general: bool,
@@ -52,7 +53,7 @@ impl Operator for Eig {
         }
         let force_general = args.get("structure").and_then(|v| v.as_str()) == Some("general");
         let vectors = args.get("vectors").and_then(|v| v.as_bool()).unwrap_or(true);
-        Ok((In { n, a, force_general, vectors }, Vec::new()))
+        Ok((In { n, a, force_general, vectors, target: args["target_relative_error"].as_f64() }, Vec::new()))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -63,7 +64,7 @@ impl Operator for Eig {
         let threshold = 100.0 * n as f64 * U;
         let mut warnings = Vec::new();
         let no_conv = || OpError::new("E.NUMERICAL.NO_CONVERGENCE", "迭代（对称：Jacobi 扫描；一般：Schur 的 QR 迭代，含确定性回退）未在上限内收敛。", "检查 A 的数值尺度（极大/极小元素）；可先缩放后重试。").path("/A");
-        let (result, trust) = if symmetric {
+        let (result, mut trust) = if symmetric {
             let (ev, evec) = sym_jacobi(&i.a, n, &|| ctx.check())?.ok_or_else(no_conv)?;
             let mut order: Vec<usize> = (0..n).collect();
             order.sort_by(|&x, &y| ev[x].partial_cmp(&ev[y]).unwrap().then(x.cmp(&y)));
@@ -165,6 +166,16 @@ impl Operator for Eig {
             });
             (result, trust)
         };
+        if let Some(target) = i.target {
+            ctx.check()?;
+            let values: Vec<C64> = result["values"]["data"].as_array().unwrap().iter().map(|v| {
+                if symmetric { C64::new(v.as_f64().unwrap_or(f64::NAN), 0.) }
+                else { C64::new(v[0].as_f64().unwrap_or(f64::NAN), v[1].as_f64().unwrap_or(f64::NAN)) }
+            }).collect();
+            let check = aeoi_core::kernels::spectral_check::assess_spectrum(&i.a, n, n, &values, false, target);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/values", target, check);
+            ctx.check()?;
+        }
         Ok(Output { result, trust, warnings })
     }
 }

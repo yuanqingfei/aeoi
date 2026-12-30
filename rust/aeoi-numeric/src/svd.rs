@@ -27,6 +27,7 @@ enum Mode {
 }
 
 pub struct In {
+    target: Option<f64>,
     m: usize,
     n: usize,
     a: Vec<f64>,
@@ -66,7 +67,7 @@ impl Operator for Svd {
             "full" => Mode::Full,
             _ => Mode::Thin,
         };
-        Ok((In { m, n, a, mode }, Vec::new()))
+        Ok((In { m, n, a, mode, target: args["target_relative_error"].as_f64() }, Vec::new()))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -109,7 +110,7 @@ impl Operator for Svd {
             "rank_tol": num(rank_tol),
             "cond2": num(cond2),
         });
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": {"backward_error": num(recon), "threshold": num(threshold), "definition": "‖A − U·diag(s)·Vᵀ‖_F / ‖A‖_F（p 个奇异三元组）", "orthonormality_u": num(ou), "orthonormality_v": num(ov)},
             "condition": {"cond2": num(cond2), "note": "奇异值本身是良态的：|Δs_k| ≤ ‖ΔA‖₂（Weyl）"},
@@ -120,6 +121,13 @@ impl Operator for Svd {
             "credentials": Value::Null,
             "derived": {"checked_factors": if i.mode == Mode::Values { "U、V 在内部计算并检查，不返回" } else { "返回的 U、V" }}
         });
+        if let Some(target) = i.target {
+            ctx.check()?;
+            let values: Vec<_> = s.iter().map(|&v| aeoi_core::lti::C64::new(v, 0.)).collect();
+            let check = aeoi_core::kernels::spectral_check::assess_spectrum(&i.a, m, n, &values, true, target);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/s", target, check);
+            ctx.check()?;
+        }
         Ok(Output { result, trust, warnings: Vec::new() })
     }
 }
