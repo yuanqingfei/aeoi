@@ -106,7 +106,7 @@ def pair(server):
         print(case, "stop -> solved, error", float(err), "target", args["target_relative_error"], d["review_budget"])
 
 
-def regression(server, before, out):
+def regression(server, before, out, check_default=None):
     rows = panel()
     refs = {r["case"]: r for r in map(json.loads, LOCAL.read_bytes().splitlines())}
     base, off = ask(before, rows), ask(server, rows)
@@ -118,9 +118,12 @@ def regression(server, before, out):
         case, op, args = r["id"], r["op"], r["params"]["arguments"]
         b, d, e = (x[case]["structuredContent"] for x in (base, off, on))
         # Default behaviour: identical results, checks, warnings and stops.
-        for key in ("status", "result", "trust", "warnings"):
-            if b[key] != d[key]:
-                raise ValueError((case, "default changed", key))
+        if check_default is not None:
+            check_default(case, b, d)
+        else:
+            for key in ("status", "result", "trust", "warnings"):
+                if b[key] != d[key]:
+                    raise ValueError((case, "default changed", key))
         if (b["error"] or {}).get("code") != (d["error"] or {}).get("code"):
             raise ValueError((case, "default error changed"))
         used = d["status"] == "error"

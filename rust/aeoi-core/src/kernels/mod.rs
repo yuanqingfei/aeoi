@@ -48,6 +48,7 @@ pub struct AccuracyReview {
     budget: Option<(u64, usize)>,
     trigger: Option<&'static str>,
     pub(super) system_rank: Option<usize>,
+    root_proof: Option<&'static str>,
 }
 
 impl AccuracyReview {
@@ -58,6 +59,11 @@ impl AccuracyReview {
     /// Rank of the stored matrix, available even if the retained rank differs.
     pub fn system_rank(&self) -> Option<usize> {
         self.system_rank
+    }
+
+    /// Additional certificate used after the original root disks were inconclusive.
+    pub fn root_proof(&self) -> Option<&'static str> {
+        self.root_proof
     }
 
     pub fn trigger(&self) -> Option<&'static str> {

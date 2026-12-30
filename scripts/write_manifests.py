@@ -2999,7 +2999,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op=="fit.poly.roots":
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional per-root relative error target including multiplicities. For positive degrees and targets below 1 (budgeted above 24), check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."}
+            "description":"Optional per-root relative error target including multiplicities. For positive degrees and targets below 1 (budgeted above 24), check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Cluster counts must certify matching with multiplicities. Preserve cluster warnings."}
     if op in ("linalg.decomp.eig","linalg.decomp.svd"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
@@ -3016,6 +3016,8 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in ("linalg.system.solve","linalg.system.lstsq","linalg.decomp.eig","linalg.decomp.svd","fit.poly.roots","linalg.matrix.inv"):
         m["version"]=_bump_minor_reset(m["version"])
     if op=="linalg.system.solve": m["version"]=_bump_minor_reset(m["version"])  # LS-10: opt-in exact fallback
+    if op == "fit.poly.roots":
+        m["version"]=_bump_minor_reset(m["version"])
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])

@@ -224,6 +224,116 @@ fn disk_test(p: &[Z], values: &[(Q, Q)], t: &Q, tight: bool) -> Check {
     }
 }
 
+// Outward bounds for |c_j| share a common factor. Strict dominance of
+// one term certifies its index as the root count, including multiplicity.
+// A failed test says nothing about the number of roots.
+fn disk_count(bounds: &[(Z, Z)], radius: &Q) -> Option<usize> {
+    let mut power = radius.denom().pow((bounds.len() - 1) as u32);
+    let mut total = Z::zero();
+    let mut best = (0, Z::zero(), Z::zero());
+    for (j, (lo, hi)) in bounds.iter().enumerate() {
+        let lower = lo * &power;
+        let upper = hi * &power;
+        total += &upper;
+        if lower > best.1 {
+            best = (j, lower, upper);
+        }
+        if j + 1 < bounds.len() {
+            power = (power / radius.denom()) * radius.numer();
+        }
+    }
+    (best.1 + best.2 > total).then_some(best.0)
+}
+
+fn distance2(a: &(Q, Q), b: &(Q, Q)) -> Q {
+    let x = &a.0 - &b.0;
+    let y = &a.1 - &b.1;
+    &x * &x + &y * &y
+}
+
+// Count roots around each distinct returned value. Every chosen inner
+// disk must accept every candidate assigned to it, and chosen disks must
+// be disjoint. Greedy packing may abstain, never reject on packing failure.
+fn cluster_disks(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
+    if t.is_zero() {
+        return Err("unresolved_disks");
+    }
+    let mut used = vec![false; values.len()];
+    let mut selected: Vec<(usize, Q)> = Vec::new();
+    // A conjugate pair may straddle a real multiple root. Try the exact
+    // midpoint as an extra center, never as a replacement for either value.
+    let mut centers = values.to_vec();
+    for (x, y) in values {
+        if y.is_positive() && *y <= t * x.abs() && values.contains(&(x.clone(), -y)) {
+            centers.push((x.clone(), Q::zero()));
+        }
+    }
+    for (i, center) in centers.iter().enumerate() {
+        if centers[..i].contains(center) {
+            continue;
+        }
+        let (x, y) = center;
+        let q = x.denom().max(y.denom());
+        let re = x.numer() * (q / x.denom());
+        let im = y.numer() * (q / y.denom());
+        let bounds: Vec<_> = shift(p, &re, &im, q)
+            .iter()
+            .map(|(a, b)| modulus(a, b, true))
+            .collect();
+        let (lo, hi) = modulus(&re, &im, true);
+        let scale = q << 128usize;
+        let lower = Q::new(lo, scale.clone()) * t;
+        let upper = Q::new(hi, scale) * t;
+        let distances: Vec<_> = values.iter().map(|z| distance2(center, z)).collect();
+
+        // If |z-c| <= (1-t)R - t|c|, every possible match for z lies
+        // within R of c. Too few roots there rules out any bijection.
+        let mut outer = &upper / (Q::one() - t);
+        for _ in 0..5 {
+            let margin = (Q::one() - t) * &outer - &upper;
+            let cutoff = &margin * &margin;
+            let need = distances.iter().filter(|d| **d <= cutoff).count();
+            if need > 1 && disk_count(&bounds, &(&outer * q)).is_some_and(|n| n < need) {
+                return Ok(false);
+            }
+            outer *= Z::from(2);
+        }
+        if used.get(i) == Some(&true) {
+            continue;
+        }
+        // If |z-c| <= t|c| - (1+t)R, all roots inside the disk
+        // satisfy z's target. Try smaller nested disks for close groups.
+        let mut radius = &lower / (Q::one() + t);
+        for _ in 0..9 {
+            if selected.iter().all(|(j, r)| {
+                let sum = &radius + r;
+                distance2(center, &centers[*j]) > &sum * &sum
+            }) {
+                if let Some(count) = disk_count(&bounds, &(&radius * q)) {
+                    let margin = &lower - (Q::one() + t) * &radius;
+                    let cutoff = &margin * &margin;
+                    let eligible: Vec<_> = (0..values.len())
+                        .filter(|&j| !used[j] && distances[j] <= cutoff)
+                        .collect();
+                    if count > 0 && eligible.len() == count {
+                        for j in eligible {
+                            used[j] = true;
+                        }
+                        selected.push((i, radius));
+                        break;
+                    }
+                }
+            }
+            radius /= Z::from(2);
+        }
+    }
+    if used.iter().all(|&v| v) {
+        Ok(true)
+    } else {
+        Err("unresolved_disks")
+    }
+}
+
 /// Coefficients in descending order after stripping leading zeros. Scaling
 /// all dyadic coefficients by a common denominator preserves the exact roots.
 pub fn assess_roots(p: &[f64], roots: &[C64], target: f64) -> Check {
@@ -231,6 +341,7 @@ pub fn assess_roots(p: &[f64], roots: &[C64], target: f64) -> Check {
 }
 
 pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut AccuracyReview) -> Check {
+    review.root_proof = None;
     if p.len() != roots.len() + 1 || p[0] == 0. || target < 0. {
         return Err("invalid_input");
     }
@@ -281,7 +392,42 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
         let radius = t * root;
         return Ok(&dx * &dx + dy * dy <= &radius * &radius);
     }
-    complex_spectrum(review, &integers, &values, &t)
+    let extended = review.trigger().is_some();
+    let initial = complex_spectrum(review, &integers, &values, &t);
+    if initial != Err("unresolved_disks") || !review.enabled {
+        return initial;
+    }
+    // A size escalation has already consumed the single retry. Permit a
+    // bounded certificate inside it, without opening an unbounded retry loop.
+    let mut refinement = AccuracyReview::automatic();
+    if refinement
+        .charge(
+            roots.len(),
+            "degree_limit",
+            || 64 * roots.len().pow(3),
+            p.iter()
+                .copied()
+                .chain(roots.iter().flat_map(|v| [v.re, v.im])),
+        )
+        .is_err()
+    {
+        return initial;
+    }
+    if extended {
+        if values.len() == 2 {
+            review.root_proof = Some("exact_quadratic");
+            return Ok(quadratic(&integers, &values, &t));
+        }
+        if let Ok(met) = disk_test(&integers, &values, &t, true) {
+            review.root_proof = Some("tight_disks");
+            return Ok(met);
+        }
+    }
+    let result = cluster_disks(&integers, &values, &t);
+    if result.is_ok() {
+        review.root_proof = Some("cluster_count");
+    }
+    result
 }
 
 /// Values only. An error means that the available certificate is inconclusive.
@@ -475,9 +621,10 @@ mod tests {
                 0.1,
                 &mut review
             ),
-            Err("unresolved_disks")
+            Ok(true)
         );
         assert_eq!(review.trigger(), Some("unresolved_disks"));
+        assert_eq!(review.root_proof(), Some("cluster_count"));
     }
 
     #[test]
@@ -514,6 +661,59 @@ mod tests {
                 &mut AccuracyReview::automatic()
             ),
             Err("degree_limit")
+        );
+    }
+
+    #[test]
+    fn cluster_needs_distinct_matches_and_must_abstain_without_proof() {
+        let p = [1., -6., 11., -6.]; // simple roots 1, 2, 3
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(
+            review_roots(&p, &real(&[1., 1.00001, 3.]), 0.01, &mut review),
+            Ok(false)
+        );
+        assert_eq!(review.root_proof(), Some("cluster_count"));
+        // The first candidate is exactly on its tolerance boundary. Strict
+        // dominance cannot locate this root in the open inner disk.
+        assert_eq!(
+            review_roots(
+                &p,
+                &real(&[1.25, 2., 3.]),
+                0.25,
+                &mut AccuracyReview::automatic()
+            ),
+            Err("unresolved_disks")
+        );
+    }
+
+    #[test]
+    fn cluster_counts_zeros_separately_and_handles_conjugate_pairs() {
+        // (x+2)((x-1)^2+2^-40)x, with the conjugate pair rounded to one value.
+        let d = 1. / (1u64 << 40) as f64;
+        let p = [1., 0., -3. + d, 2. + 2. * d, 0.];
+        for (values, expected) in [
+            ([1., -2., 0., 1.000001], true),
+            ([1., -2., -2., 0.], false),
+            ([1., -2., 1e-25, 1.], false),
+        ] {
+            assert_eq!(
+                review_roots(&p, &real(&values), 1e-4, &mut AccuracyReview::automatic()),
+                Ok(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn conjugate_midpoint_is_only_a_certificate_center() {
+        let p = [1., 0., -3., 2.];
+        let z = [C64::new(-2., 0.), C64::new(1., 4e-9), C64::new(1., -4e-9)];
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(review_roots(&p, &z, 1e-8, &mut review), Ok(true));
+        assert_eq!(review.root_proof(), Some("cluster_count"));
+        // A tighter target must not certify the midpoint instead of the pair.
+        assert_ne!(
+            review_roots(&p, &z, 1e-9, &mut AccuracyReview::automatic()),
+            Ok(true)
         );
     }
 }

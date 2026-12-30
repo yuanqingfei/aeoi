@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "fit.poly.roots",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -81,7 +81,7 @@
     "method": {
       "id": "aeoi:roots:companion-eig-newton-inclusion",
       "routine": "poly::roots",
-      "provenance": "aeoi://operators/fit.poly.roots/0.8.0/manifest#/provenance"
+      "provenance": "aeoi://operators/fit.poly.roots/0.9.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -127,11 +127,11 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:715b32a307060135533d39a01688ebf2e602e43359a18e9b0f6030fa9397b788",
-      "result": "sha256:0c1b610ce7d78dfd7cb450298cd6badf20d3fe64c9b735df09147a75cebf4072",
+      "request": "sha256:31ded2c2982520590bf099c768c815916b74d72a91a91e0bde8b89f01a515991",
+      "result": "sha256:4eedc7d09795f0da6a12cff519e1e1bf30831ca468d075996f563f5a5edbed35",
       "output_hash": "sha256:3b0c08de4a135509fd6caabb16fdaf7e073335d0d175961062fb1c5d7b6b47aa",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of fit.poly.roots@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of fit.poly.roots@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -164,6 +164,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 84.765631
+    "wall_ms": 47.264484
   }
 }

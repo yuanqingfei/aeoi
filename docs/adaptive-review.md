@@ -33,3 +33,9 @@ Let m, n and k denote rows, columns and right-hand sides, d=min(m,n), p the effe
 对存储的输入系数、右端和待核验的解或谱值（含实部、虚部）以及常数 1，取所有非零二进制位从最低到最高的跨度 b，含两端。目标值不参与。基础工作量乘 ceil(b/128)²，超过 1,500,000 时以 work_budget 保留未决。精度判断的 review_budget 记录估算、跨度和上限。通过准入仍需原数学证明成功。此计数用于限制工作量，不预测毫秒数或保证截止时间。
 
 Take the inclusive bit span b across set bits of coefficients, RHS, candidate values (including real and imaginary parts) and 1, excluding the target. Multiply the base units by ceil(b/128)². Above 1,500,000 units abstain with work_budget. Accuracy assessments expose the estimate, bit span and limits in review_budget. Admission still requires a successful proof. Work units are deterministic proxies, not time guarantees.
+
+## 根簇细化 / Cluster refinement
+
+对 [RT-9](../profiles/10.34-roots.md) 原有检查后仍未决的请求，另以 64p³ 为基础工作量，按上文位宽因子和同一上限决定是否允许追加证明。该检查也用于 24 次以内，超出预算时保留原有未决结论。已扩展次数的请求可先做紧模长界检查。根簇证明在每个不同的非零返回值以及满足 |Im z| ≤ t|Re z| 的共轭对中点尝试至多 5 个外盘和 9 个内盘。外盘从 t|c|/(1−t) 的向上界开始倍增，内盘从 t|c|/(1+t) 的向下界开始减半。无递归或无限重试。
+
+After the original RT-9 checks abstain, an additional 64p³ estimate uses the same bit-span multiplier and work ceiling at every degree. If denied, retain the original abstention. Per distinct nonzero candidate and eligible conjugate midpoint, try at most five doubling outer radii and nine halving inner radii. Use outward modulus bounds and strict comparisons for root counts. This is a separate bounded stage within the review.
