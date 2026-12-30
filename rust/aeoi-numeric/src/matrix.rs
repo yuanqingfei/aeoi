@@ -50,10 +50,15 @@ pub(crate) fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize
 }
 
 fn record_review(out: &mut Value, review: &aeoi_core::kernels::AccuracyReview) {
+    if let Some((work, span)) = review.budget() {
+        out["review_budget"] = json!({"estimated_work":work, "bit_span":span,
+            "work_limit":aeoi_core::kernels::AccuracyReview::WORK_LIMIT,
+            "size_limit":aeoi_core::kernels::AccuracyReview::SIZE_LIMIT});
+    }
     if let Some(reason) = review.trigger() {
         out["recheck"] = json!({
             "initial_verdict":"inconclusive", "reason":reason,
-            "method": if reason == "unresolved_disks" { "refined_polynomial" } else { "extended_exact" }
+            "method": if reason == "unresolved_disks" { "refined_polynomial" } else if review.budget().is_some() { "adaptive_exact" } else { "extended_exact" }
         });
     }
 }
@@ -325,7 +330,7 @@ mod tests {
     #[test]
     fn inverse_target_preserves_guards() {
         let op = Inv::new();
-        for (n, verdict) in [(9, "satisfied"), (13, "violated"), (17, "violated"), (25, "inconclusive")] {
+        for (n, verdict) in [(9, "satisfied"), (13, "violated"), (17, "violated"), (25, "violated")] {
             let h: Vec<f64> = (0..n*n).map(|t| 1.0 / ((t/n+t%n+1) as f64)).collect();
             let mut req = json!({"A": mat(n, &h)});
             let base = op.call(&req, &HostCtx::default());

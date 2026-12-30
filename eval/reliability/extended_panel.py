@@ -59,6 +59,36 @@ def prepare(server, baseline=None):
     return jobs
 
 
+def regression(server, path):
+    """Recheck all 300 cases, including the archived timing trial labels."""
+    rows = panel()
+    refs = {r["case"]: r for r in map(json.loads, LOCAL.read_bytes().splitlines())}
+    records = {r["case"]: r["checks"] for r in map(json.loads, path.read_bytes().splitlines())}
+    if set(records) != {r["id"] for r in selected()}:
+        raise ValueError("Wrong timing stratum")
+    replies = h.call(server, [json.loads(message(r)) for r in rows])
+    counts = Counter()
+    for r in rows:
+        case, op = r["id"], r["op"]
+        env = replies[case]["structuredContent"]
+        a = assessment(env)
+        if case in records:
+            old, proof, final = records[case]
+            if (a != final or old["verdict"] != "inconclusive"
+                    or proof["verdict"] not in ("inconclusive", a["verdict"])):
+                raise ValueError(("Timing result changed", case))
+        if a:
+            with h.mp.workdps(120):
+                met = bool(h.oracle(op, r["params"]["arguments"], env["result"][h.FIELDS[op]]))
+            if (refs[case]["met"] != met or
+                    (a["verdict"] != "inconclusive" and (a["verdict"]=="satisfied") != met)):
+                raise ValueError((case, a, met))
+        elif not refs[case]["error"] or env["error"]["code"] != "E.NUMERICAL.RANK_UNRELIABLE":
+            raise ValueError(("Unexpected stop", case))
+        counts[a.get("verdict", "error")] += 1
+    print(counts)
+
+
 def measure(paths, out):
     rows = selected()
     random.Random(300801).shuffle(rows)
@@ -108,9 +138,12 @@ if __name__ == "__main__":
     mode.add_argument("--replay", type=Path)
     mode.add_argument("--measure", nargs=3, metavar=("BASE","P3","OUTPUT"))
     mode.add_argument("--stats", type=Path)
+    mode.add_argument("--regression", type=Path, help="Timing JSONL for full 300-case validation")
     args = parser.parse_args()
     if args.stats:
         stats(args.stats)
+    elif args.regression:
+        regression(args.server, args.regression)
     elif args.measure:
         base, p3, out = args.measure
         measure([base, p3, args.server], Path(out))

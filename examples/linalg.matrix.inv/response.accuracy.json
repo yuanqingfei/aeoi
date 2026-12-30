@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.matrix.inv",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -75,7 +75,7 @@
     "method": {
       "id": "aeoi:inv:lu-refine",
       "routine": "matrix::inv",
-      "provenance": "aeoi://operators/linalg.matrix.inv/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.matrix.inv/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -131,11 +131,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:0d1f53b7dd26989a4dbce1623bc69262b85a10bfbc201e6b7b1d0e86087f7053",
-      "result": "sha256:7958da228729d8ee76b699bc963c1824e66c15bcd69da0abf3b3f470eaf9edbb",
+      "request": "sha256:bc22bcc97f9d448d1be1ff206abc06fce0ee769deb2a05d683908e197c8df5c8",
+      "result": "sha256:46321fdfa06e76236d7b66aa9f08a99e1de026ab1d6c02907fffe180831f3c2c",
       "output_hash": "sha256:26d0b86ab3ebe096008a98b3b4e0d30e3bfc764a2391a628b80668d4694d3895",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.matrix.inv@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.matrix.inv@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -168,6 +168,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 34.866973
+    "wall_ms": 100.246493
   }
 }

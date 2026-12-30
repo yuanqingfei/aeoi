@@ -532,7 +532,7 @@ V410="0.4.0"
 lsol=man("linalg.system.solve","Solve a linear system","Solve the linear system A·X = B (A is a real dense matrix). Square: LU with partial pivoting, then at most 3 steps of iterative refinement with the residual computed in compensated arithmetic; overdetermined (more rows than columns): Householder QR for the least-squares solution; underdetermined (fewer rows than columns) is an error. The result includes the backward error, a 1-norm condition-number estimate, and a forward-error estimate (= MATLAB's A\\b for the square and overdetermined cases).","analysis",["linalg","solve","least-squares","mldivide"],
  ["A is a real matrix [m, n], m ≥ n (square or overdetermined)","b is [m] or [m, k] (k right-hand sides, one per column)","A has full column rank (nonsingular when square)"],
  ["underdetermined systems (m < n; the minimum-norm solution will be another method)","complex linear systems (not supported in 0.4.0)","large sparse linear systems (iterative methods or a sparse factorization are required)","specialized acceleration for special structure (symmetric positive definite, banded, triangular)"],
- "Square: LU factorization P·A = L·U with partial pivoting (in each column, the first row of maximum |a_ik|, the same as LAPACK dgetf2), solved by forward and back substitution. Iterative refinement: r = b − A·x is computed in compensated arithmetic (Dot2, Ogita–Rump–Oishi, no FMA), solve A·δ = r, x ← x + δ, and stop when ‖δ‖∞ ≤ 2u‖x‖∞ or the correction does not halve, at most 3 steps. Overdetermined: Householder QR (LAPACK dgeqr2/dlarfg convention), and x is the first n rows of R⁻¹·(Qᵀb); the rank test |r_jj| ≤ max(m, n)·u·max|r_ii| stops the solve. On a failed LU or QR rank check, exact rank is checked up to dimension 24. Only proven deficiency reports E.NUMERICAL.SINGULAR; otherwise E.NUMERICAL.RANK_UNRELIABLE. Condition number: ‖A‖₁·est(‖A⁻¹‖₁) (R when overdetermined), by the Hager–Higham 1-norm estimator (at most 5 iterations plus an alternating vector). Backward error: for a square matrix, η = ‖b − A·x‖∞ / (‖A‖∞‖x‖∞ + ‖b‖∞); when overdetermined, η = ‖Aᵀr‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂)). Residuals are computed in compensated arithmetic",
+ "Square: LU factorization P·A = L·U with partial pivoting (in each column, the first row of maximum |a_ik|, the same as LAPACK dgetf2), solved by forward and back substitution. Iterative refinement: r = b − A·x is computed in compensated arithmetic (Dot2, Ogita–Rump–Oishi, no FMA), solve A·δ = r, x ← x + δ, and stop when ‖δ‖∞ ≤ 2u‖x‖∞ or the correction does not halve, at most 3 steps. Overdetermined: Householder QR (LAPACK dgeqr2/dlarfg convention), and x is the first n rows of R⁻¹·(Qᵀb); the rank test |r_jj| ≤ max(m, n)·u·max|r_ii| stops the solve. On a failed LU or QR rank check, rank review uses exact proportional reduction or budgeted elimination beyond dimension 24. Only proven deficiency reports E.NUMERICAL.SINGULAR; otherwise E.NUMERICAL.RANK_UNRELIABLE. Condition number: ‖A‖₁·est(‖A⁻¹‖₁) (R when overdetermined), by the Hager–Higham 1-norm estimator (at most 5 iterations plus an alternating vector). Backward error: for a square matrix, η = ‖b − A·x‖∞ / (‖A‖∞‖x‖∞ + ‖b‖∞); when overdetermined, η = ‖Aᵀr‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂)). Residuals are computed in compensated arithmetic",
  [{"type":"textbook","cite":"N. J. Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., SIAM 2002, §9 (LU), §12 (iterative refinement), §15 (condition-number estimation), §19–20 (QR and least squares)"},
   {"type":"paper","cite":"N. J. Higham, FORTRAN codes for estimating the one-norm of a real or complex matrix, ACM TOMS 14(4), 1988","doi":"10.1145/50063.214386"},
   {"type":"paper","cite":"T. Ogita, S. M. Rump, S. Oishi, Accurate sum and dot product, SIAM J. Sci. Comput. 26(6), 2005","doi":"10.1137/030601818"}],
@@ -868,7 +868,7 @@ minv=man("linalg.matrix.inv","Matrix inverse","Inverse of a real square matrix (
  SQ_ERR+["E.NUMERICAL.SINGULAR"]+TAIL_ERR,["W.NUMERICAL.ILL_CONDITIONED","W.PERFORMANCE.SPARSE_DENSIFIED"],
  sparse={"/A":{"policy":"densify","max_dense_elements":1000000}},ver=V422,backend=BACK_NUM("matrix::inv"))
 minv_in=ins("linalg.matrix.inv",{"A":M,"target_relative_error":{"type":"number","minimum":0,
- "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact binary64 input verification up to order 24 with automatic recheck. An estimate alone cannot establish failure."},
+ "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact verification through order 24, then residual bounds or budgeted exact review. An estimate alone cannot establish failure."},
  "refinement":{"enum":["auto","none"],"default":"auto","x-aeoi-provenance":"convention"}},["A"],
  {"x-aeoi-shape-constraints":["A: [n, n]，n ≥ 1"]},ver=V422)
 minv_out=outs("linalg.matrix.inv",{"X":dict(M,description="A⁻¹，[n, n]"),
@@ -2998,19 +2998,21 @@ for op,(m,i,o) in ALL_OPS.items():
     if op=="fit.poly.roots":
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional per-root relative error target including multiplicities. For degrees 1 through 24 with automatic recheck and targets below 1, check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."}
+            "description":"Optional per-root relative error target including multiplicities. For positive degrees and targets below 1 (budgeted above 24), check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."}
     if op in ("linalg.decomp.eig","linalg.decomp.svd"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions up to 24 with automatic recheck and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."}
+            "description":"Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions through 24 with adaptive review above 24 and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."}
     if op in ("linalg.system.solve","linalg.system.lstsq"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions up to 24 with automatic recheck. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."}
+            "description":"Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions through 24 with adaptive review above 24. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."}
     if op in ("ode.ivp.solve","linalg.matrix.inv"): m["version"]=_bump_minor_reset(m["version"])
     if op in ("linalg.system.solve","linalg.system.lstsq","linalg.decomp.eig","linalg.decomp.svd","fit.poly.roots","linalg.matrix.inv"):
         m["version"]=_bump_minor_reset(m["version"])
     if op in ("linalg.system.solve","linalg.system.lstsq"):
+        m["version"]=_bump_minor_reset(m["version"])
+    if op in ("linalg.system.solve","linalg.system.lstsq","linalg.decomp.eig","linalg.decomp.svd","fit.poly.roots","linalg.matrix.inv"):
         m["version"]=_bump_minor_reset(m["version"])
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):

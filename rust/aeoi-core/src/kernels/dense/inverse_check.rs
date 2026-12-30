@@ -21,7 +21,12 @@ pub fn review_inverse(
     target: f64,
     review: &mut AccuracyReview,
 ) -> Result<(bool, f64), &'static str> {
-    review.check_size(n, "dimension_limit")?;
+    review.admit(
+        n,
+        "dimension_limit",
+        || 2 * n * n * n,
+        a.iter().chain(x).copied(),
+    )?;
     if n == 0 || a.len() != n * n || x.len() != n * n || target < 0.0 {
         return Err("invalid_input");
     }
@@ -183,7 +188,12 @@ pub fn structural_rank(a: &[f64], m: usize, n: usize) -> Option<usize> {
 /// Rank only, for a failed LU/QR guard or a truncated SVD without an
 /// accuracy request. Scaling each row by a power of two preserves rank.
 pub fn exact_rank(a: &[f64], m: usize, n: usize) -> Result<usize, &'static str> {
-    AccuracyReview::automatic().check_size(m.max(n), "dimension_limit")?;
+    AccuracyReview::automatic().admit(
+        m.max(n),
+        "dimension_limit",
+        || m * n * m.min(n),
+        a.iter().copied(),
+    )?;
     if m.min(n) == 0 || a.len() != m * n {
         return Err("invalid_input");
     }
@@ -228,7 +238,12 @@ pub fn review_system(
 ) -> Result<(bool, f64), &'static str> {
     review.system_rank = None;
     let (m, n, k) = shape;
-    review.check_size(m.max(n).max(k), "dimension_limit")?;
+    review.admit(
+        m.max(n).max(k),
+        "dimension_limit",
+        || n * (n + k) * (m + 2 * n),
+        a.iter().chain(b).chain(x).copied(),
+    )?;
     if m.min(n).min(k) == 0
         || a.len() != m * n
         || b.len() != m * k
@@ -395,18 +410,23 @@ mod tests {
         );
         assert_eq!(exact_rank(&[0.; 6], 3, 2), Ok(0));
         assert_eq!(exact_rank(&[f64::from_bits(1)], 1, 1), Ok(1));
-        assert_eq!(exact_rank(&[0.; 25], 25, 1), Err("dimension_limit"));
+        assert_eq!(exact_rank(&[0.; 129], 129, 1), Err("dimension_limit"));
     }
 
     #[test]
     fn residual_proof_requires_separation_and_invertibility() {
         let mut a = vec![0.; 625];
-        for i in 0..25 { a[i * 26] = 1.; }
+        for i in 0..25 {
+            a[i * 26] = 1.;
+        }
         let mut x = a.clone();
         x[0] = 0.75;
         assert_eq!(inverse_bounds(&a, &x, 25, 0.25), Some((true, 0.1875, 0.25)));
         assert_eq!(inverse_bounds(&a, &x, 25, 0.1875), None);
-        assert_eq!(inverse_bounds(&a, &x, 25, 0.125), Some((false, 0.1875, 0.25)));
+        assert_eq!(
+            inverse_bounds(&a, &x, 25, 0.125),
+            Some((false, 0.1875, 0.25))
+        );
         a[0] = 0.;
         assert_eq!(inverse_bounds(&a, &x, 25, 1.), None);
     }

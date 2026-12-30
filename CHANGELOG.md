@@ -1,5 +1,9 @@
 # AEOI Changelog
 
+## 低成本证明与自适应精确复核
+
+[超限题回归](reports/extended-60.md)与[工作量规则](docs/adaptive-review.md)。旧版 f2f7180、低成本证明 e324384、完整版本的明确数依次是 0、8、60。全量 294/300 明确，120 位独立复算未发现冲突。DeepSeek Flash 120 次请求，2 次网络失败。完整配对 58 题中结构化组正确 55 道，摘要组 58 道。历史 rank-14 答卷请在 f2f7180 回放。solve 与 lstsq 升到 0.9.0，其余四个精度算子升到 0.8.0。未发布。
+
 ## solve 与 lstsq 自动精确秩复核
 
 [十题回归和 DeepSeek 配对实验](reports/rank-14.md)。Rust 两个算子升至 0.8.0，LS-9 和 LM-8。LU/QR 数值秩检查失败时，只有确证秩亏才报 E.NUMERICAL.SINGULAR，否则报 E.NUMERICAL.RANK_UNRELIABLE，仍停止求解。SVD 保留秩与精确秩相符时可复核目标，警告和截断不变。十题全部满秩，五题超标、三题未决、两题停止。原 100 道系统题的明确判断 70 → 75。DeepSeek 原题两项一致 9/10 与 10/10，另有四道控制题。旧答卷保留动态计时哈希，回放限制见报告。未发布。

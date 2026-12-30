@@ -31,7 +31,7 @@
     "target_relative_error": {
       "type": "number",
       "minimum": 0,
-      "description": "Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions up to 24 with automatic recheck. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."
+      "description": "Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions through 24 with adaptive review above 24. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."
     }
   },
   "x-aeoi-shape-constraints": [

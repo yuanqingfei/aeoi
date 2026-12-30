@@ -47,7 +47,8 @@ def verify(rows, before=None):
         stop = env["status"] == "error"
         rank = (env["error"]["details"] if stop else env["trust"]["error_estimate"])["rank_assessment"]
         exact, maximum, _ = diagnose_rank(args["A"])
-        outside = max(args["A"]["shape"]) > 24
+        # Current controls include a 25x2 case covered by both review paths.
+        outside = max(args["A"]["shape"]) > 128
         label = "inconclusive" if outside else "full_rank" if exact == maximum else "rank_deficient"
         if rank["verdict"] != label or rank.get("exact_rank") != (None if outside else exact):
             raise ValueError((case, rank))

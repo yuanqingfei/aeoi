@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.system.solve",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -75,7 +75,7 @@
     "method": {
       "id": "aeoi:linsolve:lu-refine-or-householder-qr",
       "routine": "linsolve::solve",
-      "provenance": "aeoi://operators/linalg.system.solve/0.8.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.system.solve/0.9.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -129,11 +129,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:060724753bbfea05ecc94857d031ba5e884495ddd9cb09fedce32a1f9c633471",
-      "result": "sha256:f1f002e6660c0162c3ed89382bfe9db96c0f6d43c1adb902646daecc11ae4367",
+      "request": "sha256:ed593d5b93b3aa2aefd13c5d1ab771b60f1223491868d9bd23319b943ae96898",
+      "result": "sha256:25532c70d70a1cdde30c4b4ff2ccfbc2a8d9bc51aa1df7db7ac476277bcf5ed3",
       "output_hash": "sha256:280084390dc7755c262f651886f754478315bf0cf3ba0046928ecb5c4a8fe547",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.system.solve@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.system.solve@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -176,6 +176,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 38.487321
+    "wall_ms": 180.922757
   }
 }

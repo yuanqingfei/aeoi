@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "fit.poly.roots",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Polynomial roots with inclusion radii",
   "description": "All roots of a polynomial (= MATLAB roots): coefficients of p run from highest degree to the constant term. Eigenvalues of the companion matrix (after balancing), followed by a Newton correction, using the same root-finding kernel as control.lti.poles_zeros. Roots are always returned as c128, ordered by ascending real part and, for equal real parts, by descending imaginary part. Each root has an inclusion radius (every true root lies in the union of these disks). Clusters of multiple or closely spaced roots are reported separately: the position of each root inside a cluster cannot be determined individually; the cluster center and the root count are reliable.",
   "category": "analysis",
@@ -84,7 +84,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/fit.poly.roots/0.7.0/credentials",
+  "credentials": "aeoi://operators/fit.poly.roots/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

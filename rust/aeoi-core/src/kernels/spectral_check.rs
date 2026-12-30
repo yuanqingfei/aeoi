@@ -237,7 +237,14 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
     if roots.is_empty() {
         return Err("no_roots");
     }
-    review.check_size(roots.len(), "degree_limit")?;
+    review.admit(
+        roots.len(),
+        "degree_limit",
+        || 24 * roots.len().pow(3),
+        p.iter()
+            .copied()
+            .chain(roots.iter().flat_map(|v| [v.re, v.im])),
+    )?;
     if target >= 1. {
         return Err("target_outside_certificate");
     }
@@ -298,8 +305,15 @@ pub fn review_spectrum(
     target: f64,
     review: &mut AccuracyReview,
 ) -> Check {
-    review.check_size(m.max(n), "dimension_limit")?;
     let d = m.min(n);
+    review.admit(
+        m.max(n),
+        "dimension_limit",
+        || d.pow(4) + if svd { m * n * d } else { 0 },
+        a.iter()
+            .copied()
+            .chain(values.iter().flat_map(|v| [v.re, v.im])),
+    )?;
     if d == 0 || a.len() != m * n || values.len() != d || (!svd && m != n) || target < 0. {
         return Err("invalid_input");
     }
@@ -464,5 +478,42 @@ mod tests {
             Err("unresolved_disks")
         );
         assert_eq!(review.trigger(), Some("unresolved_disks"));
+    }
+
+    #[test]
+    fn adaptive_budget_distinguishes_shape_and_bit_span() {
+        let mut review = AccuracyReview::automatic();
+        let mut a = vec![0.; 40 * 40];
+        for i in 0..40 {
+            a[i * 41] = 1.;
+        }
+        assert_eq!(
+            review_spectrum(&a, 40, 40, &real(&[1.; 40]), false, 0., &mut review),
+            Err("work_budget")
+        );
+        assert_eq!(review.budget(), Some((2560000, 1)));
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(
+            review_spectrum(&[1.; 100], 100, 1, &real(&[10.]), true, 0., &mut review),
+            Ok(true)
+        );
+        assert_eq!(review.trigger(), Some("dimension_limit"));
+        let mut review = AccuracyReview::automatic();
+        let mut p = [1.; 26];
+        p[0] = f64::from_bits(1);
+        assert_eq!(
+            review_roots(&p, &real(&[1.; 25]), 1e-5, &mut review),
+            Err("work_budget")
+        );
+        assert_eq!(review.budget().unwrap().1, 1075);
+        assert_eq!(
+            review_roots(
+                &[1.; 130],
+                &real(&[1.; 129]),
+                1e-5,
+                &mut AccuracyReview::automatic()
+            ),
+            Err("degree_limit")
+        );
     }
 }
