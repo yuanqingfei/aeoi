@@ -34,6 +34,8 @@ AEOI 是面向 AI Agent 的工程计算接口规范（当前草案 v0.8.0，已�
 
 ## 进度
 
+[108 道新题的配对实验](reports/accuracy-108.md)中，DeepSeek Flash 加入 MCP 前置摘要后三态遵循次数由 91 次增至 108 次，复核请求由 20 次增至 32 次。两组都没有误采纳超标结果。
+
 [核心协议 §4.6](spec-v0.4.md#sec-4-6) 定义可选的三态精度判断。通过 §8.6 协商 `target_relative_error` 和 `accuracy_assessment`，再查具体算子的输入 schema。读取 `trust.error_estimate.accuracy_assessment` 的字段范围、结论、证据和建议动作。达标时还要检查其余守卫，超标时拒绝该用途，证据不足时请求独立复核。
 
 [roots 求根示例](examples/fit.poly.roots/request.accuracy.json)展示可选的 `target_relative_error`。对 1 至 16 次多项式，目标小于 1 时可按重数逐根复核。读取 [返回示例](examples/fit.poly.roots/response.accuracy.json) 的 `trust.error_estimate.accuracy_assessment.verdict`，并保留根簇警告和包含半径。详见 [RT-9](profiles/10.34-roots.md)。
