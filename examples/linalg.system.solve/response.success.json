@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.system.solve",
-    "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -65,7 +65,7 @@
     "method": {
       "id": "aeoi:linsolve:lu-refine-or-householder-qr",
       "routine": "linsolve::solve",
-      "provenance": "aeoi://operators/linalg.system.solve/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.system.solve/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -119,14 +119,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:285787a39ce03074981b46a01cb61ed9a04a6748f8f0c8c07af8a55501319a79",
-      "result": "sha256:c802377c09ebe5d5dc53d6f2fa0e2e89242b70beb611411ee2fc602fd2df29f9",
+      "request": "sha256:5e0d9ac336c46a3795454d1feb4816b4739f3e005f1d85ce75d8b331f0749c41",
+      "result": "sha256:2d1e861ef50f77cf15664f2395cf4662f655b748f1b9c4dfbcb394f174dc8efd",
       "output_hash": "sha256:7205ac249a629a741b536b145f7d996521d65d1b5740570a7ea441319ef88d55",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.system.solve@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.system.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -156,6 +156,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 0.157477
+    "wall_ms": 51.830516
   }
 }

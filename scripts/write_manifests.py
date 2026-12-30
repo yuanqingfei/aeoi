@@ -2995,6 +2995,10 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_72: m["version"]=EXTRA_BUMP_72[op](m["version"])
     if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     if op in EXTRA_BUMP_75: m["version"]=EXTRA_BUMP_75[op](m["version"])
+    if op in ("linalg.system.solve","linalg.system.lstsq"):
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]={"type":"number","minimum":0,
+            "description":"Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions up to 16. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."}
     if op in ("ode.ivp.solve","linalg.matrix.inv"): m["version"]=_bump_minor_reset(m["version"])
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):

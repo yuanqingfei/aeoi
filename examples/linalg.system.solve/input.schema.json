@@ -27,6 +27,11 @@
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "target_relative_error": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions up to 16. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."
     }
   },
   "x-aeoi-shape-constraints": [

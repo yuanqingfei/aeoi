@@ -11,7 +11,7 @@ import time
 import urllib.request
 
 
-def relative_error(a, x):
+def exact_inverse(a):
     """Exact Gauss-Jordan oracle for the actual binary64 inputs."""
     n = len(a)
     rows = [list(map(Fraction, row)) + [Fraction(i == j) for j in range(n)]
@@ -24,7 +24,12 @@ def relative_error(a, x):
         for i in range(n):
             if i != j:
                 rows[i] = [v - rows[i][j] * w for v, w in zip(rows[i], rows[j])]
-    ref = [row[n:] for row in rows]
+    return [row[n:] for row in rows]
+
+
+def relative_error(a, x):
+    n = len(a)
+    ref = exact_inverse(a)
     diff = [[Fraction(x[i*n+j]) - ref[i][j] for j in range(n)] for i in range(n)]
 
     def norm(m):

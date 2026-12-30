@@ -1,0 +1,171 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.system.solve",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "x": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        1.0,
+        -2.0,
+        3.0
+      ]
+    },
+    "residual_norm": 0.0,
+    "method": "lu_partial_pivoting",
+    "shape": {
+      "m": 3,
+      "n": 3,
+      "rhs": 1,
+      "kind": "square"
+    },
+    "refinement_steps": 1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 0.0,
+      "threshold": 3.3306690738754696e-15,
+      "definition": "‖b − A·x‖∞ / (‖A‖∞‖x‖∞ + ‖b‖∞)（范数后向误差，Rigal–Gaches）；残差用补偿算术（Dot2）计算，取各列最大"
+    },
+    "condition": {
+      "kappa1_estimate": 6.0,
+      "rcond": 0.16666666666666666,
+      "of": "A",
+      "estimator": "Hager–Higham 1-范数估计（LAPACK dlacn2 思路），下界，通常与真值相差不到 3 倍"
+    },
+    "error_estimate": {
+      "x_rel_forward_inf": 0.0,
+      "basis": "一阶界 ‖Δx‖/‖x‖ ≲ κ₁·η",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-8,
+        "norm": "matrix_1",
+        "field": "/x",
+        "input_basis": "binary64",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_rational",
+        "relative_error_rounded": 0.0
+      }
+    },
+    "checks": {
+      "backward_stable": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement": "auto",
+      "norm1_A": 8.0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:linsolve:lu-refine-or-householder-qr",
+      "routine": "linsolve::solve",
+      "provenance": "aeoi://operators/linalg.system.solve/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "not_underdetermined",
+        "statement": "m ≥ n",
+        "enforced_by": "error:E.DOMAIN.UNDERDETERMINED"
+      },
+      {
+        "id": "full_rank",
+        "statement": "A has full column rank (nonsingular when square)",
+        "enforced_by": "error:E.NUMERICAL.SINGULAR"
+      },
+      {
+        "id": "conditioning",
+        "statement": "κ·u ≪ 1, otherwise the solution has no significant digits (forward error ≈ κ·η)",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      },
+      {
+        "id": "row_major",
+        "statement": "A is entered row-major",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "x_rel_forward_inf": 0.0
+      },
+      "basis": "一阶界 ‖Δx‖/‖x‖ ≲ κ₁·η"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "backward_stable": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "backward_stable": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:9ca7294a52ccf6c2cd2ab3c280441e689ac1bc97d78f803c566d35972d50f676",
+      "result": "sha256:838b6baaa6ee893f8f0fb07f9f803a16c383320d9d37aa84cc1df0465f38dcb7",
+      "output_hash": "sha256:7205ac249a629a741b536b145f7d996521d65d1b5740570a7ea441319ef88d55",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.system.solve@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:e857c2ad073fce3838d73f583a7ab0d3cb633efaca283c48fefcf0f51a64ba98",
+    "output_hash": "sha256:7205ac249a629a741b536b145f7d996521d65d1b5740570a7ea441319ef88d55",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 29.980528999999997
+  }
+}

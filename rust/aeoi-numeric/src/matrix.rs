@@ -49,6 +49,22 @@ pub(crate) fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize
     Ok((n, a))
 }
 
+pub(crate) fn assessment(field: &str, target: f64, check: Result<(bool, f64), &'static str>) -> Value {
+    let mut assessment = json!({"target_relative_error":target, "norm":"matrix_1",
+        "field":field, "input_basis":"binary64",
+        "verdict":"inconclusive", "recommended_action":"independent_verification"});
+    match check {
+        Ok((met, error)) => {
+            assessment["verification"] = json!("exact_rational");
+            assessment["relative_error_rounded"] = num(error);
+            assessment["verdict"] = json!(if met { "satisfied" } else { "violated" });
+            assessment["recommended_action"] = json!(if met { "check_other_guards" } else { "reject" });
+        }
+        Err(reason) => assessment["reason"] = json!(reason),
+    }
+    assessment
+}
+
 fn singular_err(p: usize) -> OpError {
     OpError::new("E.NUMERICAL.SINGULAR", format!("A 奇异：LU 分解第 {p} 步的主元恰好为 0（部分选主元后该列在对角线以下全为 0），逆矩阵不存在。"), "检查 A 的录入（重复行/列、漏填）；需要“广义逆”时用 linalg.matrix.pinv；只是要解方程组时用 linalg.system.solve。")
         .path("/A")
@@ -109,18 +125,8 @@ impl Operator for Inv {
         });
         if let Some(target) = i.target {
             ctx.check()?;
-            let mut assessment = json!({"target_relative_error":target, "norm":"matrix_1",
-                "field":"/X", "input_basis":"binary64", "estimate_kind":"first_order",
-                "verdict":"inconclusive", "recommended_action":"independent_verification"});
-            match assess_inverse(&i.a, &x_all, n, target) {
-                Ok((met, error)) => {
-                    assessment["verification"] = json!("exact_rational");
-                    assessment["relative_error_rounded"] = num(error);
-                    assessment["verdict"] = json!(if met { "satisfied" } else { "violated" });
-                    assessment["recommended_action"] = json!(if met { "check_other_guards" } else { "reject" });
-                }
-                Err(reason) => assessment["reason"] = json!(reason),
-            }
+            let mut assessment = assessment("/X", target, assess_inverse(&i.a, &x_all, n, target));
+            assessment["estimate_kind"] = json!("first_order");
             ctx.check()?;
             trust["error_estimate"]["accuracy_assessment"] = assessment;
         }

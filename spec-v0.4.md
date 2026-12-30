@@ -1070,7 +1070,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 
 | 契约 | 算子与示例 | 说明 |
 |---|---|---|
-| [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | 线性方程组 |
+| [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | 线性方程组（可选精度目标与精确复核） |
 | [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | 特征值与特征向量 |
 | [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | 奇异值分解 |
 | [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | 逆矩阵（逐列精化、条件数、不可依赖标记、可选精度目标与精确复核） |
@@ -1085,7 +1085,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 | [10.44](profiles/10.44-chol.md) | [`linalg.decomp.chol`](examples/linalg.decomp.chol/) | Cholesky 分解（检查对称、指出失败的列） |
 | [10.56](profiles/10.56-expm.md) | [`linalg.func.expm`](examples/linalg.func.expm/) | 矩阵指数（Higham 缩放平方 Padé-13，交换残差，溢出报错） |
 | [10.57](profiles/10.57-schur.md) | [`linalg.decomp.schur`](examples/linalg.decomp.schur/) | Schur 分解（实/复形式，dlanv2 标准 2×2 块，比较不变量） |
-| [10.58](profiles/10.58-lstsq.md) | [`linalg.system.lstsq`](examples/linalg.system.lstsq/) | 最小范数最小二乘 |
+| [10.58](profiles/10.58-lstsq.md) | [`linalg.system.lstsq`](examples/linalg.system.lstsq/) | 最小范数最小二乘（可选精度目标与精确复核） |
 | [10.83](profiles/10.83-sqrtm.md) | [`linalg.func.sqrtm`](examples/linalg.func.sqrtm/) | 矩阵平方根 |
 | [10.84](profiles/10.84-logm.md) | [`linalg.func.logm`](examples/linalg.func.logm/) | 矩阵对数 |
 | [10.85](profiles/10.85-geig.md) | [`linalg.decomp.geig`](examples/linalg.decomp.geig/) | 广义特征值与右特征向量 |

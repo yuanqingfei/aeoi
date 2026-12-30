@@ -494,6 +494,7 @@ mod tests {
 operator_struct!(Lstsq, "linalg.system.lstsq");
 
 pub struct LstsqIn {
+    target: Option<f64>,
     m: usize,
     n: usize,
     k: usize,
@@ -524,7 +525,7 @@ impl Operator for Lstsq {
         if !b_1d && (bm == 0 || bk == 0) {
             return Err(OpError::new("E.VALIDATION.SHAPE", "B 是空的。", "给出非空的 B。").path("/B/shape"));
         }
-        Ok((LstsqIn { m, n, k, a, b, b_1d, tol: tol_arg(args) }, Vec::new()))
+        Ok((LstsqIn { target: args["target_relative_error"].as_f64(), m, n, k, a, b, b_1d, tol: tol_arg(args) }, Vec::new()))
     }
     fn estimate(&self, i: &LstsqIn) -> Option<Value> {
         Some(json!({"m": i.m, "n": i.n, "k": i.k, "flops": 6.0 * (i.m as f64) * (i.n as f64) * (i.m.min(i.n) as f64)}))
@@ -623,13 +624,21 @@ impl Operator for Lstsq {
             "tol_source": if rd.supplied { "supplied" } else { "default" },
             "cond_r": if r > 0 { num(cond_r) } else { Value::Null }
         });
-        let trust = svd_trust(
+        let mut trust = svd_trust(
             &pk,
             json!({"rank_well_separated": !rd.ambiguous, "residual_small": eta <= eta_thr, "min_norm": nrm_null <= min_thr}),
             json!({"normal_equations": num(eta), "normal_equations_threshold": num(eta_thr),
                    "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
                    "null_component": num(nrm_null), "min_norm_threshold": num(min_thr)}),
         );
+        if let Some(target) = i.target {
+            ctx.check()?;
+            let check = if rd.ambiguous { Err("rank_ambiguous") } else {
+                aeoi_core::kernels::dense::assess_system(&i.a, &i.b, &x, (m, n, k), Some(r), target)
+            };
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/X", target, check);
+            ctx.check()?;
+        }
         Ok(Output { result, trust, warnings })
     }
 }

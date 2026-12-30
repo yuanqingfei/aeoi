@@ -1,5 +1,9 @@
 # AEOI Changelog
 
+## 未发布 · 线性求解的精度判断
+
+`linalg.system.solve`、`linalg.system.lstsq` 升至 0.6.0，线协议仍为 `aeoi/0.4`。新选项 `target_relative_error` 复用求逆的精确消元与三态判断，比较相对矩阵 1 范数误差。最小范数解额外验证零空间正交性。保留秩与精确秩不同或秩不明确时返回证据不足。原有 golden 未指定此选项，继续验证原数值路径。MCP 摘要按实际字段显示 `/x` 或 `/X`。[DeepSeek 对照实验](eval/reliability/README.md)记录了六个配对案例。
+
 ## 未发布 · 求逆的精度目标与三态判断
 
 `linalg.matrix.inv` 0.6.0 新增可选 `target_relative_error`。按 IV-7 对至多 16 阶的有限结果精确复核，区分达标、超标和证据不足。保留 LU、警告与收据规则，线协议仍为 `aeoi/0.4`。既有 mpmath 数据不指定新选项，继续用于原路径。MCP 摘要前置判断并说明证据优先级。[DeepSeek 复测](eval/reliability/README.md)中单加结构化字段没有提高模型决策正确率。

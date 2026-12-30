@@ -1070,7 +1070,7 @@ Plant G(s) = 4 / (s² + 1.2s + 4) with ωn = 2 rad/s, ζ = 0.3 and poles −0.6 
 
 | Contract | Operators and examples | Description |
 |---|---|---|
-| [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | Linear systems of equations |
+| [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | Linear systems of equations (optional accuracy target and exact verification) |
 | [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | Eigenvalues and eigenvectors |
 | [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | Singular value decomposition |
 | [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | Matrix inverse (columnwise refinement, condition number, reliability flag, optional accuracy target and exact verification) |
@@ -1085,7 +1085,7 @@ Plant G(s) = 4 / (s² + 1.2s + 4) with ωn = 2 rad/s, ζ = 0.3 and poles −0.6 
 | [10.44](profiles/10.44-chol.md) | [`linalg.decomp.chol`](examples/linalg.decomp.chol/) | Cholesky factorization with a symmetry check and identification of the failing column |
 | [10.56](profiles/10.56-expm.md) | [`linalg.func.expm`](examples/linalg.func.expm/) | Matrix exponential (Higham scaling and squaring with Padé-13, commutator residual and overflow detection) |
 | [10.57](profiles/10.57-schur.md) | [`linalg.decomp.schur`](examples/linalg.decomp.schur/) | Real and complex Schur decompositions (dlanv2-standardized 2×2 blocks and invariant comparisons) |
-| [10.58](profiles/10.58-lstsq.md) | [`linalg.system.lstsq`](examples/linalg.system.lstsq/) | Minimum-norm least squares |
+| [10.58](profiles/10.58-lstsq.md) | [`linalg.system.lstsq`](examples/linalg.system.lstsq/) | Minimum-norm least squares (optional accuracy target and exact verification) |
 | [10.83](profiles/10.83-sqrtm.md) | [`linalg.func.sqrtm`](examples/linalg.func.sqrtm/) | Matrix square root |
 | [10.84](profiles/10.84-logm.md) | [`linalg.func.logm`](examples/linalg.func.logm/) | Matrix logarithm |
 | [10.85](profiles/10.85-geig.md) | [`linalg.decomp.geig`](examples/linalg.decomp.geig/) | Generalized eigenvalues and right eigenvectors |

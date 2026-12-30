@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.system.solve",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Solve a linear system",
   "description": "Solve the linear system A·X = B (A is a real dense matrix). Square: LU with partial pivoting, then at most 3 steps of iterative refinement with the residual computed in compensated arithmetic; overdetermined (more rows than columns): Householder QR for the least-squares solution; underdetermined (fewer rows than columns) is an error. The result includes the backward error, a 1-norm condition-number estimate, and a forward-error estimate (= MATLAB's A\\b for the square and overdetermined cases).",
   "category": "analysis",
@@ -93,7 +93,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.system.solve/0.5.0/credentials",
+  "credentials": "aeoi://operators/linalg.system.solve/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

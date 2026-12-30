@@ -18,6 +18,7 @@ const U: f64 = f64::EPSILON / 2.0;
 const MAX_REFINE: usize = 3;
 
 pub struct In {
+    target: Option<f64>,
     m: usize,
     n: usize,
     k: usize,
@@ -94,7 +95,7 @@ impl Operator for LinSolve {
             return Err(OpError::new("E.RESOURCE.INPUT_TOO_LARGE", format!("b 有 {k} 列，超过上限 {lim_k}。"), "分批求解。").path("/b/shape"));
         }
         let refine = args.get("refinement").and_then(|v| v.as_str()).unwrap_or("auto") == "auto";
-        Ok((In { m, n, k, a, b, b_vector: b_1d, refine }, Vec::new()))
+        Ok((In { target: args["target_relative_error"].as_f64(), m, n, k, a, b, b_vector: b_1d, refine }, Vec::new()))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -193,7 +194,7 @@ impl Operator for LinSolve {
             "refinement_steps": refine_steps, // max over right-hand sides
         });
         let eta_def = if m == n { "‖b − A·x‖∞ / (‖A‖∞‖x‖∞ + ‖b‖∞)（范数后向误差，Rigal–Gaches）" } else { "‖Aᵀ(b − A·x)‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂))（最小二乘最优性）" };
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": {"backward_error": num(eta_worst), "threshold": num(threshold), "definition": format!("{eta_def}；残差用补偿算术（Dot2）计算，取各列最大")},
             "condition": {"kappa1_estimate": num(kappa1), "rcond": num(1.0 / kappa1), "of": if m == n { "A" } else { "R（A = QR）" }, "estimator": "Hager–Higham 1-范数估计（LAPACK dlacn2 思路），下界，通常与真值相差不到 3 倍"},
@@ -203,6 +204,12 @@ impl Operator for LinSolve {
             "credentials": Value::Null,
             "derived": {"refinement": if i.refine { "auto" } else { "none" }, "norm1_A": num(anorm1)}
         });
+        if let Some(target) = i.target {
+            ctx.check()?;
+            let check = assess_system(&i.a, &i.b, &x_all, (m, n, k), None, target);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/x", target, check);
+            ctx.check()?;
+        }
         Ok(Output { result, trust, warnings })
     }
 }
