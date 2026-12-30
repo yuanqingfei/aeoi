@@ -242,6 +242,10 @@ id	digest	mode	evidence
 4.4/CP-7/1	d91257cd31da44b8475e	auto	"conformance/tests/test_composition.py#self.assertEqual(node[""chain""]"
 4.5/UN-1/1	d464c026e0b28658f4d2	auto	rust/aeoi-ops/tests/units.rs#fn independent_uncertainty_categories
 4.5/UN-2/1	aafe30a20167ef5aef8b	auto	rust/aeoi-ops/tests/units.rs#fn profile_limits_follow_the_bound_input_only
+4.6/AC-1/1	a05b5381cd89c0ecdc44	auto	conformance/tests/test_accuracy.py#test_requests
+4.6/AC-2/1	44b4a27d2570e445fa03	auto	conformance/tests/test_accuracy.py#test_scope
+4.6/AC-3/1	64cfa67ef03ae827c48b	manual	逐算子审查证据有效性与边界，按独立真值核对达标和超标判断，资源不足时不得误判。
+4.6/AC-4/1	b6257caf596d15ee0093	auto	conformance/tests/test_accuracy.py#test_actions
 5.1/X-1/1	d1df22988c31a160eb33	manual	"构造错误请求，核对错误分类与修复是否改变物理模型。- X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent""别再调参了，问题本身不成立""，后者告诉 Agent""换个数值处理可能成功""。"
 5.1/X-2/1	3c5e792dfac36435f101	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-2 FFI 后端的每个返回码 MUST 映射到具体错误码；MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。
 5.1/X-2/2	3c5e792dfac36435f101	manual	构造错误请求，核对错误分类与修复是否改变物理模型。MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。
@@ -323,7 +327,7 @@ id	digest	mode	evidence
 8.4/text/2	430b668e7eb5a57ad42e	auto	conformance/binding/run.py#def catalog(
 8.4/text/3	84ac453d0c822f5ce55b	auto	conformance/binding/run.py#def grounding(
 8.4/text/4	84ac453d0c822f5ce55b	auto	conformance/binding/run.py#def grounding(
-8.6/NG-2/1	845afe1a55044500857b	auto	conformance/capability_check.py#NG-2
+8.6/NG-2/1	3bd4c98031a22e6c08aa	auto	conformance/capability_check.py#NG-2
 8.6/NG-3/1	3697e559d983bd66fd37	auto	conformance/capability_check.py#NG-3
 8.6/NG-4/1	4b41054ec8011b9534d6	auto	conformance/capability_check.py#NG-4
 8.6/NG-4/2	4b41054ec8011b9534d6	auto	conformance/capability_check.py#NG-4/call

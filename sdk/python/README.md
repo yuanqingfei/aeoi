@@ -1,5 +1,19 @@
 # AEOI Python SDK · AEOI Python SDK
 
+## [精度目标与三态判断 · Accuracy targets](../../spec-v0.4.md#sec-4-6)
+
+支持该扩展的实现可按下例声明能力，在相应算子的输入 schema 中声明可选非负数 `target_relative_error`。成功计算且收到目标时，把判断放入 `Result(error_estimate=...)`。辅助函数只组织算子提供的证据，不执行验证。
+
+Declare support only for implemented features. An operator accepting the optional target supplies evidence in its successful response. This example reports insufficient evidence.
+
+```python
+from aeoi_sdk import Capabilities, accuracy_assessment
+
+caps = Capabilities(request=["target_relative_error"], envelope=["accuracy_assessment"])
+estimate = {"accuracy_assessment": accuracy_assessment(
+    "/x", 1e-8, "matrix_1", "inconclusive", "dimension_limit")}
+```
+
 [中文规范](../../spec-v0.4.md) · [English specification](../../spec-v0.4.en.md) · [能力协商 / Capability negotiation §8.6](../../spec-v0.4.en.md#sec-8-6)
 
 用这个 SDK 可以在 Python 里实现一个符合 AEOI 的服务端。它只做每个实现都要做的那部分：manifest、信封、收据、结构化错误、哈希与能力协商。**数值结论由算子自己给出**：SDK 不替算子判断结果好不好，算子报告哪些后置条件成立，SDK 原样转述。

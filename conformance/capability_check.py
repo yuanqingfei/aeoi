@@ -55,8 +55,8 @@ def skip(results, clause, detail):
 
 def run(impl, probe):
     results = []
-    full = {"spec": ["aeoi/0.4"], "request": ["method_policy", "output_encoding_b64", "sparse", "units"],
-            "envelope": ["method_selection", "composition", "units", "guards"], "verifier": True}
+    full = {"spec": ["aeoi/0.4"], "request": ["method_policy", "output_encoding_b64", "sparse", "units", "target_relative_error"],
+            "envelope": ["method_selection", "composition", "units", "guards", "accuracy_assessment"], "verifier": True}
 
     # NG-4: a client that declares nothing gets the baseline and is not rejected.
     cli, neg = session(impl, None)

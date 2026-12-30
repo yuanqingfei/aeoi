@@ -95,6 +95,8 @@ jobs:
         run: PYTHONIOENCODING=cp1252 python3 conformance/aeoi_conformance.py run --impl rust/target/release/aeoi-mcp --operators control.lti.nichols > /dev/null
       - name: capability negotiation (spec 8.6)
         run: python3 -I conformance/capability_check.py --impl rust/target/release/aeoi-mcp
+      - name: accuracy targets and verdicts (spec 4.6)
+        run: python3 -I conformance/tests/test_accuracy.py
 
       - name: third-party SDK (manifests and envelopes against schemas/, negotiation against 8.6)
         run: |

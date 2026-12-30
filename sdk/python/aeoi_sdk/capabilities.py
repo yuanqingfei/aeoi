@@ -8,8 +8,8 @@ server may choose on its own.
 from typing import Any
 
 SPEC_IDS = ["aeoi/0.4"]
-REQUEST_FEATURES = ["method_policy", "output_encoding_b64", "sparse", "units"]
-ENVELOPE_FEATURES = ["method_selection", "composition", "units", "guards"]
+REQUEST_FEATURES = ["method_policy", "output_encoding_b64", "sparse", "units", "target_relative_error"]
+ENVELOPE_FEATURES = ["method_selection", "composition", "units", "guards", "accuracy_assessment"]
 
 # What a client that declared nothing may already rely on (NG-4).
 BASELINE = {"spec": SPEC_IDS[0], "request": [], "envelope": [], "verifier": False}

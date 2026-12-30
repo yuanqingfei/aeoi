@@ -188,6 +188,37 @@
     }
   ],
   "$defs": {
+    "AccuracyAssessment": {
+      "type": "object",
+      "description": "Optional section 4.6. Applies only to the declared result field and requested target.",
+      "required": ["field", "target_relative_error", "input_basis", "verdict", "recommended_action"],
+      "properties": {
+        "field": {"type": "string", "pattern": "^/(?:[^~]|~[01])*$"},
+        "target_relative_error": {"type": "number", "minimum": 0, "maximum": 1.7976931348623157e308},
+        "input_basis": {"const": "binary64"},
+        "norm": {"const": "matrix_1"},
+        "metric": {"const": "per_value_relative_with_multiplicity"},
+        "scope": {"const": "values_only"},
+        "verification": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1},
+        "relative_error_rounded": {"anyOf": [{"type": "number", "minimum": 0}, {"const": "Inf"}]},
+        "verdict": {"enum": ["satisfied", "violated", "inconclusive"]},
+        "recommended_action": {"enum": ["check_other_guards", "reject", "independent_verification"]}
+      },
+      "oneOf": [
+        {"required": ["norm"], "not": {"anyOf": [{"required": ["metric"]}, {"required": ["scope"]}]}},
+        {"required": ["metric", "scope"], "not": {"required": ["norm"]}}
+      ],
+      "allOf": [
+        {"if": {"properties": {"verdict": {"const": "inconclusive"}}},
+         "then": {"required": ["reason"], "properties": {"recommended_action": {"const": "independent_verification"}}},
+         "else": {"required": ["verification"]}},
+        {"if": {"properties": {"verdict": {"const": "satisfied"}}},
+         "then": {"properties": {"recommended_action": {"const": "check_other_guards"}}}},
+        {"if": {"properties": {"verdict": {"const": "violated"}}},
+         "then": {"properties": {"recommended_action": {"const": "reject"}}}}
+      ]
+    },
     "Trust": {
       "type": "object",
       "required": [
@@ -237,6 +268,7 @@
             "null"
           ],
           "properties": {
+            "accuracy_assessment": {"$ref": "#/$defs/AccuracyAssessment"},
             "basis": {
               "type": "string",
               "description": "估计依据：a-priori 界 / a-posteriori 残差 / 嵌入式误差估计 / 无"

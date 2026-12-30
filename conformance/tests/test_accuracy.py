@@ -1,0 +1,78 @@
+"""Cross-operator tests for section 4.6."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "sdk/python"))
+from aeoi_sdk import accuracy_assessment, Capabilities
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf8"))
+
+
+schema = read(ROOT / "schemas/envelope.schema.json")["$defs"]["AccuracyAssessment"]
+validator = Draft202012Validator(schema)
+fields = {"linalg.matrix.inv": "/X", "linalg.system.solve": "/x", "linalg.system.lstsq": "/X",
+          "linalg.decomp.eig": "/values", "linalg.decomp.svd": "/s", "fit.poly.roots": "/roots"}
+
+
+def check(req, env, field):
+    a = env["trust"]["error_estimate"]["accuracy_assessment"]
+    validator.validate(a)
+    if (a["target_relative_error"] != req["target_relative_error"] or a["field"] != field
+            or field[1:] not in env["result"] or ("norm" in a) != (field in ("/X","/x"))):
+        raise ValueError("Wrong accuracy target, scope or field")
+    return a
+
+
+class Accuracy(unittest.TestCase):
+    def test_requests(self):
+        messages = []
+        for op in fields:
+            folder = ROOT / "examples" / op
+            self.assertIn("target_relative_error", read(folder/"input.schema.json")["properties"])
+            req = read(folder/"request.accuracy.json")
+            for args in [req, {k:v for k,v in req.items() if k!="target_relative_error"},
+                         dict(req,target_relative_error=-1)]:
+                messages.append(dict(jsonrpc="2.0", id=len(messages),method="tools/call",
+                                     params=dict(name=op,arguments=args)))
+        raw = subprocess.check_output([ROOT/"rust/target/release/aeoi-mcp"],
+              input=b"".join(json.dumps(m).encode()+b"\n" for m in messages),timeout=120)
+        env = {r["id"]:r["result"]["structuredContent"] for r in map(json.loads,raw.splitlines())}
+        for i in range(0,len(messages),3):
+            params = messages[i]["params"]
+            check(params["arguments"],env[i],fields[params["name"]])
+            self.assertNotIn("accuracy_assessment", env[i+1]["trust"]["error_estimate"])
+            self.assertEqual(env[i+2]["error"]["code"],"E.VALIDATION.SCHEMA")
+            for key in ("result","warnings","status"):
+                self.assertEqual(env[i][key],env[i+1][key])
+            self.assertEqual(env[i]["receipt"]["evidence"],env[i+1]["receipt"]["evidence"])
+
+    def test_scope(self):
+        for op,field in fields.items():
+            d = ROOT/"examples"/op
+            req,env = read(d/"request.accuracy.json"),read(d/"response.accuracy.json")
+            check(req,env,field)
+            with self.assertRaises(ValueError):
+                check(dict(req,target_relative_error=0),env,field)
+
+    def test_actions(self):
+        caps = Capabilities(request=["target_relative_error"],envelope=["accuracy_assessment"])
+        self.assertEqual(caps.envelope,["accuracy_assessment"])
+        self.assertEqual(caps.request,["target_relative_error"])
+        for verdict in ("satisfied","violated","inconclusive"):
+            a = accuracy_assessment("/x",0,"matrix_1",verdict,"test")
+            validator.validate(a)
+            self.assertFalse(validator.is_valid(dict(a,recommended_action="accept")))
+            self.assertFalse(validator.is_valid(dict(a,metric="per_value_relative_with_multiplicity")))
+            del a["reason" if verdict=="inconclusive" else "verification"]
+            self.assertFalse(validator.is_valid(a))
+
+
+if __name__ == "__main__":
+    unittest.main()

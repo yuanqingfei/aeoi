@@ -1,8 +1,8 @@
-# AI Engineering Operator Interface Spec（AEOI）v0.7.0
+# AI Engineering Operator Interface Spec（AEOI）v0.8.0-draft
 
 **简体中文** · [English](spec-v0.4.en.md) · [双语维护](docs/spec-editing.md)
 
-> 状态：v0.7.0（发布版）· 2026-12-21 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
+> 状态：v0.8.0-draft（草案）· 2026-12-29 · 作者：Qingfei Yuan（草拟协助：Grok Bot、Claude、DeepSeek）
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan。规范文本按 CC-BY-4.0 许可（`LICENSE-CC-BY-4.0`）；规范中的代码片段、JSON Schema 与参考实现按 MIT OR Apache-2.0 许可（`LICENSE-MIT`、`LICENSE-APACHE`）。
 
@@ -643,6 +643,17 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 | statistical（统计） | BMD 的条件 profile likelihood 界分别为单侧界，保留模型名和置信水平，不把两个 95% 单侧界称为 95% 双侧区间。 |
 | model（模型） | 至少两个通过 LOF 且拟合成功的模型有有限 BMD 时，报告这些候选值的个数和范围。它说明选择敏感性，没有概率解释。 |
 
+<a id="sec-4-6"></a>
+
+### 4.6 精度目标与三态判断（可选扩展）
+
+- AC-1 **请求**。支持本扩展的算子 MUST 在输入 schema 声明可选的非负有限 binary64 字段 `target_relative_error`。仅在带目标且实际计算成功时返回 `trust.error_estimate.accuracy_assessment`。省略目标时不改变既有语义；不支持的算子按 F-3 拒绝未知字段。服务端通过 8.6 声明请求和信封能力，逐算子以输入 schema 为准。
+- AC-2 **范围**。判断对象 MUST 符合 [AccuracyAssessment](schemas/envelope.schema.json#/$defs/AccuracyAssessment)，原样回显目标。`field` 是相对于 result 的 JSON Pointer，`input_basis` 为 `binary64`。每个契约定义一种度量、参考值、零值规则和资源限制。矩阵类使用 `norm` = `matrix_1` 表示相对矩阵 1 范数误差；按重数匹配的值使用 `metric` = `per_value_relative_with_multiplicity`、`scope` = `values_only`。同一判断不能同时指定两种度量。
+- AC-3 **结论**。实现 MUST 只在有证据证明误差不超过目标时给出 `satisfied`，证明超过时给出 `violated`，其余情况给出 `inconclusive`。前两者给出 `verification` 方法，后者给出 `reason`。边界取等算达标。仅有一阶估计、上界超过目标或复核资源不足，均不能证明超标。展示值 `relative_error_rounded` 不参与判定。
+- AC-4 **动作**。三态的 `recommended_action` MUST 依次为 `check_other_guards`、`reject`、`independent_verification`。仅对声明字段和目标优先采用该判断。保留 E-13 不可依赖标记、警告及 receipt.evidence，不把达标解释为可无条件使用。证据不足时应请求独立复核，不能据此宣称结果错误。精度判断不改变 CF-6 容差，也不覆盖输入测量或模型不确定度。
+
+首批绑定见 [LS-8](profiles/10.19-linsolve.md)、[EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md)、[RT-9](profiles/10.34-roots.md)、[IV-7](profiles/10.35-inv.md)、[LM-7](profiles/10.58-lstsq.md)。[完整示例](examples/linalg.matrix.inv/response.accuracy.json)。
+
 <a id="sec-5"></a>
 
 ## 5. 结构化错误
@@ -879,7 +890,7 @@ v0.4.46 新增码：警告 `W.DOMAIN.ZERO_VARIANCE`（`stats.describe.cov` 求�
 ### 8.6 能力协商
 
 - NG-1 **位置**。客户端在 `initialize` 的 `params.capabilities.experimental.aeoi` 中声明自己理解的特性，服务端在结果的 `capabilities.experimental.aeoi` 中声明自己支持的特性。MCP 没有为第三方能力规定顶层键，`experimental` 是约定的扩展位。
-- NG-2 **声明对象**。两侧用同一结构，各字段均可省略：`spec` 是理解的线协议标识数组，按偏好降序；`request` 是请求侧可选特性的 id 数组（`method_policy`、`output_encoding_b64`、`sparse`、`units`）；`envelope` 是信封中可选部分的 id 数组（`method_selection`、`composition`、`units`、`guards`）;`verifier` 是布尔值，表示提供或使用 `aeoi_verify`（C-6）。未知 id MUST 被忽略而不是报错，新特性才能逐步铺开。
+- NG-2 **声明对象**。两侧用同一结构，各字段均可省略：`spec` 是理解的线协议标识数组，按偏好降序；`request` 是请求侧可选特性的 id 数组（`method_policy`、`output_encoding_b64`、`sparse`、`units`、`target_relative_error`）；`envelope` 是信封中可选部分的 id 数组（`method_selection`、`composition`、`units`、`guards`、`accuracy_assessment`）;`verifier` 是布尔值，表示提供或使用 `aeoi_verify`（C-6）。未知 id MUST 被忽略而不是报错，新特性才能逐步铺开。
 - NG-3 **服务端回复**。服务端 MUST 回 `capabilities.experimental.aeoi`，内含自己的完整声明，再加 `negotiated`：`spec` 取客户端偏好序中服务端也支持的第一个；`request`、`envelope` 取交集并按声明顺序排列；`verifier` 取两侧的逻辑与。`negotiated` 只陈述本次会话双方都认的特性。
 - NG-4 **缺省**。客户端没有给出 `experimental.aeoi` 时，服务端 MUST 按基线行为，与本节引入之前逐字节相同，并把 `negotiated` 置为基线集合。MUST NOT 因为客户端没有声明而拒绝任何请求。
 - NG-5 **协商不改变数值**。`negotiated` MUST NOT 影响任何算子的计算结果：同一请求在任何协商结果下 `output_hash` 相同。它只决定客户端可以发哪些可选请求字段、服务端可以主动使用哪种编码；编码本来就不进 `output_hash`（3.7）。

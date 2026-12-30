@@ -8,10 +8,10 @@
 use serde_json::{json, Value};
 
 /// Optional request-side features this implementation accepts (NG-2).
-pub const REQUEST_FEATURES: [&str; 4] = ["method_policy", "output_encoding_b64", "sparse", "units"];
+pub const REQUEST_FEATURES: [&str; 5] = ["method_policy", "output_encoding_b64", "sparse", "units", "target_relative_error"];
 
 /// Optional envelope sections this implementation can emit (NG-2).
-pub const ENVELOPE_FEATURES: [&str; 4] = ["method_selection", "composition", "units", "guards"];
+pub const ENVELOPE_FEATURES: [&str; 5] = ["method_selection", "composition", "units", "guards", "accuracy_assessment"];
 
 /// Wire protocol identifiers this implementation understands, most preferred first (NG-2).
 pub const SPEC_IDS: [&str; 1] = [crate::SPEC];
@@ -78,6 +78,15 @@ pub fn negotiate(client: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accuracy_is_opt_in() {
+        let client = json!({"spec":[crate::SPEC], "request":["target_relative_error"],
+                            "envelope":["accuracy_assessment"]});
+        let r = negotiate(&client);
+        assert_eq!(r["negotiated"]["request"], client["request"]);
+        assert_eq!(r["negotiated"]["envelope"], client["envelope"]);
+    }
 
     #[test]
     fn no_client_declaration_is_the_baseline() {

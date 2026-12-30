@@ -1,8 +1,8 @@
-# AI Engineering Operator Interface Spec (AEOI) v0.7.0
+# AI Engineering Operator Interface Spec (AEOI) v0.8.0-draft
 
 [简体中文](spec-v0.4.md) · **English** · [Editing both editions](docs/spec-editing.md)
 
-> Status: v0.7.0 (released) · 2026-12-21 · Author: Qingfei Yuan (drafting assistance from Grok Bot, Claude and DeepSeek)
+> Status: v0.8.0-draft (draft) · 2026-12-29 · Author: Qingfei Yuan (drafting assistance from Grok Bot, Claude and DeepSeek)
 >
 > SPDX-License-Identifier: CC-BY-4.0 · © 2026 Qingfei Yuan. The specification text is licensed under CC-BY-4.0 (`LICENSE-CC-BY-4.0`). Code snippets, JSON Schemas and the reference implementation are licensed under MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`).
 
@@ -643,6 +643,17 @@ On failure return status=error, error.code, error.step and detail. The steps arr
 | statistical | Conditional profile likelihood limits for BMD are individually one-sided. Retain model name and confidence level. Do not label two one-sided 95% limits as a two-sided 95% interval. |
 | model | If at least two successfully fitted models pass LOF and have finite BMDs, report the count and range of these candidate values. This indicates sensitivity to selection and has no probabilistic interpretation. |
 
+<a id="sec-4-6"></a>
+
+### 4.6 Accuracy targets and three verdicts (optional extension)
+
+- AC-1 **Request**. An operator supporting this extension MUST declare an optional nonnegative finite binary64 field `target_relative_error` in its input schema. Return `trust.error_estimate.accuracy_assessment` only for a successful computation with a target. Omission preserves existing semantics. Unsupported operators reject unknown fields under F-3. Servers advertise request and envelope features under 8.6. Check each operator's input schema for support.
+- AC-2 **Scope**. The assessment MUST conform to [AccuracyAssessment](schemas/envelope.schema.json#/$defs/AccuracyAssessment) and echo the target unchanged. The `field` is a JSON Pointer relative to result and `input_basis` is `binary64`. Each contract defines a metric, reference, zero convention and resource limits. Matrices use `norm` = `matrix_1` for relative matrix 1-norm error. Values matched with multiplicities use `metric` = `per_value_relative_with_multiplicity` and `scope` = `values_only`. The two metrics are mutually exclusive.
+- AC-3 **Verdict**. Implementations MUST return `satisfied` only for proven error at or below target, `violated` only for proven excess and `inconclusive` otherwise. Supply a `verification` method for the first two and a `reason` for the third. Equality passes. A first-order estimate alone, an upper bound above target or a resource limit cannot establish failure. The display value `relative_error_rounded` does not decide the verdict.
+- AC-4 **Action**. The `recommended_action` values MUST be `check_other_guards`, `reject` and `independent_verification` respectively. Give this assessment priority only for its field and target. Preserve E-13 guards, warnings and receipt.evidence. Meeting a target does not authorize unconditional use. Insufficient evidence calls for independent verification and does not imply error. The verdict neither changes CF-6 tolerances nor covers measurement or model uncertainty.
+
+Initial bindings are [LS-8](profiles/10.19-linsolve.md), [EG-8](profiles/10.22-eig.md), [SV-8](profiles/10.23-svd.md), [RT-9](profiles/10.34-roots.md), [IV-7](profiles/10.35-inv.md) and [LM-7](profiles/10.58-lstsq.md). [Complete example](examples/linalg.matrix.inv/response.accuracy.json).
+
 <a id="sec-5"></a>
 
 ## 5. Structured errors
@@ -879,7 +890,7 @@ For provenance checks the reference binding excludes injected messages beginning
 ### 8.6 Capability negotiation
 
 - NG-1 **Location**. The client declares the features it understands in `params.capabilities.experimental.aeoi` of `initialize`, and the server declares the features it supports in `capabilities.experimental.aeoi` of the result. MCP reserves no top-level key for third-party capabilities, so `experimental` is the agreed extension point.
-- NG-2 **Declaration object**. Both sides use one structure and every field is optional: `spec` is an array of wire protocol identifiers understood, in descending order of preference; `request` is an array of optional request-side feature IDs (`method_policy`, `output_encoding_b64`, `sparse`, `units`); `envelope` is an array of optional envelope section IDs (`method_selection`, `composition`, `units`, `guards`); `verifier` is a boolean stating that `aeoi_verify` (C-6) is offered or used. Unknown IDs MUST be ignored rather than rejected, so that new features can be rolled out gradually.
+- NG-2 **Declaration object**. Both sides use one structure and every field is optional: `spec` is an array of wire protocol identifiers understood, in descending order of preference; `request` is an array of optional request-side feature IDs (`method_policy`, `output_encoding_b64`, `sparse`, `units`, `target_relative_error`); `envelope` is an array of optional envelope section IDs (`method_selection`, `composition`, `units`, `guards`, `accuracy_assessment`); `verifier` is a boolean stating that `aeoi_verify` (C-6) is offered or used. Unknown IDs MUST be ignored rather than rejected, so that new features can be rolled out gradually.
 - NG-3 **Server reply**. The server MUST answer with `capabilities.experimental.aeoi` holding its own complete declaration plus `negotiated`: `spec` is the first identifier in the client order that the server also supports; `request` and `envelope` are intersections ordered as declared; `verifier` is the logical and of both sides. `negotiated` states only the features both sides accept for this session.
 - NG-4 **Default**. When the client sends no `experimental.aeoi`, the server MUST keep the baseline behavior, byte for byte as before this section, and set `negotiated` to the baseline set. It MUST NOT reject any request because the client declared nothing.
 - NG-5 **Negotiation does not change numbers**. `negotiated` MUST NOT affect the computed result of any operator: one request has the same `output_hash` under every negotiated set. It decides only which optional request fields a client may send and which encoding a server may use on its own; encoding is already outside `output_hash` (3.7).
