@@ -2,7 +2,7 @@
 
 ## 接手入口
 
-**P0 至 P4 已完成，均未发布。** 本页下半部保留历次记录，旧的“下一步”、上限和版本号按当时背景理解。
+**P0 至 P5 已完成，均未发布。** 本页下半部保留历次记录，旧的“下一步”、上限和版本号按当时背景理解。
 
 先读 [AGENTS.md](AGENTS.md) 和[算子工作流](.claude/skills/aeoi-operator-workflow/SKILL.md)，再检查 `git status --short` 和 `git log -5 --oneline`。多人可能同时更新 main。不要覆盖工作区未跟踪文件，不要把外部交接副本当作仓库现状。每个里程碑更新本文件和变更记录，提交、推送并检查 CI。打 tag 和正式发布仍需作者当次同意。
 
@@ -12,6 +12,13 @@
 - P4 之前的 [300 题回归](reports/extended-60.md)中 151 道达标、143 道超标、4 道未决、2 道保护性停止。294 个明确判断均与 120 位独立参考一致。**98% 是已知题的覆盖率**。这套题已用于开发，不再作为新盲测。上轮本地通过 284 项 Rust 测试、309 项六算子一致性检查和 2704 个 golden 请求校验。基线 [check](https://github.com/yuanqingfei/aeoi/actions/runs/52772364442) 和 [pages](https://github.com/yuanqingfei/aeoi/actions/runs/52772364501) 均通过。
 - [P0/P1 精确秩](reports/rank-14.md)区分数学秩和数值秩。[P3/P2 预算](docs/adaptive-review.md)先尝试低成本证明，再按形状、运算量与位宽决定是否精算。普通扩展上限 128，预算 1,500,000 单位，不保证毫秒时限。
 - 其余 4 个未决是 `blind-lstsq-20/39/40`（截断改变秩）和 `blind-roots-28`（圆盘证据不足）。不要为提高覆盖率而取消截断或放宽目标。
+
+## P5 已完成 · 宽矩阵精确复核性能
+
+[报告](reports/wide-lstsq.md)和[离线脚本](eval/reliability/wide_panel.py)。以 P4 的 `6bf6eb8` 为基线。Rust `review_system` 对 m < n 走 `review_wide`，在行空间内对 AAᵀ 做精确消元，存在不相容右端时再解较小的整数法方程。保留原准入预算、秩检查、SVD 解和告警，算子版本与 P4 开关均不变。
+
+- 20 道宽矩阵题各测 7 轮，中位数合计 212.14 → 12.57 ms。120 道构造题含 60 道秩亏，判定与 120 位 SVD 一致。两种回退配置的 300 题记录与 P4 字节相同。Rust core、numeric 与数值示例共 294 项通过，一致性检查 5853 项通过、354 项跳过、0 失败。
+- 下一项建议为 P6。先从 [300 题](eval/reliability/blind-300.jsonl) 复现 `blind-roots-28`，检查 [spectral_check.rs](rust/aeoi-core/src/kernels/spectral_check.rs) 的圆盘判据。保留重数、一一匹配、零根与预算限制。不能只因根簇整体可定位就给每个根判达标。其他三道未决是截断改变秩，另行处理。
 
 ## P4 已完成 · solve 精确求解回退
 
@@ -25,7 +32,7 @@
 - **第二实现**：LS-9、LS-10 部分由本次参考实现的同一作者另写，算法与代码独立，但不是隔离编写，已在其 manifest 注明。
 - 仓库内的 `aeoi-engineering-compute` 技能已加说明。该选项尚未发布，账户技能等发布后再更新。
 
-后续候选：P5 宽矩阵性能、P6 密集根簇、P7 新冻结至少 500 题、P8 跨模型验证。
+后续候选：P6 密集根簇、P7 新冻结至少 500 题、P8 跨模型验证。
 
 ## 历史记录
 

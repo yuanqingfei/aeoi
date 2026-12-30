@@ -243,6 +243,11 @@ fn normal_system(
     let joined: Vec<f64> = a.iter().chain(b).copied().collect();
     let (mut a, scale) = dyadic_matrix(&joined).ok_or("non_finite")?;
     let b = a.split_off(m * n);
+    let rows = normal_rows(&a, &b, (m, n, k));
+    Ok(NormalSystem { a, b, scale, rows })
+}
+
+fn normal_rows(a: &[BigInt], b: &[BigInt], (m, n, k): (usize, usize, usize)) -> Vec<Vec<BigInt>> {
     let mut rows = vec![vec![BigInt::zero(); n + k]; n];
     for i in 0..m {
         for (j, row) in rows.iter_mut().enumerate() {
@@ -254,7 +259,71 @@ fn normal_system(
             }
         }
     }
-    Ok(NormalSystem { a, b, scale, rows })
+    rows
+}
+
+// For m<n the minimum-norm minimizer belongs to range(A^T). Write it as
+// X=A^T Y. Minimize ||G Y-B|| with G=A A^T in m dimensions. Scaling A and
+// B together leaves X unchanged. All products below are over integers.
+fn review_wide(
+    a: &[f64],
+    b: &[f64],
+    x: &[f64],
+    (m, n, k): (usize, usize, usize),
+    retained: usize,
+    target: f64,
+    review: &mut AccuracyReview,
+) -> Result<(bool, f64), &'static str> {
+    let joined: Vec<_> = a.iter().chain(b).copied().collect();
+    let (data, _) = dyadic_matrix(&joined).ok_or("non_finite")?;
+    let (a, b) = data.split_at(m * n);
+    let mut gram = vec![BigInt::zero(); m * m];
+    for i in 0..m {
+        for j in 0..=i {
+            let dot: BigInt = (0..n).map(|l| &a[i * n + l] * &a[j * n + l]).sum();
+            gram[i * m + j] = dot.clone();
+            gram[j * m + i] = dot;
+        }
+    }
+    let mut rows: Vec<Vec<_>> = gram
+        .chunks_exact(m)
+        .zip(b.chunks_exact(k))
+        .map(|(g, rhs)| g.iter().chain(rhs).cloned().collect())
+        .collect();
+    let (mut d, pivots) = reduce(&mut rows, m, &|| true)?;
+    let rank = pivots.len();
+    review.system_rank = Some(rank);
+    if rank != retained {
+        return Err("rank_mismatch");
+    }
+    // For inconsistent data solve G^T G Y=G^T B. It has the same null
+    // space as G and A^T, so free variables can be zero in either system.
+    if rows[rank..]
+        .iter()
+        .any(|row| row[m..].iter().any(|v| !v.is_zero()))
+    {
+        rows = normal_rows(&gram, b, (m, m, k));
+        let (den, cols) = reduce(&mut rows, m, &|| true)?;
+        if cols != pivots {
+            return Err("singular");
+        }
+        d = den;
+    }
+    let mut numerators = vec![vec![BigInt::zero(); k]; n];
+    for (i, &p) in pivots.iter().enumerate() {
+        for (j, row) in numerators.iter_mut().enumerate() {
+            for (v, y) in row.iter_mut().zip(&rows[i][m..]) {
+                *v += &a[p * n + j] * y;
+            }
+        }
+    }
+    compare(
+        &numerators,
+        &d,
+        x,
+        k,
+        Q::from_float(target).ok_or("non_finite")?,
+    )
 }
 
 /// Exact full-column-rank least-squares minimizer X* = N / d of the stored binary64 data. It both
@@ -456,6 +525,9 @@ pub fn review_system(
     {
         return Err("invalid_input");
     }
+    if m < n {
+        return review_wide(a, b, x, shape, rank.unwrap_or(n), target, review);
+    }
     let NormalSystem { mut rows, .. } = normal_system(a, b, shape)?;
     let (mut d, pivots) = reduce(&mut rows, n, &|| true)?;
     review.system_rank = Some(pivots.len());
@@ -498,7 +570,8 @@ fn compare(
         let mut col = Q::zero();
         let mut reference = BigInt::zero();
         for i in 0..n {
-            let b = &rows[i][n + j];
+            // Numerators occupy the last k columns, with or without a pivot block.
+            let b = &rows[i][rows[i].len() - k + j];
             reference += b.abs();
             col += (Q::from_float(x[i * k + j]).ok_or("non_finite")? * d - b).abs();
         }
@@ -687,5 +760,34 @@ mod tests {
         let mut b = [1.; 50];
         b[25..].fill(3.);
         assert_eq!(structural_rank(&b, 2, 25), Some(1));
+    }
+
+    #[test]
+    fn wide_minimum_norm_handles_inconsistent_rhs_and_skipped_pivots() {
+        // First row vanishes. The other two are proportional; the second
+        // RHS is orthogonal to range(A) and has zero least-squares solution.
+        let a = [0., 0., 0., 0., 1., 1., 0., 0., 2., 2., 0., 0.];
+        let b = [5., 1., 0., 2., 5., -1.];
+        let mut x = [1., 0., 1., 0., 0., 0., 0., 0.];
+        let test = |x: &[f64], r, t| assess_system(&a, &b, x, (3, 4, 2), Some(r), t);
+        assert_eq!(test(&x, 1, 0.), Ok((true, 0.)));
+        assert_eq!(test(&x, 2, 0.), Err("rank_mismatch"));
+        x[7] = 0.5;
+        assert_eq!(test(&x, 1, 0.25), Ok((true, 0.25)));
+        assert_eq!(test(&x, 1, 0.24), Ok((false, 0.25)));
+        assert_eq!(
+            assess_system(&[0.; 6], &[1., 2.], &[0.; 3], (2, 3, 1), Some(0), 0.),
+            Ok((true, 0.))
+        );
+    }
+
+    #[test]
+    fn wide_full_rank_preserves_scaling_and_zero_reference() {
+        for scale in [1., 0.125, 1e100, 1e-100] {
+            let a = [scale, 0., scale, 0., scale, 0.];
+            let test = |b: &[f64], x: &[f64]| assess_system(&a, b, x, (2, 3, 1), Some(2), 0.);
+            assert_eq!(test(&[2. * scale, -scale], &[1., -1., 1.]), Ok((true, 0.)));
+            assert_eq!(test(&[0., 0.], &[1., 0., 0.]), Err("zero_reference"));
+        }
     }
 }
