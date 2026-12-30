@@ -1,0 +1,179 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "fit.poly.roots",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "roots": {
+      "dtype": "c128",
+      "shape": [
+        3
+      ],
+      "data": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          2.0,
+          0.0
+        ],
+        [
+          3.0,
+          0.0
+        ]
+      ]
+    },
+    "error_radius": {
+      "dtype": "f64",
+      "shape": [
+        3
+      ],
+      "data": [
+        6.394884621840931e-14,
+        3.197442310920465e-13,
+        3.197442310920465e-13
+      ]
+    },
+    "multiplicity": [
+      1,
+      1,
+      1
+    ],
+    "degree": 3,
+    "real_count": 3,
+    "all_real": true,
+    "zero_roots": 0,
+    "leading_zeros_removed": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 0.0,
+      "threshold": 3.3306690738754696e-15,
+      "definition": "max_i |q(z_i)|/q̃(|z_i|)：每个根是系数相对扰动不超过该值的多项式的精确根（逐根分量后向误差，q 为去掉零根后的多项式，q̃(t) = Σ|a_k|t^k）"
+    },
+    "error_estimate": {
+      "abs_max": 3.197442310920465e-13,
+      "rel_to_max_root": 1.065814103640155e-13,
+      "basis": "包含定理（Braess–Hadeler 1973，Carstensen 1991）：q 的根全在 ∪ D(z_i, m·|W_i|) 内，W_i = q(z_i)/(q_0·Π_{j≠i}(z_i − z_j))，k 个圆盘连成的分支恰含 k 个根；半径计入 q(z_i) 与乘积的舍入。孤立根的 error_radius 是它的圆盘半径，簇内根是到同簇最远点的距离",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-8,
+        "field": "/roots",
+        "input_basis": "binary64",
+        "metric": "per_value_relative_with_multiplicity",
+        "scope": "values_only",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_polynomial_certificate"
+      }
+    },
+    "checks": {
+      "backward_stable": true,
+      "radii_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "algorithm": "eigenvalues of the balanced companion matrix (kernels::schur), ≤ 4 Newton polishing steps",
+      "clusters": 0
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:roots:companion-eig-newton-inclusion",
+      "routine": "poly::roots",
+      "provenance": "aeoi://operators/fit.poly.roots/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nonzero",
+        "statement": "p is not the zero polynomial",
+        "enforced_by": "error:E.DOMAIN.ZERO_POLYNOMIAL"
+      },
+      {
+        "id": "coefficients_exact",
+        "statement": "the roots and radii are for the given f64 coefficients; error in the coefficients themselves is further amplified by the condition numbers of the roots",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "clusters",
+        "statement": "positions of roots inside a cluster cannot be determined individually",
+        "enforced_by": "warning:W.ACCURACY.CLUSTERED_ROOTS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "rigorous",
+      "bound": {
+        "abs_max": 3.197442310920465e-13,
+        "rel_to_max_root": 1.065814103640155e-13
+      },
+      "basis": "包含定理（Braess–Hadeler 1973，Carstensen 1991）：q 的根全在 ∪ D(z_i, m·|W_i|) 内，W_i = q(z_i)/(q_0·Π_{j≠i}(z_i − z_j))，k 个圆盘连成的分支恰含 k 个根；半径计入 q(z_i) 与乘积的舍入。孤立根的 error_radius 是它的圆盘半径，簇内根是到同簇最远点的距离"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "backward_stable": true,
+        "radii_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:0bcc85f1770ffa41d20d262af01b545a1e1d5f135ae452f6aa6d0463d9d246aa",
+      "result": "sha256:880d2483e0c48ebd912d62335f15639d19ebdb0f443e29eb2772453636ec3dda",
+      "output_hash": "sha256:3b0c08de4a135509fd6caabb16fdaf7e073335d0d175961062fb1c5d7b6b47aa",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of fit.poly.roots@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:e7eca9a289f3c1c219c5d1e40471670bf14c59c718c7e2e2beaa64baf05f7c8b",
+    "output_hash": "sha256:3b0c08de4a135509fd6caabb16fdaf7e073335d0d175961062fb1c5d7b6b47aa",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 25.365502000000003
+  }
+}

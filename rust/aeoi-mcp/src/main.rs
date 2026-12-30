@@ -129,7 +129,12 @@ impl Server {
                 } else {
                     "Exact polynomial certificate takes precedence over estimates for this target.".into()
                 };
-                format!("Accuracy of {field}: {verdict}. Per-value relative target {} including multiplicities. {basis} Values only. Keep vector, subspace and rank checks separate. {summary}", assessment["target_relative_error"])
+                let guard = if field == "/roots" {
+                    "Root values only. Keep cluster warnings and inclusion radii. Cluster size does not establish exact multiplicity."
+                } else {
+                    "Values only. Keep vector, subspace and rank checks separate."
+                };
+                format!("Accuracy of {field}: {verdict}. Per-value relative target {} including multiplicities. {basis} {guard} {summary}", assessment["target_relative_error"])
             }
             Some("inconclusive") => format!("Accuracy of {field}: inconclusive ({}). Request independent verification. A first-order estimate cannot establish failure. {summary}", assessment["reason"]),
             Some(verdict @ ("satisfied" | "violated")) => format!(

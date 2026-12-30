@@ -2995,6 +2995,10 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_72: m["version"]=EXTRA_BUMP_72[op](m["version"])
     if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     if op in EXTRA_BUMP_75: m["version"]=EXTRA_BUMP_75[op](m["version"])
+    if op=="fit.poly.roots":
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]={"type":"number","minimum":0,
+            "description":"Optional per-root relative error target including multiplicities. For degrees 1 through 16 and targets below 1, check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."}
     if op in ("linalg.decomp.eig","linalg.decomp.svd"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,

@@ -1123,7 +1123,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 | [10.20](profiles/10.20-interp1.md) | [`interp.grid.interp1`](examples/interp.grid.interp1/) | 一维插值（含 pchip、makima、spline） |
 | [10.21](profiles/10.21-polyfit.md) | [`fit.poly.polyfit`](examples/fit.poly.polyfit/) | 多项式拟合 |
 | [10.33](profiles/10.33-polyval.md) | [`fit.poly.polyval`](examples/fit.poly.polyval/) | 多项式求值（补偿 Horner，逐点严格误差界） |
-| [10.34](profiles/10.34-roots.md) | [`fit.poly.roots`](examples/fit.poly.roots/) | 多项式求根（包含半径、根簇） |
+| [10.34](profiles/10.34-roots.md) | [`fit.poly.roots`](examples/fit.poly.roots/) | 多项式求根（包含半径、根簇、可选逐根精度目标） |
 | [10.62](profiles/10.62-lsqcurvefit.md) | [`fit.nonlinear.lsqcurvefit`](examples/fit.nonlinear.lsqcurvefit/) | 非线性曲线拟合（与 lsqnonlin 同一内核） |
 | [10.75](profiles/10.75-spline.md) | [`interp.grid.spline`](examples/interp.grid.spline/) | 分段三次插值多项式 |
 | [10.76](profiles/10.76-interp2.md) | [`interp.grid.interp2`](examples/interp.grid.interp2/) | 二维网格插值 |

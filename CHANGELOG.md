@@ -1,5 +1,9 @@
 # AEOI Changelog
 
+## 未发布 · 多项式根的精度目标
+
+`fit.poly.roots` 升至 0.6.0，线协议仍为 `aeoi/0.4`。RT-9 新增可选的逐根相对误差目标，复用一般特征值的多项式验证内核，支持非首一多项式与重复零根。根簇警告、包含半径和原有求根算法保留。旧 golden 继续验证未指定目标的调用。[DeepSeek 实验](eval/reliability/README.md)区分了遵循复核建议和数值达标。
+
 ## 未发布 · 特征值与奇异值的精度目标
 
 `linalg.decomp.eig`、`linalg.decomp.svd` 升至 0.6.0，线协议仍为 `aeoi/0.4`。新增可选 `target_relative_error`，按重数验证所有谱值，以精确多项式计算判定达标、超标或证据不足。保留原向量、重构检查及警告。既有 golden 继续验证未指定目标的数值路径。[配对实验](eval/reliability/README.md)中两组均遵循了六道题的三态判断。

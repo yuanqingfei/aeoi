@@ -1,4 +1,4 @@
-//! Exact spectral certificates for small stored binary64 matrices.
+//! Exact spectral and polynomial root certificates for stored binary64 inputs.
 //! No second floating-point eigensolver. The Gram matrix is formed in integers.
 use crate::lti::C64;
 use num_bigint::BigInt as Z;
@@ -35,7 +35,7 @@ fn polynomial(a: &[Z], n: usize) -> Vec<Z> {
 
 // Coefficients in ascending order of q^n p((x+iy+z)/q), by Horner.
 fn shift(p: &[Z], x: &Z, y: &Z, q: &Z) -> Vec<(Z, Z)> {
-    let mut out = vec![(Z::one(), Z::zero())];
+    let mut out = vec![(p[0].clone(), Z::zero())];
     let mut scale = Z::one();
     for c in &p[1..] {
         scale *= q;
@@ -170,6 +170,57 @@ fn complex_spectrum(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
     }
 }
 
+/// Coefficients in descending order after stripping leading zeros. Scaling
+/// all dyadic coefficients by a common denominator preserves the exact roots.
+pub fn assess_roots(p: &[f64], roots: &[C64], target: f64) -> Check {
+    if p.len() != roots.len() + 1 || p[0] == 0. || target < 0. {
+        return Err("invalid_input");
+    }
+    if roots.is_empty() {
+        return Err("no_roots");
+    }
+    if roots.len() > 16 {
+        return Err("degree_limit");
+    }
+    if target >= 1. {
+        return Err("target_outside_certificate");
+    }
+    let t = rational(target)?;
+    let zeros = p.iter().rev().take_while(|&&v| v == 0.).count();
+    let mut values = Vec::new();
+    for v in roots {
+        let pair = (rational(v.re)?, rational(v.im)?);
+        if !pair.0.is_zero() || !pair.1.is_zero() {
+            values.push(pair);
+        }
+    }
+    // For t < 1 a zero can only be paired with another zero.
+    if roots.len() - values.len() != zeros {
+        return Ok(false);
+    }
+    if values.is_empty() {
+        return Ok(true);
+    }
+    let coeffs = p[..p.len() - zeros]
+        .iter()
+        .map(|&v| rational(v))
+        .collect::<Result<Vec<_>, _>>()?;
+    let scale = coeffs.iter().map(Q::denom).max().unwrap();
+    let integers: Vec<_> = coeffs
+        .iter()
+        .map(|v| v.numer() * (scale / v.denom()))
+        .collect();
+    if values.len() == 1 {
+        // Includes the equality boundary, which strict disk tests cannot prove.
+        let root = -&coeffs[1] / &coeffs[0];
+        let dx = &values[0].0 - &root;
+        let dy = &values[0].1;
+        let radius = t * root;
+        return Ok(&dx * &dx + dy * dy <= &radius * &radius);
+    }
+    complex_spectrum(&integers, &values, &t)
+}
+
 /// Values only. An error means that the available certificate is inconclusive.
 pub fn assess_spectrum(
     a: &[f64],
@@ -234,6 +285,30 @@ pub fn assess_spectrum(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn polynomial_scaling_zero_and_multiplicity() {
+        for scale in [-3., 0.125, 1e-200, 1e200] {
+            let p = [scale, -2. * scale, scale, 0., 0.];
+            assert_eq!(assess_roots(&p, &real(&[1., 0., 0., 1.]), 0.), Ok(true));
+            assert_eq!(
+                assess_roots(&p, &real(&[1., 0., 1e-300, 1.]), 0.1),
+                Ok(false)
+            );
+            assert_eq!(assess_roots(&p, &real(&[1., 0., 0., 2.]), 1e-8), Ok(false));
+        }
+        assert_eq!(assess_roots(&[2., 0., 0.], &real(&[0., 0.]), 0.), Ok(true));
+        assert_eq!(assess_roots(&[2., -4.], &real(&[2.5]), 0.25), Ok(true));
+        assert_eq!(assess_roots(&[2., -4.], &real(&[2.5]), 0.24), Ok(false));
+        assert_eq!(assess_roots(&[2.], &[], 0.), Err("no_roots"));
+        assert_eq!(
+            assess_roots(&[1.; 18], &real(&[1.; 17]), 0.1),
+            Err("degree_limit")
+        );
+        assert_eq!(
+            assess_roots(&[1., -3., 2.], &real(&[1., 1.]), 0.),
+            Ok(false)
+        );
+    }
     fn real(v: &[f64]) -> Vec<C64> {
         v.iter().map(|&x| C64::new(x, 0.)).collect()
     }

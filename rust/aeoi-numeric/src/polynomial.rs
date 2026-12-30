@@ -135,6 +135,7 @@ impl Operator for PolyVal {
 // ------------------------------------------------------------------------------------------------ roots
 
 pub struct InR {
+    target: Option<f64>,
     p: Vec<f64>,
     stripped: usize,
 }
@@ -158,7 +159,7 @@ impl Operator for Roots {
         if k > 0 {
             w.push(Warning::new("W.VALIDATION.LEADING_ZEROS_STRIPPED", format!("去掉了 {k} 个为 0 的最高次系数；多项式的次数是 {}。", p.len() - 1 - k)).path("/p").details(json!({"removed": k})));
         }
-        Ok((InR { p: p[k..].to_vec(), stripped: k }, w))
+        Ok((InR { p: p[k..].to_vec(), stripped: k, target: args["target_relative_error"].as_f64() }, w))
     }
 
     fn execute(&self, i: InR, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -230,7 +231,7 @@ impl Operator for Roots {
             "zero_roots": nz,
             "leading_zeros_removed": i.stripped,
         });
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": {"backward_error": num(eta_max), "threshold": num(threshold), "definition": "max_i |q(z_i)|/q̃(|z_i|)：每个根是系数相对扰动不超过该值的多项式的精确根（逐根分量后向误差，q 为去掉零根后的多项式，q̃(t) = Σ|a_k|t^k）"},
             "error_estimate": {"abs_max": num(radii.iter().cloned().fold(0.0, f64::max)), "rel_to_max_root": num(radii.iter().cloned().fold(0.0, f64::max) / scale), "basis": "包含定理（Braess–Hadeler 1973，Carstensen 1991）：q 的根全在 ∪ D(z_i, m·|W_i|) 内，W_i = q(z_i)/(q_0·Π_{j≠i}(z_i − z_j))，k 个圆盘连成的分支恰含 k 个根；半径计入 q(z_i) 与乘积的舍入。孤立根的 error_radius 是它的圆盘半径，簇内根是到同簇最远点的距离"},
@@ -239,6 +240,12 @@ impl Operator for Roots {
             "credentials": Value::Null,
             "derived": {"algorithm": "eigenvalues of the balanced companion matrix (kernels::schur), ≤ 4 Newton polishing steps", "clusters": clusters.len()}
         });
+        if let Some(target) = i.target {
+            ctx.check()?;
+            let check = aeoi_core::kernels::spectral_check::assess_roots(&i.p, &roots, target);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/roots", target, check);
+            ctx.check()?;
+        }
         Ok(Output { result, trust, warnings })
     }
 }

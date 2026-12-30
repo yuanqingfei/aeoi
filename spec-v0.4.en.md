@@ -1123,7 +1123,7 @@ Plant G(s) = 4 / (s² + 1.2s + 4) with ωn = 2 rad/s, ζ = 0.3 and poles −0.6 
 | [10.20](profiles/10.20-interp1.md) | [`interp.grid.interp1`](examples/interp.grid.interp1/) | One-dimensional interpolation including pchip, makima and spline |
 | [10.21](profiles/10.21-polyfit.md) | [`fit.poly.polyfit`](examples/fit.poly.polyfit/) | Polynomial fitting |
 | [10.33](profiles/10.33-polyval.md) | [`fit.poly.polyval`](examples/fit.poly.polyval/) | Polynomial evaluation (compensated Horner with rigorous pointwise error bounds) |
-| [10.34](profiles/10.34-roots.md) | [`fit.poly.roots`](examples/fit.poly.roots/) | Polynomial roots, inclusion radii and clusters |
+| [10.34](profiles/10.34-roots.md) | [`fit.poly.roots`](examples/fit.poly.roots/) | Polynomial roots, inclusion radii, clusters and optional per-root accuracy target |
 | [10.62](profiles/10.62-lsqcurvefit.md) | [`fit.nonlinear.lsqcurvefit`](examples/fit.nonlinear.lsqcurvefit/) | Nonlinear curve fitting with the lsqnonlin kernel |
 | [10.75](profiles/10.75-spline.md) | [`interp.grid.spline`](examples/interp.grid.spline/) | Piecewise cubic interpolation |
 | [10.76](profiles/10.76-interp2.md) | [`interp.grid.interp2`](examples/interp.grid.interp2/) | Two-dimensional gridded interpolation |
