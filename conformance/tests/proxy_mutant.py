@@ -150,6 +150,15 @@ def m_linsolve_x_wrong(r):                 # one solution component off by 1e-9 
     d = r["x"]["data"]; d[0] = d[0] * (1 + 1e-9) + 1e-9
 
 
+def m_linsolve_fallback_ulp(r):            # exact fallback off by one ulp: far inside any condition-scaled tolerance
+    if r["method"] == "exact_normal_equations":
+        d = r["x"]["data"]; d[0] = math.nextafter(d[0], math.inf)
+
+
+def m_linsolve_fallback_hidden(r):         # solved exactly, but still labelled as the QR result
+    r["method"] = r["method"].replace("exact_normal_equations", "householder_qr")
+
+
 def m_linsolve_overclaims(r, env):          # always claims a backward-stable solution
     env["trust"]["checks"]["backward_stable"] = True
 
@@ -1549,6 +1558,8 @@ MUTANTS = {
     "ode_overclaims": ("ode.ivp.solve", m_ode_overclaims),
     "linsolve_x_wrong": ("linalg.system.solve", m_linsolve_x_wrong),
     "linsolve_overclaims": ("linalg.system.solve", m_linsolve_overclaims),
+    "linsolve_fallback_ulp": ("linalg.system.solve", m_linsolve_fallback_ulp),
+    "linsolve_fallback_hidden": ("linalg.system.solve", m_linsolve_fallback_hidden),
     "quadprog_lambda_sign": ("optim.quadratic.quadprog", m_quadprog_lambda_sign),
     "quadprog_x_wrong": ("optim.quadratic.quadprog", m_quadprog_x_wrong),
     "fminbnd_no_warning": ("optim.scalar.fminbnd", m_fminbnd_no_warning),

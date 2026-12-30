@@ -25,6 +25,15 @@
       "x-aeoi-provenance": "convention",
       "description": "auto (default: at most 3 steps of iterative refinement using compensated residuals) or none (a single LU solve, same as MATLAB A\\b). Affects square matrices only"
     },
+    "fallback": {
+      "enum": [
+        "none",
+        "exact"
+      ],
+      "default": "none",
+      "x-aeoi-provenance": "convention",
+      "description": "none (default: stop with E.NUMERICAL.RANK_UNRELIABLE when the QR rank test fails) or exact (overdetermined systems only: after such a stop, solve the stored data in bounded exact rational arithmetic if A has full column rank, and round once; result.method is then exact_normal_equations). Never changes an accepted solution and has no effect on square systems"
+    },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
     },

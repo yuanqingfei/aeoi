@@ -954,8 +954,9 @@ linalg.system.lstsq	E.VALIDATION.SCHEMA	gap	0	-
 linalg.system.lstsq	E.VALIDATION.SHAPE	covered	2	-
 linalg.system.solve	E.DOMAIN.UNDERDETERMINED	covered	1	-
 linalg.system.solve	E.INTERNAL.PANIC	gap	0	-
-linalg.system.solve	E.NUMERICAL.RANK_UNRELIABLE	gap	0	-
-linalg.system.solve	E.NUMERICAL.SINGULAR	covered	3	-
+linalg.system.solve	E.NUMERICAL.OVERFLOW	covered	1	-
+linalg.system.solve	E.NUMERICAL.RANK_UNRELIABLE	covered	2	-
+linalg.system.solve	E.NUMERICAL.SINGULAR	covered	5	-
 linalg.system.solve	E.RESOURCE.INPUT_TOO_LARGE	gap	0	-
 linalg.system.solve	E.RESOURCE.TIMEOUT	gap	0	-
 linalg.system.solve	E.VALIDATION.DIGEST_MISMATCH	gap	0	-
@@ -964,7 +965,7 @@ linalg.system.solve	E.VALIDATION.METHOD_UNAVAILABLE	covered	1	-
 linalg.system.solve	E.VALIDATION.NON_FINITE	covered	1	-
 linalg.system.solve	E.VALIDATION.REF_FORBIDDEN	gap	0	-
 linalg.system.solve	E.VALIDATION.REF_UNSUPPORTED	gap	0	-
-linalg.system.solve	E.VALIDATION.SCHEMA	covered	2	-
+linalg.system.solve	E.VALIDATION.SCHEMA	covered	3	-
 linalg.system.solve	E.VALIDATION.SHAPE	covered	2	-
 nonlinear.root.fzero	E.DOMAIN.NO_SIGN_CHANGE	covered	2	-
 nonlinear.root.fzero	E.INTERNAL.PANIC	gap	0	-

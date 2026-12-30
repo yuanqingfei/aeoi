@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.system.solve",
-    "version": "0.9.0",
-    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.10.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": null,
   "result": null,
@@ -41,6 +41,20 @@
         "description": "请核对输入精度与变量尺度，是否需要最小范数解？",
         "confidence": "high",
         "requires_user_confirmation": true
+      },
+      {
+        "id": "exact_fallback",
+        "kind": "modify_input",
+        "description": "Solve the same least-squares problem in exact rational arithmetic (same mathematical definition; bounded work)",
+        "confidence": "medium",
+        "requires_user_confirmation": false,
+        "patch": [
+          {
+            "op": "add",
+            "path": "/fallback",
+            "value": "exact"
+          }
+        ]
       }
     ]
   },

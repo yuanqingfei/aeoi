@@ -165,7 +165,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 ### 线性代数（19）
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
-| linalg_system_solve | A\b / linsolve | A, b | 方阵用 LU 加迭代精化，超定用 QR；给出后向误差和条件数 |
+| linalg_system_solve | A\b / linsolve | A, b | 方阵用 LU 加迭代精化，超定用 QR；给出后向误差和条件数。超定且报 `RANK_UNRELIABLE` 时可设 `fallback = "exact"`（0.10.0 起）精确求解；答案仍对输入误差极敏感，要如实转告 |
 | linalg_system_lstsq | lsqminnorm | A, B | 最小范数最小二乘解，秩亏也可以 |
 | linalg_matrix_inv | inv | A | 接近奇异时发警告，并把 X 标为不可依赖 |
 | linalg_matrix_det | det | A | 另给 log\|det\| 和符号，不会溢出 |

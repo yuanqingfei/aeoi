@@ -4,7 +4,7 @@ Engines: numpy.linalg.solve (LAPACK dgesv) / numpy.linalg.lstsq (LAPACK dgelsd) 
 and mpmath (60-digit LU solve / normal equations of the *stored* f64 matrix: the exact answer for the data as given).
 NOT MATLAB output (MATLAB A\\b uses dgesv for square and Householder QR for overdetermined systems).
 """
-import hashlib, json, os, platform, shutil
+import hashlib, json, os, platform
 import numpy as np
 import mpmath as mp
 
@@ -14,7 +14,10 @@ rng = np.random.default_rng(SEED)
 OP, VER = "linalg.system.solve", "0.4.0"
 ENV_NP = {"engine": "numpy.linalg (LAPACK dgesv / dgelsd)", "numpy": np.__version__, "python": platform.python_version(), "seed": SEED, "note": "NOT MATLAB output"}
 DIR = f"golden/python-control/{OP}/{VER}"
-shutil.rmtree(DIR, ignore_errors=True); os.makedirs(DIR)
+os.makedirs(DIR, exist_ok=True)
+for f in os.listdir(DIR):
+    if not f.startswith("fallback_"):  # those belong to gen_golden_linsolve_fallback.py
+        os.remove(f"{DIR}/{f}")
 U = np.finfo(float).eps / 2
 
 

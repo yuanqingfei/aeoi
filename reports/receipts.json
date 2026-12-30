@@ -1,7 +1,7 @@
 {
   "generated_by": "rust/aeoi-ops/tests/receipt.rs",
-  "golden_successes": 2179,
-  "golden_errors": 623,
+  "golden_successes": 2186,
+  "golden_errors": 629,
   "claims_by_operator": {
     "calculus.diff.gradient": {
       "verified": 13
@@ -203,7 +203,7 @@
     },
     "linalg.system.solve": {
       "unverified": 1,
-      "verified": 19
+      "verified": 26
     },
     "nonlinear.root.fzero": {
       "unverified": 1,

@@ -1,8 +1,12 @@
-//! Exact certificates for binary64 inverses and solutions. Never replace production solvers.
+//! Exact certificates for binary64 inverses and solutions. They never replace a production solver on
+//! their own: `exact_least_squares` yields a solution only to a caller that explicitly asked for one.
 use crate::kernels::AccuracyReview;
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, ToPrimitive, Zero};
+
+/// Reason returned when the caller's `proceed` callback stopped an elimination.
+pub const INTERRUPTED: &str = "interrupted";
 
 /// Returns an exact comparison and a rounded display value, or a reason for abstaining.
 pub fn assess_inverse(
@@ -50,7 +54,7 @@ pub fn review_inverse(
         r[n + i] = scale.clone();
         rows.push(r);
     }
-    let (d, pivots) = reduce(&mut rows, n);
+    let (d, pivots) = reduce(&mut rows, n, &|| true)?;
     if pivots.len() != n {
         return Err("singular");
     }
@@ -59,7 +63,12 @@ pub fn review_inverse(
 
 // Fraction-free Gauss-Jordan on a rectangular coefficient block and any RHS.
 // Pivot columns form d I on the independent rows, even when free columns occur.
-fn reduce(rows: &mut [Vec<BigInt>], n: usize) -> (BigInt, Vec<usize>) {
+// `proceed` is polled before every row update, so a deadline can stop the elimination.
+fn reduce(
+    rows: &mut [Vec<BigInt>],
+    n: usize,
+    proceed: &dyn Fn() -> bool,
+) -> Result<(BigInt, Vec<usize>), &'static str> {
     let mut d = BigInt::one();
     let mut pivots = Vec::new();
     for col in 0..n {
@@ -74,6 +83,9 @@ fn reduce(rows: &mut [Vec<BigInt>], n: usize) -> (BigInt, Vec<usize>) {
             if i == k {
                 continue;
             }
+            if !proceed() {
+                return Err(INTERRUPTED);
+            }
             let factor = row[col].clone();
             for (v, w) in row.iter_mut().zip(&pivot) {
                 *v = (&pivot[col] * &*v - &factor * w) / &d;
@@ -81,7 +93,7 @@ fn reduce(rows: &mut [Vec<BigInt>], n: usize) -> (BigInt, Vec<usize>) {
         }
         d = pivot[col].clone();
     }
-    (d, pivots)
+    Ok((d, pivots))
 }
 
 // Scale a whole matrix to integers, preserving its actual binary64 entries.
@@ -211,7 +223,199 @@ pub fn exact_rank(a: &[f64], m: usize, n: usize) -> Result<usize, &'static str> 
                 .collect(),
         );
     }
-    Ok(reduce(&mut rows, n).1.len())
+    Ok(reduce(&mut rows, n, &|| true)?.1.len())
+}
+
+// Integers on one common dyadic scale (which preserves the least-squares minimizer), with the exact
+// normal equations [AᵀA | Aᵀb]: no floating-point conditioning penalty.
+struct NormalSystem {
+    a: Vec<BigInt>,
+    b: Vec<BigInt>,
+    scale: BigInt,
+    rows: Vec<Vec<BigInt>>,
+}
+
+fn normal_system(
+    a: &[f64],
+    b: &[f64],
+    (m, n, k): (usize, usize, usize),
+) -> Result<NormalSystem, &'static str> {
+    let joined: Vec<f64> = a.iter().chain(b).copied().collect();
+    let (mut a, scale) = dyadic_matrix(&joined).ok_or("non_finite")?;
+    let b = a.split_off(m * n);
+    let mut rows = vec![vec![BigInt::zero(); n + k]; n];
+    for i in 0..m {
+        for (j, row) in rows.iter_mut().enumerate() {
+            for (v, w) in row
+                .iter_mut()
+                .zip(a[i * n..(i + 1) * n].iter().chain(&b[i * k..(i + 1) * k]))
+            {
+                *v += &a[i * n + j] * w;
+            }
+        }
+    }
+    Ok(NormalSystem { a, b, scale, rows })
+}
+
+/// Exact full-column-rank least-squares minimizer X* = N / d of the stored binary64 data. It both
+/// supplies a candidate and checks it, so one elimination serves the solve and its verification.
+pub struct ExactLeastSquares {
+    shape: (usize, usize, usize),
+    system: NormalSystem,
+    d: BigInt,
+}
+
+/// Solve exactly within the work budget, charged at every size and before any elimination. The rank of
+/// the stored matrix is left in `review` whenever elimination completed. Err: `dimension_limit`,
+/// `work_budget`, `rank_deficient`, `interrupted`, `non_finite` or `invalid_input`.
+pub fn exact_least_squares(
+    a: &[f64],
+    b: &[f64],
+    shape: (usize, usize, usize),
+    review: &mut AccuracyReview,
+    proceed: &dyn Fn() -> bool,
+) -> Result<ExactLeastSquares, &'static str> {
+    review.system_rank = None;
+    let (m, n, k) = shape;
+    if m.min(n).min(k) == 0 || m < n || a.len() != m * n || b.len() != m * k {
+        return Err("invalid_input");
+    }
+    review.charge(
+        m.max(k),
+        "dimension_limit",
+        || n * (n + k) * (m + 2 * n),
+        a.iter().chain(b).copied(),
+    )?;
+    let mut system = normal_system(a, b, shape)?;
+    let (d, pivots) = reduce(&mut system.rows, n, proceed)?;
+    review.system_rank = Some(pivots.len());
+    if pivots.len() != n {
+        return Err("rank_deficient");
+    }
+    Ok(ExactLeastSquares { shape, system, d })
+}
+
+impl ExactLeastSquares {
+    /// Every component rounded once, to the nearest binary64 (ties to even, gradual underflow).
+    /// None if a component exceeds the finite range.
+    pub fn nearest(&self) -> Option<Vec<f64>> {
+        let (_, n, k) = self.shape;
+        let mut x = Vec::with_capacity(n * k);
+        for row in &self.system.rows {
+            for v in &row[n..] {
+                // Unreduced on purpose: to_f64 rounds the quotient correctly and the gcd is costly.
+                let f = Q::new_raw(v.clone(), self.d.clone()).to_f64()?;
+                if !f.is_finite() {
+                    return None;
+                }
+                x.push(f + 0.0); // no negative zero from an underflowing component
+            }
+        }
+        Some(x)
+    }
+
+    /// Exact comparison of ‖X − X*‖₁ / ‖X*‖₁ with the target, as in `review_system`.
+    pub fn compare(&self, x: &[f64], target: f64) -> Result<(bool, f64), &'static str> {
+        let limit = Q::from_float(target).ok_or("non_finite")?;
+        compare(&self.system.rows, &self.d, x, self.shape.2, limit)
+    }
+
+    /// Largest ‖x − x*‖∞ / ‖x*‖∞ over the right-hand sides (0 if both vanish), rounded for display.
+    pub fn relative_inf(&self, x: &[f64]) -> Option<f64> {
+        let (_, n, k) = self.shape;
+        let (x, dx) = dyadic_matrix(x)?;
+        let mut worst = 0.0f64;
+        for j in 0..k {
+            let (mut diff, mut size) = (BigInt::zero(), BigInt::zero());
+            for (i, row) in self.system.rows.iter().enumerate() {
+                diff = diff.max((&x[i * k + j] * &self.d - &row[n + j] * &dx).abs());
+                size = size.max(row[n + j].abs());
+            }
+            if !size.is_zero() {
+                worst = worst.max(Q::new_raw(diff, size * &dx).to_f64()?);
+            } else if !diff.is_zero() {
+                return Some(f64::INFINITY);
+            }
+        }
+        Some(worst)
+    }
+
+    /// Residual norms ‖b − A·x‖₂ and the largest optimality measure ‖Aᵀr‖₂ / (‖A‖_F(‖r‖₂ + ‖A‖_F‖x‖₂))
+    /// of the given vector itself. Sums are exact; only square roots and the final quotient round, so
+    /// intermediate overflow or underflow cannot make a bad vector look optimal.
+    pub fn optimality(&self, x: &[f64]) -> Option<(f64, Vec<f64>)> {
+        let (m, n, k) = self.shape;
+        let NormalSystem { a, b, scale, .. } = &self.system;
+        let (x, dx) = dyadic_matrix(x)?;
+        let square = |v: &[BigInt]| v.iter().map(|t| t * t).sum::<BigInt>();
+        let afro = Scaled::sqrt(&square(a));
+        let (mut eta, mut norms) = (0.0f64, Vec::with_capacity(k));
+        for j in 0..k {
+            let r: Vec<BigInt> = (0..m)
+                .map(|i| {
+                    let ax: BigInt = (0..n).map(|c| &a[i * n + c] * &x[c * k + j]).sum();
+                    &b[i * k + j] * &dx - ax
+                })
+                .collect();
+            let atr: Vec<BigInt> = (0..n)
+                .map(|c| (0..m).map(|i| &a[i * n + c] * &r[i]).sum())
+                .collect();
+            let col: Vec<BigInt> = (0..n).map(|c| x[c * k + j].clone()).collect();
+            let rn = Scaled::sqrt(&square(&r));
+            let den = afro.mul(rn.add(afro.mul(Scaled::sqrt(&square(&col)))));
+            eta = eta.max(Scaled::sqrt(&square(&atr)).ratio(den));
+            norms.push(rn.ratio(Scaled::from_int(&(scale * &dx))));
+        }
+        Some((eta, norms))
+    }
+}
+
+/// Positive real m·2^e with m in [2^52, 2^53) or zero: 53-bit precision without a range limit.
+#[derive(Clone, Copy)]
+struct Scaled {
+    m: f64,
+    e: i64,
+}
+
+impl Scaled {
+    fn norm(m: f64, e: i64) -> Self {
+        if m == 0.0 {
+            return Scaled { m, e: 0 };
+        }
+        let shift = 1075 - ((m.to_bits() >> 52) & 2047) as i64;
+        Scaled { m: f64::from_bits((m.to_bits() & ((1 << 52) - 1)) | (1075 << 52)), e: e - shift }
+    }
+    fn from_int(v: &BigInt) -> Self {
+        let drop = (v.bits() as i64 - 62).max(0);
+        Self::norm((v.abs() >> drop as usize).to_i64().unwrap() as f64, drop)
+    }
+    fn sqrt(v: &BigInt) -> Self {
+        let s = Self::from_int(v);
+        if s.e.rem_euclid(2) == 0 { Self::norm(s.m.sqrt(), s.e.div_euclid(2)) }
+        else { Self::norm((s.m * 2.0).sqrt(), (s.e - 1).div_euclid(2)) }
+    }
+    fn mul(self, o: Self) -> Self {
+        Self::norm(self.m * o.m, self.e + o.e)
+    }
+    fn add(self, o: Self) -> Self {
+        if self.m == 0.0 { return o; }
+        if o.m == 0.0 { return self; }
+        let (hi, lo) = if self.e >= o.e { (self, o) } else { (o, self) };
+        let gap = hi.e - lo.e;
+        Self::norm(hi.m + if gap > 1000 { 0.0 } else { lo.m * pow2(-gap) }, hi.e)
+    }
+    /// self / other as binary64, 0 for 0/0 (a zero residual of a zero problem).
+    fn ratio(self, o: Self) -> f64 {
+        if self.m == 0.0 { return 0.0; }
+        if o.m == 0.0 { return f64::INFINITY; }
+        let (q, e) = (self.m / o.m, self.e - o.e);
+        if e > 1100 { f64::INFINITY } else if e < -1200 { 0.0 }
+        else { q * pow2(e / 2) * pow2(e - e / 2) }
+    }
+}
+
+fn pow2(e: i64) -> f64 {
+    f64::from_bits(((e + 1023) as u64) << 52)
 }
 
 /// Check against the exact least-squares minimizer. A supplied rank requests
@@ -252,31 +456,8 @@ pub fn review_system(
     {
         return Err("invalid_input");
     }
-    // One common dyadic scale preserves the least-squares objective.
-    let values = a
-        .iter()
-        .chain(b)
-        .map(|v| Q::from_float(*v).ok_or("non_finite"))
-        .collect::<Result<Vec<_>, _>>()?;
-    let scale = values.iter().map(Q::denom).max().unwrap();
-    let ints: Vec<_> = values
-        .iter()
-        .map(|v| v.numer() * (scale / v.denom()))
-        .collect();
-    let (a, b) = ints.split_at(m * n);
-    // Exact normal equations, with no floating-point conditioning penalty.
-    let mut rows = vec![vec![BigInt::zero(); n + k]; n];
-    for i in 0..m {
-        for (j, row) in rows.iter_mut().enumerate() {
-            for (v, w) in row
-                .iter_mut()
-                .zip(a[i * n..(i + 1) * n].iter().chain(&b[i * k..(i + 1) * k]))
-            {
-                *v += &a[i * n + j] * w;
-            }
-        }
-    }
-    let (mut d, pivots) = reduce(&mut rows, n);
+    let NormalSystem { mut rows, .. } = normal_system(a, b, shape)?;
+    let (mut d, pivots) = reduce(&mut rows, n, &|| true)?;
     review.system_rank = Some(pivots.len());
     if pivots.len() != rank.unwrap_or(n) {
         return Err("rank_mismatch");
@@ -293,7 +474,7 @@ pub fn review_system(
             }
             rows[pivots.len() + i] = constraint;
         }
-        let (den, cols) = reduce(&mut rows, n);
+        let (den, cols) = reduce(&mut rows, n, &|| true)?;
         if cols.len() != n {
             return Err("singular");
         }
@@ -387,6 +568,70 @@ mod tests {
             Err("dimension_limit")
         );
     }
+    fn solve(a: &[f64], b: &[f64], shape: (usize, usize, usize)) -> Result<ExactLeastSquares, &'static str> {
+        exact_least_squares(a, b, shape, &mut AccuracyReview::automatic(), &|| true)
+    }
+
+    #[test]
+    fn exact_solution_is_rounded_to_nearest() {
+        // One unknown: x* = b / a, so hardware division is an independent correctly rounded reference.
+        let tiny = f64::from_bits(1);
+        for (a, b) in [(3., 1.), (3., -2.), (49., 1.), (1e200, 1e-100), (3., 5. * tiny), (-7., tiny), (2., 3. * tiny), (0.1, 0.3)] {
+            let x = solve(&[a, 0.], &[b, 0.], (2, 1, 1)).unwrap().nearest().unwrap();
+            assert_eq!(x[0], b / a, "{b:e} / {a:e}");
+        }
+        // Largest finite result, and one that rounds past it.
+        assert_eq!(solve(&[1., 0.], &[f64::MAX, 0.], (2, 1, 1)).unwrap().nearest(), Some(vec![f64::MAX]));
+        assert!(solve(&[0.5, 0.], &[f64::MAX, 0.], (2, 1, 1)).unwrap().nearest().is_none());
+    }
+
+    #[test]
+    fn exact_solution_measures_the_returned_vector() {
+        // Residual (-1, 1) at x* = 2. The same solution object rejects a perturbed vector.
+        let s = solve(&[1., 1.], &[1., 3.], (2, 1, 1)).unwrap();
+        assert_eq!(s.nearest(), Some(vec![2.]));
+        assert_eq!(s.optimality(&[2.]), Some((0., vec![2f64.sqrt()])));
+        assert_eq!(s.compare(&[2.5], 0.25), Ok((true, 0.25)));
+        assert_eq!(s.compare(&[2.5], 0.2), Ok((false, 0.25)));
+        assert_eq!(s.relative_inf(&[2.5]), Some(0.25));
+        // Aᵀr = -1, ‖A‖_F = √2, ‖r‖ = √2.5
+        let (eta, _) = s.optimality(&[2.5]).unwrap();
+        assert!((eta - 1. / (2f64.sqrt() * (2.5f64.sqrt() + 2f64.sqrt() * 2.5))).abs() < 1e-16);
+        // Entries whose squares leave the f64 range: a wrong vector must not look optimal.
+        for big in [1e-300, 1e300] {
+            let s = solve(&[big, 0.], &[big, 0.], (2, 1, 1)).unwrap();
+            assert_eq!(s.optimality(&[1.]).unwrap().0, 0.);
+            assert!((s.optimality(&[2.]).unwrap().0 - 1. / 3.).abs() < 1e-15);
+        }
+        // Two right-hand sides share the elimination; a zero one has exactly zero error.
+        let s = solve(&[1., 0., 0., 1., 0., 0.], &[3., 0., 4., 0., 0., 0.], (3, 2, 2)).unwrap();
+        assert_eq!(s.nearest(), Some(vec![3., 0., 4., 0.]));
+        assert_eq!(s.compare(&[3., 0., 4., 0.], 0.), Ok((true, 0.)));
+        assert_eq!(s.relative_inf(&[3., 1., 4., 0.]), Some(f64::INFINITY));
+    }
+
+    #[test]
+    fn exact_solution_refuses_before_or_during_elimination() {
+        let reason = |r: Result<ExactLeastSquares, &'static str>| r.err().unwrap();
+        assert_eq!(reason(solve(&[1., 2., 2., 4., 3., 6.], &[1.; 3], (3, 2, 1))), "rank_deficient");
+        assert_eq!(reason(solve(&[1.; 129], &[1.; 129], (129, 1, 1))), "dimension_limit");
+        assert_eq!(reason(solve(&[f64::NAN, 1.], &[1.; 2], (2, 1, 1))), "non_finite");
+        assert_eq!(reason(solve(&[1., 1.], &[1.], (1, 2, 1))), "invalid_input");
+        // A small matrix with a huge exponent range is charged too (the <=24 shortcut does not apply).
+        let mut a = vec![0.; 24 * 23];
+        for i in 0..23 {
+            a[i * 24] = if i % 2 == 0 { 1e300 } else { 1e-300 };
+        }
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(reason(exact_least_squares(&a, &[1.; 24], (24, 23, 1), &mut review, &|| true)), "work_budget");
+        assert!(review.budget().unwrap().0 > AccuracyReview::WORK_LIMIT && review.system_rank().is_none());
+        // The callback is polled inside the elimination, not only around it.
+        let polls = std::cell::Cell::new(0);
+        let stop = || { polls.set(polls.get() + 1); polls.get() < 3 };
+        let r = exact_least_squares(&[1., 0., 0., 0., 2., 0., 0., 0., 3., 1., 1., 1.], &[1.; 4], (4, 3, 1), &mut AccuracyReview::automatic(), &stop);
+        assert_eq!((reason(r), polls.get()), (INTERRUPTED, 3));
+    }
+
     #[test]
     fn exact_boundary_and_swap() {
         let a = [0., 2., 1., 0.];

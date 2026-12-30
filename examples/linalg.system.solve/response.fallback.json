@@ -1,0 +1,212 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.system.solve",
+    "version": "0.10.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
+  },
+  "request_id": null,
+  "result": {
+    "x": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        900719925474099.5,
+        -900719925474099.0
+      ]
+    },
+    "residual_norm": 0.458257569495584,
+    "method": "exact_normal_equations",
+    "shape": {
+      "m": 3,
+      "n": 2,
+      "rhs": 1,
+      "kind": "overdetermined"
+    },
+    "refinement_steps": 0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 5.551115123125783e-17,
+      "threshold": 3.3306690738754696e-15,
+      "definition": "‖Aᵀ(b − A·x)‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂))（最小二乘最优性）；对返回的 x 用精确整数求和，取各列最大"
+    },
+    "condition": {
+      "kappa1_estimate": 1.560092674310793e+16,
+      "rcond": 6.409875621278545e-17,
+      "of": "R（A = QR，未通过秩检查）",
+      "estimator": "Hager–Higham 1-范数估计，仅说明病态程度，不作为解的精度依据"
+    },
+    "error_estimate": {
+      "x_rel_forward_inf": 6.938893903907226e-17,
+      "basis": "返回的 x 与精确最小二乘解逐列比较的 ∞-范数相对误差（精确计算，显示值经舍入）",
+      "rank_assessment": {
+        "input_basis": "binary64",
+        "max_rank": 2,
+        "numerical_rank": 1,
+        "trigger": "qr_threshold",
+        "exact_rank": 2,
+        "verification": "exact_rational",
+        "verdict": "full_rank"
+      },
+      "accuracy_assessment": {
+        "target_relative_error": 1e-15,
+        "norm": "matrix_1",
+        "field": "/x",
+        "input_basis": "binary64",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_rational",
+        "relative_error_rounded": 5.551115123125784e-17,
+        "review_budget": {
+          "estimated_work": 42,
+          "bit_span": 56,
+          "work_limit": 1500000,
+          "size_limit": 128
+        }
+      }
+    },
+    "checks": {
+      "backward_stable": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement": "auto",
+      "norm1_A": 3.0,
+      "fallback": {
+        "policy": "exact",
+        "status": "used",
+        "original_method": "householder_qr",
+        "trigger": "qr_threshold",
+        "diagonal_index": 1,
+        "threshold": 5.768888059150692e-16,
+        "method": "exact_normal_equations",
+        "rounding": "nearest_binary64_per_component",
+        "review_budget": {
+          "estimated_work": 42,
+          "bit_span": 56,
+          "work_limit": 1500000,
+          "size_limit": 128
+        }
+      }
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:linsolve:lu-refine-or-householder-qr",
+      "routine": "linsolve::solve",
+      "provenance": "aeoi://operators/linalg.system.solve/0.10.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "not_underdetermined",
+        "statement": "m ≥ n",
+        "enforced_by": "error:E.DOMAIN.UNDERDETERMINED"
+      },
+      {
+        "id": "full_rank",
+        "statement": "A has full column rank (nonsingular when square)",
+        "enforced_by": "error:E.NUMERICAL.SINGULAR"
+      },
+      {
+        "id": "conditioning",
+        "statement": "κ·u ≪ 1, otherwise the solution has no significant digits (forward error ≈ κ·η)",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      },
+      {
+        "id": "row_major",
+        "statement": "A is entered row-major",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "x_rel_forward_inf": 6.938893903907226e-17
+      },
+      "basis": "返回的 x 与精确最小二乘解逐列比较的 ∞-范数相对误差（精确计算，显示值经舍入）"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "backward_stable": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "backward_stable": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:1e58bc0179c4d3fd5f8ea35dc310cd4e23558272f05ec380197d183ada7bf505",
+      "result": "sha256:b38500a4a36f5f296fa8e0643c95282401c74e71dcb24469a5a03e10cedbec86",
+      "output_hash": "sha256:0a729a675fa3d45e759fd075bf163f91edabf58801eeab920e52abff0aee21ea",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.system.solve@0.10.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.ILL_CONDITIONED",
+      "message": "浮点 QR 的数值秩为 1，小于 n = 2，已按 fallback = exact 改用精确有理求解。返回的是存储数据的解，但 A 的微小改动就可能大幅改变它。",
+      "path": "/A",
+      "details": {
+        "rcond": 6.409875621278545e-17,
+        "kappa1_estimate": 1.560092674310793e+16,
+        "numerical_rank": 1
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:6796e2e58fb9318e772bf8f042cc1765c6389a66b73258a58d8f493676a9c408",
+    "output_hash": "sha256:0a729a675fa3d45e759fd075bf163f91edabf58801eeab920e52abff0aee21ea",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.33567800000000003
+  }
+}

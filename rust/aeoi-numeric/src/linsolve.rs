@@ -6,7 +6,10 @@
 //! solution R x = Qᵀ b. Underdetermined A (m < n): E.DOMAIN.UNDERDETERMINED (author's decision, 2026-11-25).
 //! Own implementations (no nalgebra LU/QR) so that the transposed solves needed by the 1-norm condition
 //! estimator (Hager/Higham, LAPACK dlacn2 without the parallel-vector heuristic) use the same factors.
-use aeoi_core::error::{ask_user, OpError, Warning};
+//!
+//! With fallback = "exact" (LS-10), an overdetermined system stopped by the QR rank test is solved from
+//! exact normal equations of the stored binary64 data, and each component is rounded once. Off by default.
+use aeoi_core::error::{ask_user, modify_input, OpError, Warning};
 use aeoi_core::matrix::{parse_array, Array, Elems};
 use aeoi_core::kernels::dense::*;
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
@@ -36,8 +39,8 @@ pub(crate) fn rank_assessment(a: &[f64], m: usize, n: usize, known: Option<usize
     out
 }
 
-fn rank_stop(a: &[f64], m: usize, n: usize, estimate: Option<usize>, trigger: &str) -> OpError {
-    let evidence = rank_assessment(a, m, n, None, estimate, trigger);
+fn rank_stop(a: &[f64], m: usize, n: usize, known: Option<usize>, estimate: Option<usize>, trigger: &str) -> OpError {
+    let evidence = rank_assessment(a, m, n, known, estimate, trigger);
     let (code, message) = match evidence["exact_rank"].as_u64() {
         Some(r) if r < n as u64 => ("E.NUMERICAL.SINGULAR",
             format!("存储矩阵的精确秩为 {r}，小于列数 {n}，无法确定唯一解。")),
@@ -60,7 +63,10 @@ pub struct In {
     b: Vec<f64>, // row-major m×k
     b_vector: bool,
     refine: bool,
+    exact_fallback: bool,
 }
+
+const EXACT_METHOD: &str = "exact_normal_equations";
 
 /// Row-major dense real matrix from a parsed array: (rows, cols, data, was_1d).
 pub(crate) fn real_rows(v: &Value, path: &str, host: &HostCtx) -> Result<(usize, usize, Vec<f64>, bool), OpError> {
@@ -129,7 +135,8 @@ impl Operator for LinSolve {
             return Err(OpError::new("E.RESOURCE.INPUT_TOO_LARGE", format!("b 有 {k} 列，超过上限 {lim_k}。"), "分批求解。").path("/b/shape"));
         }
         let refine = args.get("refinement").and_then(|v| v.as_str()).unwrap_or("auto") == "auto";
-        Ok((In { target: args["target_relative_error"].as_f64(), m, n, k, a, b, b_vector: b_1d, refine }, Vec::new()))
+        let exact_fallback = args.get("fallback").and_then(|v| v.as_str()) == Some("exact");
+        Ok((In { target: args["target_relative_error"].as_f64(), m, n, k, a, b, b_vector: b_1d, refine, exact_fallback }, Vec::new()))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -150,8 +157,12 @@ impl Operator for LinSolve {
             method = "lu_partial_pivoting";
             let lu = lu_factor(&i.a, n);
             if let Some(p) = lu.zero_pivot {
-                return Err(rank_stop(&i.a, m, n, None, "lu_zero_pivot")
-                    .detail("zero_pivot_step", json!(p)));
+                let mut e = rank_stop(&i.a, m, n, None, None, "lu_zero_pivot")
+                    .detail("zero_pivot_step", json!(p));
+                if i.exact_fallback {
+                    e = e.detail("fallback", json!({"policy": "exact", "status": "not_applicable", "reason": "square_system"}));
+                }
+                return Err(e);
             }
             let inv1 = inv_norm1_estimate(n, &|v| lu.solve(v), &|v| lu.solve_t(v));
             kappa1 = anorm1 * inv1;
@@ -182,9 +193,18 @@ impl Operator for LinSolve {
             let tol_rank = m.max(n) as f64 * U * rmax;
             if let Some(j) = (0..n).find(|&j| qr.r(j, j).abs() <= tol_rank) {
                 let rank = (0..n).filter(|&j| qr.r(j, j).abs() > tol_rank).count();
-                return Err(rank_stop(&i.a, m, n, Some(rank), "qr_threshold")
+                let stop = |known| rank_stop(&i.a, m, n, known, Some(rank), "qr_threshold")
                     .detail("rank_estimate", json!(rank)).detail("n", json!(n))
-                    .detail("diagonal_index", json!(j)).detail("threshold", num(tol_rank)));
+                    .detail("diagonal_index", json!(j)).detail("threshold", num(tol_rank));
+                if i.exact_fallback {
+                    return exact_solution(&i, ctx, &qr, rank, j, tol_rank, &stop);
+                }
+                let e = stop(None);
+                let proven = e.details["rank_assessment"]["verdict"] == "full_rank";
+                return Err(if proven {
+                    e.remedy(modify_input("exact_fallback", "Solve the same least-squares problem in exact rational arithmetic (same mathematical definition; bounded work)",
+                        "medium", false, json!([{"op": "add", "path": "/fallback", "value": "exact"}])))
+                } else { e });
             }
             let inv1 = inv_norm1_estimate(n, &|v| qr.solve_r(v), &|v| qr.solve_rt(v));
             let rnorm1 = (0..n).map(|j| (0..=j).map(|ii| qr.r(ii, j).abs()).sum::<f64>()).fold(0.0, f64::max);
@@ -247,6 +267,75 @@ impl Operator for LinSolve {
         }
         Ok(Output { result, trust, warnings })
     }
+}
+
+/// LS-10: solve a full-column-rank system the QR rank test refused. Everything reported about /x is
+/// recomputed for the rounded vector that is returned; only the condition estimate comes from the QR.
+fn exact_solution(i: &In, ctx: &ExecCtx, qr: &Qr, rank: usize, diagonal: usize, tol_rank: f64,
+                  stop: &dyn Fn(Option<usize>) -> OpError) -> Result<Output, OpError> {
+    let (m, n, k) = (i.m, i.n, i.k);
+    let mut review = aeoi_core::kernels::AccuracyReview::automatic();
+    let solved = exact_least_squares(&i.a, &i.b, (m, n, k), &mut review, &|| ctx.check().is_ok());
+    let failed = |e: OpError, reason: &str| e.detail("fallback", json!({
+        "policy": "exact", "status": "failed", "reason": reason, "review_budget": crate::matrix::budget_json(&review)}));
+    let exact = match solved {
+        Ok(s) => s,
+        Err(INTERRUPTED) => {
+            ctx.check()?; // E.RESOURCE.TIMEOUT
+            return Err(failed(stop(None), INTERRUPTED));
+        }
+        Err(reason) => return Err(failed(stop(review.system_rank()), reason)),
+    };
+    let overflow = || failed(OpError::new("E.NUMERICAL.OVERFLOW",
+        "精确最小二乘解或其残差超出 binary64 的有限范围，不返回。", "把 A 或 b 按 2 的幂缩放后重新求解，再还原尺度。")
+        .path("/A").detail("rank_assessment", rank_assessment(&i.a, m, n, Some(n), Some(rank), "qr_threshold"))
+        .remedy(ask_user("rescale", "解超出双精度范围，能否改用更合适的单位或变量尺度？")), "not_representable");
+    let x = exact.nearest().ok_or_else(&overflow)?;
+    ctx.check()?;
+    let (eta, res2) = exact.optimality(&x).ok_or_else(&overflow)?;
+    if res2.iter().any(|v| !v.is_finite()) {
+        return Err(overflow());
+    }
+    let forward = exact.relative_inf(&x).unwrap_or(f64::INFINITY);
+    let threshold = 10.0 * m as f64 * U;
+    // The refused R is evidence of near dependence, never of accuracy.
+    let kappa1 = if (0..n).all(|j| qr.r(j, j) != 0.0) {
+        let inv1 = inv_norm1_estimate(n, &|v| qr.solve_r(v), &|v| qr.solve_rt(v));
+        (0..n).map(|j| (0..=j).map(|r| qr.r(r, j).abs()).sum::<f64>()).fold(0.0, f64::max) * inv1
+    } else {
+        f64::INFINITY
+    };
+    let kappa1 = if kappa1.is_finite() { kappa1 } else { f64::INFINITY };
+    let warnings = vec![Warning::new("W.NUMERICAL.ILL_CONDITIONED", format!(
+        "浮点 QR 的数值秩为 {rank}，小于 n = {n}，已按 fallback = exact 改用精确有理求解。返回的是存储数据的解，但 A 的微小改动就可能大幅改变它。"))
+        .path("/A").details(json!({"rcond": num(1.0 / kappa1), "kappa1_estimate": num(kappa1), "numerical_rank": rank}))];
+    let data = |v: &[f64]| v.iter().map(|t| num(*t)).collect::<Vec<_>>();
+    let result = json!({
+        "x": {"dtype": "f64", "shape": if i.b_vector { vec![n] } else { vec![n, k] }, "data": data(&x)},
+        "residual_norm": if i.b_vector { num(res2[0]) } else { json!({"dtype": "f64", "shape": [k], "data": data(&res2)}) },
+        "method": EXACT_METHOD,
+        "shape": {"m": m, "n": n, "rhs": k, "kind": "overdetermined"},
+        "refinement_steps": 0,
+    });
+    let mut trust = json!({
+        "convergence": {"applicable": false},
+        "residual": {"backward_error": num(eta), "threshold": num(threshold), "definition": "‖Aᵀ(b − A·x)‖₂ / (‖A‖_F·(‖r‖₂ + ‖A‖_F‖x‖₂))（最小二乘最优性）；对返回的 x 用精确整数求和，取各列最大"},
+        "condition": {"kappa1_estimate": num(kappa1), "rcond": num(1.0 / kappa1), "of": "R（A = QR，未通过秩检查）", "estimator": "Hager–Higham 1-范数估计，仅说明病态程度，不作为解的精度依据"},
+        "error_estimate": {"x_rel_forward_inf": num(forward), "basis": "返回的 x 与精确最小二乘解逐列比较的 ∞-范数相对误差（精确计算，显示值经舍入）",
+            "rank_assessment": rank_assessment(&i.a, m, n, Some(n), Some(rank), "qr_threshold")},
+        "checks": {"backward_stable": eta <= threshold, "all_finite": true},
+        "accuracy_grade": "B",
+        "credentials": Value::Null,
+        "derived": {"refinement": if i.refine { "auto" } else { "none" }, "norm1_A": num(norm1(&i.a, m, n)),
+            "fallback": {"policy": "exact", "status": "used", "original_method": "householder_qr", "trigger": "qr_threshold",
+                "diagonal_index": diagonal, "threshold": num(tol_rank), "method": EXACT_METHOD,
+                "rounding": "nearest_binary64_per_component", "review_budget": crate::matrix::budget_json(&review)}}
+    });
+    if let Some(target) = i.target {
+        trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/x", target, exact.compare(&x, target), &review);
+    }
+    ctx.check()?;
+    Ok(Output { result, trust, warnings })
 }
 
 #[cfg(test)]
@@ -315,6 +404,115 @@ mod tests {
             assert_eq!(e["error"]["code"], code, "{e}");
             assert_eq!(e["error"]["details"]["rank_assessment"]["verdict"], verdict);
             assert!(e["result"].is_null());
+        }
+    }
+
+    /// Full column rank exactly, but the second column is far below the QR threshold.
+    fn near_dependent(k: usize) -> Value {
+        json!({"A": mat(3, 2, &[1., 1., 1., 1. + f64::EPSILON, 1., 1.]),
+               "b": mat(3, k, &(0..3 * k).map(|t| [1., 2., 4., 0.5, 0., 3.][t % 6]).collect::<Vec<_>>())})
+    }
+
+    #[test]
+    fn exact_fallback_is_opt_in_and_verified() {
+        let mut args = near_dependent(1);
+        let off = call(args.clone());
+        assert_eq!(off["error"]["code"], "E.NUMERICAL.RANK_UNRELIABLE");
+        assert!(off["result"].is_null() && off["error"]["details"].get("fallback").is_none());
+        args["fallback"] = json!("none");
+        assert_eq!(call(args.clone())["error"], off["error"], "explicit default");
+        // The advertised patch is exactly the opt-in.
+        let patch = off["error"]["remediation"].as_array().unwrap().iter().find(|r| r["id"] == "exact_fallback").unwrap();
+        assert_eq!(patch["patch"], json!([{"op": "add", "path": "/fallback", "value": "exact"}]));
+        args["fallback"] = json!("exact");
+        args["target_relative_error"] = json!(0.);
+        let on = call(args.clone());
+        assert_eq!(on["status"], "ok_with_warnings", "{}", on["error"]);
+        // Rows 1 and 3 share x0 + x1 = 5/2 (mean of 1 and 4); row 2 adds eps*x1 = -1/2.
+        let t = 2f64.powi(51);
+        assert_eq!(xs(&on), vec![t + 2.5, -t]);
+        assert_eq!(on["result"]["method"], EXACT_METHOD);
+        assert_eq!(on["warnings"][0]["code"], "W.NUMERICAL.ILL_CONDITIONED");
+        assert_eq!(on["trust"]["derived"]["fallback"]["status"], "used");
+        assert_eq!(on["trust"]["error_estimate"]["rank_assessment"]["numerical_rank"], 1);
+        assert_eq!(on["trust"]["error_estimate"]["rank_assessment"]["exact_rank"], 2);
+        assert_eq!(on["trust"]["checks"], json!({"backward_stable": true, "all_finite": true}));
+        let a = &on["trust"]["error_estimate"]["accuracy_assessment"];
+        // Component 2^51 + 5/2 needs one bit below binary64's spacing of 1/2: representable, so exact.
+        assert_eq!((&a["verdict"], &a["relative_error_rounded"]), (&json!("satisfied"), &json!(0.0)));
+    }
+
+    #[test]
+    fn exact_fallback_reports_unattainable_targets_and_zero_reference() {
+        let mut args = near_dependent(1);
+        args["fallback"] = json!("exact");
+        args["b"] = mat(3, 1, &[0.1, 0.2, 0.7]);
+        args["target_relative_error"] = json!(0.);
+        let e = call(args.clone());
+        let a = &e["trust"]["error_estimate"]["accuracy_assessment"];
+        assert_eq!(a["verdict"], "violated", "{a}");
+        assert!(a["relative_error_rounded"].as_f64().unwrap() <= U);
+        args["b"] = mat(3, 1, &[0.; 3]);
+        let e = call(args.clone());
+        assert_eq!(xs(&e), vec![0., 0.]);
+        assert_eq!(e["trust"]["error_estimate"]["accuracy_assessment"]["verdict"], "satisfied");
+        let mut two = near_dependent(2);
+        two["fallback"] = json!("exact");
+        let e = call(two.clone());
+        assert_eq!(e["result"]["x"]["shape"], json!([2, 2]));
+        assert_eq!(e["result"]["residual_norm"]["shape"], json!([2]));
+        // Each column equals its own single-right-hand-side solve.
+        let b = two["b"]["data"].as_array().unwrap().clone();
+        for j in 0..2 {
+            let col: Vec<f64> = (0..3).map(|r| b[2 * r + j].as_f64().unwrap()).collect();
+            let one = call(json!({"A": two["A"], "b": mat(3, 1, &col), "fallback": "exact"}));
+            assert_eq!(xs(&one), vec![xs(&e)[j], xs(&e)[2 + j]]);
+        }
+    }
+
+    #[test]
+    fn exact_fallback_failures_return_no_solution() {
+        let run = |a: Value, b: Value| call(json!({"A": a, "b": b, "fallback": "exact"}));
+        let check = |e: Value, code: &str, status: &str, reason: &str| {
+            assert_eq!(e["error"]["code"], code, "{}", e["error"]);
+            assert_eq!(e["error"]["details"]["fallback"]["status"], status);
+            assert_eq!(e["error"]["details"]["fallback"]["reason"], reason);
+            assert!(e["result"].is_null());
+        };
+        check(run(mat(3, 2, &[1., 2., 2., 4., 3., 6.]), mat(3, 1, &[1.; 3])), "E.NUMERICAL.SINGULAR", "failed", "rank_deficient");
+        check(run(mat(2, 2, &[1., 2., 2., 4.]), mat(2, 1, &[1.; 2])), "E.NUMERICAL.SINGULAR", "not_applicable", "square_system");
+        check(run(mat(3, 2, &[1., 0., 0., 1e-300, 0., 0.]), mat(3, 1, &[1., 1e20, 0.])), "E.NUMERICAL.OVERFLOW", "failed", "not_representable");
+        let mut a = vec![0.; 130 * 2];
+        a[0] = 1.;
+        a[3] = 1e-20;
+        check(run(mat(130, 2, &a), mat(130, 1, &[1.; 130])), "E.NUMERICAL.RANK_UNRELIABLE", "failed", "dimension_limit");
+        let mut a = vec![0.; 24 * 23];
+        for t in 0..23 { a[t * 24] = if t % 2 == 0 { 1e300 } else { 1e-300 }; }
+        check(run(mat(24, 23, &a), mat(24, 1, &[1.; 24])), "E.NUMERICAL.RANK_UNRELIABLE", "failed", "work_budget");
+    }
+
+    #[test]
+    fn exact_fallback_honours_the_deadline() {
+        let op = LinSolve::new();
+        let mut args = near_dependent(1);
+        args["fallback"] = json!("exact");
+        let (input, _) = op.validate(&args, &HostCtx::default()).ok().unwrap();
+        let mut ctx = ExecCtx::new(0);
+        ctx.deadline = std::time::Instant::now() - std::time::Duration::from_millis(1);
+        assert_eq!(op.execute(input, &ctx).err().unwrap().code, "E.RESOURCE.TIMEOUT");
+    }
+
+    #[test]
+    fn exact_fallback_leaves_accepted_solutions_unchanged() {
+        for (m, n) in [(4, 2), (3, 3)] {
+            let a: Vec<f64> = (0..m * n).map(|t| ((t * t + 3 * t) % 7) as f64 + if t % (n + 1) == 0 { 9. } else { 0. }).collect();
+            let mut args = json!({"A": mat(m, n, &a), "b": mat(m, 1, &vec![1.; m]), "target_relative_error": 1e-12});
+            let off = call(args.clone());
+            args["fallback"] = json!("exact");
+            let on = call(args);
+            for key in ["status", "result", "trust", "warnings"] {
+                assert_eq!(off[key], on[key], "{key}");
+            }
         }
     }
 

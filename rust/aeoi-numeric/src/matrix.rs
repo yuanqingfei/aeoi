@@ -49,11 +49,16 @@ pub(crate) fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize
     Ok((n, a))
 }
 
+/// Work estimate of an exact computation, or null if none was charged.
+pub(crate) fn budget_json(review: &aeoi_core::kernels::AccuracyReview) -> Value {
+    review.budget().map_or(Value::Null, |(work, span)| json!({"estimated_work":work, "bit_span":span,
+        "work_limit":aeoi_core::kernels::AccuracyReview::WORK_LIMIT,
+        "size_limit":aeoi_core::kernels::AccuracyReview::SIZE_LIMIT}))
+}
+
 fn record_review(out: &mut Value, review: &aeoi_core::kernels::AccuracyReview) {
-    if let Some((work, span)) = review.budget() {
-        out["review_budget"] = json!({"estimated_work":work, "bit_span":span,
-            "work_limit":aeoi_core::kernels::AccuracyReview::WORK_LIMIT,
-            "size_limit":aeoi_core::kernels::AccuracyReview::SIZE_LIMIT});
+    if review.budget().is_some() {
+        out["review_budget"] = budget_json(review);
     }
     if let Some(reason) = review.trigger() {
         out["recheck"] = json!({

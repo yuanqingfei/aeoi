@@ -93,6 +93,19 @@ impl AccuracyReview {
         if size <= 24 || !self.enabled {
             return self.check_size(size, reason);
         }
+        self.charge(size, reason, work, values)?;
+        if self.escalate(reason) { Ok(()) } else { Err(reason) }
+    }
+
+    // Charge the budget at every size. Used directly when exact arithmetic produces a solution,
+    // where even a small system with a huge bit span must be bounded before elimination starts.
+    fn charge(
+        &mut self,
+        size: usize,
+        reason: &'static str,
+        work: impl FnOnce() -> usize,
+        values: impl Iterator<Item = f64>,
+    ) -> Result<(), &'static str> {
         if size > Self::SIZE_LIMIT {
             return Err(reason);
         }
@@ -113,7 +126,7 @@ impl AccuracyReview {
         let cost = work() as u64 * ((span as u64 + 127) / 128).pow(2);
         self.budget = Some((cost, span));
         if cost > Self::WORK_LIMIT { return Err("work_budget"); }
-        if self.escalate(reason) { Ok(()) } else { Err(reason) }
+        Ok(())
     }
 
     fn check_size(&mut self, size: usize, reason: &'static str) -> Result<(), &'static str> {

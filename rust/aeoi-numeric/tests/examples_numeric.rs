@@ -132,6 +132,14 @@ fn linsolve_example() {
             assert!((g - w).abs() <= 1e-14 * w.abs().max(1.0), "{rq}: {g} vs {w}");
         }
     }
+    // LS-10: refused by the QR rank test, solved exactly on request.
+    let mut req = read(&format!("{dir}/request.fallback.json"));
+    let env = call(op, &req);
+    assert_hash_on_same_platform(&env, &read(&format!("{dir}/response.fallback.json")), "exact fallback example");
+    assert_eq!(env["result"]["method"], "exact_normal_equations");
+    assert_eq!(env["trust"]["error_estimate"]["accuracy_assessment"]["verdict"], "satisfied");
+    req.as_object_mut().unwrap().remove("fallback");
+    assert_eq!(call(op, &req)["error"]["code"], "E.NUMERICAL.RANK_UNRELIABLE");
     let e = call(op, &read(&format!("{dir}/request.error.json")));
     assert_eq!(e["error"]["code"], "E.DOMAIN.UNDERDETERMINED");
     assert_eq!(e["error"]["code"], read(&format!("{dir}/response.error.json"))["error"]["code"]);

@@ -1,0 +1,58 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.system.solve",
+ "operator_version": "0.4.0",
+ "case_family": "fallback_near_dependent",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    2
+   ],
+   "data": [
+    1.0,
+    1.0,
+    1.0,
+    1.0000000000000002,
+    1.0,
+    1.0
+   ]
+  },
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    1.0,
+    2.0,
+    4.0
+   ]
+  },
+  "fallback": "exact"
+ },
+ "reference_env": {
+  "engine": "python fractions (exact normal equations), cross-checked by mpmath SVD at 120 digits",
+  "mpmath": "1.3.0",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected": {
+  "x": [
+   2251799813685250.5,
+   -2251799813685248.0
+  ],
+  "x_true": [
+   2251799813685250.5,
+   -2251799813685248.0
+  ],
+  "shape": [
+   2
+  ],
+  "kappa": 1.910715501757732e+16,
+  "kappa_norm": "2",
+  "method": "exact_normal_equations"
+ },
+ "expect_warning": "W.NUMERICAL.ILL_CONDITIONED"
+}

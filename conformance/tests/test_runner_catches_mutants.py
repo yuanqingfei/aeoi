@@ -55,6 +55,8 @@ PROXY_EXPECT = {
     "ode_overclaims": ("ode.ivp.solve", "tolerance_consistent = true ⇒"),
     "linsolve_x_wrong": ("linalg.system.solve", "x vs exact answer"),
     "linsolve_overclaims": ("linalg.system.solve", "backward_stable = true ⇒"),
+    "linsolve_fallback_ulp": ("linalg.system.solve", "correctly rounded exact solution"),
+    "linsolve_fallback_hidden": ("linalg.system.solve", "method echoes"),
     "interp1_one_ulp": ("interp.grid.interp1", "node hits exact"),
     "interp1_count_wrong": ("interp.grid.interp1", "out_of_range_count recomputed"),
     "polyfit_coef_wrong": ("fit.poly.polyfit", "p vs exact answer"),

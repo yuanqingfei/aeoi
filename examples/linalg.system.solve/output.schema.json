@@ -20,7 +20,8 @@
     "method": {
       "enum": [
         "lu_partial_pivoting",
-        "householder_qr"
+        "householder_qr",
+        "exact_normal_equations"
       ]
     },
     "shape": {

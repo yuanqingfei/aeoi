@@ -56,8 +56,13 @@ fn parity_linsolve() {
             assert!(ratio <= 1.0, "{fam}: forward error {fe:e} > {tol:e} (κ = {kappa:e})");
             worst_ratio = worst_ratio.max(ratio);
         }
-        let np_fe = x["numpy_forward_error"].as_f64().unwrap();
-        if fe < np_fe {
+        if x["method"] == "exact_normal_equations" {
+            // LS-10: the correctly rounded solution, bit for bit, whatever the condition number
+            assert_eq!(got, truth, "{fam}");
+            assert_eq!(env["trust"]["derived"]["fallback"]["status"], "used", "{fam}");
+        }
+        let np_fe = x["numpy_forward_error"].as_f64();
+        if np_fe.is_some_and(|v| fe < v) {
             ours_better += 1;
         }
         // post-conditions and warnings
@@ -71,7 +76,7 @@ fn parity_linsolve() {
             None => assert!(codes.iter().all(|c| *c == "W.EVIDENCE.POSTCONDITION_FAILED"), "{fam}: unexpected {codes:?}"),
         }
         // the 1-norm estimate is a lower bound, close to the truth while κ·u ≪ 1
-        let est = env["trust"]["condition"]["kappa1_estimate"].as_f64().unwrap();
+        let est = env["trust"]["condition"]["kappa1_estimate"].as_f64().unwrap_or(f64::INFINITY);
         if x["kappa_norm"] == "1" && kappa * f64::EPSILON < 1e-2 {
             let q = est / kappa;
             assert!(q <= 1.0 + 1e-8 && q >= 0.3, "{fam}: κ₁ estimate {est:e} vs {kappa:e}");

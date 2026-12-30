@@ -1,0 +1,42 @@
+{
+ "spec": "aeoi/0.4",
+ "operator": "linalg.system.solve",
+ "operator_version": "0.4.0",
+ "case_family": "fallback_not_representable",
+ "request": {
+  "A": {
+   "dtype": "f64",
+   "shape": [
+    3,
+    2
+   ],
+   "data": [
+    1.0,
+    0.0,
+    0.0,
+    1e-300,
+    0.0,
+    0.0
+   ]
+  },
+  "b": {
+   "dtype": "f64",
+   "shape": [
+    3
+   ],
+   "data": [
+    1.0,
+    1e+20,
+    0.0
+   ]
+  },
+  "fallback": "exact"
+ },
+ "reference_env": {
+  "engine": "python fractions (exact normal equations), cross-checked by mpmath SVD at 120 digits",
+  "mpmath": "1.3.0",
+  "python": "3.13.18",
+  "note": "NOT MATLAB output"
+ },
+ "expected_error": "E.NUMERICAL.OVERFLOW"
+}

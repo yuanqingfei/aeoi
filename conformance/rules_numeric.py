@@ -217,6 +217,10 @@ def rule_linsolve(case, env, manifest, req=None, expected=None):
         out.append(("flagged case: backward_stable = false and /x listed unreliable (accuracy not required)  [E-13]", True, None, None, ""))
     else:
         out.append(check("x vs exact answer: ‖Δx‖∞/‖x_true‖∞ ≤ 1e-12·max(1, κ/100)  [T1, V-6]", fe, tol))
+    if e["method"] == "exact_normal_equations":
+        # The condition-scaled tolerance above is vacuous here. LS-10 promises the correctly rounded solution.
+        out.append(("exact fallback: x equals the correctly rounded exact solution, bit for bit  [LS-10]",
+                    bool(np.array_equal(gx, truth)), None, None, f"relative difference {fe:.3g}"))
     if claims.get("backward_stable") is True:
         X = gx.reshape(n, -1)
         eta = _exact_backward_error(A, B, X, m == n)

@@ -13,9 +13,9 @@
   - 非线性方程与优化：`fzero`、`fsolve`、`linprog`、`intlinprog`、`quadprog`、`fmincon`、`fminsearch`、`fminunc`、`fminbnd`
   - 统计：`regress`、`fitlm`、`distribution.eval`、`ttest`、`pca`
   - 领域：`stats.doseresponse.bmd`（连续终点 BMDS 8 模型、LOF、AIC、BMD 与 profile BMDL/BMDU；规则在 `rules_bmd.py`）
-- 参考实现（Rust）：5824 通过 / 0 失败 / 354 跳过（6178 例）。
-- 变异测试：第二实现 8 种缺陷；参考实现 229 种改写。
-- Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。后续增加 lstsq、care、dare、kalman、quadprog、nyquist；v0.7.0 第五轮补 `trapz`、`norm`、`conv`、`quantile`、`fzero`，覆盖此前空白的统计与非线性领域，共 30 个算子（v1.0 的目标线）。其中 step 仍为 0.3.0，未声明逐通道单位扩展。已实现范围内 2048 通过 / 0 失败。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
+- 参考实现（Rust）：5853 通过 / 0 失败 / 354 跳过（6207 例）。
+- 变异测试：第二实现 8 种缺陷；参考实现 231 种改写。
+- Python 第二实现：`lyap`；v0.4.19 只读规范写成的 `fft`、`linalg.system.solve`、`interp1`、`integral`；v0.4.21 第二轮的 `bode`、`step`、`convert`、`roots`；v0.4.25 第三轮的 `rank`、`pinv`、`qr`、`chol`、`det`；v0.4.35 第四轮的 `filtfilt`、`freqz`、`cheby1`、`cheby2`、`fminbnd`。后续增加 lstsq、care、dare、kalman、quadprog、nyquist；v0.7.0 第五轮补 `trapz`、`norm`、`conv`、`quantile`、`fzero`，覆盖此前空白的统计与非线性领域，共 30 个算子（v1.0 的目标线）。其中 step 仍为 0.3.0，未声明逐通道单位扩展。已实现范围内 2077 通过 / 0 失败。四轮共找出 100 处规范问题，见 `impls/python_scipy/SPEC_FINDINGS.md`。
 
 ## 内容
 

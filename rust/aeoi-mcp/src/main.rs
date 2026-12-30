@@ -128,6 +128,13 @@ impl Server {
                                rank["exact_rank"], rank["max_rank"]),
             None => summary,
         };
+        let fallback = if is_error { &env["error"]["details"]["fallback"] } else { &env["trust"]["derived"]["fallback"] };
+        let summary = match fallback["status"].as_str() {
+            Some("used") => format!("Exact fallback used: {} stopped at {}, so the result was solved exactly from the stored binary64 data and rounded once. The problem remains ill-conditioned with respect to input errors. {summary}",
+                                    fallback["original_method"].as_str().unwrap_or("?"), fallback["trigger"].as_str().unwrap_or("?")),
+            Some(s) => format!("Exact fallback {}: {}. No solution returned. {summary}", s.replace('_', " "), fallback["reason"].as_str().unwrap_or("?")),
+            None => summary,
+        };
         let assessment = &env["trust"]["error_estimate"]["accuracy_assessment"];
         let field = assessment["field"].as_str().unwrap_or("/X");
         let summary = match assessment["verdict"].as_str() {

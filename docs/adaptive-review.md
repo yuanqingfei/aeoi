@@ -4,6 +4,10 @@ Rust 参考实现对六个算子采用以下确定性策略。没有精度目标
 
 The reference implementation keeps the original path through size 24. Accuracy checks are opt-in. Rank guards also apply without an accuracy target. Review never replaces the floating-point result, warning, user cutoff or guard.
 
+唯一的例外是 `linalg.system.solve` 的显式选项 `fallback = exact`（[LS-10](../profiles/10.19-linsolve.md)）：QR 秩检查停止后，同一套精确消元用来**产生**候选解。此时尚无 x，位宽只计 A、b 和 1，且 24 以内也计算预算，因为小矩阵的指数范围极大时消元同样昂贵。消元中逐行检查超时。
+
+The one exception is the explicit `fallback = exact` option of `linalg.system.solve` (LS-10). After a QR rank stop the same elimination produces the candidate. The bit span then covers A, b and 1 only, and the budget applies below size 24 too, since a huge exponent range makes small systems expensive. The deadline is polled per row.
+
 ## 低成本证据 / Inexpensive certificates
 
 - 仅需判断秩时，最多扫描 8192 个元素。对超过 24 的轴删除零向量，以首个非零元素作精确有理归一化，保留每组相同行向量或列向量的一个代表。保留轴仍超过 24 时放弃此路径；否则对剩余子矩阵精确消元。删除的向量不改变秩。满秩仍按原形状判断。已有精确法方程秩时直接复用。
