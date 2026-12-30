@@ -152,7 +152,16 @@ impl Operator for Inv {
         if let Some(target) = i.target {
             ctx.check()?;
             let mut review = aeoi_core::kernels::AccuracyReview::automatic();
-            let mut assessment = assessment("/X", target, review_inverse(&i.a, &x_all, n, target, &mut review), &review);
+            let mut assessment = if let Some((met, lo, hi)) = inverse_bounds(&i.a, &x_all, n, target) {
+                json!({"field":"/X", "target_relative_error":target, "norm":"matrix_1",
+                    "input_basis":"binary64", "verification":"exact_residual_bounds",
+                    "relative_error_bounds_rounded":[lo,hi],
+                    "recheck":{"initial_verdict":"inconclusive", "reason":"dimension_limit", "method":"exact_residual_bounds"},
+                    "verdict":if met { "satisfied" } else { "violated" },
+                    "recommended_action":if met { "check_other_guards" } else { "reject" }})
+            } else {
+                assessment("/X", target, review_inverse(&i.a, &x_all, n, target, &mut review), &review)
+            };
             assessment["estimate_kind"] = json!("first_order");
             ctx.check()?;
             trust["error_estimate"]["accuracy_assessment"] = assessment;

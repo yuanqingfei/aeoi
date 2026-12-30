@@ -79,6 +79,107 @@ fn reduce(rows: &mut [Vec<BigInt>], n: usize) -> (BigInt, Vec<usize>) {
     (d, pivots)
 }
 
+// Scale a whole matrix to integers, preserving its actual binary64 entries.
+fn dyadic_matrix(values: &[f64]) -> Option<(Vec<BigInt>, BigInt)> {
+    let q = values
+        .iter()
+        .map(|&x| Q::from_float(x))
+        .collect::<Option<Vec<_>>>()?;
+    let d = q.iter().map(Q::denom).max()?.clone();
+    Some((q.iter().map(|x| x.numer() * (&d / x.denom())).collect(), d))
+}
+
+/// Exact bounds, displayed endpoints rounded only after the comparison.
+/// With R=I-AX and r=||R||_1<1, A is invertible and
+/// r(1-r)/(||A||_1 ||X||_1) <= ||A^-1-X||_1/||A^-1||_1 <= r.
+pub fn inverse_bounds(a: &[f64], x: &[f64], n: usize, target: f64) -> Option<(bool, f64, f64)> {
+    if !(25..=64).contains(&n) || a.len() != n * n || x.len() != n * n || target < 0. {
+        return None;
+    }
+    let t = Q::from_float(target)?;
+    let (a, da) = dyadic_matrix(a)?;
+    let (x, dx) = dyadic_matrix(x)?;
+    let unit = da * dx;
+    let mut residual = BigInt::zero();
+    let mut an = BigInt::zero();
+    let mut xn = BigInt::zero();
+    for j in 0..n {
+        let mut col = BigInt::zero();
+        an = an.max((0..n).map(|i| a[i * n + j].abs()).sum());
+        xn = xn.max((0..n).map(|i| x[i * n + j].abs()).sum());
+        for i in 0..n {
+            let mut v = if i == j { unit.clone() } else { BigInt::zero() };
+            for k in 0..n {
+                if !a[i * n + k].is_zero() {
+                    v -= &a[i * n + k] * &x[k * n + j];
+                }
+            }
+            col += v.abs();
+        }
+        residual = residual.max(col);
+        if residual >= unit {
+            return None;
+        }
+    }
+    let lo = Q::new(&residual * (&unit - &residual), &unit * an * xn);
+    let hi = Q::new(residual, unit);
+    if lo <= t && t < hi {
+        return None;
+    }
+    Some((hi <= t, lo.to_f64()?, hi.to_f64()?))
+}
+
+/// Eliminate only exactly zero and proportional rows/columns. If the
+/// remaining minor is small, its rank is the rank of the entire matrix.
+pub fn structural_rank(a: &[f64], m: usize, n: usize) -> Option<usize> {
+    if m.max(n) <= 24 || m.min(n) == 0 || m.checked_mul(n)? != a.len() || a.len() > 8192 {
+        return None;
+    }
+    let mut rows: Vec<_> = (0..m).collect();
+    let mut cols: Vec<_> = (0..n).collect();
+    let unique = |vectors: usize, len: usize, transpose: bool| -> Option<Vec<usize>> {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut keep = Vec::new();
+        for i in 0..vectors {
+            let at = |j| {
+                if transpose {
+                    a[j * n + i]
+                } else {
+                    a[i * n + j]
+                }
+            };
+            let Some(pivot) = (0..len).map(at).find(|&x| x != 0.) else {
+                continue;
+            };
+            let d = Q::from_float(pivot)?;
+            let key = (0..len)
+                .map(|j| Q::from_float(at(j)).map(|v| v / &d))
+                .collect::<Option<Vec<_>>>()?;
+            if seen.insert(key) {
+                keep.push(i);
+                if keep.len() > 24 {
+                    return None;
+                }
+            }
+        }
+        Some(keep)
+    };
+    if m > 24 {
+        rows = unique(m, n, false)?;
+    }
+    if n > 24 {
+        cols = unique(n, m, true)?;
+    }
+    if rows.is_empty() || cols.is_empty() {
+        return Some(0);
+    }
+    let minor: Vec<_> = rows
+        .iter()
+        .flat_map(|&i| cols.iter().map(move |&j| a[i * n + j]))
+        .collect();
+    exact_rank(&minor, rows.len(), cols.len()).ok()
+}
+
 /// Rank only, for a failed LU/QR guard or a truncated SVD without an
 /// accuracy request. Scaling each row by a power of two preserves rank.
 pub fn exact_rank(a: &[f64], m: usize, n: usize) -> Result<usize, &'static str> {
@@ -295,5 +396,31 @@ mod tests {
         assert_eq!(exact_rank(&[0.; 6], 3, 2), Ok(0));
         assert_eq!(exact_rank(&[f64::from_bits(1)], 1, 1), Ok(1));
         assert_eq!(exact_rank(&[0.; 25], 25, 1), Err("dimension_limit"));
+    }
+
+    #[test]
+    fn residual_proof_requires_separation_and_invertibility() {
+        let mut a = vec![0.; 625];
+        for i in 0..25 { a[i * 26] = 1.; }
+        let mut x = a.clone();
+        x[0] = 0.75;
+        assert_eq!(inverse_bounds(&a, &x, 25, 0.25), Some((true, 0.1875, 0.25)));
+        assert_eq!(inverse_bounds(&a, &x, 25, 0.1875), None);
+        assert_eq!(inverse_bounds(&a, &x, 25, 0.125), Some((false, 0.1875, 0.25)));
+        a[0] = 0.;
+        assert_eq!(inverse_bounds(&a, &x, 25, 1.), None);
+    }
+
+    #[test]
+    fn proportional_reduction_is_exact_in_both_orientations() {
+        let mut a = [0.; 50];
+        a[..4].copy_from_slice(&[1., -2., -3., 6.]);
+        assert_eq!(structural_rank(&a, 25, 2), Some(1));
+        a[3] += f64::EPSILON * 4.;
+        assert_eq!(structural_rank(&a, 25, 2), Some(2));
+        assert_eq!(structural_rank(&[0.; 50], 2, 25), Some(0));
+        let mut b = [1.; 50];
+        b[25..].fill(3.);
+        assert_eq!(structural_rank(&b, 2, 25), Some(1));
     }
 }

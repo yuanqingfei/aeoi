@@ -2,7 +2,7 @@
 //! that needs them (spec 11, RI-1): linalg.system.solve is the operator built directly on these kernels.
 use crate::kernels::sum::Dot2;
 mod inverse_check;
-pub use inverse_check::{assess_inverse, assess_system, exact_rank, review_inverse, review_system};
+pub use inverse_check::{assess_inverse, assess_system, exact_rank, inverse_bounds, structural_rank, review_inverse, review_system};
 
 
 // ------------------------------------------------------------------ LU with partial pivoting

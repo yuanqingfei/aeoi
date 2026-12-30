@@ -145,6 +145,9 @@ impl Server {
                 format!("Accuracy of {field}: {verdict}. Per-value relative target {} including multiplicities. {basis} {guard} {summary}", assessment["target_relative_error"])
             }
             Some("inconclusive") => format!("Accuracy of {field}: inconclusive ({}). Request independent verification. A first-order estimate cannot establish failure. {summary}", assessment["reason"]),
+            Some(verdict) if assessment["verification"] == "exact_residual_bounds" => format!(
+                "Accuracy of {field}: {verdict}. Exact residual bounds certify the comparison with target {}. Displayed endpoints are rounded, not the actual error. Keep all other reliability guards. {summary}",
+                assessment["target_relative_error"]),
             Some(verdict @ ("satisfied" | "violated")) => format!(
                 "Accuracy of {field}: {verdict}. Exact rational check for binary64 inputs: relative matrix 1-norm error {} (rounded), target {}. For this target the exact check takes precedence over the first-order estimate. Keep all other reliability guards. {summary}",
                 assessment["relative_error_rounded"], assessment["target_relative_error"]),

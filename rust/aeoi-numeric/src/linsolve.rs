@@ -21,10 +21,11 @@ pub(crate) fn rank_assessment(a: &[f64], m: usize, n: usize, known: Option<usize
                               estimate: Option<usize>, trigger: &str) -> Value {
     let mut out = json!({"input_basis":"binary64", "max_rank":m.min(n),
                          "numerical_rank":estimate, "trigger":trigger});
-    match known.map(Ok).unwrap_or_else(|| exact_rank(a, m, n)) {
+    let compressed = if known.is_none() { structural_rank(a, m, n) } else { None };
+    match known.or(compressed).map(Ok).unwrap_or_else(|| exact_rank(a, m, n)) {
         Ok(rank) => {
             out["exact_rank"] = json!(rank);
-            out["verification"] = json!("exact_rational");
+            out["verification"] = json!(if compressed.is_some() { "exact_proportional_reduction" } else { "exact_rational" });
             out["verdict"] = json!(if rank == m.min(n) { "full_rank" } else { "rank_deficient" });
         }
         Err(reason) => {
@@ -305,7 +306,7 @@ mod tests {
         for (m, small, verdict, code) in [
             (3, 0., "rank_deficient", "E.NUMERICAL.SINGULAR"),
             (3, 1e-20, "full_rank", "E.NUMERICAL.RANK_UNRELIABLE"),
-            (25, 1e-20, "inconclusive", "E.NUMERICAL.RANK_UNRELIABLE"),
+            (25, 1e-20, "full_rank", "E.NUMERICAL.RANK_UNRELIABLE"),
         ] {
             let mut a = vec![0.; 2*m];
             a[0] = 1.;
