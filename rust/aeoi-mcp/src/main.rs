@@ -120,6 +120,14 @@ impl Server {
             format!("AEOI {} → {} (grade {}, warnings: {})", op.meta().id, env["status"].as_str().unwrap_or(""),
                 env["trust"]["accuracy_grade"].as_str().unwrap_or("-"), if w.is_empty() { "none".into() } else { w.join(", ") })
         };
+        let assessment = &env["trust"]["error_estimate"]["accuracy_assessment"];
+        let summary = match assessment["verdict"].as_str() {
+            Some("inconclusive") => format!("Accuracy of /X: inconclusive ({}). Request independent verification. A first-order estimate cannot establish failure. {summary}", assessment["reason"]),
+            Some(verdict @ ("satisfied" | "violated")) => format!(
+                "Accuracy of /X: {verdict}. Exact rational check for binary64 inputs: relative matrix 1-norm error {} (rounded), target {}. For this target the exact check takes precedence over the first-order estimate. Keep all other reliability guards. {summary}",
+                assessment["relative_error_rounded"], assessment["target_relative_error"]),
+            _ => summary,
+        };
         ok(id, json!({
             "content": [{"type": "text", "text": summary}, {"type": "text", "text": serde_json::to_string(&env).unwrap()}],
             "structuredContent": env,

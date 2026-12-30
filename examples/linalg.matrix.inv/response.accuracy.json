@@ -1,0 +1,173 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.matrix.inv",
+    "version": "0.6.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2,
+        2
+      ],
+      "data": [
+        0.6,
+        -0.7,
+        -0.2,
+        0.4
+      ]
+    },
+    "kappa1": 14.3,
+    "rcond": 0.06993006993006992,
+    "method": "lu_partial_pivoting",
+    "refinement_steps": 1
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "backward_error": 3.828355257328126e-17,
+      "threshold": 2.220446049250313e-15,
+      "definition": "max_j ‖e_j − A·x_j‖∞ / (‖A‖∞‖x_j‖∞ + 1)（逐列范数后向误差，Rigal–Gaches）；残差用补偿算术（Dot2）"
+    },
+    "condition": {
+      "kappa1": 14.3,
+      "rcond": 0.06993006993006992,
+      "of": "A",
+      "basis": "‖A‖₁·‖X‖₁，X 为返回的逆（不是估计；X 不准时它也不准，但量级可靠）"
+    },
+    "error_estimate": {
+      "X_rel_forward_1": 5.474548017979221e-16,
+      "basis": "一阶界 ‖ΔX‖/‖X‖ ≲ κ₁·η",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-8,
+        "norm": "matrix_1",
+        "field": "/X",
+        "input_basis": "binary64",
+        "estimate_kind": "first_order",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_rational",
+        "relative_error_rounded": 6.055761952500853e-17
+      }
+    },
+    "checks": {
+      "backward_stable": true,
+      "forward_error_below_one": true,
+      "all_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null,
+    "derived": {
+      "refinement": "auto",
+      "norm1_A": 13.0,
+      "norm1_X": 1.1
+    }
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:inv:lu-refine",
+      "routine": "matrix::inv",
+      "provenance": "aeoi://operators/linalg.matrix.inv/0.6.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "square",
+        "statement": "A is a square matrix",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "nonsingular",
+        "statement": "A is nonsingular",
+        "enforced_by": "error:E.NUMERICAL.SINGULAR"
+      },
+      {
+        "id": "conditioning",
+        "statement": "κ·u ≪ 1, otherwise X has no significant digits (forward error ≈ κ·η)",
+        "enforced_by": "warning:W.NUMERICAL.ILL_CONDITIONED"
+      },
+      {
+        "id": "row_major",
+        "statement": "A is entered row-major",
+        "enforced_by": "caller"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "X_rel_forward_1": 5.474548017979221e-16
+      },
+      "basis": "一阶界 ‖ΔX‖/‖X‖ ≲ κ₁·η"
+    },
+    "evidence": {
+      "claim": "verified",
+      "postconditions": {
+        "backward_stable": true,
+        "forward_error_below_one": true,
+        "all_finite": true
+      },
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T1",
+      "credentials": null,
+      "coverage": {
+        "backward_stable": "full",
+        "forward_error_below_one": "full",
+        "all_finite": "full"
+      }
+    },
+    "fingerprint": {
+      "request": "sha256:1f783b369cd042feb384564886156996812f7f35f792c9b37ddc0651a83e3f2b",
+      "result": "sha256:c34db985d357ac620829d053a01c4f3f4d0135c45bba69a4c91fc873346e57c4",
+      "output_hash": "sha256:26d0b86ab3ebe096008a98b3b4e0d30e3bfc764a2391a628b80668d4694d3895",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.matrix.inv@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T1",
+    "input_hash": "sha256:6abd21998c7672eea2ecabf76df967bfe665154351cad16f1fff62c7f61fd890",
+    "output_hash": "sha256:26d0b86ab3ebe096008a98b3b4e0d30e3bfc764a2391a628b80668d4694d3895",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 50.562194
+  }
+}

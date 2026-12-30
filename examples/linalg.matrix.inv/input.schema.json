@@ -11,6 +11,11 @@
       "$ref": "aeoi://schemas/common/0.4#/$defs/Matrix",
       "description": "Square matrix [n, n], row-major (MATLAB is column-major; transpose, then flatten)"
     },
+    "target_relative_error": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact binary64 input verification up to order 16. An estimate alone cannot establish failure."
+    },
     "refinement": {
       "enum": [
         "auto",

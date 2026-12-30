@@ -1073,7 +1073,7 @@ L3 是实现的合规等级。单次收据中的 `verified` 不能用来推断�
 | [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | 线性方程组 |
 | [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | 特征值与特征向量 |
 | [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | 奇异值分解 |
-| [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | 逆矩阵（逐列精化、条件数、无有效数字时标为不可依赖） |
+| [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | 逆矩阵（逐列精化、条件数、不可依赖标记、可选精度目标与精确复核） |
 | [10.36](profiles/10.36-det.md) | [`linalg.matrix.det`](examples/linalg.matrix.det/) | 行列式（不溢出的 log/符号、误差估计、与零不可区分） |
 | [10.37](profiles/10.37-rank.md) | [`linalg.subspace.rank`](examples/linalg.subspace.rank/) | 数值秩（阈值、秩不明确） |
 | [10.38](profiles/10.38-basis.md) | [`linalg.subspace.basis`](examples/linalg.subspace.basis/) | 值域与零空间的标准正交基（orth、null） |

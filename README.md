@@ -34,6 +34,8 @@ AEOI 是面向 AI Agent 的工程计算接口规范（v0.7.0，线协议 `aeoi/0
 
 ## 进度
 
+求逆时可指定 `target_relative_error`，例如 [请求](examples/linalg.matrix.inv/request.accuracy.json) 和 [返回](examples/linalg.matrix.inv/response.accuracy.json)。检查 `trust.error_estimate.accuracy_assessment.verdict`。至多 16 阶时对存储值做精确有理数复核，`satisfied` 表示达到目标，`violated` 表示超标，`inconclusive` 表示需另行验证。保留原有警告和不可依赖标记。详见 [IV-7](profiles/10.35-inv.md)。
+
 v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续剂量反应算子 `stats.doseresponse.bmd`，随后分批实现推迟的工程计算目标。
 
 | 类别 | 目标 | 已覆盖 |

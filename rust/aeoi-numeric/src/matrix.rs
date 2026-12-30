@@ -28,6 +28,7 @@ pub struct SqIn {
     n: usize,
     a: Vec<f64>, // row-major n×n
     refine: bool,
+    target: Option<f64>,
 }
 
 /// A real square [n, n] matrix at `/A` (complex → DTYPE, 1-D or non-square → SHAPE).
@@ -69,7 +70,8 @@ impl Operator for Inv {
         let lim = self.meta.manifest["limits"]["max_dimension"].as_u64().unwrap() as usize;
         let (n, a) = square_real(args, host, "linalg.matrix.inv", lim)?;
         let refine = args.get("refinement").and_then(|v| v.as_str()).unwrap_or("auto") == "auto";
-        Ok((SqIn { n, a, refine }, Vec::new()))
+        let target = args.get("target_relative_error").and_then(Value::as_f64);
+        Ok((SqIn { n, a, refine, target }, Vec::new()))
     }
     fn estimate(&self, i: &SqIn) -> Option<Value> {
         Some(json!({"n": i.n, "flops": 2.0 * (i.n as f64).powi(3) * if i.refine { 4.0 } else { 1.0 }}))
@@ -95,7 +97,7 @@ impl Operator for Inv {
                 .details(json!({"rcond": num(rcond), "kappa1": num(kappa1)})));
         }
         let result = json!({"X": dense(n, &x_all), "kappa1": num(kappa1), "rcond": num(rcond), "method": "lu_partial_pivoting", "refinement_steps": steps_max});
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": {"backward_error": num(eta_worst), "threshold": num(threshold), "definition": "max_j ‖e_j − A·x_j‖∞ / (‖A‖∞‖x_j‖∞ + 1)（逐列范数后向误差，Rigal–Gaches）；残差用补偿算术（Dot2）"},
             "condition": {"kappa1": num(kappa1), "rcond": num(rcond), "of": "A", "basis": "‖A‖₁·‖X‖₁，X 为返回的逆（不是估计；X 不准时它也不准，但量级可靠）"},
@@ -105,6 +107,23 @@ impl Operator for Inv {
             "credentials": Value::Null,
             "derived": {"refinement": if i.refine { "auto" } else { "none" }, "norm1_A": num(anorm1), "norm1_X": num(xnorm1)}
         });
+        if let Some(target) = i.target {
+            ctx.check()?;
+            let mut assessment = json!({"target_relative_error":target, "norm":"matrix_1",
+                "field":"/X", "input_basis":"binary64", "estimate_kind":"first_order",
+                "verdict":"inconclusive", "recommended_action":"independent_verification"});
+            match assess_inverse(&i.a, &x_all, n, target) {
+                Ok((met, error)) => {
+                    assessment["verification"] = json!("exact_rational");
+                    assessment["relative_error_rounded"] = num(error);
+                    assessment["verdict"] = json!(if met { "satisfied" } else { "violated" });
+                    assessment["recommended_action"] = json!(if met { "check_other_guards" } else { "reject" });
+                }
+                Err(reason) => assessment["reason"] = json!(reason),
+            }
+            ctx.check()?;
+            trust["error_estimate"]["accuracy_assessment"] = assessment;
+        }
         Ok(Output { result, trust, warnings })
     }
 }
@@ -153,7 +172,7 @@ impl Operator for Det {
     fn validate(&self, args: &Value, host: &HostCtx) -> Result<(SqIn, Vec<Warning>), OpError> {
         let lim = self.meta.manifest["limits"]["max_dimension"].as_u64().unwrap() as usize;
         let (n, a) = square_real(args, host, "linalg.matrix.det", lim)?;
-        Ok((SqIn { n, a, refine: false }, Vec::new()))
+        Ok((SqIn { n, a, refine: false, target: None }, Vec::new()))
     }
     fn estimate(&self, i: &SqIn) -> Option<Value> {
         Some(json!({"n": i.n, "flops": 2.0 / 3.0 * (i.n as f64).powi(3)}))
@@ -259,6 +278,26 @@ mod tests {
         }
         assert_eq!(env["trust"]["checks"]["backward_stable"], true);
         assert_eq!(env["trust"]["checks"]["forward_error_below_one"], true);
+    }
+
+    #[test]
+    fn inverse_target_preserves_guards() {
+        let op = Inv::new();
+        for (n, verdict) in [(9, "satisfied"), (13, "violated"), (17, "inconclusive")] {
+            let h: Vec<f64> = (0..n*n).map(|t| 1.0 / ((t/n+t%n+1) as f64)).collect();
+            let mut req = json!({"A": mat(n, &h)});
+            let base = op.call(&req, &HostCtx::default());
+            assert!(base["trust"]["error_estimate"].get("accuracy_assessment").is_none());
+            req["target_relative_error"] = json!(1e-8);
+            let env = op.call(&req, &HostCtx::default());
+            let assessment = &env["trust"]["error_estimate"]["accuracy_assessment"];
+            assert_eq!(assessment["verdict"], verdict, "{env}");
+            assert_eq!(env["result"], base["result"]);
+            assert_eq!(env["receipt"]["evidence"], base["receipt"]["evidence"]);
+            assert_eq!(env["warnings"], base["warnings"]);
+        }
+        let bad = op.call(&json!({"A":mat(1, &[1.]), "target_relative_error":-1}), &HostCtx::default());
+        assert_eq!(bad["error"]["code"], "E.VALIDATION.SCHEMA");
     }
 
     #[test]

@@ -1,6 +1,8 @@
 //! Dense LU / Householder QR / 1-norm condition estimate / compensated residuals. Shared by every operator
 //! that needs them (spec 11, RI-1): linalg.system.solve is the operator built directly on these kernels.
 use crate::kernels::sum::Dot2;
+mod inverse_check;
+pub use inverse_check::assess_inverse;
 
 
 // ------------------------------------------------------------------ LU with partial pivoting

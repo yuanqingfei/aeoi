@@ -867,7 +867,9 @@ minv=man("linalg.matrix.inv","Matrix inverse","Inverse of a real square matrix (
  LU_REFS,"matrix::inv (LU partial pivoting + per-column refinement)","T1",{"max_dimension":1000,"max_refinement_steps":3},
  SQ_ERR+["E.NUMERICAL.SINGULAR"]+TAIL_ERR,["W.NUMERICAL.ILL_CONDITIONED","W.PERFORMANCE.SPARSE_DENSIFIED"],
  sparse={"/A":{"policy":"densify","max_dense_elements":1000000}},ver=V422,backend=BACK_NUM("matrix::inv"))
-minv_in=ins("linalg.matrix.inv",{"A":M,"refinement":{"enum":["auto","none"],"default":"auto","x-aeoi-provenance":"convention"}},["A"],
+minv_in=ins("linalg.matrix.inv",{"A":M,"target_relative_error":{"type":"number","minimum":0,
+ "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact binary64 input verification up to order 16. An estimate alone cannot establish failure."},
+ "refinement":{"enum":["auto","none"],"default":"auto","x-aeoi-provenance":"convention"}},["A"],
  {"x-aeoi-shape-constraints":["A: [n, n]，n ≥ 1"]},ver=V422)
 minv_out=outs("linalg.matrix.inv",{"X":dict(M,description="A⁻¹，[n, n]"),
  "kappa1":{"description":"‖A‖₁·‖X‖₁ (computed from the returned X)"},"rcond":{"description":"1/kappa1"},
@@ -2993,7 +2995,7 @@ for op,(m,i,o) in ALL_OPS.items():
     if op in EXTRA_BUMP_72: m["version"]=EXTRA_BUMP_72[op](m["version"])
     if op in EXTRA_BUMP_74: m["version"]=EXTRA_BUMP_74[op](m["version"])
     if op in EXTRA_BUMP_75: m["version"]=EXTRA_BUMP_75[op](m["version"])
-    if op=="ode.ivp.solve": m["version"]=_bump_minor_reset(m["version"])
+    if op in ("ode.ivp.solve","linalg.matrix.inv"): m["version"]=_bump_minor_reset(m["version"])
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])

@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.matrix.inv",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "title": "Matrix inverse",
   "description": "Inverse of a real square matrix (= MATLAB inv). LU factorization with partial pivoting, the same kernel as linalg.system.solve; solve A·x_j = e_j column by column, then at most 3 steps of iterative refinement with residuals in compensated arithmetic. The result includes the backward error of each column and the 1-norm condition number computed from the returned inverse. When A is nearly singular the result is still returned, but a warning is issued, and when the result has no correct digits X is marked not reliable. To solve a linear system use linalg.system.solve; do not invert and then multiply (slower and less accurate).",
   "category": "analysis",
@@ -86,7 +86,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.matrix.inv/0.5.0/credentials",
+  "credentials": "aeoi://operators/linalg.matrix.inv/0.6.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

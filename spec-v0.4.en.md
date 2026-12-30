@@ -1073,7 +1073,7 @@ Plant G(s) = 4 / (s² + 1.2s + 4) with ωn = 2 rad/s, ζ = 0.3 and poles −0.6 
 | [10.19](profiles/10.19-linsolve.md) | [`linalg.system.solve`](examples/linalg.system.solve/) | Linear systems of equations |
 | [10.22](profiles/10.22-eig.md) | [`linalg.decomp.eig`](examples/linalg.decomp.eig/) | Eigenvalues and eigenvectors |
 | [10.23](profiles/10.23-svd.md) | [`linalg.decomp.svd`](examples/linalg.decomp.svd/) | Singular value decomposition |
-| [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | Matrix inverse (columnwise refinement, condition number and reliability flag when no significant digits remain) |
+| [10.35](profiles/10.35-inv.md) | [`linalg.matrix.inv`](examples/linalg.matrix.inv/) | Matrix inverse (columnwise refinement, condition number, reliability flag, optional accuracy target and exact verification) |
 | [10.36](profiles/10.36-det.md) | [`linalg.matrix.det`](examples/linalg.matrix.det/) | Determinant (overflow-safe log magnitude and sign, error estimate and distinguishability from zero) |
 | [10.37](profiles/10.37-rank.md) | [`linalg.subspace.rank`](examples/linalg.subspace.rank/) | Numerical rank (threshold and ambiguity) |
 | [10.38](profiles/10.38-basis.md) | [`linalg.subspace.basis`](examples/linalg.subspace.basis/) | Orthonormal bases for the range and null space (orth and null) |
