@@ -2,6 +2,8 @@
 
 ## 接手入口
 
+P7 已在运行前冻结 [504 题和判分方案](eval/reliability/p7-protocol.md)，被测实现 2ad99e6。尚未判分。
+
 **P0 至 P6 已完成，均未发布。** 本页下半部保留历次记录，旧的“下一步”、上限和版本号按当时背景理解。
 
 先读 [AGENTS.md](AGENTS.md) 和[算子工作流](.claude/skills/aeoi-operator-workflow/SKILL.md)，再检查 `git status --short` 和 `git log -5 --oneline`。多人可能同时更新 main。不要覆盖工作区未跟踪文件，不要把外部交接副本当作仓库现状。每个里程碑更新本文件和变更记录，提交、推送并检查 CI。打 tag 和正式发布仍需作者当次同意。
