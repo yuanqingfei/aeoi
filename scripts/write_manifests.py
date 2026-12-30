@@ -868,7 +868,7 @@ minv=man("linalg.matrix.inv","Matrix inverse","Inverse of a real square matrix (
  SQ_ERR+["E.NUMERICAL.SINGULAR"]+TAIL_ERR,["W.NUMERICAL.ILL_CONDITIONED","W.PERFORMANCE.SPARSE_DENSIFIED"],
  sparse={"/A":{"policy":"densify","max_dense_elements":1000000}},ver=V422,backend=BACK_NUM("matrix::inv"))
 minv_in=ins("linalg.matrix.inv",{"A":M,"target_relative_error":{"type":"number","minimum":0,
- "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact binary64 input verification up to order 16. An estimate alone cannot establish failure."},
+ "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact binary64 input verification up to order 24 with automatic recheck. An estimate alone cannot establish failure."},
  "refinement":{"enum":["auto","none"],"default":"auto","x-aeoi-provenance":"convention"}},["A"],
  {"x-aeoi-shape-constraints":["A: [n, n]，n ≥ 1"]},ver=V422)
 minv_out=outs("linalg.matrix.inv",{"X":dict(M,description="A⁻¹，[n, n]"),
@@ -2998,16 +2998,18 @@ for op,(m,i,o) in ALL_OPS.items():
     if op=="fit.poly.roots":
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional per-root relative error target including multiplicities. For degrees 1 through 16 and targets below 1, check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."}
+            "description":"Optional per-root relative error target including multiplicities. For degrees 1 through 24 with automatic recheck and targets below 1, check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."}
     if op in ("linalg.decomp.eig","linalg.decomp.svd"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions up to 16 and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."}
+            "description":"Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions up to 24 with automatic recheck and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."}
     if op in ("linalg.system.solve","linalg.system.lstsq"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
-            "description":"Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions up to 16. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."}
+            "description":"Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions up to 24 with automatic recheck. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."}
     if op in ("ode.ivp.solve","linalg.matrix.inv"): m["version"]=_bump_minor_reset(m["version"])
+    if op in ("linalg.system.solve","linalg.system.lstsq","linalg.decomp.eig","linalg.decomp.svd","fit.poly.roots","linalg.matrix.inv"):
+        m["version"]=_bump_minor_reset(m["version"])
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])

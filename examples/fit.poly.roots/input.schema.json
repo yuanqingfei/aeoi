@@ -17,7 +17,7 @@
     "target_relative_error": {
       "type": "number",
       "minimum": 0,
-      "description": "Optional per-root relative error target including multiplicities. For degrees 1 through 16 and targets below 1, check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."
+      "description": "Optional per-root relative error target including multiplicities. For degrees 1 through 24 with automatic recheck and targets below 1, check trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Preserve cluster warnings."
     }
   },
   "x-aeoi-shape-constraints": [

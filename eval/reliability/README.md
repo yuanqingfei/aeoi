@@ -1,5 +1,9 @@
 # 精度判断与模型采纳实验
 
+## 自动精确复核回归
+
+[复核报告](../../reports/accuracy-review-108.md)包含当前版本的离线回放命令。历史答卷中的版本和提示哈希依赖当时的实现，上一轮 108 题请使用 e4ad425。
+
 ## 核心协议 §4.6 的 108 道新题
 
 [实验报告](../../reports/accuracy-108.md) · [冻结方案](holdout-protocol.md) · [输入](holdout-108.jsonl) · [逐题答卷](../../reports/accuracy-108.jsonl)

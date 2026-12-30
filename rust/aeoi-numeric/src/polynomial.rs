@@ -242,8 +242,9 @@ impl Operator for Roots {
         });
         if let Some(target) = i.target {
             ctx.check()?;
-            let check = aeoi_core::kernels::spectral_check::assess_roots(&i.p, &roots, target);
-            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/roots", target, check);
+            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
+            let check = aeoi_core::kernels::spectral_check::review_roots(&i.p, &roots, target, &mut review);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/roots", target, check, &review);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })

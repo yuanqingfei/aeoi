@@ -172,8 +172,9 @@ impl Operator for Eig {
                 if symmetric { C64::new(v.as_f64().unwrap_or(f64::NAN), 0.) }
                 else { C64::new(v[0].as_f64().unwrap_or(f64::NAN), v[1].as_f64().unwrap_or(f64::NAN)) }
             }).collect();
-            let check = aeoi_core::kernels::spectral_check::assess_spectrum(&i.a, n, n, &values, false, target);
-            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/values", target, check);
+            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
+            let check = aeoi_core::kernels::spectral_check::review_spectrum(&i.a, n, n, &values, false, target, &mut review);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/values", target, check, &review);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })

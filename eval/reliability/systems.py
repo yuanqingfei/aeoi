@@ -15,7 +15,7 @@ def cases():
     for n in (9, 13):
         a = [[1/(i+j+1) for j in range(n)] for i in range(n)]
         yield "solve", f"H{n}", a, [1]+[0]*(n-1), {}, [r[0] for r in exact_inverse(a)]
-    yield "solve", "large", [[1]]*17, list(range(17)), {}, "dimension_limit"
+    yield "solve", "large", [[1]]*17, list(range(17)), {}, [F(8)]
     # x+y=2, y+z=2, x-y+z=0 (orthogonality to the null space).
     yield "lstsq", "wide", [[1,1,0],[0,1,1]], [2,2], {}, [F(2,3),F(4,3),F(2,3)]
     # At this target even the closest binary64 to 1/3 misses.

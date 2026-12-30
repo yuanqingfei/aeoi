@@ -633,10 +633,11 @@ impl Operator for Lstsq {
         );
         if let Some(target) = i.target {
             ctx.check()?;
+            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
             let check = if rd.ambiguous { Err("rank_ambiguous") } else {
-                aeoi_core::kernels::dense::assess_system(&i.a, &i.b, &x, (m, n, k), Some(r), target)
+                aeoi_core::kernels::dense::review_system(&i.a, &i.b, &x, (m, n, k), Some(r), target, &mut review)
             };
-            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/X", target, check);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/X", target, check, &review);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })

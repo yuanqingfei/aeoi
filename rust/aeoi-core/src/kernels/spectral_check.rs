@@ -1,5 +1,6 @@
 //! Exact spectral and polynomial root certificates for stored binary64 inputs.
 //! No second floating-point eigensolver. The Gram matrix is formed in integers.
+use crate::kernels::AccuracyReview;
 use crate::lti::C64;
 use num_bigint::BigInt as Z;
 use num_rational::BigRational as Q;
@@ -99,26 +100,80 @@ fn real_spectrum(p: &[Z], values: &[Q], t: &Q, squared: bool) -> Check {
     Ok(true)
 }
 
+// Both endpoints have the same implicit factor 2^-128 in tight mode.
+// Integer square roots give outward bounds even for subnormal inputs.
+fn modulus(a: &Z, b: &Z, tight: bool) -> (Z, Z) {
+    if !tight {
+        return (a.abs().max(b.abs()), a.abs() + b.abs());
+    }
+    let n = (a * a + b * b) << 256usize;
+    let lo = n.sqrt();
+    let hi = if &lo * &lo == n { lo.clone() } else { &lo + 1 };
+    (lo, hi)
+}
+
 // Rouché: strict dominance of term k certifies k roots in the open disk.
 // Use rational lower/upper bounds for the complex moduli.
-fn dominates(c: &[(Z, Z)], radius: &Q, k: usize) -> bool {
+fn dominates(c: &[(Z, Z)], radius: &Q, k: usize, tight: bool) -> bool {
     let mut lhs = Z::zero();
     let mut rhs = Z::zero();
     let mut power = Z::one();
     for (j, (a, b)) in c.iter().enumerate() {
         lhs *= radius.denom();
         rhs *= radius.denom();
+        let (lo, hi) = modulus(a, b, tight);
         if j == k {
-            lhs += a.abs().max(b.abs()) * &power;
+            lhs += lo * &power;
         } else {
-            rhs += (a.abs() + b.abs()) * &power;
+            rhs += hi * &power;
         }
         power *= radius.numer();
     }
     lhs > rhs
 }
 
-fn complex_spectrum(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
+// Test L + K sqrt(d) <= 0 without rounding, squaring only after
+// separating signs. Each permutation consumes both roots exactly once.
+fn quadratic(p: &[Z], values: &[(Q, Q)], t: &Q) -> bool {
+    let h = Q::new(-&p[1], &p[0] * 2);
+    let delta = &h * &h - Q::new(p[2].clone(), p[0].clone());
+    let d = delta.abs();
+    let t2 = t * t;
+    let fits = |i: usize, plus: bool| {
+        let (x, y) = &values[i];
+        let dx = x - &h;
+        let l = &dx * &dx + y * y + &d - &t2 * (&h * &h + &d);
+        let axis = if delta.is_negative() {
+            y.clone()
+        } else {
+            dx + &t2 * &h
+        };
+        let k = axis * Z::from(if plus { -2 } else { 2 });
+        if k.is_zero() || d.is_zero() {
+            !l.is_positive()
+        } else if k.is_positive() {
+            !l.is_positive() && &l * &l >= &k * &k * &d
+        } else {
+            !l.is_positive() || &l * &l <= &k * &k * &d
+        }
+    };
+    (fits(0, true) && fits(1, false)) || (fits(1, true) && fits(0, false))
+}
+
+fn complex_spectrum(review: &mut AccuracyReview, p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
+    match disk_test(p, values, t, false) {
+        Err("unresolved_disks") if review.escalate("unresolved_disks") => {
+            if values.len() == 2 {
+                Ok(quadratic(p, values, t))
+            } else {
+                disk_test(p, values, t, true)
+            }
+        }
+        result => result,
+    }
+}
+
+fn disk_test(p: &[Z], values: &[(Q, Q)], t: &Q, tight: bool) -> Check {
     let mut disks: Vec<(&Q, &Q, Q)> = Vec::new();
     let mut unresolved = false;
     for (i, (x, y)) in values.iter().enumerate() {
@@ -127,12 +182,9 @@ fn complex_spectrum(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
         }
         let multiplicity = values.iter().filter(|v| *v == &values[i]).count();
         let q = x.denom().max(y.denom()); // powers of two
-        let c = shift(
-            p,
-            &(x.numer() * (q / x.denom())),
-            &(y.numer() * (q / y.denom())),
-            q,
-        );
+        let re = x.numer() * (q / x.denom());
+        let im = y.numer() * (q / y.denom());
+        let c = shift(p, &re, &im, q);
         let exact = c
             .iter()
             .take_while(|(a, b)| a.is_zero() && b.is_zero())
@@ -144,12 +196,14 @@ fn complex_spectrum(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
             }
             // Every matching root must be in the outer disk. Every root
             // in the inner disk satisfies the requested relative target.
-            let outer = (x.abs() + y.abs()) * t / (Q::one() - t);
-            if dominates(&c, &(&outer * q), 0) {
+            let (lo, hi) = modulus(&re, &im, tight);
+            let scale = if tight { q << 128usize } else { q.clone() };
+            let outer = Q::new(hi, scale.clone()) * t / (Q::one() - t);
+            if dominates(&c, &(&outer * q), 0, tight) {
                 return Ok(false);
             }
-            radius = x.abs().max(y.abs()) * t / (Q::one() + t);
-            if !dominates(&c, &(&radius * q), multiplicity) {
+            radius = Q::new(lo, scale) * t / (Q::one() + t);
+            if !dominates(&c, &(&radius * q), multiplicity, tight) {
                 unresolved = true;
             }
         }
@@ -173,15 +227,17 @@ fn complex_spectrum(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
 /// Coefficients in descending order after stripping leading zeros. Scaling
 /// all dyadic coefficients by a common denominator preserves the exact roots.
 pub fn assess_roots(p: &[f64], roots: &[C64], target: f64) -> Check {
+    review_roots(p, roots, target, &mut AccuracyReview::default())
+}
+
+pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut AccuracyReview) -> Check {
     if p.len() != roots.len() + 1 || p[0] == 0. || target < 0. {
         return Err("invalid_input");
     }
     if roots.is_empty() {
         return Err("no_roots");
     }
-    if roots.len() > 16 {
-        return Err("degree_limit");
-    }
+    review.check_size(roots.len(), "degree_limit")?;
     if target >= 1. {
         return Err("target_outside_certificate");
     }
@@ -218,7 +274,7 @@ pub fn assess_roots(p: &[f64], roots: &[C64], target: f64) -> Check {
         let radius = t * root;
         return Ok(&dx * &dx + dy * dy <= &radius * &radius);
     }
-    complex_spectrum(&integers, &values, &t)
+    complex_spectrum(review, &integers, &values, &t)
 }
 
 /// Values only. An error means that the available certificate is inconclusive.
@@ -230,9 +286,19 @@ pub fn assess_spectrum(
     svd: bool,
     target: f64,
 ) -> Check {
-    if m.max(n) > 16 {
-        return Err("dimension_limit");
-    }
+    review_spectrum(a, m, n, values, svd, target, &mut AccuracyReview::default())
+}
+
+pub fn review_spectrum(
+    a: &[f64],
+    m: usize,
+    n: usize,
+    values: &[C64],
+    svd: bool,
+    target: f64,
+    review: &mut AccuracyReview,
+) -> Check {
+    review.check_size(m.max(n), "dimension_limit")?;
     let d = m.min(n);
     if d == 0 || a.len() != m * n || values.len() != d || (!svd && m != n) || target < 0. {
         return Err("invalid_input");
@@ -278,7 +344,7 @@ pub fn assess_spectrum(
         real.sort();
         real_spectrum(&p, &real, &t, svd)
     } else {
-        complex_spectrum(&p, &vals, &t)
+        complex_spectrum(review, &p, &vals, &t)
     }
 }
 
@@ -366,5 +432,37 @@ mod tests {
             ),
             Err("unresolved_disks")
         );
+    }
+
+    #[test]
+    fn exact_quadratic_checks_both_assignments_and_equality() {
+        let pair = |x: i32, y: i32| (Q::from_integer(x.into()), Q::from_integer(y.into()));
+        let t = Q::new(1.into(), 2.into());
+        let real = [1.into(), (-6).into(), 8.into()];
+        assert!(quadratic(&real, &[pair(1, 0), pair(6, 0)], &t));
+        assert!(!quadratic(&real, &[pair(1, 0), pair(1, 0)], &t));
+        let complex = [1.into(), 0.into(), 4.into()];
+        assert!(quadratic(&complex, &[pair(0, 3), pair(0, -1)], &t));
+        assert!(!quadratic(&complex, &[pair(0, 3), pair(0, 1)], &t));
+    }
+
+    #[test]
+    fn retry_budget_and_unresolved_clusters() {
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(review.check_size(25, "degree_limit"), Err("degree_limit"));
+        assert_eq!(review.trigger(), None);
+        assert_eq!(review.check_size(24, "degree_limit"), Ok(()));
+        assert!(!review.escalate("unresolved_disks"));
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(
+            review_roots(
+                &[1., -3., 3., -1.],
+                &real(&[1., 1., 1.00001]),
+                0.1,
+                &mut review
+            ),
+            Err("unresolved_disks")
+        );
+        assert_eq!(review.trigger(), Some("unresolved_disks"));
     }
 }

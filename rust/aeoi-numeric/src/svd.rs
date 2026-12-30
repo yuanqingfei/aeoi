@@ -124,8 +124,9 @@ impl Operator for Svd {
         if let Some(target) = i.target {
             ctx.check()?;
             let values: Vec<_> = s.iter().map(|&v| aeoi_core::lti::C64::new(v, 0.)).collect();
-            let check = aeoi_core::kernels::spectral_check::assess_spectrum(&i.a, m, n, &values, true, target);
-            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/s", target, check);
+            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
+            let check = aeoi_core::kernels::spectral_check::review_spectrum(&i.a, m, n, &values, true, target, &mut review);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/s", target, check, &review);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings: Vec::new() })

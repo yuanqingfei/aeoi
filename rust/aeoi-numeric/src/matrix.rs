@@ -49,7 +49,16 @@ pub(crate) fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize
     Ok((n, a))
 }
 
-pub(crate) fn assessment(field: &str, target: f64, check: Result<(bool, f64), &'static str>) -> Value {
+fn record_review(out: &mut Value, review: &aeoi_core::kernels::AccuracyReview) {
+    if let Some(reason) = review.trigger() {
+        out["recheck"] = json!({
+            "initial_verdict":"inconclusive", "reason":reason,
+            "method": if reason == "unresolved_disks" { "refined_polynomial" } else { "extended_exact" }
+        });
+    }
+}
+
+pub(crate) fn assessment(field: &str, target: f64, check: Result<(bool, f64), &'static str>, review: &aeoi_core::kernels::AccuracyReview) -> Value {
     let mut assessment = json!({"target_relative_error":target, "norm":"matrix_1",
         "field":field, "input_basis":"binary64",
         "verdict":"inconclusive", "recommended_action":"independent_verification"});
@@ -62,10 +71,11 @@ pub(crate) fn assessment(field: &str, target: f64, check: Result<(bool, f64), &'
         }
         Err(reason) => assessment["reason"] = json!(reason),
     }
+    record_review(&mut assessment, review);
     assessment
 }
 
-pub(crate) fn spectral_assessment(field: &str, target: f64, check: Result<bool, &'static str>) -> Value {
+pub(crate) fn spectral_assessment(field: &str, target: f64, check: Result<bool, &'static str>, review: &aeoi_core::kernels::AccuracyReview) -> Value {
     let mut out = json!({"target_relative_error":target, "field":field, "input_basis":"binary64",
         "metric":"per_value_relative_with_multiplicity", "scope":"values_only",
         "verdict":"inconclusive", "recommended_action":"independent_verification"});
@@ -77,6 +87,7 @@ pub(crate) fn spectral_assessment(field: &str, target: f64, check: Result<bool, 
         }
         Err(reason) => out["reason"] = json!(reason),
     }
+    record_review(&mut out, review);
     out
 }
 
@@ -140,7 +151,8 @@ impl Operator for Inv {
         });
         if let Some(target) = i.target {
             ctx.check()?;
-            let mut assessment = assessment("/X", target, assess_inverse(&i.a, &x_all, n, target));
+            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
+            let mut assessment = assessment("/X", target, review_inverse(&i.a, &x_all, n, target, &mut review), &review);
             assessment["estimate_kind"] = json!("first_order");
             ctx.check()?;
             trust["error_estimate"]["accuracy_assessment"] = assessment;
@@ -304,7 +316,7 @@ mod tests {
     #[test]
     fn inverse_target_preserves_guards() {
         let op = Inv::new();
-        for (n, verdict) in [(9, "satisfied"), (13, "violated"), (17, "inconclusive")] {
+        for (n, verdict) in [(9, "satisfied"), (13, "violated"), (17, "violated"), (25, "inconclusive")] {
             let h: Vec<f64> = (0..n*n).map(|t| 1.0 / ((t/n+t%n+1) as f64)).collect();
             let mut req = json!({"A": mat(n, &h)});
             let base = op.call(&req, &HostCtx::default());

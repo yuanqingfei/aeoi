@@ -38,13 +38,13 @@ AEOI 是面向 AI Agent 的工程计算接口规范（当前草案 v0.8.0，已�
 
 [核心协议 §4.6](spec-v0.4.md#sec-4-6) 定义可选的三态精度判断。通过 §8.6 协商 `target_relative_error` 和 `accuracy_assessment`，再查具体算子的输入 schema。读取 `trust.error_estimate.accuracy_assessment` 的字段范围、结论、证据和建议动作。达标时还要检查其余守卫，超标时拒绝该用途，证据不足时请求独立复核。
 
-[roots 求根示例](examples/fit.poly.roots/request.accuracy.json)展示可选的 `target_relative_error`。对 1 至 16 次多项式，目标小于 1 时可按重数逐根复核。读取 [返回示例](examples/fit.poly.roots/response.accuracy.json) 的 `trust.error_estimate.accuracy_assessment.verdict`，并保留根簇警告和包含半径。详见 [RT-9](profiles/10.34-roots.md)。
+[roots 求根示例](examples/fit.poly.roots/request.accuracy.json)展示可选的 `target_relative_error`。对 1 至 24 次多项式，目标小于 1 时可按重数逐根复核。读取 [返回示例](examples/fit.poly.roots/response.accuracy.json) 的 `trust.error_estimate.accuracy_assessment.verdict`，并保留根簇警告和包含半径。详见 [RT-9](profiles/10.34-roots.md)。
 
-[eig](examples/linalg.decomp.eig/request.accuracy.json) 和 [svd](examples/linalg.decomp.svd/request.accuracy.json) 也支持 `target_relative_error`。按重数匹配每个谱值，判断范围仅限 `/values` 和 `/s`。向量、重构和秩仍需单独检查。任一维度超过 16、目标不小于 1 或不能确认匹配时，返回 `inconclusive`。见 [EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md) 和 [配对实验](eval/reliability/README.md)。
+[eig](examples/linalg.decomp.eig/request.accuracy.json) 和 [svd](examples/linalg.decomp.svd/request.accuracy.json) 也支持 `target_relative_error`。按重数匹配每个谱值，判断范围仅限 `/values` 和 `/s`。向量、重构和秩仍需单独检查。任一维度超过 24、目标不小于 1 或不能确认匹配时，返回 `inconclusive`。见 [EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md) 和 [配对实验](eval/reliability/README.md)。
 
-解线性方程和最小二乘问题也可给出 `target_relative_error`。查看 [solve 示例](examples/linalg.system.solve/request.accuracy.json) 和 [lstsq 示例](examples/linalg.system.lstsq/request.accuracy.json)。解的精度目标与截断秩阈值 `tol` 分开设置。行数、列数、右端数均不超过 16 时可精确复核，秩不明确或截断改变秩时需另行验证。详见 [LS-8](profiles/10.19-linsolve.md) 和 [LM-7](profiles/10.58-lstsq.md)。
+解线性方程和最小二乘问题也可给出 `target_relative_error`。查看 [solve 示例](examples/linalg.system.solve/request.accuracy.json) 和 [lstsq 示例](examples/linalg.system.lstsq/request.accuracy.json)。解的精度目标与截断秩阈值 `tol` 分开设置。行数、列数、右端数均不超过 24 时可精确复核，秩不明确或截断改变秩时需另行验证。详见 [LS-8](profiles/10.19-linsolve.md) 和 [LM-7](profiles/10.58-lstsq.md)。
 
-求逆时可指定 `target_relative_error`，例如 [请求](examples/linalg.matrix.inv/request.accuracy.json) 和 [返回](examples/linalg.matrix.inv/response.accuracy.json)。检查 `trust.error_estimate.accuracy_assessment.verdict`。至多 16 阶时对存储值做精确有理数复核，`satisfied` 表示达到目标，`violated` 表示超标，`inconclusive` 表示需另行验证。保留原有警告和不可依赖标记。详见 [IV-7](profiles/10.35-inv.md)。
+求逆时可指定 `target_relative_error`，例如 [请求](examples/linalg.matrix.inv/request.accuracy.json) 和 [返回](examples/linalg.matrix.inv/response.accuracy.json)。检查 `trust.error_estimate.accuracy_assessment.verdict`。至多 24 阶时对存储值做精确有理数复核，`satisfied` 表示达到目标，`violated` 表示超标，`inconclusive` 表示需另行验证。保留原有警告和不可依赖标记。详见 [IV-7](profiles/10.35-inv.md)。
 
 v0.5.0 于 2026-12-16 发布，覆盖下表的 111 项。发布后新增连续剂量反应算子 `stats.doseresponse.bmd`，随后分批实现推迟的工程计算目标。
 

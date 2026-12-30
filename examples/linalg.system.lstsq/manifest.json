@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "linalg.system.lstsq",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Minimum-norm least squares",
   "description": "Minimum-norm least-squares solution (= MATLAB lsqminnorm): X minimizes ‖A·X − B‖_F and, among all least-squares solutions, has the smallest ‖X‖_F. A is [m, n] (overdetermined, underdetermined, or rank-deficient are all allowed), and B is [m] or [m, k]. The algorithm is the same one-sided Jacobi SVD and the same rank test (X-4c) as linalg.matrix.pinv and linalg.subspace.rank: X = V_r·Σ_r⁻¹·U_rᵀ·B, with default threshold max(m, n)·eps(σ_max), which the caller may also supply; when a singular value lies near the threshold, W.NUMERICAL.RANK_AMBIGUOUS is issued, and X and rank are not reliable.",
   "category": "analysis",
@@ -88,7 +88,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/linalg.system.lstsq/0.6.0/credentials",
+  "credentials": "aeoi://operators/linalg.system.lstsq/0.7.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

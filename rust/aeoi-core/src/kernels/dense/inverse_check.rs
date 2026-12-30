@@ -1,4 +1,5 @@
 //! Exact certificates for binary64 inverses and solutions. Never replace production solvers.
+use crate::kernels::AccuracyReview;
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, ToPrimitive, Zero};
@@ -10,9 +11,17 @@ pub fn assess_inverse(
     n: usize,
     target: f64,
 ) -> Result<(bool, f64), &'static str> {
-    if n > 16 {
-        return Err("dimension_limit");
-    }
+    review_inverse(a, x, n, target, &mut AccuracyReview::default())
+}
+
+pub fn review_inverse(
+    a: &[f64],
+    x: &[f64],
+    n: usize,
+    target: f64,
+    review: &mut AccuracyReview,
+) -> Result<(bool, f64), &'static str> {
+    review.check_size(n, "dimension_limit")?;
     if n == 0 || a.len() != n * n || x.len() != n * n || target < 0.0 {
         return Err("invalid_input");
     }
@@ -81,10 +90,20 @@ pub fn assess_system(
     rank: Option<usize>,
     target: f64,
 ) -> Result<(bool, f64), &'static str> {
+    review_system(a, b, x, shape, rank, target, &mut AccuracyReview::default())
+}
+
+pub fn review_system(
+    a: &[f64],
+    b: &[f64],
+    x: &[f64],
+    shape: (usize, usize, usize),
+    rank: Option<usize>,
+    target: f64,
+    review: &mut AccuracyReview,
+) -> Result<(bool, f64), &'static str> {
     let (m, n, k) = shape;
-    if m.max(n).max(k) > 16 {
-        return Err("dimension_limit");
-    }
+    review.check_size(m.max(n).max(k), "dimension_limit")?;
     if m.min(n).min(k) == 0
         || a.len() != m * n
         || b.len() != m * k

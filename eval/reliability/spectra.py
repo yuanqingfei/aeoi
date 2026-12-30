@@ -12,10 +12,10 @@ from systems import run_experiment
 def cases():
     yield "eig", "complex", [[0,-2],[1,0]], 1e-8, {}, "satisfied"
     yield "eig", "symmetric", [[1,1],[1,-1]], 1e-18, {"vectors":False}, "violated"
-    yield "eig", "cluster", [[1,1],[1e-24,1]], 1e-8, {}, "unresolved_disks"
+    yield "eig", "cluster", [[1,1],[1e-24,1]], 1e-8, {}, "satisfied"
     yield "svd", "repeated", [[3,4,0],[-4,3,0]], 1e-8, {"mode":"full"}, "satisfied"
     yield "svd", "irrational", [[1],[1]], 1e-18, {"mode":"values"}, "violated"
-    yield "svd", "large", [[1]]*17, 1e-8, {}, "dimension_limit"
+    yield "svd", "large", [[1]]*17, 1e-8, {}, "satisfied"
 
 
 def message(op, name, a, opts):

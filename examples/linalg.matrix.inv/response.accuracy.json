@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.matrix.inv",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -50,11 +50,11 @@
         "norm": "matrix_1",
         "field": "/X",
         "input_basis": "binary64",
-        "estimate_kind": "first_order",
         "verdict": "satisfied",
         "recommended_action": "check_other_guards",
         "verification": "exact_rational",
-        "relative_error_rounded": 6.055761952500853e-17
+        "relative_error_rounded": 6.055761952500853e-17,
+        "estimate_kind": "first_order"
       }
     },
     "checks": {
@@ -75,7 +75,7 @@
     "method": {
       "id": "aeoi:inv:lu-refine",
       "routine": "matrix::inv",
-      "provenance": "aeoi://operators/linalg.matrix.inv/0.6.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.matrix.inv/0.7.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -131,11 +131,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:1f783b369cd042feb384564886156996812f7f35f792c9b37ddc0651a83e3f2b",
-      "result": "sha256:c34db985d357ac620829d053a01c4f3f4d0135c45bba69a4c91fc873346e57c4",
+      "request": "sha256:0d1f53b7dd26989a4dbce1623bc69262b85a10bfbc201e6b7b1d0e86087f7053",
+      "result": "sha256:7958da228729d8ee76b699bc963c1824e66c15bcd69da0abf3b3f470eaf9edbb",
       "output_hash": "sha256:26d0b86ab3ebe096008a98b3b4e0d30e3bfc764a2391a628b80668d4694d3895",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.matrix.inv@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.matrix.inv@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
@@ -168,6 +168,6 @@
     "seed": null
   },
   "timing": {
-    "wall_ms": 50.562194
+    "wall_ms": 34.866973
   }
 }

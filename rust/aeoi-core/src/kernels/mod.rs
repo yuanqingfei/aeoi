@@ -39,3 +39,37 @@ pub mod linreg;
 pub mod dist;
 pub mod quasi;
 pub mod delaunay;
+
+/// One bounded escalation per assessment. The default keeps the original
+/// single-pass API available to callers with the smaller work budget.
+#[derive(Default)]
+pub struct AccuracyReview {
+    enabled: bool,
+    trigger: Option<&'static str>,
+}
+
+impl AccuracyReview {
+    pub fn automatic() -> Self {
+        Self { enabled: true, trigger: None }
+    }
+
+    pub fn trigger(&self) -> Option<&'static str> {
+        self.trigger
+    }
+
+    fn escalate(&mut self, reason: &'static str) -> bool {
+        if !self.enabled || self.trigger.is_some() {
+            return false;
+        }
+        self.trigger = Some(reason);
+        true
+    }
+
+    fn check_size(&mut self, size: usize, reason: &'static str) -> Result<(), &'static str> {
+        if size <= 16 || (size <= 24 && self.escalate(reason)) {
+            Ok(())
+        } else {
+            Err(reason)
+        }
+    }
+}

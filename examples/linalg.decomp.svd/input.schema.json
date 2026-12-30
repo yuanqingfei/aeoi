@@ -27,7 +27,7 @@
     "target_relative_error": {
       "type": "number",
       "minimum": 0,
-      "description": "Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions up to 16 and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."
+      "description": "Optional relative tolerance for every spectral value, with multiplicities. Exact certificates for dimensions up to 24 with automatic recheck and targets below 1. Read trust.error_estimate.accuracy_assessment.verdict. Does not certify vectors, subspaces or rank."
     }
   },
   "x-aeoi-shape-constraints": [

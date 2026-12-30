@@ -206,8 +206,9 @@ impl Operator for LinSolve {
         });
         if let Some(target) = i.target {
             ctx.check()?;
-            let check = assess_system(&i.a, &i.b, &x_all, (m, n, k), None, target);
-            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/x", target, check);
+            let mut review = aeoi_core::kernels::AccuracyReview::automatic();
+            let check = review_system(&i.a, &i.b, &x_all, (m, n, k), None, target, &mut review);
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/x", target, check, &review);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })
