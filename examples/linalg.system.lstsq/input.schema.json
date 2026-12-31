@@ -28,7 +28,7 @@
     "target_relative_error": {
       "type": "number",
       "minimum": 0,
-      "description": "Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions through 24 with adaptive review above 24. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff."
+      "description": "Optional relative matrix 1-norm accuracy target for the solution. Exact verification for dimensions through 24 with adaptive review above 24. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Does not set the rank cutoff. Compare X with the original untruncated minimum-norm solution even when tol drops directions. The cutoff and truncated postconditions are checked separately."
     }
   },
   "x-aeoi-shape-constraints": [

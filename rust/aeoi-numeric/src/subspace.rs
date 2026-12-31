@@ -467,7 +467,22 @@ mod tests {
         let cut = call(&args);
         assert_eq!(cut["result"]["rank"], 1);
         assert_eq!(cut["trust"]["error_estimate"]["rank_assessment"]["exact_rank"], 2);
-        assert_eq!(cut["trust"]["error_estimate"]["accuracy_assessment"]["reason"], "rank_mismatch");
+        let evidence = &cut["trust"]["error_estimate"];
+        assert_eq!(evidence["accuracy_assessment"]["verdict"], "satisfied");
+        assert_eq!(evidence["accuracy_assessment"]["reference_problem"], "original_minimum_norm");
+        assert_eq!(evidence["rank_assessment"]["cutoff_review"]["rank_above_tol"], 1);
+        assert_eq!(evidence["rank_assessment"]["cutoff_review"]["verdict"], "consistent");
+        args["B"] = mat(2,1,&[1.,1.]);
+        let lost = call(&args);
+        assert_eq!(lost["trust"]["error_estimate"]["accuracy_assessment"]["verdict"], "violated");
+        assert_eq!(lost["trust"]["error_estimate"]["rank_assessment"]["cutoff_review"]["verdict"], "consistent");
+        assert_eq!(lost["trust"]["checks"]["residual_small"], true);
+        assert_eq!(lost["trust"]["checks"]["min_norm"], true);
+        args.as_object_mut().unwrap().remove("target_relative_error");
+        let plain = call(&args);
+        assert_eq!(lost["result"], plain["result"]);
+        assert_eq!(lost["warnings"], plain["warnings"]);
+        assert!(plain["trust"]["error_estimate"]["rank_assessment"].get("cutoff_review").is_none());
     }
 
     #[test]
@@ -653,9 +668,11 @@ impl Operator for Lstsq {
         let mut review = aeoi_core::kernels::AccuracyReview::automatic();
         if let Some(target) = i.target {
             ctx.check()?;
-            let check = aeoi_core::kernels::dense::review_system(
-                &i.a, &i.b, &x, (m, n, k), Some(r), target, &mut review);
-            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::assessment("/X", target, check, &review);
+            let check = aeoi_core::kernels::dense::review_original_lstsq(
+                &i.a, &i.b, &x, (m, n, k), target, &mut review);
+            let mut assessment = crate::matrix::assessment("/X", target, check, &review);
+            assessment["reference_problem"] = json!("original_minimum_norm");
+            trust["error_estimate"]["accuracy_assessment"] = assessment;
             ctx.check()?;
         }
         if rd.ambiguous || r < m.min(n) || review.system_rank().is_some_and(|rank| rank != r) {
@@ -663,8 +680,33 @@ impl Operator for Lstsq {
             let trigger = if rd.ambiguous { "rank_ambiguous" } else if r < m.min(n) {
                 "svd_truncation"
             } else { "rank_mismatch" };
-            trust["error_estimate"]["rank_assessment"] = crate::linsolve::rank_assessment(
+            let mut evidence = crate::linsolve::rank_assessment(
                 &i.a, m, n, review.system_rank(), Some(r), trigger);
+            if i.target.is_some() {
+                let mut budget = aeoi_core::kernels::AccuracyReview::automatic();
+                let cutoff = aeoi_core::kernels::spectral_check::cutoff_rank(
+                    &i.a, m, n, rd.tol, &mut budget);
+                let mut detail = json!({
+                    "tol": result["tol"], "tol_source": result["tol_source"],
+                    "comparison": "strictly_greater",
+                    "review_budget": crate::matrix::budget_json(&budget),
+                    "residual_small": eta <= eta_thr, "min_norm": nrm_null <= min_thr
+                });
+                match cutoff {
+                    Ok((above, equal)) => {
+                        detail["verification"] = json!("exact_gram_count");
+                        detail["rank_above_tol"] = json!(above);
+                        detail["at_tol"] = json!(equal);
+                        detail["verdict"] = json!(if r == above { "consistent" } else { "inconsistent" });
+                    }
+                    Err(reason) => {
+                        detail["verdict"] = json!("inconclusive");
+                        detail["reason"] = json!(reason);
+                    }
+                }
+                evidence["cutoff_review"] = detail;
+            }
+            trust["error_estimate"]["rank_assessment"] = evidence;
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })

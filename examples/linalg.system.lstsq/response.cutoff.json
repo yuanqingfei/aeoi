@@ -1,0 +1,239 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok_with_warnings",
+  "dry_run": false,
+  "operator": {
+    "id": "linalg.system.lstsq",
+    "version": "0.10.0",
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+  },
+  "request_id": null,
+  "result": {
+    "X": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        1.0,
+        0.0
+      ]
+    },
+    "residual_norms": {
+      "dtype": "f64",
+      "shape": [
+        1
+      ],
+      "data": [
+        1.0
+      ]
+    },
+    "rank": 1,
+    "tol": 0.125,
+    "tol_source": "supplied",
+    "cond_r": 1.0
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": {
+      "svd_reconstruction": 0.0,
+      "svd_orthonormality": 0.0,
+      "threshold": 2.220446049250313e-14,
+      "definition": "‖A − U·diag(s)·Vᵀ‖_F/‖A‖_F 与 max(‖UᵀU − I‖, ‖VᵀV − I‖)，同 linalg.decomp.svd SV-5",
+      "normal_equations": 0.0,
+      "normal_equations_threshold": 1e-08,
+      "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
+      "null_component": 0.0,
+      "min_norm_threshold": 2.220446049250313e-14
+    },
+    "error_estimate": {
+      "singular_value_abs": 0.0,
+      "basis": "|Δσ_k| ≲ ‖A‖_F·重构残差 + 2σ_max·正交性误差（Weyl；小奇异值只有绝对精度）",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-08,
+        "norm": "matrix_1",
+        "field": "/X",
+        "input_basis": "binary64",
+        "verdict": "violated",
+        "recommended_action": "reject",
+        "verification": "exact_rational",
+        "relative_error_rounded": 0.8888888888888888,
+        "reference_problem": "original_minimum_norm"
+      },
+      "rank_assessment": {
+        "input_basis": "binary64",
+        "max_rank": 2,
+        "numerical_rank": 1,
+        "trigger": "rank_ambiguous",
+        "exact_rank": 2,
+        "verification": "exact_rational",
+        "verdict": "full_rank",
+        "cutoff_review": {
+          "tol": 0.125,
+          "tol_source": "supplied",
+          "comparison": "strictly_greater",
+          "review_budget": {
+            "estimated_work": 24,
+            "bit_span": 4,
+            "work_limit": 1500000,
+            "size_limit": 128
+          },
+          "residual_small": true,
+          "min_norm": true,
+          "verification": "exact_gram_count",
+          "rank_above_tol": 1,
+          "at_tol": 1,
+          "verdict": "consistent"
+        }
+      }
+    },
+    "checks": {
+      "svd_reconstructs": true,
+      "rank_well_separated": false,
+      "residual_small": true,
+      "min_norm": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:lstsq:jacobi-svd-minnorm",
+      "routine": "subspace::lstsq",
+      "provenance": "aeoi://operators/linalg.system.lstsq/0.10.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "shape",
+        "statement": "the number of rows of B equals the number of rows of A",
+        "enforced_by": "error:E.VALIDATION.SHAPE"
+      },
+      {
+        "id": "rank_threshold",
+        "statement": "the rank depends on the threshold tol; the default threshold separates only rounding noise, and the noise level of the data itself must be given by the caller",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "separated",
+        "statement": "no singular value lies near the threshold",
+        "enforced_by": "warning:W.NUMERICAL.RANK_AMBIGUOUS"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "a_posteriori_heuristic",
+      "bound": {
+        "singular_value_abs": 0.0
+      },
+      "basis": "|Δσ_k| ≲ ‖A‖_F·重构残差 + 2σ_max·正交性误差（Weyl；小奇异值只有绝对精度）"
+    },
+    "evidence": {
+      "claim": "unverified",
+      "postconditions": {
+        "svd_reconstructs": true,
+        "rank_well_separated": false,
+        "residual_small": true,
+        "min_norm": true
+      },
+      "failed": [
+        "rank_well_separated"
+      ],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null,
+      "coverage": {
+        "svd_reconstructs": "full",
+        "rank_well_separated": "full",
+        "residual_small": "full",
+        "min_norm": "full"
+      },
+      "unreliable": [
+        "/X",
+        "/rank",
+        "/cond_r",
+        "/residual_norms"
+      ]
+    },
+    "fingerprint": {
+      "request": "sha256:fbd68e1c0917d6886d1115d0ce3c37871e63ba3b97f663cad6fe9b3bbb359403",
+      "result": "sha256:b350042242cc2b2934787c6d510e16b941c43b849fcb8f1e3e5022a0d7bbc445",
+      "output_hash": "sha256:f01e668ae1801ab069938467a4c010f832465ac2a58f7ad580d3787117061e01",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.10.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.RANK_AMBIGUOUS",
+      "message": "有奇异值落在阈值 tol = 1.250e-1 附近 (tol/10, 100·tol]：数值秩 1 取决于舍入与阈值的选择，rank 与最小范数最小二乘解 X 不可依赖。数据本身有噪声时，应按噪声水平给出 tol。",
+      "path": "/A",
+      "details": {
+        "tol": 0.125,
+        "rank": 1,
+        "smallest_kept": 1.0,
+        "largest_dropped": 0.125
+      }
+    },
+    {
+      "code": "W.EVIDENCE.POSTCONDITION_FAILED",
+      "message": "Postconditions failed or were not reported: rank_well_separated; the result must not be treated as verified; result fields that are not reliable: /X, /rank, /cond_r, /residual_norms",
+      "details": {
+        "failed": [
+          "rank_well_separated"
+        ],
+        "postconditions": {
+          "svd_reconstructs": true,
+          "rank_well_separated": false,
+          "residual_small": true,
+          "min_norm": true
+        },
+        "unreliable": [
+          "/X",
+          "/rank",
+          "/cond_r",
+          "/residual_norms"
+        ]
+      }
+    }
+  ],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:0f8b38fb541fccc17bc3341dd4bf0f801d96e2ca1c2c8a9540d2a68bfc4a2a48",
+    "output_hash": "sha256:f01e668ae1801ab069938467a4c010f832465ac2a58f7ad580d3787117061e01",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 34.564455
+  }
+}

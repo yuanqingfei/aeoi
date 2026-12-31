@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.system.lstsq",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -43,7 +43,7 @@
       "threshold": 3.3306690738754696e-14,
       "definition": "‖A − U·diag(s)·Vᵀ‖_F/‖A‖_F 与 max(‖UᵀU − I‖, ‖VᵀV − I‖)，同 linalg.decomp.svd SV-5",
       "normal_equations": 0.0,
-      "normal_equations_threshold": 1e-8,
+      "normal_equations_threshold": 1e-08,
       "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
       "null_component": 0.0,
       "min_norm_threshold": 6.661338147750939
@@ -59,7 +59,8 @@
         "verdict": "satisfied",
         "recommended_action": "check_other_guards",
         "verification": "exact_rational",
-        "relative_error_rounded": 0.0
+        "relative_error_rounded": 0.0,
+        "reference_problem": "original_minimum_norm"
       },
       "rank_assessment": {
         "input_basis": "binary64",
@@ -68,7 +69,24 @@
         "trigger": "rank_ambiguous",
         "exact_rank": 2,
         "verification": "exact_rational",
-        "verdict": "full_rank"
+        "verdict": "full_rank",
+        "cutoff_review": {
+          "tol": 6.661338147750939e-16,
+          "tol_source": "default",
+          "comparison": "strictly_greater",
+          "review_budget": {
+            "estimated_work": 28,
+            "bit_span": 101,
+            "work_limit": 1500000,
+            "size_limit": 128
+          },
+          "residual_small": true,
+          "min_norm": true,
+          "verification": "exact_gram_count",
+          "rank_above_tol": 2,
+          "at_tol": 0,
+          "verdict": "consistent"
+        }
       }
     },
     "checks": {
@@ -85,7 +103,7 @@
     "method": {
       "id": "aeoi:lstsq:jacobi-svd-minnorm",
       "routine": "subspace::lstsq",
-      "provenance": "aeoi://operators/linalg.system.lstsq/0.9.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.system.lstsq/0.10.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -146,11 +164,11 @@
       ]
     },
     "fingerprint": {
-      "request": "sha256:df8fdc863dd926cf256ac6de638811990d94358c1413693fa87843020eca9414",
-      "result": "sha256:49fb3a6cfe5b69dc46ab859c0f4c6ff2de23ce030c5130a500c3354dc3732994",
+      "request": "sha256:b52e7592aa5f2f9f379c9c7195a0c39a26b05b2e1af7853b3677d6e7f6746a00",
+      "result": "sha256:b3bceae387122fcd52f91701807d4555a6d32400315a8dbc4e2e718149cfac1b",
       "output_hash": "sha256:86d972ac719e5bae5e7dab6a585bfd00d9915237df230ceb81aac7b0a43e3249",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.10.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",

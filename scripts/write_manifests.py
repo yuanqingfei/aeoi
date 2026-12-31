@@ -3018,6 +3018,11 @@ for op,(m,i,o) in ALL_OPS.items():
     if op=="linalg.system.solve": m["version"]=_bump_minor_reset(m["version"])  # LS-10: opt-in exact fallback
     if op == "fit.poly.roots":
         m["version"]=_bump_minor_reset(m["version"])
+    if op == "linalg.system.lstsq":
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]["description"] += (
+            " Compare X with the original untruncated minimum-norm solution even when tol drops directions."
+            " The cutoff and truncated postconditions are checked separately.")
     if op == "linalg.matrix.inv":
         m["version"]=_bump_minor_reset(m["version"])  # Exact block inverse certificates
     if op in ("fit.poly.roots", "linalg.decomp.eig"):

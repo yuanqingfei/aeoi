@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.system.lstsq",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-lstsq-002-undetermined",
@@ -44,7 +44,7 @@
       "threshold": 3.3306690738754696e-14,
       "definition": "‖A − U·diag(s)·Vᵀ‖_F/‖A‖_F 与 max(‖UᵀU − I‖, ‖VᵀV − I‖)，同 linalg.decomp.svd SV-5",
       "normal_equations": 7.347481291832988e-17,
-      "normal_equations_threshold": 1e-8,
+      "normal_equations_threshold": 1e-08,
       "normal_equations_definition": "‖A_rᵀ(A_r·X − B)‖_F / (‖A_r‖_F·(‖A_r·X − B‖_F + ‖A_r‖_F·‖X‖_F) + ‖B‖_F)，A_r 是按相同 rank 截断的 SVD（与 pinv 同一刀，X-4c）",
       "null_component": 5.584229034234679e-17,
       "min_norm_threshold": 3.040252018917633e-13
@@ -67,7 +67,7 @@
     "method": {
       "id": "aeoi:lstsq:jacobi-svd-minnorm",
       "routine": "subspace::lstsq",
-      "provenance": "aeoi://operators/linalg.system.lstsq/0.9.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.system.lstsq/0.10.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -120,11 +120,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:76bae4b03a5ddf17bbf2eca1603df28f77f79d8d29857aa701c7f0dbde8384f9",
-      "result": "sha256:dd429903ee76120570f4fce9daad9ac37b55692f06d28bdab2a129ed65b05f3a",
+      "request": "sha256:b1cdfbb549a074d71503c8c060dcf5cb04a4bc94832c3fc461e70358a9677e90",
+      "result": "sha256:1ce7b0f8bedc4abab63c3f71ab51cc86c50cbb13269c02c88d5c56b710af30e3",
       "output_hash": "sha256:b5e76b2c1cfbed31d2f3e869f13054ea749de9545c5ec5be43b1956a1bf688ec",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.system.lstsq@0.10.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",

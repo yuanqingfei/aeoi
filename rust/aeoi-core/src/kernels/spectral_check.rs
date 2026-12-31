@@ -458,6 +458,42 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
     result
 }
 
+fn gram(a: &[Z], m: usize, n: usize) -> Vec<Z> {
+    let d = m.min(n);
+    let entry = |k: usize, i: usize| if m >= n { &a[k * n + i] } else { &a[i * n + k] };
+    (0..d * d)
+        .map(|ij| {
+            (0..m.max(n))
+                .map(|k| entry(k, ij / d) * entry(k, ij % d))
+                .sum()
+        })
+        .collect()
+}
+
+/// Count singular values strictly above and exactly at the stored cutoff.
+/// The effective default cutoff is fixed, not recomputed from a new SVD.
+pub fn cutoff_rank(
+    a: &[f64],
+    m: usize,
+    n: usize,
+    tol: f64,
+    budget: &mut AccuracyReview,
+) -> Result<(usize, usize), &'static str> {
+    let d = m.min(n);
+    if d == 0 || tol < 0. || m.checked_mul(n) != Some(a.len()) {
+        return Err("invalid_input");
+    }
+    budget.charge(m.max(n), "dimension_limit", || d.pow(4) + m*n*d,
+                  a.iter().copied().chain([tol]))?;
+    let entries = a.iter().map(|v| rational(*v)).collect::<Result<Vec<_>, _>>()?;
+    let scale = entries.iter().map(Q::denom).max().unwrap();
+    let ints: Vec<_> = entries.iter().map(|v| v.numer() * (scale / v.denom())).collect();
+    let t = rational(tol)? * scale;
+    let p = polynomial(&gram(&ints, m, n), d);
+    let (below, equal) = counts(&p, &(&t * &t));
+    Ok((d - below - equal, equal))
+}
+
 /// Values only. An error means that the available certificate is inconclusive.
 pub fn assess_spectrum(
     a: &[f64],
@@ -537,18 +573,7 @@ pub fn review_spectrum(
     for v in values {
         vals.push((rational(v.re)? * scale, rational(v.im)? * scale));
     }
-    let matrix = if svd {
-        let entry = |k: usize, i: usize| if m >= n { &a[k * n + i] } else { &a[i * n + k] };
-        (0..d * d)
-            .map(|ij| {
-                (0..m.max(n))
-                    .map(|k| entry(k, ij / d) * entry(k, ij % d))
-                    .sum()
-            })
-            .collect()
-    } else {
-        a
-    };
+    let matrix = if svd { gram(&a, m, n) } else { a };
 
     if svd || (0..d * d).all(|ij| matrix[ij] == matrix[ij % d * d + ij / d]) {
         if vals
@@ -691,6 +716,19 @@ mod tests {
         );
         assert_eq!(review.trigger(), Some("unresolved_disks"));
         assert_eq!(review.root_proof(), Some("cluster_count"));
+    }
+
+    #[test]
+    fn cutoff_rank_counts_strictly_above_with_multiplicity() {
+        let count = |a: &[f64], m, n, t| cutoff_rank(a, m, n, t, &mut AccuracyReview::automatic());
+        let a = [0., 0.5, 0., 0.5, 0., 0., 0., 0., 0.];
+        assert_eq!(count(&a, 3, 3, 0.5), Ok((0, 2)));
+        assert_eq!(count(&a, 3, 3, 0.), Ok((2, 1)));
+        assert_eq!(count(&a, 3, 3, f64::from_bits(0.5f64.to_bits()-1)), Ok((2, 0)));
+        assert_eq!(count(&[3., 4., 0., 0., 0., 2.], 2, 3, 2.), Ok((1, 1)));
+        assert_eq!(count(&[3., 0., 4., 0., 0., 2.], 3, 2, 5.), Ok((0, 1)));
+        assert_eq!(count(&[0.; 129], 1, 129, 0.), Err("dimension_limit"));
+        assert_eq!(count(&[0.; 1600], 40, 40, 0.), Err("work_budget"));
     }
 
     #[test]

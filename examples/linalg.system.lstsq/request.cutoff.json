@@ -1,0 +1,6 @@
+{
+  "A": {"dtype": "f64", "shape": [2, 2], "data": [1.0, 0.0, 0.0, 0.125]},
+  "B": {"dtype": "f64", "shape": [2], "data": [1.0, 1.0]},
+  "tol": 0.125,
+  "target_relative_error": 1e-8
+}

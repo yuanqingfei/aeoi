@@ -53,6 +53,29 @@ class Accuracy(unittest.TestCase):
                 self.assertEqual(env[i][key],env[i+1][key])
             self.assertEqual(env[i]["receipt"]["evidence"],env[i+1]["receipt"]["evidence"])
 
+    def test_lstsq_cutoff_and_original_target(self):
+        op = "linalg.system.lstsq"
+        req = read(ROOT/"examples"/op/"request.cutoff.json")
+        aligned = dict(req,B=dict(req["B"],data=[1.,0.]))
+        messages = [dict(jsonrpc="2.0",id=i,method="tools/call",params=dict(name=op,arguments=a))
+                    for i,a in enumerate((req,aligned))]
+        raw = subprocess.check_output([ROOT/"rust/target/release/aeoi-mcp"],
+              input=b"".join(json.dumps(m).encode()+b"\n" for m in messages),timeout=120)
+        replies = {r["id"]:r["result"] for r in map(json.loads,raw.splitlines())}
+        for i,expected in enumerate(("violated","satisfied")):
+            env = replies[i]["structuredContent"]
+            a = check(messages[i]["params"]["arguments"],env,"/X")
+            self.assertEqual(a["reference_problem"],"original_minimum_norm")
+            self.assertEqual(a["verdict"],expected)
+            self.assertIn("Original untruncated",replies[i]["content"][0]["text"])
+            rank = env["trust"]["error_estimate"]["rank_assessment"]
+            cutoff = rank["cutoff_review"]
+            self.assertEqual((rank["exact_rank"],rank["numerical_rank"]),(2,1))
+            self.assertEqual((cutoff["rank_above_tol"],cutoff["at_tol"]),(1,1))
+            self.assertEqual(cutoff["verdict"],"consistent")
+            self.assertTrue(cutoff["residual_small"] and cutoff["min_norm"])
+            self.assertFalse(env["trust"]["checks"]["rank_well_separated"])
+
     def test_scope(self):
         for op,field in fields.items():
             d = ROOT/"examples"/op

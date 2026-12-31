@@ -24,7 +24,7 @@ Let m, n and k denote rows, columns and right-hand sides, d=min(m,n), p the effe
 |复核 / Check|基础工作量 / Base units|
 |---|---:|
 |inv|2n³，分块时 / for direct sums 2n² + 2Σb³|
-|solve, lstsq|n(n+k)(m+2n)|
+|solve, lstsq|n(n+k)(m+2n)，宽矩阵 lstsq 另见下文 / see below for wide lstsq|
 |独立秩 / rank only|mnd|
 |eig|d⁴|
 |svd|d⁴+mnd|
@@ -33,6 +33,16 @@ Let m, n and k denote rows, columns and right-hand sides, d=min(m,n), p the effe
 对存储的输入系数、右端和待核验的解或谱值（含实部、虚部）以及常数 1，取所有非零二进制位从最低到最高的跨度 b，含两端。目标值不参与。基础工作量乘 ceil(b/128)²，超过 1,500,000 时以 work_budget 保留未决。精度判断的 review_budget 记录估算、跨度和上限。通过准入仍需原数学证明成功。此计数用于限制工作量，不预测毫秒数或保证截止时间。
 
 Take the inclusive bit span b across set bits of coefficients, RHS, candidate values (including real and imaginary parts) and 1, excluding the target. Multiply the base units by ceil(b/128)². Above 1,500,000 units abstain with work_budget. Accuracy assessments expose the estimate, bit span and limits in review_budget. Admission still requires a successful proof. Work units are deterministic proxies, not time guarantees.
+
+## 最小范数解与阈值 / Minimum-norm solution and cutoff
+
+lstsq 从 0.10.0 起，按原矩阵精确最小范数解核验返回值。宽矩阵 m<n 复用行空间消元，取原估算与 mn(m+k)+5m²(m+k)+nk 中较小者，再乘原位宽因子。后者覆盖形成 AAᵀ、投影到 Aᵀ 的值域、可能不相容时的附加法方程、两次消元及输出比较。solve 保持原规则。
+
+From lstsq 0.10.0, check against the original minimum-norm minimizer. For m<n, reuse row-space elimination and take the smaller of the previous estimate and mn(m+k)+5m²(m+k)+nk before applying the bit multiplier. This accounts for AAᵀ, projection, possible inconsistent-RHS normal equations, two eliminations and output comparison. The solve policy is unchanged.
+
+LM-9 独立预算按 d⁴+mnd 计费，位宽包含 A 和实际 tol，所有尺寸均检查预算。对清分母整数矩阵 D·A，取较小的 Gram 矩阵。用其特征多项式在 (D·tol)² 处的精确根计数，得到高于和等于阈值的奇异值个数。默认阈值使用求解时的存储值。两项复核可各自未决，不得互相替代。
+
+LM-9 separately charges d⁴+mnd at every size with bit span over A and the actual cutoff. For integer-scaled D·A, count roots of the smaller Gram characteristic polynomial at and above (D·tol)², separating equality. Use the stored solver cutoff even for a default. Either review may abstain independently.
 
 ## 逆矩阵分块复核 / Block inverse review
 

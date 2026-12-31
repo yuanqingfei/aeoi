@@ -128,8 +128,8 @@
 | [4.5/UN-1/1](../spec-src.md#L635) | auto | [`fn independent_uncertainty_categories`](../rust/aeoi-ops/tests/units.rs#L136) |
 | [4.5/UN-2/1](../spec-src.md#L636) | auto | [`fn profile_limits_follow_the_bound_input_only`](../rust/aeoi-ops/tests/units.rs#L167) |
 | [4.6/AC-1/1](../spec-src.md#L650) | auto | [`test_requests`](../conformance/tests/test_accuracy.py#L34) |
-| [4.6/AC-2/1](../spec-src.md#L651) | auto | [`test_scope`](../conformance/tests/test_accuracy.py#L56) |
-| [4.6/AC-4/1](../spec-src.md#L653) | auto | [`test_actions`](../conformance/tests/test_accuracy.py#L64) |
+| [4.6/AC-2/1](../spec-src.md#L651) | auto | [`test_scope`](../conformance/tests/test_accuracy.py#L79) |
+| [4.6/AC-4/1](../spec-src.md#L653) | auto | [`test_actions`](../conformance/tests/test_accuracy.py#L87) |
 | [5.2/X-5/1](../spec-src.md#L724) | auto | [`def apply_json_patch`](../conformance/remediation.py#L6) |
 | [6/P-7/1](../spec-src.md#L740) | auto | [`repeat run gives the same output_hash`](../conformance/aeoi_conformance.py#L413) |
 | [7.1/V-7/1](../spec-src.md#L762) | auto | [`expected error {exp_err}`](../conformance/aeoi_conformance.py#L345) |

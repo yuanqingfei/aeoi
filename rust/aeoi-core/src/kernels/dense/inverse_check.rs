@@ -340,7 +340,7 @@ fn review_wide(
     b: &[f64],
     x: &[f64],
     (m, n, k): (usize, usize, usize),
-    retained: usize,
+    retained: Option<usize>,
     target: f64,
     review: &mut AccuracyReview,
 ) -> Result<(bool, f64), &'static str> {
@@ -363,7 +363,7 @@ fn review_wide(
     let (mut d, pivots) = reduce(&mut rows, m, &|| true)?;
     let rank = pivots.len();
     review.system_rank = Some(rank);
-    if rank != retained {
+    if retained.is_some_and(|r| rank != r) {
         return Err("rank_mismatch");
     }
     // For inconsistent data solve G^T G Y=G^T B. It has the same null
@@ -579,12 +579,46 @@ pub fn review_system(
     target: f64,
     review: &mut AccuracyReview,
 ) -> Result<(bool, f64), &'static str> {
+    review_minimum_norm(a, b, x, shape, Some(rank.unwrap_or(shape.1)), target, review)
+}
+
+/// Certify the returned candidate against the original minimum-norm
+/// minimizer even when SVD intentionally retained another rank.
+pub fn review_original_lstsq(
+    a: &[f64],
+    b: &[f64],
+    x: &[f64],
+    shape: (usize, usize, usize),
+    target: f64,
+    review: &mut AccuracyReview,
+) -> Result<(bool, f64), &'static str> {
+    review_minimum_norm(a, b, x, shape, None, target, review)
+}
+
+fn review_minimum_norm(
+    a: &[f64],
+    b: &[f64],
+    x: &[f64],
+    shape: (usize, usize, usize),
+    required_rank: Option<usize>,
+    target: f64,
+    review: &mut AccuracyReview,
+) -> Result<(bool, f64), &'static str> {
     review.system_rank = None;
     let (m, n, k) = shape;
     review.admit(
         m.max(n).max(k),
         "dimension_limit",
-        || n * (n + k) * (m + 2 * n),
+        || {
+            let dense = n * (n + k) * (m + 2 * n);
+            if required_rank.is_none() && m < n {
+                // G=A A^T, projection, two eliminations and the possible
+                // inconsistent-RHS normal system, all on the smaller axis.
+                dense.min(m * n * (m + k) + 5 * m * m * (m + k) + n * k)
+            } else {
+                dense
+            }
+        },
         a.iter().chain(b).chain(x).copied(),
     )?;
     if m.min(n).min(k) == 0
@@ -596,12 +630,12 @@ pub fn review_system(
         return Err("invalid_input");
     }
     if m < n {
-        return review_wide(a, b, x, shape, rank.unwrap_or(n), target, review);
+        return review_wide(a, b, x, shape, required_rank, target, review);
     }
     let NormalSystem { mut rows, .. } = normal_system(a, b, shape)?;
     let (mut d, pivots) = reduce(&mut rows, n, &|| true)?;
     review.system_rank = Some(pivots.len());
-    if pivots.len() != rank.unwrap_or(n) {
+    if required_rank.is_some_and(|r| pivots.len() != r) {
         return Err("rank_mismatch");
     }
     if pivots.len() < n {
@@ -885,6 +919,27 @@ mod tests {
         let mut b = [1.; 50];
         b[25..].fill(3.);
         assert_eq!(structural_rank(&b, 2, 25), Some(1));
+    }
+
+    #[test]
+    fn original_target_is_independent_of_svd_cutoff() {
+        // Original minimizer for a rank-deficient tall matrix, even when
+        // the returned candidate discards its only nonzero direction.
+        let mut review = AccuracyReview::automatic();
+        let a = [1., 1., 2., 2., 0., 0.];
+        let b = [2., 4., 3.];
+        assert_eq!(review_original_lstsq(&a, &b, &[0., 0.], (3, 2, 1), 1., &mut review),
+                   Ok((true, 1.)));
+        assert_eq!(review.system_rank(), Some(1));
+        assert_eq!(review_original_lstsq(&a, &b, &[0., 0.], (3, 2, 1), 0.99, &mut review),
+                   Ok((false, 1.)));
+        assert_eq!(review_original_lstsq(&a, &[0.; 3], &[1., 0.], (3, 2, 1), 1., &mut review),
+                   Err("zero_reference"));
+        // The new budget cannot relax the hard dimension cap.
+        assert_eq!(review_original_lstsq(&[1.; 129], &[1.], &[0.; 129], (1, 129, 1),
+                                         1., &mut review), Err("dimension_limit"));
+        assert_eq!(review_original_lstsq(&[1.; 128*127], &[1.; 127], &[0.; 128],
+                                         (127, 128, 1), 1., &mut review), Err("work_budget"));
     }
 
     #[test]
