@@ -5,7 +5,7 @@
   "operator": {
     "id": "control.analysis.loopsens",
     "version": "0.5.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": "req-loopsens-002",
   "result": null,
@@ -16,8 +16,8 @@
     "code": "E.VALIDATION.SCHEMA",
     "category": "validation",
     "retryable": true,
-    "message": "输入不符合 control.analysis.loopsens 的 inputSchema（1 处违规）：\"plant\" is a required property",
-    "agent_hint": "按 details.violations 中的 JSON Pointer 逐项修正后重试；注意所有对象都禁止多余字段。",
+    "message": "Input does not match the inputSchema of control.analysis.loopsens (1 violation(s)): \"plant\" is a required property",
+    "agent_hint": "Fix each JSON Pointer in details.violations and retry; every object rejects extra fields.",
     "details": {
       "violations": [
         {
@@ -31,7 +31,7 @@
       {
         "id": "ask",
         "kind": "ask_user",
-        "description": "若无法确定字段含义，向用户确认",
+        "description": "If a field's meaning is unclear, ask the user to confirm",
         "confidence": "high",
         "requires_user_confirmation": true
       }

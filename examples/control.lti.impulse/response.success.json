@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.impulse",
-    "version": "0.4.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": "req-impulse-001",
   "result": {
@@ -450,7 +450,16 @@
       "norm1_A_dt": 0.2,
       "expm_squarings": 0,
       "realization": "controllable canonical form (scipy tf2ss convention)",
-      "max_real_pole": -0.6
+      "max_real_pole": -0.6,
+      "stability": {
+        "source": "denominator",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": false,
+        "corrected": false
+      }
     },
     "error_estimate": {
       "y_abs": 2.996061599777966e-14,
@@ -461,7 +470,8 @@
     "checks": {
       "asymptotically_stable": true,
       "all_finite": true,
-      "auto_grid": false
+      "auto_grid": false,
+      "stability_proved": true
     },
     "accuracy_grade": "B",
     "credentials": null,
@@ -501,7 +511,7 @@
     "method": {
       "id": "aeoi:impulse:zoh-expm-pade13-recursion",
       "routine": "step::simulate_impulse (expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.impulse/0.4.2/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.impulse/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -550,14 +560,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:25139aeb59d45298c081b3e961c235a7f1be126f24b7c5acd762bc192d1c59f1",
-      "result": "sha256:483d7beda3662b3b30aa60bd1802f836a754d628c71bac70cbb6d99e62cb147c",
+      "request": "sha256:4de9a8fd66ffe3a6e8ac5b0b94fd65b7cb3f5a46eb8c094af17cc2c8d37c0c42",
+      "result": "sha256:cccd73b589ec50b16991dd913c2ac3fc829fc01eb7f2f52c7de673c8c175a81c",
       "output_hash": "sha256:4e5809cdfc1b534de7c183757528866f09ccf54c47e93b312d73eb3fb7ae7b75",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.impulse@0.4.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.impulse@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

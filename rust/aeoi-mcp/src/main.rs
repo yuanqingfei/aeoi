@@ -123,10 +123,24 @@ impl Server {
                 env["trust"]["accuracy_grade"].as_str().unwrap_or("-"), if w.is_empty() { "none".into() } else { w.join(", ") })
         };
         let summary = match env["trust"]["condition"]["stability"]["proved"].as_bool() {
-            Some(true) if op.meta().id == "control.lti.step" => format!("Strict stability proved: asymptotically_stable = {}. Check boundary warnings separately. {summary}", env["trust"]["checks"]["asymptotically_stable"]),
-            Some(false) if op.meta().id == "control.lti.step" => format!("Unproved stability. Do not rely on the rounded check or steady-state metrics. {summary}"),
-            Some(true) => format!("Strict stability proved: /stable = {}. Check boundary warnings separately. {summary}", env["result"]["stable"]),
-            Some(false) => format!("Unproved /stable: do not rely on the rounded flag. {summary}"),
+            Some(proved) => {
+                let id = op.meta().id.as_str();
+                let in_result = !env["result"]["stable"].is_null();
+                let (name, flag) = if in_result { ("/stable", &env["result"]["stable"]) }
+                                   else { ("asymptotically_stable", &env["trust"]["checks"]["asymptotically_stable"]) };
+                if proved {
+                    format!("Strict stability proved: {name} = {flag}. Check boundary warnings separately. {summary}")
+                } else if in_result {
+                    format!("Unproved /stable: do not rely on the rounded flag. {summary}")
+                } else {
+                    let also = match id {
+                        "control.lti.step" => " or steady-state metrics",
+                        "control.analysis.ctrb_obsv" => " or /gramians",
+                        _ => "",
+                    };
+                    format!("Unproved stability. Do not rely on the rounded check{also}. {summary}")
+                }
+            }
             None => summary,
         };
         let rank = if is_error { &env["error"]["details"]["rank_assessment"] }

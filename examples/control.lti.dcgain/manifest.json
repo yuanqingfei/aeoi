@@ -1,7 +1,7 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.dcgain",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "title": "DC gain",
   "description": "Compute the steady-state (DC) gain G(0) of an LTI system (tf/ss/zpk, SISO or MIMO) (discrete-time G(z = 1)), = MATLAB dcgain. A channel containing an integrator (discrete-time: a pole at z = 1) is \"Inf\" or \"-Inf\" (the sign is that of the limit on the real axis as s → 0⁺ / z → 1⁺), and 0/0 is \"NaN\" (D-2). The same kernel as the dcgain field of control.lti.poles_zeros and the steady-state value of control.lti.step.",
   "category": "analysis",
@@ -93,7 +93,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.dcgain/0.5.1/credentials",
+  "credentials": "aeoi://operators/control.lti.dcgain/0.5.2/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",

@@ -75,7 +75,10 @@ fn receipts_on_all_golden_requests() {
         // E-12 (v0.3.6): a post-condition the manifest declares "sampled" caps the claim at spot_checked
         let cov = &m.manifest["receipt"]["coverage"];
         let any_sampled = post.iter().any(|k| cov[*k] == json!("sampled"));
-        let want = aeoi_core::receipt::claim_of(post.is_empty(), all_true, any_sampled);
+        let none_applies = all_true && post.iter().all(|k| env["trust"]["checks"][*k].is_null());
+        let want = aeoi_core::receipt::claim_of(none_applies, all_true, any_sampled);
+        let listed: Vec<&str> = r["evidence"]["unreliable"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).collect();
+        assert!(listed.windows(2).all(|w| w[0] < w[1]), "{}: E-13 order {listed:?}", p.display());
         assert_eq!(r["evidence"]["claim"], want, "{}", p.display());
         // golden successes never fail a post-condition, unless the case says the failure is the honest answer
         // (v0.4.8, ode: tolerance_consistent fails at the requested tolerances; predicted by the generator)

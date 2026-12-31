@@ -1,5 +1,9 @@
 # AEOI Changelog
 
+## P10.2 · 审计结论的修订（未发布）
+
+作者采纳对 P10.1 的复核意见，只做小修。规范新增 CP-8（精度目标超标时阻止下游，未决时最高 `unchecked`）与 CP-9（顶层 `notices`），修订 E-2、E-11、E-13、CP-3、UN-1。lsim 0.8.0、impulse 0.5.0、ctrb_obsv 0.5.0 接入精确稳定性证明，6,000 个临界系统的误判由 398 降为 0。dcgain 0.5.2 在没有适用检查时报告 `unchecked`。Python 第二实现不再公开未实现的 `target_relative_error` 与 `fallback`。3,169 条请求回放的 `output_hash` 不变。见[报告](reports/p102-fixes.md)。
+
 ## P10.1 · 可信计算架构审计（评审稿）
 
 暂停 P9.3。完成核心规范、100 份契约与 105 个算子参考入口的[架构审计](reports/p101-audit.md)及[修订建议](reports/p101-proposals.md)。仅新增审计材料与离线复现脚本，未改变正式协议、算子或实现。

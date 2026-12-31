@@ -253,6 +253,8 @@ def recompute_claim(manifest, env):
         return False
     if not all(ok(p) for p in pcs):
         return "unverified"
+    if all(checks[p] is None for p in pcs):
+        return "unchecked"       # E-11: every declared check is not applicable, so nothing was checked
     cov = manifest["receipt"].get("coverage", {})
     return "spot_checked" if any(cov.get(p, "full") == "sampled" for p in pcs) else "verified"      # E-11 / E-12
 
@@ -406,6 +408,9 @@ def judge(case, env, is_error, manifest, validators, call):
         (rc.get("evidence") or {}).get("coverage") == expected_cov, str(expected_cov))
     add("receipt claim equals the runner's recomputation  [E-11/E-12, CF-8]", (rc.get("evidence") or {}).get("claim") == recompute_claim(manifest, env),
         f"impl={(rc.get('evidence') or {}).get('claim')} runner={recompute_claim(manifest, env)}")
+    listed = (rc.get("evidence") or {}).get("unreliable")
+    if listed is not None:
+        add("evidence.unreliable is sorted without duplicates  [E-13]", listed == sorted(set(listed)), str(listed))
     na_ok, na_bad = null_checks_are_allowed(manifest, env)
     add("null post-condition checks are listed in receipt.na_allowed  [E-11, CF-8]", na_ok, f"undeclared null checks: {na_bad}")
     if manifest.get("determinism") in BITWISE:                              # P-7, CF-3

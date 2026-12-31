@@ -863,7 +863,7 @@ def _call_operator(op, args):
         reported["result_finite"] = False
         failed.append("result_finite")
     coverage = rec.get("coverage")
-    if not posts and not nonfinite:
+    if not failed and all(v is None for v in reported.values()):   # E-11: nothing applied
         claim = "unchecked"
     elif failed:
         claim = "unverified"

@@ -5,7 +5,7 @@
   "operator": {
     "id": "ode.ivp.solve",
     "version": "0.7.0",
-    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": null,
   "result": {
@@ -214,7 +214,7 @@
       "stable_across": "request: all platforms and builds of ode.ivp.solve@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -227,7 +227,7 @@
   "warnings": [
     {
       "code": "W.EVIDENCE.POSTCONDITION_FAILED",
-      "message": "后置条件未满足或未给出：tolerance_consistent；结果不能视为已验证；不可依赖的结果字段：/y",
+      "message": "Postconditions failed or were not reported: tolerance_consistent; the result must not be treated as verified; result fields that are not reliable: /y",
       "details": {
         "failed": [
           "tolerance_consistent"

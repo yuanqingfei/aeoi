@@ -135,6 +135,29 @@ class Composition(unittest.TestCase):
         q["steps"][1]["bindings"][0]["from"] = "/u/data/12"
         self.call(q, "recheck_failed")
 
+    def test_accuracy_target_and_notices(self):
+        # CP-8, CP-9: the inverse of the 12 x 12 Hilbert matrix is off by about 7e-6.
+        n = 12
+        A = dict(dtype="f64", shape=[n, n], data=[1/(i+j+1) for i in range(n) for j in range(n)])
+        def plan(**target):
+            return dict(steps=[dict(operator="linalg.matrix.inv", arguments=dict(A=A, **target)),
+                               dict(operator="linalg.matrix.norm", arguments=dict(x=None),
+                                    bindings=[{"source":0,"from":"/X","to":"/x"}])])
+        blocked = self.call(plan(target_relative_error=1e-8), "accuracy_violated")
+        self.assertEqual(len(blocked["steps"]), 1)
+        self.assertEqual(blocked["notices"], [dict(step=0, operator="linalg.matrix.inv",
+                         warnings=["W.NUMERICAL.ILL_CONDITIONED"], accuracy="violated")])
+        # No target: same execution and claim as before, but the source warning is visible at the top.
+        v = self.call(plan())
+        self.assertEqual(v["effective_claim"], "verified")
+        self.assertEqual(v["notices"], [dict(step=0, operator="linalg.matrix.inv",
+                                             warnings=["W.NUMERICAL.ILL_CONDITIONED"])])
+        # Notices are derived: every step with a warning is listed, and no other.
+        for name in ("control.design.lqr/compose.step.json", "pde.parabolic.pdepe/compose.boundary.json"):
+            v = self.call(example(name))
+            want = [i for i, s in enumerate(v["steps"]) if s["envelope"]["warnings"]]
+            self.assertEqual([x["step"] for x in v.get("notices", [])], want)
+
 
 if __name__ == "__main__":
     unittest.main()

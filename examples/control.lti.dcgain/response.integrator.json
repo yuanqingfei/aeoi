@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.dcgain",
-    "version": "0.5.1",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.2",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": "req-dcgain-002-integrator",
   "result": {
@@ -58,7 +58,7 @@
     "method": {
       "id": "aeoi:dcgain:exact-cancellation-or-lu+zpk-limit",
       "routine": "freqresp::dcgain (shared with poles_zeros, step)",
-      "provenance": "aeoi://operators/control.lti.dcgain/0.5.1/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.dcgain/0.5.2/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -99,7 +99,7 @@
       "basis": "tf/zpk：与频率响应内核在 s0 处的值比较，容差 2·(Horner / 乘积先验界) + 8u；ss 直接解：与复 LU 预解式比较，容差 2·4·n·u·κ₂(M) + 8u（DG-4）"
     },
     "evidence": {
-      "claim": "verified",
+      "claim": "unchecked",
       "postconditions": {
         "residual_small": null,
         "freqresp_agrees": null
@@ -111,14 +111,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:14a425ceb65985098a501547a4aade9a48983093aba74f338f91adb3013afea0",
-      "result": "sha256:0439d2ab96976ebfb3b781c607b5347062111e77726be764f9cfce232cbcfbaf",
+      "request": "sha256:1ac409b1ba38adb7e7b419f9855d6b2d075a898e0a3533e71c7dacd020106edb",
+      "result": "sha256:42211efe39deff28fa904a966d6931e42640a08ef95f857898c7d3c39184a364",
       "output_hash": "sha256:e32a9847a75def02c30225ad18b976896a0114e5f8b552df45b683060d879ac3",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.dcgain@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.dcgain@0.5.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

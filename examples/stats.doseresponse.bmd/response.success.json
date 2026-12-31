@@ -5,7 +5,7 @@
   "operator": {
     "id": "stats.doseresponse.bmd",
     "version": "0.8.0",
-    "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": null,
   "result": {
@@ -297,15 +297,15 @@
     "uncertainty": {
       "numerical": {
         "status": "not_estimated",
-        "reason": "未单独估计求解或舍入误差。"
+        "reason": "Solver or rounding error was not estimated separately."
       },
       "discretization": {
         "status": "not_estimated",
-        "reason": "没有独立的离散化误差估计。"
+        "reason": "There is no separate discretization-error estimate."
       },
       "measurement": {
         "status": "not_estimated",
-        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
       },
       "statistical": {
         "status": "estimated",
@@ -326,7 +326,7 @@
         "count": 2,
         "min": 0.2512712081958227,
         "max": 0.2857142857142849,
-        "basis": "通过 LOF 且有有限 BMD 的候选模型范围，不含概率解释。"
+        "basis": "Range of BMDs over candidates that pass lack-of-fit and have a finite BMD; not a probability statement."
       }
     }
   },
@@ -389,15 +389,15 @@
       "uncertainty": {
         "numerical": {
           "status": "not_estimated",
-          "reason": "未单独估计求解或舍入误差。"
+          "reason": "Solver or rounding error was not estimated separately."
         },
         "discretization": {
           "status": "not_estimated",
-          "reason": "没有独立的离散化误差估计。"
+          "reason": "There is no separate discretization-error estimate."
         },
         "measurement": {
           "status": "not_estimated",
-          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+          "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
         },
         "statistical": {
           "status": "estimated",
@@ -418,7 +418,7 @@
           "count": 2,
           "min": 0.2512712081958227,
           "max": 0.2857142857142849,
-          "basis": "通过 LOF 且有有限 BMD 的候选模型范围，不含概率解释。"
+          "basis": "Range of BMDs over candidates that pass lack-of-fit and have a finite BMD; not a probability statement."
         }
       },
       "coverage": {
@@ -436,7 +436,7 @@
       "stable_across": "request: all platforms and builds of stats.doseresponse.bmd@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -8,12 +8,13 @@
 //! Discrete systems recurse x_{k+1} = A x_k + B u_k. y_k = C x_k + D u_k, x_0 = x0 (default 0).
 //! Post-condition `half_step_consistent`: the discretization is redone at dt/2 and the first steps are
 //! re-run on the same interpolated input; even-indexed states must agree (an independent check of Φ, F1, F2).
-use crate::step::decimate;
+use crate::poles_zeros::stability_review;
+use crate::step::{decimate, unstable_message};
 use crate::U;
 use aeoi_core::error::{modify_input, OpError, Warning};
 use aeoi_core::kernels::timeresp::{hold_gammas, propagate};
 use aeoi_core::linalg::{norm1, sort_poles};
-use aeoi_core::lti::{eigenvalues, parse_lti, SsData};
+use aeoi_core::lti::{eigenvalues, parse_lti, Lti, SsData};
 use aeoi_core::matrix::{dense_real, dense_real_nd, parse_array, to_real_matrix, Array};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, Output};
 use nalgebra::{DMatrix, DVector};
@@ -25,6 +26,7 @@ const HALF_STEP_STEPS: usize = 64;
 const HALF_STEP_TOL: f64 = 1e-9;
 
 pub struct In {
+    sys: Lti,
     ss: SsData,
     kind: &'static str,
     u: DMatrix<f64>, // [nu, nt]
@@ -184,7 +186,7 @@ impl Operator for Lsim {
                 .path("/output")
                 .remedy(modify_input("decimate", &format!("抽样返回 {m} 个点"), "high", false, json!([{"op": "add", "path": "/output", "value": {"return_samples": "decimated", "max_samples": m}}]))));
         }
-        Ok((In { kind: sys.kind(), ss, u, dt, t0, foh, x0, return_states, out_indices, return_none: mode == "none" }, w))
+        Ok((In { kind: sys.kind(), sys, ss, u, dt, t0, foh, x0, return_states, out_indices, return_none: mode == "none" }, w))
     }
 
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
@@ -222,10 +224,12 @@ impl Operator for Lsim {
         // stability, grid
         let mut poles = eigenvalues(&ss.a);
         sort_poles(&mut poles);
-        let stable = if continuous { poles.iter().all(|p| p.re < 0.0) } else { poles.iter().all(|p| p.norm() < 1.0) };
+        ctx.check()?;
+        let (stable, proof) = stability_review(&i.sys, &poles, &mut warnings);
+        let proved = proof["proved"] == true;
         let max_re = poles.iter().map(|p| if continuous { p.re } else { p.norm() }).fold(f64::NEG_INFINITY, f64::max);
         if !stable && nx > 0 {
-            warnings.push(Warning::new("W.DOMAIN.UNSTABLE_SYSTEM", format!("系统不是渐近稳定的（{} = {:.6}），响应可能发散；数值本身仍按公式计算。", if continuous { "最大极点实部" } else { "最大极点模" }, max_re)).path("/system"));
+            warnings.push(Warning::new("W.DOMAIN.UNSTABLE_SYSTEM", unstable_message(proved, continuous, max_re, "响应可能发散；数值本身仍按公式计算")).path("/system"));
         }
         let fast = poles.iter().map(|p| p.norm()).fold(0.0, f64::max);
         if continuous && fast > 0.0 && i.dt > 0.1 / fast {
@@ -267,9 +271,9 @@ impl Operator for Lsim {
         let trust = json!({
             "convergence": {"applicable": false},
             "residual": half_rel.map(|r| json!({"half_step_state_rel": num(r), "definition": format!("dt/2 重新离散化、同一插值输入，前 {} 步偶数步状态与原递推之差 max‖Δx‖₂ / max‖x‖₂", HALF_STEP_STEPS.min(nt) - 1)})).unwrap_or(Value::Null),
-            "condition": {"norm1_A_dt": norm1(&ss.a) * i.dt, "expm_squarings": squarings, "realization": realization, if continuous {"max_real_pole"} else {"max_pole_modulus"}: num(max_re)},
+            "condition": {"norm1_A_dt": norm1(&ss.a) * i.dt, "expm_squarings": squarings, "realization": realization, if continuous {"max_real_pole"} else {"max_pole_modulus"}: num(max_re), "stability": proof},
             "error_estimate": {"y_abs": num(heur), "basis": "启发式：max(N·u, 半步一致性偏差) × max|y|；expm 后向误差 ≤ u（Higham 2005）。只针对 foh/zoh 解释下的输入，非严格上界"},
-            "checks": {"all_finite": finite, "half_step_consistent": half_ok, "asymptotically_stable": stable},
+            "checks": {"all_finite": finite, "half_step_consistent": half_ok, "asymptotically_stable": stable, "stability_proved": proved},
             "accuracy_grade": "B",
             "credentials": Value::Null,
             "derived": {"dt": i.dt, "t0": i.t0, "t_end": i.t0 + (nt - 1) as f64 * i.dt, "half_step_tolerance": HALF_STEP_TOL}

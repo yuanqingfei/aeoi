@@ -5,7 +5,7 @@
   "operator": {
     "id": "control.design.lqr",
     "version": "0.6.0",
-    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": "req-lqr-001",
   "result": {
@@ -115,19 +115,19 @@
       },
       "discretization": {
         "status": "not_estimated",
-        "reason": "没有独立的离散化误差估计。"
+        "reason": "There is no separate discretization-error estimate."
       },
       "measurement": {
         "status": "not_estimated",
-        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
       },
       "statistical": {
         "status": "not_estimated",
-        "reason": "没有可报告的统计区间。"
+        "reason": "There is no statistical interval to report."
       },
       "model": {
         "status": "not_estimated",
-        "reason": "没有独立的模型偏差或候选模型差异估计。"
+        "reason": "There is no separate estimate of model bias or of the spread across candidate models."
       }
     }
   },
@@ -200,19 +200,19 @@
         },
         "discretization": {
           "status": "not_estimated",
-          "reason": "没有独立的离散化误差估计。"
+          "reason": "There is no separate discretization-error estimate."
         },
         "measurement": {
           "status": "not_estimated",
-          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+          "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
         },
         "statistical": {
           "status": "not_estimated",
-          "reason": "没有可报告的统计区间。"
+          "reason": "There is no statistical interval to report."
         },
         "model": {
           "status": "not_estimated",
-          "reason": "没有独立的模型偏差或候选模型差异估计。"
+          "reason": "There is no separate estimate of model bias or of the spread across candidate models."
         }
       }
     },
@@ -224,7 +224,7 @@
       "stable_across": "request: all platforms and builds of control.design.lqr@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

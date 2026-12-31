@@ -198,8 +198,8 @@ id	digest	mode	evidence
 3.15/EX-8/1	f5d4a3eea8aadc6f768f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- EX-8 **自动微分**（作者决定）：需要导数的算子（如 `fsolve`、`fmincon`、`ode15s`）MUST 对表达式做前向自动微分，得到精确到舍入误差的导数，MUST NOT 用有限差分。
 3.15/EX-8/2	f5d4a3eea8aadc6f768f	manual	构造边界输入与反例，核对 schema、算子和绑定结果。- EX-8 **自动微分**（作者决定）：需要导数的算子（如 `fsolve`、`fmincon`、`ode15s`）MUST 对表达式做前向自动微分，得到精确到舍入误差的导数，MUST NOT 用有限差分。
 4.1/E-1/1	d26174131338e949672e	auto	conformance/aeoi_conformance.py#envelope validates against envelope schema
-4.1/E-11/1	5451735b33025a5621f3	manual	对照成功、失败及不适用信封核对证据。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。
-4.1/E-11/2	5451735b33025a5621f3	manual	对照成功、失败及不适用信封核对证据。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
+4.1/E-11/1	b5bd901428c9c0256a62	manual	对照成功、失败及不适用信封核对证据。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。
+4.1/E-11/2	b5bd901428c9c0256a62	manual	对照成功、失败及不适用信封核对证据。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
 4.1/E-11a/1	bc03c0dfdc84f7269f36	manual	对照成功、失败及不适用信封核对证据。** profile（第 10 章）里点名的后置条件（如 FT-6 的 `parseval`、`dft_spot_check`），每个实现 MUST 在 manifest 的 `receipt.postconditions` 里声明，并以同样的 `coverage` 报告；实现 MAY 另加。
 4.1/E-11b/1	6a85debc3432578acd67	manual	对照成功、失败及不适用信封核对证据。- E-11b **解方程的算子 MUST 把方程本身的残差列为后置条件。
 4.1/E-11b/2	6a85debc3432578acd67	manual	对照成功、失败及不适用信封核对证据。** 算子的结果是某个方程的解（Riccati、Lyapunov、线性方程组、非线性方程）时，`receipt.postconditions` MUST 含一项按 profile 写明的缩放残差与阈值判定的检查（如 AR-5 的 `residual_small`），并且残差超出“结果不可用”的阈值时 MUST 报错而不是返回结果。
@@ -212,11 +212,11 @@ id	digest	mode	evidence
 4.1/E-12/2	25ce0972352ebfda0c38	auto	conformance/aeoi_conformance.py#receipt claim equals
 4.1/E-12/3	25ce0972352ebfda0c38	auto	conformance/aeoi_conformance.py#receipt coverage matches manifest
 4.1/E-12/4	25ce0972352ebfda0c38	manual	对照成功、失败及不适用信封核对证据。绑定层抽样后的视图（F-6 的 `_downsampled`）、模型自己写的摘要都不是证据：MUST NOT 在它们上面计算任何后置条件。
-4.1/E-13/1	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
-4.1/E-13/2	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
-4.1/E-13/3	40dea966c6a733219c13	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
-4.1/E-2/1	431f7bc727ed352b590e	manual	对照成功、失败及不适用信封核对证据。只要 `warnings` 非空，`status` MUST 为 `ok_with_warnings`。
-4.1/E-2/2	431f7bc727ed352b590e	auto	"schemas/envelope.schema.json#""const"": null"
+4.1/E-13/1	aed45d8881381ba3ef11	auto	scripts/validate_examples.py#E-13 unreliable fields
+4.1/E-13/2	aed45d8881381ba3ef11	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（去重，按编码后指针的 UTF-8 字节序升序），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
+4.1/E-13/3	aed45d8881381ba3ef11	manual	对照成功、失败及不适用信封核对证据。某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（去重，按编码后指针的 UTF-8 字节序升序），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。
+4.1/E-2/1	c54d397a00694be7b25a	manual	对照成功、失败及不适用信封核对证据。调用成功且 `warnings` 非空时，`status` MUST 为 `ok_with_warnings`。失败时恒为 error。
+4.1/E-2/2	c54d397a00694be7b25a	auto	"schemas/envelope.schema.json#""const"": null"
 4.1/E-3/1	6b2ec52d2be81520ddbb	auto	"schemas/envelope.schema.json#""reproducibility"""
 4.1/E-5/1	b6045ea24a59fe2a5919	manual	"对照成功、失败及不适用信封核对证据。- E-5 误差估计不得夸大：若只有启发式估计，`basis` MUST 写明""非严格上界""。"
 4.1/E-5/2	b6045ea24a59fe2a5919	manual	对照成功、失败及不适用信封核对证据。没有估计时 MUST 写 `null`，MUST NOT 编造数字。
@@ -235,17 +235,19 @@ id	digest	mode	evidence
 4.3/R-5/1	9fc2ecbef5a07e49d01a	manual	对照成功、失败及不适用信封核对证据。即使容差比较会通过，verdict 也 MUST 是 `determinism_mismatch`，不得降为 `tolerance_match`；
 4.4/CP-1/1	dfa8c5e2489463aa4a27	auto	rust/aeoi-ops/tests/composition.rs#fn reject_forged_or_ambiguous_bindings
 4.4/CP-2/1	3822f0893f5a295fcb25	auto	rust/aeoi-ops/tests/composition.rs#overlapping_targets
-4.4/CP-3/1	dea10e58741d366f8c05	auto	rust/aeoi-ops/tests/composition.rs#fn guard_descendants_and_recheck
+4.4/CP-3/1	10ece74c306ddec1363b	auto	rust/aeoi-ops/tests/composition.rs#fn guard_descendants_and_recheck
 4.4/CP-4/1	03ca63951c608878b410	auto	conformance/tests/test_composition.py#def test_block_and_recheck
-4.4/CP-5/1	fbc03d3f87ea4d173443	auto	rust/aeoi-ops/tests/composition.rs#fn non_overlapping_field
+4.4/CP-5/1	4eaa4174965ddc0afc53	auto	rust/aeoi-ops/tests/composition.rs#fn non_overlapping_field
 4.4/CP-6/1	5b21437f99fb825bdd2b	auto	conformance/tests/test_composition.py#solve_continuous_are(A
 4.4/CP-7/1	d91257cd31da44b8475e	auto	"conformance/tests/test_composition.py#self.assertEqual(node[""chain""]"
-4.5/UN-1/1	d464c026e0b28658f4d2	auto	rust/aeoi-ops/tests/units.rs#fn independent_uncertainty_categories
+4.4/CP-8/1	e1f5120f1b468fb730ec	auto	rust/aeoi-ops/tests/composition.rs#fn accuracy_target_gates_the_consumer
+4.4/CP-9/1	909a7019dac027873196	auto	conformance/tests/test_composition.py#def test_accuracy_target_and_notices
+4.5/UN-1/1	f2312831dc8479d5065c	auto	rust/aeoi-ops/tests/units.rs#fn independent_uncertainty_categories
 4.5/UN-2/1	aafe30a20167ef5aef8b	auto	rust/aeoi-ops/tests/units.rs#fn profile_limits_follow_the_bound_input_only
 4.6/AC-1/1	a05b5381cd89c0ecdc44	auto	conformance/tests/test_accuracy.py#test_requests
 4.6/AC-2/1	44b4a27d2570e445fa03	auto	conformance/tests/test_accuracy.py#test_scope
 4.6/AC-3/1	64cfa67ef03ae827c48b	manual	逐算子审查证据有效性与边界，按独立真值核对达标和超标判断，资源不足时不得误判。
-4.6/AC-4/1	b6257caf596d15ee0093	auto	conformance/tests/test_accuracy.py#test_actions
+4.6/AC-4/1	d1868192c676b3930a29	auto	conformance/tests/test_accuracy.py#test_actions
 5.1/X-1/1	d1df22988c31a160eb33	manual	"构造错误请求，核对错误分类与修复是否改变物理模型。- X-1 `DOMAIN` 与 `NUMERICAL` MUST 区分清楚：前者告诉 Agent""别再调参了，问题本身不成立""，后者告诉 Agent""换个数值处理可能成功""。"
 5.1/X-2/1	3c5e792dfac36435f101	manual	构造错误请求，核对错误分类与修复是否改变物理模型。- X-2 FFI 后端的每个返回码 MUST 映射到具体错误码；MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。
 5.1/X-2/2	3c5e792dfac36435f101	manual	构造错误请求，核对错误分类与修复是否改变物理模型。MUST NOT 把后端错误笼统报为 `INTERNAL.BACKEND`，除非确实无法归类。

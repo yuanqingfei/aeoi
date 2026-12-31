@@ -61,7 +61,8 @@
       "verified": 25
     },
     "control.lti.dcgain": {
-      "verified": 35
+      "unchecked": 10,
+      "verified": 25
     },
     "control.lti.feedback": {
       "verified": 10
@@ -89,7 +90,7 @@
       "verified": 8
     },
     "control.lti.poles_zeros": {
-      "unchecked": 46
+      "verified": 46
     },
     "control.lti.series": {
       "verified": 9

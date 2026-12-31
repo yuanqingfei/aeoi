@@ -2800,6 +2800,10 @@ GUARDS["control.lti.poles_zeros"]={"stability_proved":["/stable"]}
 for step_op in ("control.lti.step","control.lti.stepinfo"):
     RECEIPT[step_op]["postconditions"].append("stability_proved")
     GUARDS[step_op]={"stability_proved":["/info"] if step_op=="control.lti.step" else ["/stable","/info"]}
+# ctrb_obsv: only the Gramians depend on the decision. lsim and impulse report the proof in trust, their
+# samples do not depend on it, so it is a diagnostic there and not a post-condition (E-11).
+RECEIPT["control.analysis.ctrb_obsv"]["postconditions"].append("stability_proved")
+GUARDS["control.analysis.ctrb_obsv"]["stability_proved"]=["/gramians"]
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
 NA_ALLOWED={
@@ -2809,6 +2813,7 @@ NA_ALLOWED={
  "stats.test.ttest":["decision_consistent"],
  "interp.grid.interp2":["local_bounds","pieces_interpolate"],
  "linalg.decomp.eig":["orthonormal"],
+ "control.analysis.ctrb_obsv":["stability_proved"],   # gramians not requested
  "signal.design.butter":["sos_consistent"],
  "signal.design.cheby1":["sos_consistent"],
  "signal.design.cheby2":["sos_consistent"],
@@ -3070,6 +3075,16 @@ for op,(m,i,o) in ALL_OPS.items():
             " Strict stability is checked on the stored input. If unproved, the rounded flag is unreliable"
             " and steady-state metrics are withheld. W.NUMERICAL.ILL_CONDITIONED on correction or boundary"
             " distance <= max(available inclusion radius, 64 * 2^-52 * max(1, |pole|)).")
+    if op in ("control.lti.lsim","control.lti.impulse","control.analysis.ctrb_obsv"):
+        m["version"]=_bump_minor_reset(m["version"])
+        m["warnings"]=list(dict.fromkeys(m["warnings"]+["W.NUMERICAL.ILL_CONDITIONED"]))
+        m["description"] += (
+            " Stability is checked on the stored input. If trust.checks.stability_proved is false, gramians are unreliable."
+            if op=="control.analysis.ctrb_obsv" else
+            " Strict stability is checked on the stored input: read trust.checks.asymptotically_stable together with"
+            " trust.condition.stability.proved.")
+    if op=="control.lti.dcgain":
+        m["version"]=_bump_patch(m["version"])  # E-11: no applicable check is unchecked, not verified
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

@@ -18,9 +18,11 @@ use serde_json::{json, Map, Value};
 pub const RECEIPT_FORMAT: &str = "aeoi-receipt/1";
 pub const W_POSTCONDITION: &str = "W.EVIDENCE.POSTCONDITION_FAILED";
 
-/// E-11 + E-12: the evidence claim from (no post-conditions declared, all true, any sampled coverage).
-pub fn claim_of(none_declared: bool, all_true: bool, any_sampled: bool) -> &'static str {
-    if none_declared {
+/// E-11 + E-12: the evidence claim from (no post-condition applies, none failed, any sampled coverage).
+/// "None applies" covers both an operator that declares none and a result for which every declared
+/// one is not applicable (JSON null): nothing was checked, so nothing is verified.
+pub fn claim_of(none_applies: bool, all_true: bool, any_sampled: bool) -> &'static str {
+    if none_applies {
         "unchecked"
     } else if !all_true {
         "unverified"
@@ -186,7 +188,8 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
     // not evidence for the whole result: all-true with any "sampled" coverage → spot_checked.
     let coverage = decl.get("coverage").and_then(|c| c.as_object()).filter(|c| !c.is_empty());
     let sampled = coverage.is_some_and(|c| post.keys().any(|k| c.get(k).and_then(|v| v.as_str()) == Some("sampled")));
-    let claim = claim_of(post.is_empty(), failed.is_empty(), sampled);
+    let none_applies = failed.is_empty() && post.values().all(|v| v.is_null());
+    let claim = claim_of(none_applies, failed.is_empty(), sampled);
     // E-13 (v0.3.6): result fields guarded by a failed post-condition are listed as unreliable.
     let mut unreliable: Vec<String> = Vec::new();
     if let Some(g) = decl.get("guards").and_then(|g| g.as_object()) {
@@ -203,6 +206,8 @@ pub fn build_for(m: &OperatorMeta, method: &crate::method::Method, selection: Op
             unreliable.push(p.clone());
         }
     }
+    // E-13: sorted by the UTF-8 bytes of the encoded pointer, duplicates already dropped.
+    unreliable.sort_unstable();
     if !failed.is_empty() {
         let mut d = json!({"failed": failed, "postconditions": Value::Object(post.clone())});
         if !nonfinite.is_empty() {
@@ -464,6 +469,25 @@ mod evidence_tests {
         OperatorMeta::from_json(&man.to_string(), r#"{"type":"object"}"#, r#"{"type":"object"}"#)
     }
     #[test]
+    fn nothing_applicable_is_unchecked_and_fields_are_sorted() {
+        let man = json!({"id": "test.op", "version": "0.0.1", "determinism": "bitwise", "tolerance_class": "T2",
+            "backend": {"routine": "r"},
+            "receipt": {"method_id": "m", "assumptions": [], "exactness": {"class": "approximate", "bound_kind": "none"},
+                        "postconditions": ["a", "b"], "na_allowed": ["a", "b"], "coverage": {"b": "sampled"},
+                        "guards": {"a": ["/z", "/x"], "b": ["/x", "/x/1", "/a~1b"]}}});
+        let m = OperatorMeta::from_json(&man.to_string(), r#"{"type":"object"}"#, r#"{"type":"object"}"#);
+        let run = |a: Value, b: Value| {
+            let mut w = vec![];
+            let trust = json!({"checks": {"a": a, "b": b}, "convergence": {"applicable": false}, "accuracy_grade": "B", "credentials": null, "error_estimate": null});
+            build(&m, "sha256:00", "sha256:11", &trust, &mut w, "b", "p")["evidence"].clone()
+        };
+        assert_eq!(run(Value::Null, Value::Null)["claim"], "unchecked");
+        assert_eq!(run(json!(true), Value::Null)["claim"], "spot_checked");
+        let bad = run(json!(false), json!(false));
+        assert_eq!(bad["claim"], "unverified");
+        assert_eq!(bad["unreliable"], json!(["/a~1b", "/x", "/x/1", "/z"]));
+    }
+    #[test]
     fn claims() {
         assert_eq!(claim_of(true, true, false), "unchecked");
         assert_eq!(claim_of(false, false, true), "unverified");
@@ -524,9 +548,9 @@ mod evidence_tests {
         let m = meta(json!({}), json!({"b": ["/rank", "/minimal"]}));
         let (r, w) = run(&m, true, false);
         assert_eq!(r["evidence"]["claim"], "unverified");
-        assert_eq!(r["evidence"]["unreliable"], json!(["/rank", "/minimal"]));
+        assert_eq!(r["evidence"]["unreliable"], json!(["/minimal", "/rank"]));
         assert!(r["evidence"].get("coverage").is_none(), "empty coverage map → no coverage key");
-        assert_eq!(w[0].to_json()["details"]["unreliable"], json!(["/rank", "/minimal"]));
+        assert_eq!(w[0].to_json()["details"]["unreliable"], json!(["/minimal", "/rank"]));
         let (r, _) = run(&m, true, true);
         assert!(r["evidence"].get("unreliable").is_none());
     }

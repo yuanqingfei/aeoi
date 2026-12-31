@@ -60,6 +60,61 @@ fn boundary_proof(src: &Value, path: &str, value: &Value) -> Option<Value> {
     )
 }
 
+/// CP-3: a failed check without a declared scope protects the whole result, even when another
+/// failed check names a narrower one.
+fn unscoped_failure(reg: &[Box<dyn DynOperator>], src: &Value) -> bool {
+    let receipt = &src["envelope"]["receipt"];
+    let Some(op) = reg.iter().find(|op| src["operator"] == op.meta().id.as_str()) else {
+        return true;
+    };
+    let policy = receipt["method_selection"]["used"].as_str().map(aeoi_core::method::replay_policy);
+    let Ok(method) = aeoi_core::method::resolve(&op.meta().manifest, policy.as_ref()) else {
+        return true;
+    };
+    receipt["evidence"]["failed"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|k| k.as_str())
+        // E-11c lists the exact non-finite locations itself.
+        .filter(|k| *k != "result_finite")
+        .any(|k| method.decl["guards"][k].as_array().map_or(true, |g| g.is_empty()))
+}
+
+/// CP-8: the verdict on the accuracy target the caller put on this step. `None` without a target.
+/// A target that came back without an assessment is undecided, never met.
+fn accuracy_verdict(step: &Value) -> Option<(&str, &str)> {
+    let a = &step["envelope"]["trust"]["error_estimate"]["accuracy_assessment"];
+    match a["verdict"].as_str() {
+        Some(v) => Some((v, a["field"].as_str().unwrap_or(""))),
+        None if step["arguments"]["target_relative_error"].is_number() => Some(("missing", "")),
+        None => None,
+    }
+}
+
+/// CP-9: what the caller must look at, per step. Derived from the envelopes, outside the chain hash.
+fn notices(nodes: &[Value]) -> Vec<Value> {
+    let mut out = vec![];
+    for (i, n) in nodes.iter().enumerate() {
+        let mut codes: Vec<&str> = vec![];
+        for c in n["envelope"]["warnings"].as_array().into_iter().flatten().filter_map(|w| w["code"].as_str()) {
+            if !codes.contains(&c) {
+                codes.push(c);
+            }
+        }
+        let verdict = accuracy_verdict(n).map(|(v, _)| v).filter(|v| *v != "satisfied");
+        if codes.is_empty() && verdict.is_none() {
+            continue;
+        }
+        let mut item = json!({"step": i, "operator": n["operator"], "warnings": codes});
+        if let Some(v) = verdict {
+            item["accuracy"] = json!(v);
+        }
+        out.push(item);
+    }
+    out
+}
+
 fn closed_loop(src: &Value, gain: &Value, host: &HostCtx) -> Option<Value> {
     let q = &src["arguments"];
     let read = |v: &Value| {
@@ -82,6 +137,7 @@ fn closed_loop(src: &Value, gain: &Value, host: &HostCtx) -> Option<Value> {
 }
 
 fn bind(
+    reg: &[Box<dyn DynOperator>],
     nodes: &[Value],
     target: &str,
     args: &mut Value,
@@ -112,6 +168,7 @@ fn bind(
                 paths
                     .iter()
                     .any(|p| overlaps(p.as_str().unwrap_or(""), from))
+                    || unscoped_failure(reg, src)
             });
     let mut claim = rank(&src["effective_claim"]);
     let mut proof = Value::Null;
@@ -120,6 +177,12 @@ fn bind(
         claim = rank(&src["input_claim"]);
     } else if blocked {
         return Err("unreliable_source");
+    }
+    // CP-8, after CP-3: existing protection keeps its own error code.
+    match accuracy_verdict(src).filter(|(_, field)| overlaps(field, from)) {
+        Some(("violated", _)) => return Err("accuracy_violated"),
+        Some(("satisfied", _)) | None => {}
+        Some(_) => claim = claim.min(rank(&json!("unchecked"))),
     }
     let transform = b["transform"].as_str().unwrap_or("copy");
     let mut value = if transform == "lqr_closed_loop" {
@@ -155,8 +218,14 @@ fn bind(
 pub fn run(reg: &[Box<dyn DynOperator>], host: &HostCtx, plan: &Value) -> Value {
     let mut nodes = Vec::<Value>::new();
     let fail = |nodes: Vec<Value>, code: &str, detail: Value| {
-        json!({"format":"aeoi-composition/1",
-        "status":"error","error":{"code":code,"step":nodes.len(),"detail":detail},"steps":nodes})
+        let notices = notices(&nodes);
+        let mut out = json!({"format":"aeoi-composition/1",
+        "status":"error","error":{"code":code,"step":nodes.len(),"detail":detail}});
+        if !notices.is_empty() {
+            out["notices"] = json!(notices);
+        }
+        out["steps"] = json!(nodes);
+        out
     };
     if let Some((path, why)) = Validator::new(&schema()).violations(plan, 1).first() {
         return fail(nodes, "invalid_plan", json!({"path":path,"reason":why}));
@@ -176,7 +245,7 @@ pub fn run(reg: &[Box<dyn DynOperator>], host: &HostCtx, plan: &Value) -> Value 
             {
                 return fail(nodes, "overlapping_targets", b.clone());
             }
-            match bind(&nodes, name, &mut args, b, host) {
+            match bind(reg, &nodes, name, &mut args, b, host) {
                 Ok(dep) => {
                     inherited = inherited.min(rank(&dep["effective_claim"]));
                     deps.push(dep);
@@ -212,6 +281,12 @@ pub fn run(reg: &[Box<dyn DynOperator>], host: &HostCtx, plan: &Value) -> Value 
     if plan.get("expected_chain").is_some() && plan["expected_chain"] != chain {
         return fail(nodes, "chain_mismatch", json!({"actual":chain}));
     }
-    json!({"format":"aeoi-composition/1","status":"ok","chain":chain,
-        "effective_claim":nodes.last().unwrap()["effective_claim"],"steps":nodes})
+    let notices = notices(&nodes);
+    let mut out = json!({"format":"aeoi-composition/1","status":"ok","chain":chain,
+        "effective_claim":nodes.last().unwrap()["effective_claim"]});
+    if !notices.is_empty() {
+        out["notices"] = json!(notices);
+    }
+    out["steps"] = json!(nodes);
+    out
 }

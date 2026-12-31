@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.lsim",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "title": "Response to an arbitrary input or initial state",
-  "description": "Compute the response of an LTI system to an arbitrary sampled input u (ramp, sinusoid, disturbance, measured data); an initial state may be given. u may also be omitted and x0 given (= MATLAB initial, the zero-input response to an initial state). The input between samples is interpreted by interpolation: foh (linear, default) or zoh (hold); for that interpretation, the response at the sample points has no discretization error.",
+  "description": "Compute the response of an LTI system to an arbitrary sampled input u (ramp, sinusoid, disturbance, measured data); an initial state may be given. u may also be omitted and x0 given (= MATLAB initial, the zero-input response to an initial state). The input between samples is interpreted by interpolation: foh (linear, default) or zoh (hold); for that interpretation, the response at the sample points has no discretization error. Strict stability is checked on the stored input: read trust.checks.asymptotically_stable together with trust.condition.stability.proved.",
   "category": "analysis",
   "tags": [
     "time-domain",
@@ -110,7 +110,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.lsim/0.7.0/credentials",
+  "credentials": "aeoi://operators/control.lti.lsim/0.8.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -137,7 +137,8 @@
     "W.DOMAIN.UNSTABLE_SYSTEM",
     "W.ACCURACY.GRID_TOO_COARSE",
     "W.VALIDATION.LEADING_ZEROS_STRIPPED",
-    "W.PERFORMANCE.SPARSE_DENSIFIED"
+    "W.PERFORMANCE.SPARSE_DENSIFIED",
+    "W.NUMERICAL.ILL_CONDITIONED"
   ],
   "mcp": {
     "tool_name": "control_lti_lsim",

@@ -507,7 +507,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 ### 4.1 规则
 
 - E-1 每次调用（无论成败）MUST 返回一个符合 `schemas/envelope.schema.json` 的信封。
-- E-2 `status` ∈ `ok` | `ok_with_warnings` | `error`。只要 `warnings` 非空，`status` MUST 为 `ok_with_warnings`。`error` 时 `result` MUST 为 `null`。
+- E-2 `status` ∈ `ok` | `ok_with_warnings` | `error`。调用失败时一律为 `error`，此时仍可附带 `warnings` 供诊断。调用成功且 `warnings` 非空时，`status` MUST 为 `ok_with_warnings`。`error` 时 `result` MUST 为 `null`。
 - E-3 非 dry-run 的成功信封 MUST 包含非空的 `trust` 与 `reproducibility`；错误信封中二者 MAY 为 `null`（schema 用 `allOf` 条件表达）。
 - E-4 `trust` 字段：
 
@@ -537,12 +537,12 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 #### 证据与字段可用性
 
-- E-11 **后置条件与证据。** 非 dry-run 的成功信封的 `receipt.evidence.claim` 只能是 `verified`（manifest `receipt.postconditions` 列出的 `trust.checks` 在适用项上全部为 true）、`spot_checked`（在上一款意义上全部成立，但至少一个只是抽样检查，E-12，v0.3.6 新增）、`unchecked`（算子没有声明后置条件）或 `unverified`。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。JSON `null` 仅当该名列入 `receipt.na_allowed`（且 profile 写明何时不适用）时表示“不适用”：不是失败，也不算“为 true”。未列入而出现的 `null` 与缺失同等，算作不成立。不得用恒为 true 表示不适用。`ok` 本身只表示"算子完成了计算"；只有 `verified` 才能被下游（含 LLM）表述为"已验证"。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
+- E-11 **后置条件与证据。** 非 dry-run 的成功信封的 `receipt.evidence.claim` 只能是 `verified`（manifest `receipt.postconditions` 列出的 `trust.checks` 在适用项上全部为 true，且至少有一项适用）、`spot_checked`（在上一款意义上全部成立，但至少一个只是抽样检查，E-12，v0.3.6 新增）、`unchecked`（算子没有声明后置条件，或声明的各项对本次结果都不适用，即没有检查过任何内容）或 `unverified`。声明的后置条件为 false 或缺失时，框架 MUST 追加 `W.EVIDENCE.POSTCONDITION_FAILED`（于是 `status` 为 `ok_with_warnings`），claim 为 `unverified`。JSON `null` 仅当该名列入 `receipt.na_allowed`（且 profile 写明何时不适用）时表示“不适用”：不是失败，也不算“为 true”。未列入而出现的 `null` 与缺失同等，算作不成立。不得用恒为 true 表示不适用。`ok` 本身只表示"算子完成了计算"；只有 `verified` 才能被下游（含 LLM）表述为"已验证"。只描述问题性质的检查（如 `asymptotically_stable`、对称化之前的不对称度）MUST NOT 列为后置条件，否则合法结果会被误判。
 - E-11a **算子契约点名的后置条件是最小集合。** profile（第 10 章）里点名的后置条件（如 FT-6 的 `parseval`、`dft_spot_check`），每个实现 MUST 在 manifest 的 `receipt.postconditions` 里声明，并以同样的 `coverage` 报告；实现 MAY 另加。否则一个实现少列一项检查，就能更容易地声称 `verified`。
 - E-11b **解方程的算子 MUST 把方程本身的残差列为后置条件。** 算子的结果是某个方程的解（Riccati、Lyapunov、线性方程组、非线性方程）时，`receipt.postconditions` MUST 含一项按 profile 写明的缩放残差与阈值判定的检查（如 AR-5 的 `residual_small`），并且残差超出“结果不可用”的阈值时 MUST 报错而不是返回结果。只检稳定性、定号等性质不够：这些性质在错误的解上也可能成立。（v0.4.31 新增。起因：Q 不定的 CARE，Hamiltonian 在虚轴上有特征值，参考实现返回了残差 O(1) 的 X，闭环稳定，声明的后置条件全部为 true，`claim` 为 `verified`。）缩放残差 MUST 是后向误差形式（残差的范数除以方程各项范数之和），使阈值与问题尺度无关；profile MUST 写出它的精确定义（各项、范数种类），“类似”之类的写法不够：10.10 的离散残差原来只写“离散类似”，第二实现据此用了不同的分母（LY-1）。没有特别理由时，阈值取 `residual_small` ≤ 1e-8、超过 1e-6 报错（care、dare、kalman、lqr、dlqr、lyap，以及 v0.4.38 的 `expm` 交换残差与 `lstsq` 截断法方程残差、v0.4.40 的 `lsqnonlin` / `lsqcurvefit` 驻定残差 ‖Jᵀr‖，都用这两个值）。（v0.4.34：`lqr`（LQ-1）、`dlqr`（DL-1）、`lyap`（LY-1、LY-2，含 `type = "discrete"` 即 `dlyap`）补上了残差后置条件。）
 - E-11c **结果里未声明的非有限值是框架级的失败后置条件。**（v0.4.49 新增。起因：E-11 依赖每个算子自己声明 `all_finite` 一类检查；漏写或写错时，NaN / Inf 会以 `verified` 的身份交给下游。）manifest 的 `receipt.nonfinite_allowed` 列出结果中允许出现非有限值（`"NaN"`、`"Inf"`、`"-Inf"`）的位置：JSON Pointer，按段前缀匹配，`*` 匹配任意一段；类型化数组（`{dtype, data}`）以它自身的指针计。每一项 MUST 对应 profile 写明的正当情形，例如无穿越时裕度为 Inf（10.3）、带积分器的 DC 增益（10.55）、`extrapolation = nan`（IP-3）、`nanflag = includenan` 的统计量、回显的无穷积分限与界。成功信封的结果在其他位置出现非有限值时，框架 MUST：把后置条件 `result_finite` 记为 false，写入 `receipt.evidence.postconditions` 与 `failed`；追加 `W.EVIDENCE.POSTCONDITION_FAILED`，其 `details.nonfinite_fields` 列出这些位置；把这些位置并入 `evidence.unreliable`；`claim` 为 `unverified`。`result_finite` 只在失败时出现，因此不改变其他收据的字节。一致性运行器由响应自身重算这些位置（9.4），不采信实现的自报；数值规则因非有限值无法评判时，运行器同样按本款报告。v0.4.49 对全部 golden 请求与示例扫描了一遍，所有非有限值都属于上述正当情形，24 个算子据此声明了 `nonfinite_allowed`。
 - E-12 **抽样的检查只是抽查。** manifest 的 `receipt.coverage` 为每个后置条件声明它覆盖了多少结果：`full`（在整个结果上求值；缺省）、`test_points`（一个结果必须处处满足的恒等式，在算子事先固定、与结果无关的若干点上核对；结果本身由有限次精确形式的运算得到，例如组合算子的 I-9）、`sampled`（只在结果的子集、网格或压缩副本上求值，例如 `margin` 在频率网格上复查有没有漏掉穿越点）。迭代解的残差抽查、拟合结果的局部探测及只重算部分时间步的检查 MUST 标为 sampled，即使采样位置预先固定。仅对指定单点本身作出的断言可在核对该点后标 full。verified 只表示通过所声明的检查，不提供全局数学证明。所有后置条件为 true 但其中有 `sampled` 时，claim MUST 是 `spot_checked`，不是 `verified`。收据 `evidence.coverage` 抄录完整的映射（未声明者写 `full`）；没有声明 coverage 的算子 MUST NOT 出现这个字段（已发布收据字节不变）。绑定层抽样后的视图（F-6 的 `_downsampled`）、模型自己写的摘要都不是证据：MUST NOT 在它们上面计算任何后置条件。v0.3.6 声明 `sampled` 的有：`margin.grid_audit_clean`、`loopsens.sub_operator_checks`（因为裕度来自 `margin`）；声明 `test_points` 的有 `series`/`parallel`/`feedback`/`convert` 的 `response_consistent`、`pid.formula_matches`、`loopsens.closed_loop_identity`。
-- E-13 **失败的检查要指出哪些字段不能用。** EngDesign 的 XG_02 是 7 阶系统：Krylov 可控性矩阵的数值秩是 4，PBH 检验认为满秩，`pbh_agrees_ctrb` 为 false，claim 正确地为 `unverified`；但信封没有说哪些字段因此不能用，模型看到的又是被抽样的矩阵，`rank`、`full_rank`、`minimal` 看起来和正常结果一样。manifest 的 `receipt.guards` 把后置条件映射到它保护的结果字段（JSON Pointer）；某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（排序去重），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。v0.3.6：`ctrb_obsv` 的 `pbh_agrees_ctrb` → `/ctrb/rank`、`/ctrb/full_rank`、`/minimal`（obsv 同理）；组合算子的 `response_consistent` → `/system`；`loopsens` 见其 manifest。
+- E-13 **失败的检查要指出哪些字段不能用。** EngDesign 的 XG_02 是 7 阶系统：Krylov 可控性矩阵的数值秩是 4，PBH 检验认为满秩，`pbh_agrees_ctrb` 为 false，claim 正确地为 `unverified`；但信封没有说哪些字段因此不能用，模型看到的又是被抽样的矩阵，`rank`、`full_rank`、`minimal` 看起来和正常结果一样。manifest 的 `receipt.guards` 把后置条件映射到它保护的结果字段（JSON Pointer）；某个检查失败时，收据 `evidence.unreliable` MUST 列出这些字段（去重，按 RFC 6901 编码后指针的 UTF-8 字节序升序），`W.EVIDENCE.POSTCONDITION_FAILED` 的消息与 `details.unreliable` 写出同一列表，绑定层 MUST 把它作为 `unreliable_fields` 告诉模型，系统提示词 MUST 要求“不得引用、不得作为下一步的依据”。v0.3.6：`ctrb_obsv` 的 `pbh_agrees_ctrb` → `/ctrb/rank`、`/ctrb/full_rank`、`/minimal`（obsv 同理）；组合算子的 `response_consistent` → `/system`；`loopsens` 见其 manifest。
 
 <a id="sec-4-2"></a>
 
@@ -604,11 +604,13 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 - CP-1 **执行顺序**。宿主 MUST 只在当前可见算子集合内执行，按顺序从 0 编号，source 只能指向已完成的步骤。拒绝前向引用、递归组合、失败调用和没有结果收据的 dry run。宿主使用本次执行的收据，计划不接收外部信封、claim 或信任开关。
 - CP-2 **字段绑定**。from 和 to 分别相对上游 result 和下游 arguments，均为非空 JSON Pointer（RFC 6901）。宿主 MUST 拒绝缺失或 null 的源、非 null 或缺失的目标，以及同一步相同或祖先与后代重叠的目标。默认 `copy` 原样传值，填完后照常校验目标输入。数组字段按实际编码寻址。
-- CP-3 **字段保护**。from 与上游 `receipt.evidence.unreliable` 任一指针相同、为其祖先或后代时，宿主 MUST 在调用下游之前阻止使用，只有 CP-4 的独立复核成功才能放行。上游本地 claim 为 unverified 且缺少保护范围时，按整个 result 受保护处理。
+- CP-3 **字段保护**。from 与上游 `receipt.evidence.unreliable` 任一指针相同、为其祖先或后代时，宿主 MUST 在调用下游之前阻止使用，只有 CP-4 的独立复核成功才能放行。上游本地 claim 为 unverified，且任一失败的检查没有保护范围（未声明或为空）时，按整个 result 受保护处理，不因另一项失败检查范围较窄而放行。
 - CP-4 **独立复核**。复核 MUST 由宿主实际执行并把检查、依据、精确作用域、覆盖范围和结论记入该依赖的 recheck，失败立即停止。首版仅支持 `pde_fixed_boundary`。对 pdepe 返回的 /u/data/i，按行主序确定左右端点，要求对应边界为 value、表达式为有限数值字面量且与该标量精确相等。full 仅覆盖这一标量。不能据此放行相邻点、整个解或动态表达式，原收据保持不变。
-- CP-5 **传播**。每步 MUST 保留本地信封，并以 unverified、unchecked、spot_checked、verified 从弱到强取最弱项。输入 input_claim 取各依赖 effective_claim 的最弱项，无依赖时取 verified 作为归约初值。通常依赖沿用源步骤 effective_claim。独立复核成功时只对该字段改用源步骤 input_claim，以保留更早的依赖限制。步骤 effective_claim 取输入和本地 claim 的最弱项，顶层报告末步的 effective_claim。status=ok 只表示计划执行完成，使用结果仍须看证据和警告。
+- CP-5 **传播**。每步 MUST 保留本地信封，并以 unverified、unchecked、spot_checked、verified 从弱到强取最弱项。输入 input_claim 取各依赖 effective_claim 的最弱项，无依赖时取 verified 作为归约初值。通常依赖沿用源步骤 effective_claim，CP-8 可再降低。独立复核成功时只对该字段改用源步骤 input_claim，以保留更早的依赖限制。步骤 effective_claim 取输入和本地 claim 的最弱项，顶层报告末步的 effective_claim。status=ok 只表示计划执行完成，使用结果仍须看证据和警告。
 - CP-6 **闭环变换**。`lqr_closed_loop` MUST 仅把 control.design.lqr 的 /K 结合其输入 A、B 形成 A−BK，写入 control.lti.step 的 /system/A。目标为 ts=0 的 ss。参考实现不为该变换二次读取外部矩阵文件。目标 B、C、D 和时轴由调用方指定。[算例](examples/control.design.lqr/compose.step.json)取目标 B 等于原 B，外部输入作用于 u=−Kx+v，输出取第一状态。17 个采样值与独立 Riccati 解和增广矩阵指数比较。
 - CP-7 **重放**。每条依赖 MUST 记录源步骤和算子、源收据的 request 与 result 指纹、source_chain、from、to、transform、源 claim、传播结果、复核记录（无则 null）和实际赋值的 value_hash。指定 expected_result 时在传值前核对源结果指纹，指定顶层 expected_chain 时在计划完成后核对组合指纹。不匹配返回 source_mismatch 或 chain_mismatch。即使目标数值相同，不同来源仍可区分。
+- CP-8 **精度目标**。源步骤的 arguments 含 `target_relative_error`，且 from 与判断的 `field`（4.6）相同、为其祖先或后代时，宿主 MUST 在 CP-3 之后、调用下游之前核对结论。`violated` 时阻止，返回 accuracy_violated。`inconclusive` 时继续执行，但该依赖的 effective_claim 最高为 unchecked。应有判断却没有返回时按 `inconclusive` 处理，且适用于整个 result。`satisfied` 不提升 claim，也不解除 CP-3。没有给出目标的步骤不受本条影响。需要较低精度时应改写目标后重新执行，不得改写原判断。
+- CP-9 **汇总提示**。任一已完成的步骤带有警告，或给出目标而未获 `satisfied` 时，成功与失败的结果 MUST 在顶层 `notices` 按步骤顺序列出 step、operator、去重后的警告码 warnings，以及未达标的 accuracy（violated、inconclusive 或 missing）。没有这类步骤时省略该字段。它由各步信封导出，不进入 chain，也不改变 claim。
 
 依赖可含 unit_transfer。scale 记录 source、target 和 factor；state_basis 记录两端状态单位序列与 factors。value_hash 针对换算后的值。copy 支持同组的下列字段，支持数值数组整体及索引。变换未涉及的原始数值不会重算。
 
@@ -632,7 +634,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 
 ### 4.5 不确定度的来源和范围
 
-- UN-1 **分类**。BMD 0.8.0、PDEPE 0.9.0、LQR 0.6.0、step 0.4.0 的成功调用 MUST 在 trust.uncertainty 和 receipt.evidence.uncertainty 给出相同的五类记录，含下表全部键。estimated 表示给出估计，diagnostic 表示诊断量，二者均含 method 和相对 result 的 scope。not_estimated 给出 reason，其含义是没有估计，不能读成零。原始 error_estimate 和后置条件仍保留，诊断值不能改变 E-13 的字段保护。五类记录不能直接求和。
+- UN-1 **分类**。BMD 0.8.0、PDEPE 0.9.0、LQR 0.6.0、step 0.4.0 及其后续版本的成功调用 MUST 在 trust.uncertainty 和 receipt.evidence.uncertainty 给出相同的五类记录，含下表全部键。estimated 表示给出估计，diagnostic 表示诊断量，二者均含 method 和相对 result 的 scope。not_estimated 给出 reason，其含义是没有估计，不能读成零。原始 error_estimate 和后置条件仍保留，诊断值不能改变 E-13 的字段保护。五类记录不能直接求和。
 - UN-2 **统计界换算**。显式单位的组合计划按比例复制 /bmd 时，若有 profile 界，unit_transfer.input_statistical MUST 按同一正系数换算存在的上下界，保留原模型、单侧置信水平和缺失界，scope 改为目标输入路径。下游结果自己的不确定度仍来自该次求解。其他非线性依赖只保留来源证据，不从上游估计推导下游误差界。
 
 | 类别 | 报告范围与限制 |
@@ -650,7 +652,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - AC-1 **请求**。支持本扩展的算子 MUST 在输入 schema 声明可选的非负有限 binary64 字段 `target_relative_error`。仅在带目标且实际计算成功时返回 `trust.error_estimate.accuracy_assessment`。省略目标时不改变既有语义；不支持的算子按 F-3 拒绝未知字段。服务端通过 8.6 声明请求和信封能力，逐算子以输入 schema 为准。
 - AC-2 **范围**。判断对象 MUST 符合 [AccuracyAssessment](schemas/envelope.schema.json#/$defs/AccuracyAssessment)，原样回显目标。`field` 是相对于 result 的 JSON Pointer，`input_basis` 为 `binary64`。每个契约定义一种度量、参考值、零值规则和资源限制。矩阵类使用 `norm` = `matrix_1` 表示相对矩阵 1 范数误差；按重数匹配的值使用 `metric` = `per_value_relative_with_multiplicity`、`scope` = `values_only`。同一判断不能同时指定两种度量。
 - AC-3 **结论**。实现 MUST 只在有证据证明误差不超过目标时给出 `satisfied`，证明超过时给出 `violated`，其余情况给出 `inconclusive`。前两者给出 `verification` 方法，后者给出 `reason`。边界取等算达标。仅有一阶估计、上界超过目标或复核资源不足，均不能证明超标。展示值 `relative_error_rounded` 不参与判定。
-- AC-4 **动作**。三态的 `recommended_action` MUST 依次为 `check_other_guards`、`reject`、`independent_verification`。仅对声明字段和目标优先采用该判断。保留 E-13 不可依赖标记、警告及 receipt.evidence，不把达标解释为可无条件使用。证据不足时应请求独立复核，不能据此宣称结果错误。精度判断不改变 CF-6 容差，也不覆盖输入测量或模型不确定度。
+- AC-4 **动作**。三态的 `recommended_action` MUST 依次为 `check_other_guards`、`reject`、`independent_verification`。仅对声明字段和目标优先采用该判断。保留 E-13 不可依赖标记、警告及 receipt.evidence，不把达标解释为可无条件使用。组合计划按 CP-8 执行这些动作。证据不足时应请求独立复核，不能据此宣称结果错误。精度判断不改变 CF-6 容差，也不覆盖输入测量或模型不确定度。
 
 首批绑定见 [LS-8](profiles/10.19-linsolve.md)、[EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md)、[RT-9](profiles/10.34-roots.md)、[IV-7](profiles/10.35-inv.md)、[LM-7](profiles/10.58-lstsq.md)。控制类首个绑定见 [PZ-1](profiles/10.05-poles_zeros.md)，极点达标不说明稳定性判断正确（PZ-2）。[完整示例](examples/linalg.matrix.inv/response.accuracy.json)。
 

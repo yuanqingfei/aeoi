@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.lsim",
-    "version": "0.7.0",
-    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.8.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": null,
   "result": {
@@ -451,7 +451,16 @@
       "norm1_A_dt": 0.2,
       "expm_squarings": 0,
       "realization": "controllable canonical form (scipy tf2ss convention)",
-      "max_real_pole": -1.0
+      "max_real_pole": -1.0,
+      "stability": {
+        "source": "denominator",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": false,
+        "corrected": false
+      }
     },
     "error_estimate": {
       "y_abs": 9.971544799805597e-15,
@@ -460,7 +469,8 @@
     "checks": {
       "all_finite": true,
       "half_step_consistent": true,
-      "asymptotically_stable": true
+      "asymptotically_stable": true,
+      "stability_proved": true
     },
     "accuracy_grade": "B",
     "credentials": null,
@@ -476,7 +486,7 @@
     "method": {
       "id": "aeoi:lsim:block-expm-pade13-recursion",
       "routine": "lsim::simulate (block expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.lsim/0.7.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.lsim/0.8.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -550,14 +560,14 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:a2b4018f1086f74cb02117aa77ee243031d80aca3fb37f8abcbe487c33a10865",
-      "result": "sha256:da0819edba25b4230b5f596a1f3429163447b515daa2a3b2924b375b9d205462",
+      "request": "sha256:6e440e810a0b11bc7a305bd20f208c4b3140b5ce7cbaa45f8c18f640f8fc8833",
+      "result": "sha256:b519944f5ad52b99a0a46c002b1bb2003a7bdc4f660716356c167091b9addb00",
       "output_hash": "sha256:2e72c07b6076d273f7a0aa2805d5bf11d759d3043b7952c131249266a8f84856",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.lsim@0.7.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.lsim@0.8.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

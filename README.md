@@ -91,7 +91,7 @@ v0.5.0 的 111 个函数由 101 个 AEOI 算子提供（几个 MATLAB 函数可�
 - **浏览器版，不用安装**：https://yuanqingfei.me/aeoi/ 。全部算子编译成 WebAssembly 在页面里运行；可以用自己的 Gemini / OpenRouter key 对话，也可以用"直接计算"模式输入 MATLAB 语句（`inv(A)`、`[V, D] = eig(A)`、`ttest(x, 5)` 等），不经过模型。
 - **绑定层验证**。v0.6.2 新增 [CF-12 独立套件](conformance/binding/README.md)，离线检查工具声明、选组、引文、补丁、长数组、策略和回合限制。真实模型评测单独运行。
 - **单位与不确定度**。v0.6.1 起支持 BMD、PDEPE、LQR 和 step。可从 [BMD 单次请求](examples/stats.doseresponse.bmd/request.units.json) 或[剂量换算计划](examples/stats.doseresponse.bmd/compose.units.json)开始。后者把第一步的 BMD 从 `mg/kg` 换成 `ug/kg`，作为第二步的一个剂量。查看 `trust.uncertainty` 时，请区分所选模型的单侧置信界和候选模型之间的差异，详见[规范 §4.5](spec-v0.4.md#sec-4-5)。
-- **多步计算**。v0.6.0 起可用 MCP 工具 `aeoi_compose`、CLI `aeoi-call compose` 或 WASM 函数 `compose(plan_json)` 执行同一份计划。把 [LQR → 阶跃响应](examples/control.design.lqr/compose.step.json) 的 JSON 作为参数，读取 `steps[1].envelope.result.y`，先检查顶层 `effective_claim` 和每步警告。把返回的 `chain` 放到原计划的 `expected_chain` 再执行即可核对重放。详见[规范 §4.4](spec-v0.4.md#sec-4-4)。网页对话层没有自动把分开的调用合并为计划。
+- **多步计算**。v0.6.0 起可用 MCP 工具 `aeoi_compose`、CLI `aeoi-call compose` 或 WASM 函数 `compose(plan_json)` 执行同一份计划。把 [LQR → 阶跃响应](examples/control.design.lqr/compose.step.json) 的 JSON 作为参数，读取 `steps[1].envelope.result.y`，先检查顶层 `effective_claim` 和汇总各步警告的 `notices`。步骤带 `target_relative_error` 且证明超标时，计划在下一步使用前停止。把返回的 `chain` 放到原计划的 `expected_chain` 再执行即可核对重放。详见[规范 §4.4](spec-v0.4.md#sec-4-4)。网页对话层没有自动把分开的调用合并为计划。
 - **从源码构建**：
 
   ```

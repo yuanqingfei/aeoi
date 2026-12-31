@@ -5,7 +5,7 @@
   "operator": {
     "id": "linalg.matrix.pinv",
     "version": "0.5.0",
-    "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1"
+    "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": null,
   "result": {
@@ -107,8 +107,8 @@
       },
       "unreliable": [
         "/X",
-        "/rank",
-        "/cond_r"
+        "/cond_r",
+        "/rank"
       ]
     },
     "fingerprint": {
@@ -119,7 +119,7 @@
       "stable_across": "request: all platforms and builds of linalg.matrix.pinv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-numeric 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.85.1",
+      "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -143,7 +143,7 @@
     },
     {
       "code": "W.EVIDENCE.POSTCONDITION_FAILED",
-      "message": "后置条件未满足或未给出：rank_well_separated；结果不能视为已验证；不可依赖的结果字段：/X, /rank, /cond_r",
+      "message": "Postconditions failed or were not reported: rank_well_separated; the result must not be treated as verified; result fields that are not reliable: /X, /cond_r, /rank",
       "details": {
         "failed": [
           "rank_well_separated"
@@ -155,8 +155,8 @@
         },
         "unreliable": [
           "/X",
-          "/rank",
-          "/cond_r"
+          "/cond_r",
+          "/rank"
         ]
       }
     }

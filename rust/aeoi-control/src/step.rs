@@ -32,12 +32,17 @@ impl Default for Step {
     }
 }
 
+/// The rounded pole is quoted only as a diagnostic: near the boundary it can sit on the other side.
+pub(crate) fn unstable_message(proved: bool, continuous: bool, extreme: f64, effect: &str) -> String {
+    let basis = if proved { "已证明输入系统不满足严格渐近稳定条件" } else { "浮点极点显示系统不是渐近稳定的（未取得证明）" };
+    format!("{basis}（{} = {extreme:.6}），{effect}。", if continuous { "浮点最大极点实部" } else { "浮点最大极点模" })
+}
+
 // An automatic grid needs the decision before simulation. Keep it for
 // execution. For explicit grids defer review until after validation.
 enum Stability {
     Pending(Lti),
     Reviewed(bool, Value, Vec<Warning>),
-    Impulse,
 }
 
 pub struct StepInput {
@@ -84,19 +89,14 @@ impl Operator for Step {
         let tm = &args["time"];
         let auto = tm["mode"] == "auto";
         let kind = sys.kind();
-        let mut stability = Stability::Impulse;
+        let stability;
         let (t_final, dt) = if auto {
             let mut p = eigenvalues(&ss.a);
-            let use_decay = if self.impulse {
-                true
-            } else {
-                sort_poles(&mut p);
-                let mut notices = Vec::new();
-                let (stable, proof) = stability_review(&sys, &p, &mut notices);
-                let usable = stable && proof["proved"] == true && proof["near_boundary"] == false;
-                stability = Stability::Reviewed(stable, proof, notices);
-                usable
-            };
+            sort_poles(&mut p);
+            let mut notices = Vec::new();
+            let (stable, proof) = stability_review(&sys, &p, &mut notices);
+            let use_decay = stable && proof["proved"] == true && proof["near_boundary"] == false;
+            stability = Stability::Reviewed(stable, proof, notices);
             let given = tm.get("t_final").and_then(|x| x.as_f64());
             if ss.ts > 0.0 {
                 let rho = p.iter().map(|z| z.norm()).fold(0.0, f64::max);
@@ -115,9 +115,7 @@ impl Operator for Step {
                 (tf, dt)
             }
         } else {
-            if !self.impulse {
-                stability = Stability::Pending(sys);
-            }
+            stability = Stability::Pending(sys);
             (tm["t_final"].as_f64().unwrap(), tm["dt"].as_f64().unwrap())
         };
         if auto {
@@ -278,9 +276,8 @@ impl Operator for Step {
                 ctx.check()?;
                 decision
             }
-            Stability::Impulse => (poles.iter().all(|p| if continuous { p.re < 0. } else { p.norm() < 1. }), Value::Null),
         };
-        let proved = inp.impulse || proof["proved"] == true;
+        let proved = proof["proved"] == true;
         let max_re = poles.iter().map(|p| if continuous { p.re } else { p.norm() }).fold(f64::NEG_INFINITY, f64::max);
         let dcgain: Option<DMatrix<f64>> = if nx == 0 {
             Some(ss.d.clone())
@@ -289,10 +286,11 @@ impl Operator for Step {
             let m = aeoi_core::kernels::freqresp::dc_system_matrix(&ss.a, if continuous { 0.0 } else { 1.0 });
             aeoi_core::kernels::freqresp::dc_solve(&m, &ss.b, &ss.c, &ss.d).map(|(_, g)| g).filter(|g| g.iter().all(|v| v.is_finite()))
         };
-        if proved && !stable {
-            let what = if inp.impulse { "脉冲响应不衰减或发散" } else { "阶跃响应发散或不收敛，step_info 置为 null" };
+        // The samples of an impulse response do not depend on the decision, so an unproved but
+        // rounded-unstable system still warns. A step withholds its steady-state metrics instead.
+        if !stable && (proved || inp.impulse) {
             let message = if inp.impulse {
-                format!("系统不是渐近稳定的（{} = {:.6}），{what}。", if continuous { "最大极点实部" } else { "最大极点模" }, max_re)
+                unstable_message(proved, continuous, max_re, "脉冲响应不衰减或发散")
             } else {
                 "已证明输入系统不满足严格渐近稳定条件，阶跃稳态指标置为 null。".to_string()
             };
@@ -380,10 +378,8 @@ impl Operator for Step {
             "credentials": Value::Null,
             "derived": {"dcgain": dcgain.as_ref().map(dense_real).unwrap_or(Value::Null), "poles": complex_vector(&poles), "dt": dt, "t_end": t_end}
         });
-        if !inp.impulse {
-            trust["condition"]["stability"] = proof;
-            trust["checks"]["stability_proved"] = json!(proved);
-        }
+        trust["condition"]["stability"] = proof;
+        trust["checks"]["stability_proved"] = json!(proved);
         Ok(Output { result, trust, warnings })
     }
 }

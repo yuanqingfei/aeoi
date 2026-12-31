@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.analysis.ctrb_obsv",
-    "version": "0.4.2",
-    "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": "req-ctrb_obsv-003-nonsym",
   "result": {
@@ -134,7 +134,16 @@
       "pbh_obsv_min_rel_sv": 0.004095208831130315,
       "pbh_threshold": 1e-10,
       "ctrb_condition": 196.92174236540183,
-      "realization": "given ss"
+      "realization": "given ss",
+      "stability": {
+        "source": "A",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": false,
+        "corrected": false
+      }
     },
     "error_estimate": {
       "basis": "秩为整数判定（T0）；Krylov 矩阵元素为精确的矩阵乘积（T1）；Gramian 见 residual"
@@ -142,7 +151,8 @@
     "checks": {
       "pbh_agrees_ctrb": true,
       "pbh_agrees_obsv": true,
-      "asymptotically_stable": true
+      "asymptotically_stable": true,
+      "stability_proved": true
     },
     "accuracy_grade": "B",
     "credentials": null
@@ -152,7 +162,7 @@
     "method": {
       "id": "aeoi:ctrb-obsv:krylov-svd-rank+pbh+bartels-stewart-gramian",
       "routine": "ctrb_obsv::analyze",
-      "provenance": "aeoi://operators/control.analysis.ctrb_obsv/0.4.2/manifest#/provenance"
+      "provenance": "aeoi://operators/control.analysis.ctrb_obsv/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -186,7 +196,8 @@
       "claim": "verified",
       "postconditions": {
         "pbh_agrees_ctrb": true,
-        "pbh_agrees_obsv": true
+        "pbh_agrees_obsv": true,
+        "stability_proved": true
       },
       "failed": [],
       "convergence": null,
@@ -195,14 +206,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:58faa4d61e58c8ff5c986cf7eb8c754c21acfe9f45706c4511462e24c27a8295",
-      "result": "sha256:ddb1e2d273f8ce10d538d3afbb396e29766c5060d27ee0cb4005313be8321caa",
+      "request": "sha256:d06e53c1fee1dac358d72d0739a64daf2453077f1874d470513152fe7665d83f",
+      "result": "sha256:ecf2b50b7d389ca804604f75a7a68b8265c298330bd2a34d14348adb8f3ec1bd",
       "output_hash": "sha256:969893373de982f233670ca1ab22aa5b071817814f94a802cfebc290742d8276",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.analysis.ctrb_obsv@0.4.2; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.analysis.ctrb_obsv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.3.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.97.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

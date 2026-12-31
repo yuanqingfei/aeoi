@@ -53,11 +53,12 @@ def check_receipt(e, m, label):
                 failed.append(k)
         cov = m["receipt"].get("coverage") or {}
         sampled = any(cov.get(k) == "sampled" for k in post)  # E-12 (v0.3.6)
-        claim = "unchecked" if not post else ("unverified" if failed else ("spot_checked" if sampled else "verified"))
+        none_applies = not failed and all(ch.get(k) is None for k in post)  # E-11: nothing was checked
+        claim = "unchecked" if none_applies else ("unverified" if failed else ("spot_checked" if sampled else "verified"))
         if cov and r["evidence"].get("coverage") != {k: cov.get(k, "full") for k in post}: msgs.append("E-12 coverage map")
         guards = m["receipt"].get("guards") or {}
         unrel = sorted({p for k in failed for p in guards.get(k, [])})
-        if unrel and sorted(r["evidence"].get("unreliable") or []) != unrel: msgs.append("E-13 unreliable fields")
+        if unrel and (r["evidence"].get("unreliable") or []) != unrel: msgs.append("E-13 unreliable fields")
         if r["evidence"]["claim"] != claim or r["evidence"]["failed"] != failed: msgs.append(f"claim {r['evidence']['claim']} != {claim}")
         if failed and "W.EVIDENCE.POSTCONDITION_FAILED" not in [w["code"] for w in e["warnings"]]: msgs.append("E-11 warning missing")
         if r["assumptions"] != m["receipt"]["assumptions"]: msgs.append("assumptions differ from manifest")

@@ -1,0 +1,150 @@
+{
+ "boundary": {
+  "flags": {
+   "control.analysis.ctrb_obsv continuous new E.NUMERICAL.SINGULAR": 1346,
+   "control.analysis.ctrb_obsv continuous new agree": 1654,
+   "control.analysis.ctrb_obsv continuous old E.NUMERICAL.SINGULAR": 1459,
+   "control.analysis.ctrb_obsv continuous old agree": 1403,
+   "control.analysis.ctrb_obsv continuous old false_unstable": 138,
+   "control.analysis.ctrb_obsv discrete new E.NUMERICAL.SINGULAR": 1121,
+   "control.analysis.ctrb_obsv discrete new agree": 1879,
+   "control.analysis.ctrb_obsv discrete old E.NUMERICAL.SINGULAR": 1237,
+   "control.analysis.ctrb_obsv discrete old agree": 1732,
+   "control.analysis.ctrb_obsv discrete old false_unstable": 31,
+   "control.lti.impulse continuous new agree": 3000,
+   "control.lti.impulse continuous old agree": 2749,
+   "control.lti.impulse continuous old false_stable": 113,
+   "control.lti.impulse continuous old false_unstable": 138,
+   "control.lti.impulse discrete new agree": 3000,
+   "control.lti.impulse discrete old agree": 2853,
+   "control.lti.impulse discrete old false_stable": 116,
+   "control.lti.impulse discrete old false_unstable": 31,
+   "control.lti.lsim continuous new agree": 3000,
+   "control.lti.lsim continuous old agree": 2749,
+   "control.lti.lsim continuous old false_stable": 113,
+   "control.lti.lsim continuous old false_unstable": 138,
+   "control.lti.lsim discrete new agree": 3000,
+   "control.lti.lsim discrete old agree": 2853,
+   "control.lti.lsim discrete old false_stable": 116,
+   "control.lti.lsim discrete old false_unstable": 31
+  },
+  "wrong_without_warning": {
+   "control.lti.impulse discrete old": 116,
+   "control.lti.lsim discrete old": 116
+  },
+  "samples": {
+   "control.lti.impulse same": 6000,
+   "control.lti.lsim same": 6000
+  },
+  "gramians": {
+   "continuous truth=False error -> null": 113,
+   "continuous truth=False null -> null": 1403,
+   "continuous truth=True error -> error": 1346,
+   "continuous truth=True null -> null": 138,
+   "discrete truth=False error -> null": 116,
+   "discrete truth=False null -> null": 1732,
+   "discrete truth=True error -> error": 1121,
+   "discrete truth=True null -> null": 31
+  }
+ },
+ "replay": {
+  "requests": {
+   "golden": 2815,
+   "examples": 354
+  },
+  "changed": [
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/exact_cancellation_65581d69a0be.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/exact_cancellation_b63a07ea2072.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/integrator_1bbbd5e7cc47.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/integrator_3cf515c5e8d9.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/integrator_4a821c24c286.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/integrator_7273cf9e2bf5.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/integrator_f63ffd430178.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/ss_singular_per_channel_5140677537fc.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/ss_singular_per_channel_83389ef0bc37.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "golden/mpmath/control.lti.dcgain/0.4.0/undefined_discrete_cce08f6c07cd.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   },
+   {
+    "file": "examples/control.lti.dcgain/request.integrator.json",
+    "operator": "control.lti.dcgain",
+    "diff": [
+     "claim verified -> unchecked"
+    ]
+   }
+  ],
+  "reordered_only": {
+   "linalg.matrix.det": 4,
+   "linalg.matrix.pinv": 2,
+   "linalg.subspace.basis": 1,
+   "linalg.subspace.rank": 2,
+   "linalg.system.lstsq": 3,
+   "optim.local.fminunc": 2,
+   "optim.scalar.fminbnd": 2,
+   "stats.describe.moments": 1,
+   "stats.regression.fitlm": 4,
+   "stats.regression.regress": 1,
+   "control.lti.nichols": 1,
+   "fit.poly.residue": 1,
+   "nonlinear.root.fzero": 2
+  }
+ }
+}

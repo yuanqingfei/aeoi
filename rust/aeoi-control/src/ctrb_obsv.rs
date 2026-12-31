@@ -1,5 +1,6 @@
 //! control.analysis.ctrb_obsv — controllability / observability matrices, numerical rank, Gramians (spec 10.6).
 use crate::check_states;
+use crate::poles_zeros::stability_review;
 use aeoi_core::error::{OpError, Warning};
 use aeoi_core::lti::{eigenvalues, parse_lti, Lti, SsData};
 use aeoi_core::matrix::{dense_real, dense_real_nd};
@@ -11,6 +12,7 @@ use serde_json::{json, Value};
 operator_struct!(CtrbObsv, "control.analysis.ctrb_obsv");
 
 pub struct CoInput {
+    pub sys: Lti,
     pub ss: SsData,
     pub kind: &'static str,
     pub gramians: bool,
@@ -76,7 +78,7 @@ impl Operator for CtrbObsv {
         if ss.a.nrows() == 0 {
             return Err(OpError::new("E.VALIDATION.SHAPE", "系统没有状态（n = 0），可控/可观矩阵无定义。", "这是纯增益系统，无需该分析。").path("/system"));
         }
-        Ok((CoInput { ss, kind: sys.kind(), gramians: args.get("gramians").and_then(|x| x.as_bool()).unwrap_or(false), rtol: args.get("rank_rtol").and_then(|x| x.as_f64()) }, w))
+        Ok((CoInput { ss, kind: sys.kind(), sys, gramians: args.get("gramians").and_then(|x| x.as_bool()).unwrap_or(false), rtol: args.get("rank_rtol").and_then(|x| x.as_f64()) }, w))
     }
     fn execute(&self, inp: CoInput, ctx: &ExecCtx) -> Result<Output, OpError> {
         let ss = &inp.ss;
@@ -116,11 +118,17 @@ impl Operator for CtrbObsv {
         }
         // Gramians
         let continuous = ss.ts == 0.0;
-        let stable = if continuous { eig.iter().all(|l| l.re < 0.0) } else { eig.iter().all(|l| l.norm() < 1.0) };
+        let (stable, proof) = stability_review(&inp.sys, &eig, &mut warnings);
+        let proved = proof["proved"] == true;
+        ctx.check()?;
         let mut gram_trust = Value::Null;
         let gram = if inp.gramians {
             if !stable {
-                warnings.push(Warning::new("W.DOMAIN.GRAMIAN_UNDEFINED", "系统不是渐近稳定的，无限时域 Gramian 不存在，gramians 置为 null。").path("/gramians"));
+                warnings.push(Warning::new("W.DOMAIN.GRAMIAN_UNDEFINED", if proved { "已证明系统不满足严格渐近稳定条件，无限时域 Gramian 不存在，gramians 置为 null。" } else { "浮点极点显示系统不是渐近稳定的（未取得证明），gramians 置为 null。" }).path("/gramians"));
+                Value::Null
+            } else if proof["rounded_stable"] == false {
+                // The Gramian exists, but its size is set by a margin that binary64 eigenvalues cannot resolve.
+                warnings.push(Warning::new("W.NUMERICAL.ILL_CONDITIONED", "系统已证明严格稳定，Gramian 存在；但稳定余量小于双精度特征值的分辨力，无法给出可信数值，gramians 置为 null。").path("/gramians"));
                 Value::Null
             } else {
                 let kind = if continuous { LyapKind::Continuous } else { LyapKind::Discrete };
@@ -146,12 +154,91 @@ impl Operator for CtrbObsv {
             "residual": gram_trust,
             "condition": {"ctrb_rank_tolerance": tolc, "obsv_rank_tolerance": tolo, "ctrb_sv_gap_at_rank": opt_num(gapc), "obsv_sv_gap_at_rank": opt_num(gapo),
                           "pbh_ctrb_min_rel_sv": num(pbh_c), "pbh_obsv_min_rel_sv": num(pbh_o), "pbh_threshold": pbh_thr, "ctrb_condition": num(condc),
-                          "realization": if inp.kind == "ss" { "given ss" } else { "controllable canonical form (scipy tf2ss convention)" }},
+                          "realization": if inp.kind == "ss" { "given ss" } else { "controllable canonical form (scipy tf2ss convention)" }, "stability": proof},
             "error_estimate": {"basis": "秩为整数判定（T0）；Krylov 矩阵元素为精确的矩阵乘积（T1）；Gramian 见 residual"},
-            "checks": {"pbh_agrees_ctrb": (rc == n) == (pbh_c > pbh_thr), "pbh_agrees_obsv": (ro == n) == (pbh_o > pbh_thr), "asymptotically_stable": stable},
+            "checks": {"pbh_agrees_ctrb": (rc == n) == (pbh_c > pbh_thr), "pbh_agrees_obsv": (ro == n) == (pbh_o > pbh_thr), "asymptotically_stable": stable,
+                       // Post-condition for /gramians only. The proof itself is in condition.stability.
+                       "stability_proved": if inp.gramians { json!(proved) } else { Value::Null }},
             "accuracy_grade": "B",
             "credentials": Value::Null
         });
         Ok(Output { result, trust, warnings })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{find, registry};
+
+    fn tf(den: Value, ts: f64) -> Value {
+        json!({"kind": "tf", "num": [1.0], "den": den, "ts": ts})
+    }
+    fn call(op: &str, args: Value) -> Value {
+        find(&registry(), op).unwrap().call(&args, &HostCtx::default())
+    }
+    fn has(e: &Value, code: &str) -> bool {
+        e["warnings"].as_array().unwrap().iter().any(|w| w["code"] == code)
+    }
+
+    /// P9.2 cases 1 and 2: the rounded poles of the realization sit on the wrong side of the axis.
+    #[test]
+    fn six_operators_agree_on_the_same_denominator() {
+        let time = json!({"mode": "uniform", "t_final": 5.0, "dt": 1.0, "unit": "s"});
+        for (den, truth) in [
+            (json!([1.0, 1.4147809768276745, 3.862197355873858, 5.464163347844476]), true),
+            (json!([1.0, 4.931023723353537, 1080.8463048369872, 5329.678770450194]), false),
+        ] {
+            let sys = tf(den, 0.0);
+            for op in ["poles_zeros", "step", "stepinfo", "impulse", "lsim", "ctrb_obsv"] {
+                let (id, args) = match op {
+                    "poles_zeros" => ("control.lti.poles_zeros", json!({"system": sys})),
+                    "ctrb_obsv" => ("control.analysis.ctrb_obsv", json!({"system": sys, "gramians": true})),
+                    "lsim" => ("control.lti.lsim", json!({"system": sys, "time": {"dt": 1.0, "unit": "s"},
+                        "u": {"dtype": "f64", "shape": [6], "data": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]}})),
+                    "step" => ("control.lti.step", json!({"system": sys, "time": time})),
+                    "stepinfo" => ("control.lti.stepinfo", json!({"system": sys, "time": time})),
+                    _ => ("control.lti.impulse", json!({"system": sys, "time": time})),
+                };
+                let e = call(id, args);
+                assert_ne!(e["status"], "error", "{op}: {}", e["error"]);
+                let flag = if e["result"]["stable"].is_null() { &e["trust"]["checks"]["asymptotically_stable"] } else { &e["result"]["stable"] };
+                assert_eq!(flag, truth, "{op}");
+                assert_eq!(e["trust"]["condition"]["stability"]["proved"], true, "{op}");
+                // poles_zeros takes roots of the denominator, the others eigenvalues of the realization.
+                if op != "poles_zeros" {
+                    assert_eq!(e["trust"]["condition"]["stability"]["corrected"], true, "{op}");
+                }
+                assert!(has(&e, "W.NUMERICAL.ILL_CONDITIONED"), "{op}");
+                if op == "ctrb_obsv" {
+                    // No Gramian either way: it does not exist, or its size is below what binary64 poles resolve.
+                    assert!(e["result"]["gramians"].is_null());
+                    assert_eq!(has(&e, "W.DOMAIN.GRAMIAN_UNDEFINED"), !truth);
+                    assert_ne!(e["receipt"]["evidence"]["claim"], "unverified");
+                } else if op == "lsim" || op == "impulse" {
+                    assert_eq!(has(&e, "W.DOMAIN.UNSTABLE_SYSTEM"), !truth, "{op}");
+                }
+            }
+        }
+    }
+
+    /// Without a proof only what depends on stability is withheld from reuse.
+    #[test]
+    fn unproved_stability_guards_the_gramians_only() {
+        // z^40 is stable, but a degree of 40 exceeds the proof budget.
+        let mut den = vec![0.0; 41];
+        den[0] = 1.0;
+        let q = json!({"system": tf(json!(den), 1.0), "gramians": true});
+        let e = call("control.analysis.ctrb_obsv", q.clone());
+        assert_eq!(e["trust"]["condition"]["stability"]["proved"], false);
+        assert!(e["receipt"]["evidence"]["unreliable"].as_array().unwrap().contains(&json!("/gramians")));
+        let mut plain = q;
+        plain["gramians"] = json!(false);
+        let e = call("control.analysis.ctrb_obsv", plain);
+        assert!(e["trust"]["checks"]["stability_proved"].is_null());
+        assert!(!e["receipt"]["evidence"]["failed"].as_array().unwrap().contains(&json!("stability_proved")));
+        let imp = call("control.lti.impulse", json!({"system": tf(json!(den), 1.0), "time": {"mode": "uniform", "t_final": 5.0, "dt": 1.0, "unit": "s"}}));
+        assert_eq!(imp["trust"]["checks"]["stability_proved"], false);
+        assert_eq!(imp["receipt"]["evidence"]["claim"], "verified");
     }
 }
