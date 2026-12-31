@@ -158,6 +158,8 @@ impl Server {
                 };
                 let guard = if field == "/roots" {
                     "Root values only. Keep cluster warnings and inclusion radii. Cluster size does not establish exact multiplicity."
+                } else if field == "/poles" {
+                    "Pole values only. This does not certify /stable, zeros, DC gain or damping. A pole near the stability boundary can meet a relative target with the wrong sign of its margin."
                 } else {
                     "Values only. Keep vector, subspace and rank checks separate."
                 };

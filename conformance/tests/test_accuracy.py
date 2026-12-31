@@ -1,4 +1,5 @@
 """Cross-operator tests for section 4.6."""
+from fractions import Fraction
 import json
 from pathlib import Path
 import subprocess
@@ -18,7 +19,8 @@ def read(path):
 schema = read(ROOT / "schemas/envelope.schema.json")["$defs"]["AccuracyAssessment"]
 validator = Draft202012Validator(schema)
 fields = {"linalg.matrix.inv": "/X", "linalg.system.solve": "/x", "linalg.system.lstsq": "/X",
-          "linalg.decomp.eig": "/values", "linalg.decomp.svd": "/s", "fit.poly.roots": "/roots"}
+          "linalg.decomp.eig": "/values", "linalg.decomp.svd": "/s", "fit.poly.roots": "/roots",
+          "control.lti.poles_zeros": "/poles"}
 
 
 def check(req, env, field):
@@ -75,6 +77,21 @@ class Accuracy(unittest.TestCase):
             self.assertEqual(cutoff["verdict"],"consistent")
             self.assertTrue(cutoff["residual_small"] and cutoff["min_norm"])
             self.assertFalse(env["trust"]["checks"]["rank_well_separated"])
+
+    def test_poles_do_not_certify_stability(self):
+        op = "control.lti.poles_zeros"
+        d = ROOT/"examples"/op
+        req = read(d/"request.boundary.json")
+        msg = dict(jsonrpc="2.0",id=0,method="tools/call",params=dict(name=op,arguments=req))
+        raw = subprocess.check_output([ROOT/"rust/target/release/aeoi-mcp"],input=json.dumps(msg).encode()+b"\n",timeout=60)
+        reply = json.loads(raw)["result"]
+        a = check(req,reply["structuredContent"],"/poles")
+        self.assertEqual(a["verdict"],"satisfied")
+        # Exact Routh test for s^3 + a s^2 + b s + c: a*b < c means two right half-plane poles.
+        lead,a2,b1,c0 = map(Fraction,req["system"]["den"])
+        self.assertEqual(lead,1)
+        self.assertLess(a2*b1,c0)
+        self.assertIn("does not certify /stable",reply["content"][0]["text"])
 
     def test_scope(self):
         for op,field in fields.items():

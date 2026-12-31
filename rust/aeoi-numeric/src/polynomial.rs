@@ -244,11 +244,7 @@ impl Operator for Roots {
             ctx.check()?;
             let mut review = aeoi_core::kernels::AccuracyReview::automatic();
             let check = aeoi_core::kernels::spectral_check::review_roots(&i.p, &roots, target, &mut review);
-            let mut assessment = crate::matrix::spectral_assessment("/roots", target, check, &review);
-            if let Some(proof) = review.root_proof() {
-                assessment["recheck"]["certificate"] = json!(proof);
-            }
-            trust["error_estimate"]["accuracy_assessment"] = assessment;
+            trust["error_estimate"]["accuracy_assessment"] = crate::matrix::spectral_assessment("/roots", target, check, &review);
             ctx.check()?;
         }
         Ok(Output { result, trust, warnings })

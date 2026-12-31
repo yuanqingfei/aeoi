@@ -49,62 +49,7 @@ pub(crate) fn square_real(args: &Value, host: &HostCtx, op: &str, max_dim: usize
     Ok((n, a))
 }
 
-/// Work estimate of an exact computation, or null if none was charged.
-pub(crate) fn budget_json(review: &aeoi_core::kernels::AccuracyReview) -> Value {
-    review.budget().map_or(Value::Null, |(work, span)| json!({"estimated_work":work, "bit_span":span,
-        "work_limit":aeoi_core::kernels::AccuracyReview::WORK_LIMIT,
-        "size_limit":aeoi_core::kernels::AccuracyReview::SIZE_LIMIT}))
-}
-
-fn record_review(out: &mut Value, review: &aeoi_core::kernels::AccuracyReview) {
-    if review.budget().is_some() {
-        out["review_budget"] = budget_json(review);
-    }
-    if let Some(reason) = review.trigger() {
-        out["recheck"] = json!({
-            "initial_verdict":"inconclusive", "reason":reason,
-            "method": if reason == "unresolved_disks" { "refined_polynomial" } else if review.budget().is_some() { "adaptive_exact" } else { "extended_exact" }
-        });
-    }
-}
-
-pub(crate) fn assessment(field: &str, target: f64, check: Result<(bool, f64), &'static str>, review: &aeoi_core::kernels::AccuracyReview) -> Value {
-    let mut assessment = json!({"target_relative_error":target, "norm":"matrix_1",
-        "field":field, "input_basis":"binary64",
-        "verdict":"inconclusive", "recommended_action":"independent_verification"});
-    match check {
-        Ok((met, error)) => {
-            assessment["verification"] = json!("exact_rational");
-            assessment["relative_error_rounded"] = num(error);
-            assessment["verdict"] = json!(if met { "satisfied" } else { "violated" });
-            assessment["recommended_action"] = json!(if met { "check_other_guards" } else { "reject" });
-        }
-        Err(reason) => assessment["reason"] = json!(reason),
-    }
-    record_review(&mut assessment, review);
-    assessment
-}
-
-pub(crate) fn spectral_assessment(field: &str, target: f64, check: Result<bool, &'static str>, review: &aeoi_core::kernels::AccuracyReview) -> Value {
-    let mut out = json!({"target_relative_error":target, "field":field, "input_basis":"binary64",
-        "metric":"per_value_relative_with_multiplicity", "scope":"values_only",
-        "verdict":"inconclusive", "recommended_action":"independent_verification"});
-    match check {
-        Ok(met) => {
-            out["verification"] = json!("exact_polynomial_certificate");
-            out["verdict"] = json!(if met { "satisfied" } else { "violated" });
-            out["recommended_action"] = json!(if met { "check_other_guards" } else { "reject" });
-        }
-        Err(reason) => out["reason"] = json!(reason),
-    }
-    record_review(&mut out, review);
-    if review.sturm_proof() {
-        out["recheck"]["certificate"] = json!("tridiagonal_sturm");
-    } else if review.block_proof() {
-        out["recheck"]["certificate"] = json!("symmetric_blocks");
-    }
-    out
-}
+pub(crate) use aeoi_core::accuracy::{assessment, budget_json, spectral_assessment};
 
 fn singular_err(p: usize) -> OpError {
     OpError::new("E.NUMERICAL.SINGULAR", format!("A 奇异：LU 分解第 {p} 步的主元恰好为 0（部分选主元后该列在对角线以下全为 0），逆矩阵不存在。"), "检查 A 的录入（重复行/列、漏填）；需要“广义逆”时用 linalg.matrix.pinv；只是要解方程组时用 linalg.system.solve。")

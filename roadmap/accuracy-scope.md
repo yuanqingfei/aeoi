@@ -1,8 +1,8 @@
 # 精度目标的适用范围与复用建议
 
-105 个算子中只有 6 个接受 `target_relative_error`（[§4.6](../spec-v0.4.md)）：`solve`、`lstsq`、`inv`、`eig`、`svd`、`roots`。P8 的 994/1,008 只描述这 6 个算子在一套已知题上的明确判断比例，**不是全库覆盖率**。
+105 个算子中有 7 个接受 `target_relative_error`（[§4.6](../spec-v0.4.md)）：`solve`、`lstsq`、`inv`、`eig`、`svd`、`roots`，以及 P9 接入的 `control.lti.poles_zeros`（仅 `/poles`）。P8 的 994/1,008 只描述前 6 个算子在一套已知题上的明确判断比例，**不是全库覆盖率**。
 
-本页根据各算子的输出定义与源码作初步归类。它是待作者决定的建议，不是规范条款，除 6 个已接入算子外都没有实现或验证。
+本页根据各算子的输出定义与源码作初步归类。它是待作者决定的建议，不是规范条款，除已接入的 7 个算子外都没有实现或验证。
 
 ## 能否接入，看三个条件
 
@@ -16,9 +16,8 @@
 
 | 类别 | 算子 | 说明 |
 |---|---|---|
-| 已接入 | `solve` `lstsq` `inv` `eig` `svd` `roots` | 见各自 profile |
-| 甲 · 现有证明基本可直接用 | `control.lti.poles_zeros` 的 `poles`（SISO tf 与 ss） | tf 等于求分母的根，ss 等于 A 的特征值，与 `roots`、`eig` 同一参考 |
-| 甲 | `linalg.decomp.schur` 的 `values` | 与 `eig` 同一参考，按多重集匹配 |
+| 已接入 | `solve` `lstsq` `inv` `eig` `svd` `roots`，`control.lti.poles_zeros` 的 `poles`（SISO tf 与 ss） | 见各自 profile |
+| 甲 · 现有证明基本可直接用 | `linalg.decomp.schur` 的 `values` | 与 `eig` 同一参考，按多重集匹配 |
 | 甲 | `linalg.subspace.rank`、`linalg.subspace.basis` 的 `s` | 与 `svd` 同一参考；秩本身可用 LM-9 的阈值计数核验 |
 | 乙 · 需先定义参考对象 | `linalg.matrix.pinv` | 截断改变秩时，原矩阵伪逆与截断伪逆不同，须像 LM-7 与 LM-9 那样分开 |
 | 乙 | `stats.regression.regress`、`fitlm` 的 `b`，`fit.poly.polyfit` 的 `p` | 可归结为精确最小二乘，但要先定缺失行、秩亏列、截距和中心化的约定 |
@@ -27,15 +26,18 @@
 | 丙 · 有理运算即可得真值 | `det` `polyval` `conv` `deconv` `xcorr` `trapz` `gradient` `norm`（1、∞）`cov` `mean` 等 | 无需谱证明，但多数已有误差界或补偿求和，先确认有实际需求 |
 | 丁 · 不适合此机制 | 积分、ODE、PDE、优化、非线性求根、`expm`、`logm`、FFT、滤波器设计、Riccati、分布函数、BMD | 真值含超越函数、离散化或迭代极限，有限次有理运算得不到。继续用各自的误差估计与后置条件 |
 
-`poles_zeros` 中需另行处理的部分：状态空间的 `zeros` 是不变零点，属广义特征值问题；`zpk` 的极点直接来自输入；MIMO tf 的极点取决于实现。这三种都不在甲类。`lqr`、`place` 等返回的闭环极点依赖先算出的 K，参考对象应是哪一个 K 须先说清，也不列入甲类。
+`poles_zeros` 中需另行处理的部分：状态空间的 `zeros` 是不变零点，属广义特征值问题；`zpk` 的极点直接来自输入；MIMO tf 的极点取决于实现。这三种都没有接入。`lqr`、`place` 等返回的闭环极点依赖先算出的 K，参考对象应是哪一个 K 须先说清，也不列入甲类。
 
 ## 建议的下一步
 
-先只做 `control.lti.poles_zeros` 的 `poles`。理由：稳定性判断直接用到它；两条证明路径都是现成的；接入时能检验三态、预算和字段约定是否真能跨算子复用。建议范围如下。
+`poles_zeros` 的极点已在 [P9](../reports/p9-poles.md) 完成，复用成本低，冻结题中误判 0。但它暴露了一个更值得先处理的问题：**极点全部达标时，`stable` 仍可能是错的，而且没有任何提示。**
 
-- SISO tf 与 ss 输入，`field = /poles`，度量沿用逐值相对误差加重数匹配，零极点只能匹配精确零。
-- 其余输入返回 `inconclusive` 并给出原因，不猜测参考对象。
-- 稳定性边界另行说明：相对误差达标不等于稳定性判断正确。极点靠近虚轴或单位圆时，实部或模长余量可能小于误差。
-- 先冻结一批新题再测，不沿用 P8。
+因此建议先不再扩展精度目标，改为处理稳定性判断：
+
+- **甲方案 · 余量警告**：最靠近边界的极点，其余量与已知误差或舍入水平相当时发警告，并把 `/stable` 标为不可依赖。改动小，但阈值需要约定。
+- **乙方案 · 精确判定**：对存储的分母或特征多项式作精确 Routh–Hurwitz（离散用 Jury 或 Schur–Cohn）计数，直接证明稳定、不稳定或在边界上。沿用现有整数运算与预算，超预算时退回甲方案。
+- 返回 `stable` 或 `closed_loop_stable` 的其他算子（如 `margin`、`nyquist`、`loopsens`、`stepinfo`）是否有同样问题，需要先排查。
+
+即使作了精确判定，余量在 1e-16 量级的系统在工程上仍不应视为稳定，警告应保留。
 
 `schur.values` 与 `rank.s` 改动更小，但调用方已能用 `eig`、`svd` 得到同样的证明，收益较低。

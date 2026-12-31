@@ -1,0 +1,193 @@
+{
+  "spec": "aeoi/0.4",
+  "status": "ok",
+  "dry_run": false,
+  "operator": {
+    "id": "control.lti.poles_zeros",
+    "version": "0.5.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
+  },
+  "request_id": "req-pz-001",
+  "result": {
+    "poles": {
+      "dtype": "c128",
+      "shape": [
+        2
+      ],
+      "data": [
+        [
+          -0.6,
+          1.9078784028338913
+        ],
+        [
+          -0.6,
+          -1.9078784028338913
+        ]
+      ]
+    },
+    "zeros": {
+      "dtype": "c128",
+      "shape": [
+        1
+      ],
+      "data": [
+        [
+          -3.0,
+          0.0
+        ]
+      ]
+    },
+    "zero_definition": "polynomial_roots",
+    "dcgain": {
+      "unit": "1",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          1,
+          1
+        ],
+        "data": [
+          0.75
+        ]
+      }
+    },
+    "natural_frequency": {
+      "unit": "rad/s",
+      "value": {
+        "dtype": "f64",
+        "shape": [
+          2
+        ],
+        "data": [
+          2.0,
+          2.0
+        ]
+      }
+    },
+    "damping_ratio": {
+      "dtype": "f64",
+      "shape": [
+        2
+      ],
+      "data": [
+        0.3,
+        0.3
+      ]
+    },
+    "stable": true
+  },
+  "trust": {
+    "convergence": {
+      "applicable": false
+    },
+    "residual": null,
+    "condition": {
+      "zero_reduction": null,
+      "dcgain_method": "polynomial_evaluation_with_exact_cancellation",
+      "max_pole_modulus": 2.0
+    },
+    "error_estimate": {
+      "basis": "未给出逐根误差界：特征值/多项式根对扰动的敏感度取决于（未计算的）特征向量条件数；重根的误差可达 O(u^{1/k})",
+      "accuracy_assessment": {
+        "target_relative_error": 1e-12,
+        "field": "/poles",
+        "input_basis": "binary64",
+        "metric": "per_value_relative_with_multiplicity",
+        "scope": "values_only",
+        "verdict": "satisfied",
+        "recommended_action": "check_other_guards",
+        "verification": "exact_polynomial_certificate"
+      }
+    },
+    "checks": {
+      "stable": true,
+      "dcgain_finite": true
+    },
+    "accuracy_grade": "B",
+    "credentials": null
+  },
+  "receipt": {
+    "format": "aeoi-receipt/1",
+    "method": {
+      "id": "aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren",
+      "routine": "poles_zeros::analyze",
+      "provenance": "aeoi://operators/control.lti.poles_zeros/0.5.0/manifest#/provenance"
+    },
+    "assumptions": [
+      {
+        "id": "lti_model",
+        "statement": "the input system accurately describes the system under study (units, signs, entered row-major)",
+        "enforced_by": "caller"
+      },
+      {
+        "id": "proper",
+        "statement": "the system is proper (deg num ≤ deg den)",
+        "enforced_by": "error:E.DOMAIN.IMPROPER_SYSTEM"
+      },
+      {
+        "id": "finite",
+        "statement": "all input values are finite",
+        "enforced_by": "error:E.VALIDATION.NON_FINITE"
+      },
+      {
+        "id": "nondegenerate",
+        "statement": "the system has full normal rank (zeros are defined)",
+        "enforced_by": "error:E.DOMAIN.DEGENERATE_SYSTEM"
+      }
+    ],
+    "exactness": {
+      "class": "approximate",
+      "bound_kind": "none",
+      "bound": null,
+      "basis": "未给出逐根误差界：特征值/多项式根对扰动的敏感度取决于（未计算的）特征向量条件数；重根的误差可达 O(u^{1/k})"
+    },
+    "evidence": {
+      "claim": "unchecked",
+      "postconditions": {},
+      "failed": [],
+      "convergence": null,
+      "accuracy_grade": "B",
+      "tolerance_class": "T2",
+      "credentials": null
+    },
+    "fingerprint": {
+      "request": "sha256:4f1a2c2a23262aa74e2d3b465d0945199fed38ecf0ba2d2ed3da7e0309552fb5",
+      "result": "sha256:85003b2ec684d46bec043b92d4c2f1558fc458f8e26860b40a8df45994b2ac75",
+      "output_hash": "sha256:22d247d0c6422a9995702e229b144a26ed08811a4de6bdcf8cfd4f17b27081eb",
+      "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
+      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+    },
+    "replay": {
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
+      "platform": "x86_64-linux",
+      "libm": "rust-libm 0.2.16",
+      "verify": {
+        "mcp_tool": "aeoi_verify",
+        "cli": "aeoi-call verify <operator> <request.json> <envelope.json>",
+        "wasm": "verify(operator, request, envelope)"
+      }
+    }
+  },
+  "warnings": [],
+  "error": null,
+  "reproducibility": {
+    "determinism": "bitwise",
+    "tolerance_class": "T2",
+    "input_hash": "sha256:6063c32cc23ab73486feb543d36fa5e0d9719a0e26695fceb13a0e1b200140a9",
+    "output_hash": "sha256:22d247d0c6422a9995702e229b144a26ed08811a4de6bdcf8cfd4f17b27081eb",
+    "platform": "x86_64-linux",
+    "cpu_features": [
+      "avx",
+      "avx2",
+      "fma",
+      "avx512f"
+    ],
+    "libm": "rust-libm 0.2.16",
+    "blas": "none (pure Rust nalgebra 0.33 + matrixmultiply portable kernel, single-threaded)",
+    "threads": 1,
+    "seed": null
+  },
+  "timing": {
+    "wall_ms": 0.563398
+  }
+}

@@ -652,7 +652,7 @@ On failure return status=error, error.code, error.step and detail. The steps arr
 - AC-3 **Verdict**. Implementations MUST return `satisfied` only for proven error at or below target, `violated` only for proven excess and `inconclusive` otherwise. Supply a `verification` method for the first two and a `reason` for the third. Equality passes. A first-order estimate alone, an upper bound above target or a resource limit cannot establish failure. The display value `relative_error_rounded` does not decide the verdict.
 - AC-4 **Action**. The `recommended_action` values MUST be `check_other_guards`, `reject` and `independent_verification` respectively. Give this assessment priority only for its field and target. Preserve E-13 guards, warnings and receipt.evidence. Meeting a target does not authorize unconditional use. Insufficient evidence calls for independent verification and does not imply error. The verdict neither changes CF-6 tolerances nor covers measurement or model uncertainty.
 
-Initial bindings are [LS-8](profiles/10.19-linsolve.md), [EG-8](profiles/10.22-eig.md), [SV-8](profiles/10.23-svd.md), [RT-9](profiles/10.34-roots.md), [IV-7](profiles/10.35-inv.md) and [LM-7](profiles/10.58-lstsq.md). [Complete example](examples/linalg.matrix.inv/response.accuracy.json).
+Initial bindings are [LS-8](profiles/10.19-linsolve.md), [EG-8](profiles/10.22-eig.md), [SV-8](profiles/10.23-svd.md), [RT-9](profiles/10.34-roots.md), [IV-7](profiles/10.35-inv.md) and [LM-7](profiles/10.58-lstsq.md). The first control binding is [PZ-1](profiles/10.05-poles_zeros.md). Poles meeting a target do not establish the stability decision (PZ-2). [Complete example](examples/linalg.matrix.inv/response.accuracy.json).
 
 <a id="sec-5"></a>
 

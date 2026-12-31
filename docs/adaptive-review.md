@@ -1,12 +1,16 @@
 # 24 阶以上的精确复核 / Adaptive exact review
 
-Rust 参考实现对六个算子采用以下确定性策略。没有精度目标时不作解的精度判断，求解器的秩保护仍生效。24 以内保持原路径。以下扩展不会修改浮点结果、警告、用户阈值和可靠性标记。
+Rust 参考实现对七个算子采用以下确定性策略。没有精度目标时不作解的精度判断，求解器的秩保护仍生效。24 以内保持原路径。以下扩展不会修改浮点结果、警告、用户阈值和可靠性标记。
 
 The reference implementation keeps the original path through size 24. Accuracy checks are opt-in. Rank guards also apply without an accuracy target. Review never replaces the floating-point result, warning, user cutoff or guard.
 
 唯一的例外是 `linalg.system.solve` 的显式选项 `fallback = exact`（[LS-10](../profiles/10.19-linsolve.md)）：QR 秩检查停止后，同一套精确消元用来**产生**候选解。此时尚无 x，位宽只计 A、b 和 1，且 24 以内也计算预算，因为小矩阵的指数范围极大时消元同样昂贵。消元中逐行检查超时。
 
 The one exception is the explicit `fallback = exact` option of `linalg.system.solve` (LS-10). After a QR rank stop the same elimination produces the candidate. The bit span then covers A, b and 1 only, and the budget applies below size 24 too, since a huge exponent range makes small systems expensive. The deadline is polled per row.
+
+`control.lti.poles_zeros` 的 `/poles`（[PZ-1](../profiles/10.05-poles_zeros.md)）直接调用 roots（SISO tf 分母）或 eig（ss 的 A）的复核，下文相应的工作量、上限和证书名原样适用。
+
+For `/poles` of `control.lti.poles_zeros` (PZ-1), reuse the roots review on a SISO denominator or the eig review on A. The work estimates, limits and certificate names below apply unchanged.
 
 ## 低成本证据 / Inexpensive certificates
 

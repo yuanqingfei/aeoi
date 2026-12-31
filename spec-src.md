@@ -652,7 +652,7 @@ EngDesign 真模型运行（`reports/design-live.md`，7 题）里，模型调�
 - AC-3 **结论**。实现 MUST 只在有证据证明误差不超过目标时给出 `satisfied`，证明超过时给出 `violated`，其余情况给出 `inconclusive`。前两者给出 `verification` 方法，后者给出 `reason`。边界取等算达标。仅有一阶估计、上界超过目标或复核资源不足，均不能证明超标。展示值 `relative_error_rounded` 不参与判定。
 - AC-4 **动作**。三态的 `recommended_action` MUST 依次为 `check_other_guards`、`reject`、`independent_verification`。仅对声明字段和目标优先采用该判断。保留 E-13 不可依赖标记、警告及 receipt.evidence，不把达标解释为可无条件使用。证据不足时应请求独立复核，不能据此宣称结果错误。精度判断不改变 CF-6 容差，也不覆盖输入测量或模型不确定度。
 
-首批绑定见 [LS-8](profiles/10.19-linsolve.md)、[EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md)、[RT-9](profiles/10.34-roots.md)、[IV-7](profiles/10.35-inv.md)、[LM-7](profiles/10.58-lstsq.md)。[完整示例](examples/linalg.matrix.inv/response.accuracy.json)。
+首批绑定见 [LS-8](profiles/10.19-linsolve.md)、[EG-8](profiles/10.22-eig.md)、[SV-8](profiles/10.23-svd.md)、[RT-9](profiles/10.34-roots.md)、[IV-7](profiles/10.35-inv.md)、[LM-7](profiles/10.58-lstsq.md)。控制类首个绑定见 [PZ-1](profiles/10.05-poles_zeros.md)，极点达标不说明稳定性判断正确（PZ-2）。[完整示例](examples/linalg.matrix.inv/response.accuracy.json)。
 
 <a id="sec-5"></a>
 

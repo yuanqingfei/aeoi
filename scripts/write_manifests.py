@@ -3038,6 +3038,10 @@ for op,(m,i,o) in ALL_OPS.items():
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]["description"] += (
             " Real symmetric tridiagonal inputs may use exact Sturm counts.")
+    if op == "control.lti.poles_zeros":
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]={"type":"number","minimum":0,
+            "description":"Optional relative accuracy target for every entry of poles, with multiplicities, against the exact roots of the stored denominator (SISO tf) or the exact eigenvalues of the stored A (ss). Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive (always inconclusive for zpk and MIMO tf). Does not certify stable, zeros, dcgain, natural_frequency or damping_ratio."}
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])

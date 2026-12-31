@@ -27,7 +27,7 @@
   "control.lti.nyquist": {"version": "0.5.2", "stores": ["python-control/0.4.0"]},
   "control.lti.pade": {"version": "0.4.0", "stores": ["mpmath/0.3.0"]},
   "control.lti.parallel": {"version": "0.4.0", "stores": ["python-control/0.3.0"]},
-  "control.lti.poles_zeros": {"version": "0.4.1", "stores": ["python-control/0.3.0"]},
+  "control.lti.poles_zeros": {"version": "0.5.0", "stores": ["python-control/0.3.0"]},
   "control.lti.series": {"version": "0.5.0", "stores": ["python-control/0.3.0"]},
   "control.lti.step": {"version": "0.4.0", "stores": ["python-control/0.2.0"]},
   "control.lti.stepinfo": {"version": "0.4.2", "stores": ["python-control/0.3.0"]},

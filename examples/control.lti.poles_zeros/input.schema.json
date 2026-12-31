@@ -18,6 +18,11 @@
     },
     "exec": {
       "$ref": "aeoi://schemas/common/0.4#/$defs/ExecOptions"
+    },
+    "target_relative_error": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional relative accuracy target for every entry of poles, with multiplicities, against the exact roots of the stored denominator (SISO tf) or the exact eigenvalues of the stored A (ss). Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive (always inconclusive for zpk and MIMO tf). Does not certify stable, zeros, dcgain, natural_frequency or damping_ratio."
     }
   }
 }

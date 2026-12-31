@@ -111,7 +111,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | control_lti_convert | tf / ss / zpk | system, to | 在三种表示之间互转，并给出转换残差 |
-| control_lti_poles_zeros | pole / zero / damp | system | 给出极点、不变零点、DC 增益、每个极点的 ωn 与 ζ |
+| control_lti_poles_zeros | pole / zero / damp | system | 给出极点、不变零点、DC 增益、每个极点的 ωn 与 ζ。0.5.0 起可设 `target_relative_error` 核验极点；达标不代表 `stable` 正确，极点贴近边界时要如实说明 |
 | control_lti_dcgain | dcgain | system | 有积分器的通道为 "Inf" / "-Inf"，0/0 为 "NaN" |
 | control_lti_bode | bode | system, frequency | 幅值单位 dB，相位单位 deg；支持 MIMO 和离散系统 |
 | control_lti_nyquist | nyquist | system, frequency | SISO 时另给 Nyquist 判据 P、Z、N 和闭环稳定性 |

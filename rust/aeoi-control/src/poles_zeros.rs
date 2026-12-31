@@ -1,8 +1,11 @@
 //! control.lti.poles_zeros — poles, zeros, DC gain, damping (spec 10.5).
 use crate::check_states;
+use aeoi_core::accuracy::spectral_assessment;
 use aeoi_core::error::{OpError, Warning};
+use aeoi_core::kernels::spectral_check::{review_roots, review_spectrum};
+use aeoi_core::kernels::AccuracyReview;
 use aeoi_core::linalg::sort_poles;
-use aeoi_core::lti::{eigenvalues, parse_lti, Lti};
+use aeoi_core::lti::{eigenvalues, parse_lti, Lti, C64};
 use aeoi_core::matrix::{complex_vector, dense_real, dense_real_nd};
 use aeoi_core::poly::roots;
 use aeoi_core::sysalg::invariant_zeros;
@@ -15,6 +18,29 @@ operator_struct!(PolesZeros, "control.lti.poles_zeros");
 pub struct PzInput {
     pub sys: Lti,
     pub dcgain: bool,
+    /// PZ-1: optional relative target for /poles only.
+    pub target: Option<f64>,
+}
+
+/// PZ-1. The reference is the stored binary64 denominator (SISO tf) or A (ss), never a derived realization.
+fn assess_poles(sys: &Lti, poles: &[C64], target: f64) -> Value {
+    let mut review = AccuracyReview::automatic();
+    let check = match sys {
+        _ if poles.is_empty() => Err("no_poles"),
+        Lti::Tf { den, .. } if den.len() * den[0].len() == 1 => {
+            let p = &den[0][0];
+            let lead = p.iter().take_while(|c| **c == 0.0).count();
+            review_roots(&p[lead..], poles, target, &mut review)
+        }
+        Lti::Ss { a, .. } => {
+            let n = a.nrows();
+            let rows: Vec<f64> = (0..n * n).map(|k| a[(k / n, k % n)]).collect();
+            review_spectrum(&rows, n, n, poles, false, target, &mut review)
+        }
+        // zpk poles are inputs; MIMO tf poles depend on the chosen realization.
+        _ => Err("unsupported_representation"),
+    };
+    spectral_assessment("/poles", target, check, &review)
 }
 
 impl Operator for PolesZeros {
@@ -28,9 +54,9 @@ impl Operator for PolesZeros {
         if let Lti::Ss { a, .. } = &sys {
             check_states(&self.meta, a.nrows(), "/system/A")?;
         }
-        Ok((PzInput { sys, dcgain: args.get("dcgain").and_then(|x| x.as_bool()).unwrap_or(true) }, w))
+        Ok((PzInput { sys, dcgain: args.get("dcgain").and_then(|x| x.as_bool()).unwrap_or(true), target: args["target_relative_error"].as_f64() }, w))
     }
-    fn execute(&self, inp: PzInput, _ctx: &ExecCtx) -> Result<Output, OpError> {
+    fn execute(&self, inp: PzInput, ctx: &ExecCtx) -> Result<Output, OpError> {
         let mut warnings = Vec::new();
         let ts = inp.sys.ts();
         let (ny, nu) = inp.sys.dims();
@@ -90,7 +116,7 @@ impl Operator for PolesZeros {
         if let Some(g) = &dc {
             checks["dcgain_finite"] = json!(g.iter().all(|v| v.is_finite()));
         }
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": Value::Null,
             "condition": {
@@ -103,14 +129,67 @@ impl Operator for PolesZeros {
             "accuracy_grade": "B",
             "credentials": Value::Null
         });
+        if let Some(target) = inp.target {
+            ctx.check()?;
+            trust["error_estimate"]["accuracy_assessment"] = assess_poles(&inp.sys, &poles, target);
+            ctx.check()?;
+        }
         Ok(Output { result, trust, warnings })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use aeoi_core::kernels::freqresp::zpk_dc;
-    use aeoi_core::lti::C64;
+
+    fn verdict(system: Value, poles: &[(f64, f64)], target: f64) -> Value {
+        let sys = parse_lti(&system, "/system", &HostCtx::default(), &mut Vec::new(), 1000).ok().unwrap();
+        let poles: Vec<C64> = poles.iter().map(|&(a, b)| C64::new(a, b)).collect();
+        assess_poles(&sys, &poles, target)
+    }
+
+    #[test]
+    fn pole_targets_use_the_stored_denominator_or_a() {
+        // Leading zero stripped, integrator matched to an exact zero, order irrelevant.
+        let tf = json!({"kind": "tf", "num": [1.0], "den": [0.0, 2.0, 6.0, 4.0, 0.0], "ts": 0.0});
+        let a = verdict(tf.clone(), &[(0., 0.), (-2., 0.), (-1., 0.)], 0.);
+        assert_eq!((&a["verdict"], &a["field"]), (&json!("satisfied"), &json!("/poles")));
+        assert_eq!(verdict(tf.clone(), &[(-1e-300, 0.), (-2., 0.), (-1., 0.)], 0.5)["verdict"], "violated");
+        assert_eq!(verdict(tf, &[(0., 0.), (-2.5, 0.), (-1., 0.)], 0.2)["verdict"], "violated");
+        // A = [[0, 1], [-5, -2]] has poles -1 ± 2i. Conjugates are distinct entries.
+        let m = |n: usize, d: &[f64]| json!({"dtype": "f64", "shape": [n, d.len() / n], "data": d});
+        let ss = |a: &[f64]| json!({"kind": "ss", "A": m(2, a), "B": m(2, &[1., 1.]), "C": m(1, &[1., 1.]), "D": m(1, &[1.]), "ts": 0.0});
+        assert_eq!(verdict(ss(&[0., 1., -5., -2.]), &[(-1., 2.), (-1., -2.)], 0.)["verdict"], "satisfied");
+        assert_eq!(verdict(ss(&[0., 1., -5., -2.]), &[(-1., 2.), (-1., 2.)], 1e-3)["verdict"], "violated");
+    }
+
+    #[test]
+    fn met_pole_target_does_not_certify_stability() {
+        // PZ-2: exactly unstable by Routh (a*b < c), yet the rounded pair lands on the other side.
+        let den = [1.0, 3.799163253375344, 2.849556806540946, 10.825931507815955];
+        let tf = json!({"kind": "tf", "num": [1.0], "den": den, "ts": 0.0});
+        let re = 7.6765e-18;
+        for side in [-re, re] {
+            let p = [(-3.799163253375344, 0.), (side, 1.6880630339359208), (side, -1.6880630339359208)];
+            assert_eq!(verdict(tf.clone(), &p, 1e-15)["verdict"], "satisfied");
+        }
+    }
+
+    #[test]
+    fn pole_targets_abstain_with_a_reason() {
+        let reason = |s: Value, p: &[(f64, f64)]| {
+            let a = verdict(s, p, 1e-9);
+            assert_eq!((&a["verdict"], &a["recommended_action"]), (&json!("inconclusive"), &json!("independent_verification")));
+            a["reason"].as_str().unwrap().to_string()
+        };
+        assert_eq!(reason(json!({"kind": "tf", "num": [2.0], "den": [4.0], "ts": 0.0}), &[]), "no_poles");
+        assert_eq!(reason(json!({"kind": "zpk", "z": [], "p": [[-1.0, 0.0]], "k": 1.0, "ts": 0.0}), &[(-1., 0.)]), "unsupported_representation");
+        let mimo = json!({"kind": "tf", "num": [[[1.0], [1.0]]], "den": [[[1.0, 1.0], [1.0, 2.0]]], "ts": 0.0});
+        assert_eq!(reason(mimo, &[(-1., 0.), (-2., 0.)]), "unsupported_representation");
+        assert_eq!(reason(json!({"kind": "tf", "num": [1.0], "den": [1.0, 1.0], "ts": 0.0}), &[(f64::NAN, 0.)]), "non_finite");
+    }
+
     #[test]
     fn dc_cancel() {
         // s(s+2)/(s(s+1)) at 0 -> 2
