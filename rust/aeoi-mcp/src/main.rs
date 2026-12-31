@@ -122,6 +122,11 @@ impl Server {
             format!("AEOI {} → {} (grade {}, warnings: {})", op.meta().id, env["status"].as_str().unwrap_or(""),
                 env["trust"]["accuracy_grade"].as_str().unwrap_or("-"), if w.is_empty() { "none".into() } else { w.join(", ") })
         };
+        let summary = match env["trust"]["condition"]["stability"]["proved"].as_bool() {
+            Some(true) => format!("Strict stability proved: /stable = {}. Check boundary warnings separately. {summary}", env["result"]["stable"]),
+            Some(false) => format!("Unproved /stable: do not rely on the rounded flag. {summary}"),
+            None => summary,
+        };
         let rank = if is_error { &env["error"]["details"]["rank_assessment"] }
                    else { &env["trust"]["error_estimate"]["rank_assessment"] };
         let summary = match rank["verdict"].as_str() {

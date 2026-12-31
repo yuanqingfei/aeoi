@@ -35,6 +35,7 @@ dependencies = [
  "jsonschema",
  "nalgebra",
  "num-bigint",
+ "num-integer",
  "num-rational",
  "num-traits",
  "serde",

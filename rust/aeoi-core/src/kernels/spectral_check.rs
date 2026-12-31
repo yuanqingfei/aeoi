@@ -7,6 +7,7 @@ use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
 
 mod structured;
+pub mod stability;
 
 type Check = Result<bool, &'static str>;
 fn rational(x: f64) -> Result<Q, &'static str> {

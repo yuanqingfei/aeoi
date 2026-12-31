@@ -1,11 +1,11 @@
 {
   "spec": "aeoi/0.4",
-  "status": "ok",
+  "status": "ok_with_warnings",
   "dry_run": false,
   "operator": {
     "id": "control.lti.poles_zeros",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
+    "version": "0.6.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -63,7 +63,7 @@
         2.542114225371021e-18
       ]
     },
-    "stable": true
+    "stable": false
   },
   "trust": {
     "convergence": {
@@ -71,6 +71,15 @@
     },
     "residual": null,
     "condition": {
+      "stability": {
+        "source": "denominator",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": true,
+        "corrected": true
+      },
       "zero_reduction": null,
       "dcgain_method": "none",
       "max_pole_modulus": 3.799163253375344
@@ -89,7 +98,8 @@
       }
     },
     "checks": {
-      "stable": true
+      "stable": false,
+      "stability_proved": true
     },
     "accuracy_grade": "B",
     "credentials": null
@@ -99,7 +109,7 @@
     "method": {
       "id": "aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren",
       "routine": "poles_zeros::analyze",
-      "provenance": "aeoi://operators/control.lti.poles_zeros/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.poles_zeros/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -130,8 +140,10 @@
       "basis": "未给出逐根误差界：特征值/多项式根对扰动的敏感度取决于（未计算的）特征向量条件数；重根的误差可达 O(u^{1/k})"
     },
     "evidence": {
-      "claim": "unchecked",
-      "postconditions": {},
+      "claim": "verified",
+      "postconditions": {
+        "stability_proved": true
+      },
       "failed": [],
       "convergence": null,
       "accuracy_grade": "B",
@@ -139,14 +151,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:302a1b73716e807e1a48efb09641cfee46dd29c648e44e4b51b201288260cec4",
-      "result": "sha256:2395d3cbaea08774eb24dc2cfcf422e10dfc5ed17e8f16a314fc3cc5c1e88ff1",
-      "output_hash": "sha256:904cfdb2cc0b5bfcd25dd2a9ced0c72fb614638c53757992e7d6a7b2ae902d64",
+      "request": "sha256:174c794ccb95906ca344144fda840b81928e44110550a3f44c36143bffedc0d4",
+      "result": "sha256:90024b931798fc6b50ab37a80d78e250c7f0ea404eeac302efe90d9cd546c29d",
+      "output_hash": "sha256:77693deb874169116a5dd2ebe3bfd8b11159a9ab112367fe47b53e2e34ebee4a",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {
@@ -156,13 +168,28 @@
       }
     }
   },
-  "warnings": [],
+  "warnings": [
+    {
+      "code": "W.NUMERICAL.ILL_CONDITIONED",
+      "message": "极点接近稳定边界或浮点判断与证明不一致。请核对稳定余量及输入扰动，勿仅凭 stable 判断工程鲁棒性。",
+      "path": "/system",
+      "details": {
+        "source": "denominator",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": true,
+        "corrected": true
+      }
+    }
+  ],
   "error": null,
   "reproducibility": {
     "determinism": "bitwise",
     "tolerance_class": "T2",
     "input_hash": "sha256:e8813ccf3b66122def11cfd601eef225b0883ade57437738174cda1349a9ee0e",
-    "output_hash": "sha256:904cfdb2cc0b5bfcd25dd2a9ced0c72fb614638c53757992e7d6a7b2ae902d64",
+    "output_hash": "sha256:77693deb874169116a5dd2ebe3bfd8b11159a9ab112367fe47b53e2e34ebee4a",
     "platform": "x86_64-linux",
     "cpu_features": [
       "avx",

@@ -103,7 +103,9 @@ impl Operator for PolesZeros {
             wn.push(w);
             zeta.push(if w == 0.0 { f64::NAN } else { -s.re / w });
         }
-        let stable = if ts > 0.0 { poles.iter().all(|p| p.norm() < 1.0) } else { poles.iter().all(|p| p.re < 0.0) };
+        ctx.check()?;
+        let (stable, proof) = stability_review(&inp.sys, &poles, &mut warnings);
+        ctx.check()?;
         let np = poles.len();
         let result = json!({
             "poles": complex_vector(&poles), "zeros": complex_vector(&zeros), "zero_definition": zdef,
@@ -112,7 +114,7 @@ impl Operator for PolesZeros {
             "damping_ratio": dense_real_nd(&[np], &zeta),
             "stable": stable
         });
-        let mut checks = json!({"stable": stable});
+        let mut checks = json!({"stable": stable, "stability_proved": proof["proved"]});
         if let Some(g) = &dc {
             checks["dcgain_finite"] = json!(g.iter().all(|v| v.is_finite()));
         }
@@ -120,6 +122,7 @@ impl Operator for PolesZeros {
             "convergence": {"applicable": false},
             "residual": Value::Null,
             "condition": {
+                "stability": proof,
                 "zero_reduction": zinfo.as_ref().map(|i| json!({"reduced_order": i.reduced_order, "rank_tolerance": i.rank_tolerance, "cond_D_reduced": num(i.cond_d_reduced)})).unwrap_or(Value::Null),
                 "dcgain_method": dc_method,
                 "max_pole_modulus": num(poles.iter().map(|p| p.norm()).fold(0.0, f64::max))
@@ -136,6 +139,45 @@ impl Operator for PolesZeros {
         }
         Ok(Output { result, trust, warnings })
     }
+}
+
+fn stability_review(sys: &Lti, poles: &[C64], warnings: &mut Vec<Warning>) -> (bool, Value) {
+    use aeoi_core::kernels::spectral_check::stability;
+    let disc = sys.ts() > 0.;
+    let rounded = poles.iter().all(|p| if disc { p.norm() < 1. } else { p.re < 0. });
+    let mut radii = Vec::new();
+    let method = if disc { "schur" } else { "routh" };
+    let (source, test, exact) = match sys {
+        Lti::Tf { den, .. } if den.len() == 1 && den[0].len() == 1 => {
+            let p = aeoi_core::poly::strip(&den[0][0]);
+            if p.len() == poles.len()+1 && !poles.is_empty() {
+                radii = aeoi_core::poly::inclusion_radii(&p, poles).0;
+            }
+            ("denominator", method, stability::denominator(&p,disc))
+        }
+        Lti::Ss { a, .. } => {
+            // Column-major storage reads as A^T, with identical characteristic polynomial.
+            ("A", method, stability::matrix(a.as_slice(),a.nrows(),disc))
+        }
+        Lti::Zpk { p, .. } => ("stored_poles", "exact_comparison", stability::stored_poles(p,disc)),
+        _ => ("realization", "none", Err("unsupported_representation")),
+    };
+    let stable = exact.unwrap_or(rounded);
+    let near = poles.iter().enumerate().any(|(i,p)| {
+        let r = p.norm();
+        let gap = if disc { (r-1.).abs() } else { p.re.abs() };
+        let bound = radii.get(i).copied().unwrap_or(0.);
+        !bound.is_finite() || gap <= bound.max(64.*f64::EPSILON*r.max(1.))
+    });
+    let proof = json!({"source":source, "method":test, "proved":exact.is_ok(),
+        "reason":exact.err(), "rounded_stable":rounded, "near_boundary":near,
+        "corrected":stable!=rounded});
+    if near || stable!=rounded {
+        warnings.push(Warning::new("W.NUMERICAL.ILL_CONDITIONED",
+            "极点接近稳定边界或浮点判断与证明不一致。请核对稳定余量及输入扰动，勿仅凭 stable 判断工程鲁棒性。")
+            .path("/system").details(proof.clone()));
+    }
+    (stable,proof)
 }
 
 #[cfg(test)]

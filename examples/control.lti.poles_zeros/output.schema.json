@@ -47,7 +47,7 @@
     },
     "stable": {
       "type": "boolean",
-      "description": "continuous-time: all Re p < 0; discrete-time: all |p| < 1"
+      "description": "continuous-time: all Re p < 0; discrete-time: all |p| < 1. Use the exact strict test when proved. Otherwise the rounded flag is unreliable. Warn on disagreement or boundary distance <= max(inclusion radius if available, 64 * 2^-52 * max(1, |p|))."
     }
   }
 }

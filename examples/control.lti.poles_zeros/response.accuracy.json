@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.poles_zeros",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
+    "version": "0.6.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-pz-001",
   "result": {
@@ -82,6 +82,15 @@
     },
     "residual": null,
     "condition": {
+      "stability": {
+        "source": "denominator",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": false,
+        "corrected": false
+      },
       "zero_reduction": null,
       "dcgain_method": "polynomial_evaluation_with_exact_cancellation",
       "max_pole_modulus": 2.0
@@ -101,6 +110,7 @@
     },
     "checks": {
       "stable": true,
+      "stability_proved": true,
       "dcgain_finite": true
     },
     "accuracy_grade": "B",
@@ -111,7 +121,7 @@
     "method": {
       "id": "aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren",
       "routine": "poles_zeros::analyze",
-      "provenance": "aeoi://operators/control.lti.poles_zeros/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.poles_zeros/0.6.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -142,8 +152,10 @@
       "basis": "未给出逐根误差界：特征值/多项式根对扰动的敏感度取决于（未计算的）特征向量条件数；重根的误差可达 O(u^{1/k})"
     },
     "evidence": {
-      "claim": "unchecked",
-      "postconditions": {},
+      "claim": "verified",
+      "postconditions": {
+        "stability_proved": true
+      },
       "failed": [],
       "convergence": null,
       "accuracy_grade": "B",
@@ -151,14 +163,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:4f1a2c2a23262aa74e2d3b465d0945199fed38ecf0ba2d2ed3da7e0309552fb5",
-      "result": "sha256:85003b2ec684d46bec043b92d4c2f1558fc458f8e26860b40a8df45994b2ac75",
+      "request": "sha256:d9756e932acad2420c3c5caaeef41fdc97e1fea490259d790c85048f72d2c528",
+      "result": "sha256:582e9043d44e01d6409c37a457e3de228ed709f30153303c0f44eb307b15d14a",
       "output_hash": "sha256:22d247d0c6422a9995702e229b144a26ed08811a4de6bdcf8cfd4f17b27081eb",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.poles_zeros@0.6.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

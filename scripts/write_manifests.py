@@ -178,7 +178,7 @@ pz_out=outs("control.lti.poles_zeros",{"poles":CVEC("c128 vector [n], increasing
  "zero_definition":{"enum":["polynomial_roots","invariant_zeros"]},
  "dcgain":{"oneOf":[{"type":"null"},dict(Q,description="unit=1, shape [ny,nu]; may contain \"Inf\"/\"-Inf\"/\"NaN\"")]},
  "natural_frequency":dict(Q,description="unit=rad/s, [n], same order as poles"),"damping_ratio":CVEC("f64 [n], same order as poles; \"NaN\" when p=0"),
- "stable":{"type":"boolean","description":"continuous-time: all Re p < 0; discrete-time: all |p| < 1"}},["poles","zeros","zero_definition","dcgain","natural_frequency","damping_ratio","stable"])
+ "stable":{"type":"boolean","description":"continuous-time: all Re p < 0; discrete-time: all |p| < 1. Use the exact strict test when proved. Otherwise the rounded flag is unreliable. Warn on disagreement or boundary distance <= max(inclusion radius if available, 64 * 2^-52 * max(1, |p|))."}},["poles","zeros","zero_definition","dcgain","natural_frequency","damping_ratio","stable"])
 
 # ---- control.analysis.ctrb_obsv
 co=man("control.analysis.ctrb_obsv","Controllability / observability","Decide whether an LTI system is controllable and whether it is observable (use this tool for questions such as \"(A, B) is controllable\", \"what is the rank of the controllability matrix\", and \"is the system observable\"; when only A and B are given, also use this tool, and fill C and D with zeros as described for system). Compute the controllability matrix [B AB … A^{n−1}B] and the observability matrix [C; CA; …; CA^{n−1}], the numerical rank based on the SVD, and (optionally) the controllability/observability Gramians obtained from the Lyapunov equation. The Krylov matrix of a high-order system is severely ill-conditioned: when the Krylov rank and the PBH test disagree, receipt.claim is unverified, and the receipt lists the fields that are not reliable (rank, full_rank, minimal); do not treat them as conclusions. Designing a controller does not require calling this tool first.","analysis",["lti","controllability","observability","gramian"],
@@ -2408,7 +2408,7 @@ RECEIPT={
  "control.lti.convert":{"method_id":"aeoi:convert:canonical-realization+companion-roots","assumptions":LTI_A+[A("nonminimal","no pole-zero cancellation (the MIMO result is a nonminimal realization)","warning:W.DOMAIN.NONMINIMAL_REALIZATION")],
    "exactness":{"class":"approximate","bound_kind":"a_posteriori_heuristic"},"postconditions":["response_consistent"]},
  "control.lti.poles_zeros":{"method_id":"aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren","assumptions":LTI_A+[A("nondegenerate","the system has full normal rank (zeros are defined)","error:E.DOMAIN.DEGENERATE_SYSTEM")],
-   "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":[]},
+   "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["stability_proved"]},
  "control.analysis.ctrb_obsv":{"method_id":"aeoi:ctrb-obsv:krylov-svd-rank+pbh+bartels-stewart-gramian","assumptions":LTI_A+[A("rank_threshold","the numerical-rank threshold max(n,m)·u·σ₁ is meaningful (not near the threshold)","warning:W.NUMERICAL.RANK_AMBIGUOUS")],
    "exactness":{"class":"approximate","bound_kind":"none"},"postconditions":["pbh_agrees_ctrb","pbh_agrees_obsv"]},
  "control.analysis.margin":{"method_id":"aeoi:margin:crossing-polynomial-roots+secant","assumptions":LTI_A+[A("siso","open-loop SISO, unity negative feedback","error:E.DOMAIN.MIMO_NOT_SUPPORTED"),A("no_delay","no time delay","caller")],
@@ -2796,6 +2796,7 @@ RECEIPT[PDE]={"method_id":"aeoi:pdepe:finite-volume-bdf",
 COVERAGE[PDE]={"space_consistent":"sampled","initial_consistent":"full","time_consistent":"sampled","all_finite":"full"}
 GUARDS[PDE]={"space_consistent":["/u"],"initial_consistent":["/u"],"time_consistent":["/u"],"all_finite":["/u","/time_error_estimate","/space_error_estimate"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
+GUARDS["control.lti.poles_zeros"]={"stability_proved":["/stable"]}
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
 NA_ALLOWED={
@@ -3039,7 +3040,11 @@ for op,(m,i,o) in ALL_OPS.items():
         i["properties"]["target_relative_error"]["description"] += (
             " Real symmetric tridiagonal inputs may use exact Sturm counts.")
     if op == "control.lti.poles_zeros":
-        m["version"]=_bump_minor_reset(m["version"])
+        m["version"]=_bump_minor_reset(_bump_minor_reset(m["version"]))
+        m["description"] += (
+            " Strict stability is checked separately. Do not rely on stable if stability_proved is false."
+            " W.NUMERICAL.ILL_CONDITIONED on correction or boundary distance <= max(available inclusion radius,"
+            " 64 * 2^-52 * max(1, |pole|)).")
         i["properties"]["target_relative_error"]={"type":"number","minimum":0,
             "description":"Optional relative accuracy target for every entry of poles, with multiplicities, against the exact roots of the stored denominator (SISO tf) or the exact eigenvalues of the stored A (ss). Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive (always inconclusive for zpk and MIMO tf). Does not certify stable, zeros, dcgain, natural_frequency or damping_ratio."}
     # v0.5.7: E-12 evidence scope is visible on the wire.

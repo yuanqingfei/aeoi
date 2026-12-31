@@ -1,5 +1,9 @@
 # AEOI Changelog
 
+## P9.1 · 严格稳定性复核（未发布）
+
+control.lti.poles_zeros 0.6.0 独立证明严格稳定性，边界返回 false，无法证明时保留浮点标志并标记不可依赖。6,000 个临界案例修正 169 个误判。P9 原 240 题的极点精度判断不变。见[校准和回归](reports/p9-stability.md)。
+
 ## P9 · 极点精度目标（未发布）
 
 `control.lti.poles_zeros` 0.5.0 新增可选 `target_relative_error`，对 SISO tf 与 ss 的 `/poles` 给出三态判断（PZ-1），复用 roots 与 eig 的证明和预算。zpk、MIMO tf 与静态增益返回未决及原因。先冻结 240 题再实现，216 题明确，误判 0。PZ-2 写明极点达标不等于稳定性判断正确：专门搜索的 3000 个边界系统中有 41 个极点达标而 `stable` 错误，为原有行为，尚未修改。§4.6 两版补充绑定。判断的报告函数移到 `aeoi-core::accuracy`。见[报告](reports/p9-poles.md)。

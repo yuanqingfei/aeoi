@@ -1,0 +1,60 @@
+{
+  "panel": {
+    "continuous": {
+      "n": 3000,
+      "near_1": 1076,
+      "missed_errors_1": 0,
+      "near_4": 1525,
+      "missed_errors_4": 0,
+      "near_16": 2029,
+      "missed_errors_16": 0,
+      "near_64": 2435,
+      "missed_errors_64": 0,
+      "corrected": 41,
+      "near_with_bounds": 2435
+    },
+    "discrete": {
+      "n": 3000,
+      "near_1": 1369,
+      "missed_errors_1": 0,
+      "near_4": 1835,
+      "missed_errors_4": 0,
+      "near_16": 2304,
+      "missed_errors_16": 0,
+      "near_64": 2778,
+      "missed_errors_64": 0,
+      "corrected": 128,
+      "near_with_bounds": 2782
+    }
+  },
+  "feedback": {
+    "9.5367431640625e-07": {
+      "control.analysis.margin": true,
+      "control.lti.nyquist": true,
+      "control.analysis.loopsens": true
+    },
+    "9.313225746154785e-10": {
+      "control.analysis.margin": false,
+      "control.lti.nyquist": false,
+      "control.analysis.loopsens": false
+    },
+    "0.0": {
+      "control.analysis.margin": false,
+      "control.lti.nyquist": false,
+      "control.analysis.loopsens": false
+    },
+    "-9.313225746154785e-10": {
+      "control.analysis.margin": false,
+      "control.lti.nyquist": false,
+      "control.analysis.loopsens": false
+    }
+  },
+  "frozen": {
+    "checked": 191,
+    "proved": 191,
+    "near": 12,
+    "work_budget": 41,
+    "unsupported_representation": 6,
+    "dimension_limit": 2
+  }
+}

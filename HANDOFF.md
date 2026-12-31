@@ -11,11 +11,13 @@
 
 ## 接手入口
 
-### 下一步 · 待作者决定
+### 下一步 · step 与 stepinfo
 
-P9 已完成，没有未提交草稿，也没有后台任务。**仍禁止调用 DeepSeek 或其他付费模型**，除非作者另行授权。
+已同步远端 P8.3、P9，在 bb2963e 基线上完成 [P9.1 严格稳定性复核](reports/p9-stability.md)。原本机的 P8.3 草稿已保存在 Git stash，远程版本已含相关实现，不要自动恢复。继续禁止调用 DeepSeek 或其他付费模型，除非作者另行授权。
 
-P9 发现 `poles_zeros` 的 `/stable` 只看返回极点的符号，贴近稳定边界时会给出错误结论且没有提示，包括把不稳定报为稳定。建议先处理它，不再扩展精度目标。方案见[适用范围](roadmap/accuracy-scope.md)的“建议的下一步”：甲为余量警告，乙为精确 Routh–Hurwitz / Jury 计数，推荐乙并以甲兜底。动手前先排查 `margin`、`nyquist`、`loopsens`、`stepinfo` 等返回稳定性结论的算子，并由作者确认警告阈值与是否改变 `stable` 的返回值。
+作者已确认有证明时修正 stable，边界为 false，未证明保留原布尔值并标为不可依赖。余量警告取已知包含半径与 64 × 2⁻⁵² × max(1, |p|) 的较大值，不参与证明。poles_zeros 0.6.0 对连续系统用 Routh、离散用 Schur，zpk 直接比较。6,000 个临界样本纠正 169 个误判，P9 的 240 个极点精度判断逐项未变，稳定性证明 191 个、冲突 0，49 个未证均有 E-13 标记。未发布。
+
+建议 P9.2 优先处理 step 与 stepinfo。相同临界样本中 stepinfo 有 398 个误判，229 个误报稳定。先区分原始输入与派生状态空间，复用 aeoi-core 的 spectral_check::stability，检查自动时间窗、稳态值、派生指标、警告传递和不可依赖字段。不要直接套到有 NQ-2 保护带的 margin、nyquist、loopsens。另查 lsim 与 ctrb_obsv。
 
 ### 已完成的里程碑
 
