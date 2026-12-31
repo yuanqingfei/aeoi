@@ -1,0 +1,7169 @@
+[
+ {
+  "id": "calculus.diff.gradient",
+  "version": "0.5.0",
+  "profile": "profiles/10.66-gradient.md",
+  "source": "rust/aeoi-numeric/src/gradient.rs",
+  "line": 14,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:gradient:matlab-central-differences",
+  "target": false,
+  "output": [
+   "g",
+   "gx",
+   "gy",
+   "spacing",
+   "formula"
+  ],
+  "post": [
+   "all_finite"
+  ],
+  "guards": {
+   "all_finite": [
+    "/g",
+    "/gx",
+    "/gy"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 47
+  },
+  "methods": [
+   {
+    "operator": "calculus.diff.gradient",
+    "method": "aeoi:gradient:matlab-central-differences",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "calculus.quadrature.integral",
+  "version": "0.5.0",
+  "profile": "profiles/10.31-integral.md",
+  "source": "rust/aeoi-numeric/src/quad.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:integral:adaptive-gauss-kronrod-7-15",
+  "target": false,
+  "output": [
+   "value",
+   "error_estimate",
+   "tolerances",
+   "limits",
+   "intervals",
+   "evaluations"
+  ],
+  "post": [
+   "tolerance_met",
+   "refinement_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "tolerance_met": [
+    "/value",
+    "/error_estimate"
+   ],
+   "refinement_consistent": [
+    "/value",
+    "/error_estimate"
+   ]
+  },
+  "coverage": {
+   "tolerance_met": "full",
+   "refinement_consistent": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 48
+  },
+  "methods": [
+   {
+    "operator": "calculus.quadrature.integral",
+    "method": "aeoi:integral:adaptive-gauss-kronrod-7-15",
+    "expected": 19,
+    "executed": 19,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "calculus.quadrature.integral2",
+  "version": "0.5.0",
+  "profile": "profiles/10.74-integral2.md",
+  "source": "rust/aeoi-numeric/src/quad2.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:integral2:iterated-adaptive-gauss-kronrod-7-15",
+  "target": false,
+  "output": [
+   "value",
+   "error_estimate",
+   "tolerances",
+   "limits",
+   "variables",
+   "method",
+   "outer_intervals",
+   "inner_integrals",
+   "evaluations"
+  ],
+  "post": [
+   "tolerance_met",
+   "refinement_consistent"
+  ],
+  "guards": {
+   "tolerance_met": [
+    "/value",
+    "/error_estimate"
+   ],
+   "refinement_consistent": [
+    "/value",
+    "/error_estimate"
+   ]
+  },
+  "coverage": {
+   "tolerance_met": "full",
+   "refinement_consistent": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "all_finite"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 44
+  },
+  "methods": [
+   {
+    "operator": "calculus.quadrature.integral2",
+    "method": "aeoi:integral2:iterated-adaptive-gauss-kronrod-7-15",
+    "expected": 17,
+    "executed": 17,
+    "numeric_pass": 11,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 9,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "calculus.quadrature.trapz",
+  "version": "0.5.0",
+  "profile": "profiles/10.32-trapz.md",
+  "source": "rust/aeoi-numeric/src/quad.rs",
+  "line": 20,
+  "tolerance": "T1",
+  "bound": "none",
+  "method": "aeoi:trapz:compensated",
+  "target": false,
+  "output": [
+   "value",
+   "cumulative",
+   "spacing"
+  ],
+  "post": [
+   "all_finite"
+  ],
+  "guards": {},
+  "coverage": {
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 28
+  },
+  "methods": [
+   {
+    "operator": "calculus.quadrature.trapz",
+    "method": "aeoi:trapz:compensated",
+    "expected": 12,
+    "executed": 12,
+    "numeric_pass": 7,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 4,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.analysis.ctrb_obsv",
+  "version": "0.4.2",
+  "profile": "profiles/10.06-ctrb_obsv.md",
+  "source": "rust/aeoi-control/src/ctrb_obsv.rs",
+  "line": 11,
+  "tolerance": "T2",
+  "bound": "none",
+  "method": "aeoi:ctrb-obsv:krylov-svd-rank+pbh+bartels-stewart-gramian",
+  "target": false,
+  "output": [
+   "ctrb",
+   "obsv",
+   "gramians",
+   "minimal"
+  ],
+  "post": [
+   "pbh_agrees_ctrb",
+   "pbh_agrees_obsv"
+  ],
+  "guards": {
+   "pbh_agrees_ctrb": [
+    "/ctrb/rank",
+    "/ctrb/full_rank",
+    "/minimal"
+   ],
+   "pbh_agrees_obsv": [
+    "/obsv/rank",
+    "/obsv/full_rank",
+    "/minimal"
+   ]
+  },
+  "coverage": {
+   "pbh_agrees_ctrb": "full",
+   "pbh_agrees_obsv": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "asymptotically_stable"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 52,
+   "pass": 6
+  },
+  "methods": [
+   {
+    "operator": "control.analysis.ctrb_obsv",
+    "method": "aeoi:ctrb-obsv:krylov-svd-rank+pbh+bartels-stewart-gramian",
+    "expected": 27,
+    "executed": 27,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 26,
+    "complete": false
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 2,
+  "python": null
+ },
+ {
+  "id": "control.analysis.loopsens",
+  "version": "0.5.2",
+  "profile": "profiles/10.14-loopsens.md",
+  "source": "rust/aeoi-control/src/loopsens.rs",
+  "line": 20,
+  "tolerance": "T3",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:loopsens:connect+margin+stepinfo",
+  "target": false,
+  "output": [
+   "open_loop",
+   "closed_loop",
+   "sensitivity",
+   "roles",
+   "closed_loop_poles",
+   "closed_loop_stable",
+   "margins",
+   "gain_crossover_rad_s",
+   "gain_crossover_hz",
+   "bandwidth_rad_s",
+   "bandwidth_hz",
+   "bandwidth_definition",
+   "step_metrics",
+   "composition"
+  ],
+  "post": [
+   "closed_loop_identity",
+   "stability_consistent",
+   "all_finite",
+   "sub_operator_checks"
+  ],
+  "guards": {
+   "closed_loop_identity": [
+    "/open_loop",
+    "/closed_loop",
+    "/sensitivity"
+   ],
+   "stability_consistent": [
+    "/closed_loop_stable"
+   ],
+   "sub_operator_checks": [
+    "/margins",
+    "/gain_crossover_rad_s",
+    "/gain_crossover_hz",
+    "/step_metrics"
+   ]
+  },
+  "coverage": {
+   "closed_loop_identity": "test_points",
+   "stability_consistent": "full",
+   "all_finite": "full",
+   "sub_operator_checks": "sampled"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "spot_checked": 1
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 22,
+   "pass": 18
+  },
+  "methods": [
+   {
+    "operator": "control.analysis.loopsens",
+    "method": "aeoi:loopsens:connect+margin+stepinfo",
+    "expected": 15,
+    "executed": 15,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 11,
+    "complete": false
+   }
+  ],
+  "errors": 22,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "control.analysis.margin",
+  "version": "0.4.2",
+  "profile": "profiles/10.07-margin.md",
+  "source": "rust/aeoi-control/src/margin.rs",
+  "line": 11,
+  "tolerance": "T3",
+  "bound": "none",
+  "method": "aeoi:margin:crossing-polynomial-roots+secant",
+  "target": false,
+  "output": [
+   "gain_margin",
+   "gain_margin_db",
+   "phase_margin",
+   "stability_margin",
+   "phase_crossover_frequency",
+   "gain_crossover_frequency",
+   "stability_margin_frequency",
+   "crossings",
+   "closed_loop_stable"
+  ],
+  "post": [
+   "grid_audit_clean"
+  ],
+  "guards": {},
+  "coverage": {
+   "grid_audit_clean": "sampled"
+  },
+  "na": [],
+  "diagnostics": [
+   "closed_loop_stable"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "spot_checked": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 88,
+   "pass": 5
+  },
+  "methods": [
+   {
+    "operator": "control.analysis.margin",
+    "method": "aeoi:margin:crossing-polynomial-roots+secant",
+    "expected": 46,
+    "executed": 46,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 44,
+    "complete": false
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "control.analysis.rlocus",
+  "version": "0.5.0",
+  "profile": "profiles/10.93-rlocus.md",
+  "source": "rust/aeoi-control/src/rlocus.rs",
+  "line": 17,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:rlocus:characteristic-polynomial-roots",
+  "target": false,
+  "output": [
+   "gains",
+   "roots"
+  ],
+  "post": [
+   "all_finite",
+   "shape_consistent",
+   "residual_small"
+  ],
+  "guards": {
+   "all_finite": [
+    "/gains",
+    "/roots"
+   ],
+   "shape_consistent": [
+    "/gains",
+    "/roots"
+   ],
+   "residual_small": [
+    "/roots"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "shape_consistent": "full",
+   "residual_small": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 39
+  },
+  "methods": [
+   {
+    "operator": "control.analysis.rlocus",
+    "method": "aeoi:rlocus:characteristic-polynomial-roots",
+    "expected": 19,
+    "executed": 19,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "control.design.dlqr",
+  "version": "0.5.2",
+  "profile": "profiles/10.12-dlqr.md",
+  "source": "rust/aeoi-control/src/dlqr.rs",
+  "line": 8,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:dlqr:sda+newton-hewer",
+  "target": false,
+  "output": [
+   "K",
+   "S",
+   "closed_loop_poles"
+  ],
+  "post": [
+   "S_psd",
+   "closed_loop_stable",
+   "residual_small"
+  ],
+  "guards": {},
+  "coverage": {
+   "S_psd": "full",
+   "closed_loop_stable": "full",
+   "residual_small": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "S_symmetric"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 56
+  },
+  "methods": [
+   {
+    "operator": "control.design.dlqr",
+    "method": "aeoi:dlqr:sda+newton-hewer",
+    "expected": 26,
+    "executed": 26,
+    "numeric_pass": 22,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "control.design.kalman",
+  "version": "0.5.3",
+  "profile": "profiles/10.49-kalman.md",
+  "source": "rust/aeoi-control/src/kalman.rs",
+  "line": 15,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:kalman:dual-riccati",
+  "target": false,
+  "output": [
+   "L",
+   "P",
+   "poles",
+   "M",
+   "Z",
+   "type"
+  ],
+  "post": [
+   "P_psd",
+   "estimator_stable",
+   "residual_small"
+  ],
+  "guards": {},
+  "coverage": {
+   "P_psd": "full",
+   "estimator_stable": "full",
+   "residual_small": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "P_symmetric"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 89
+  },
+  "methods": [
+   {
+    "operator": "control.design.kalman",
+    "method": "aeoi:kalman:dual-riccati",
+    "expected": 41,
+    "executed": 41,
+    "numeric_pass": 33,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 20,
+  "errors_observed": 8,
+  "python": {
+   "version": "0.5.2",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.design.lqr",
+  "version": "0.6.0",
+  "profile": "profiles/10.03-lqr.md",
+  "source": "rust/aeoi-control/src/lqr.rs",
+  "line": 17,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
+  "target": false,
+  "output": [
+   "K",
+   "S",
+   "closed_loop_poles",
+   "units"
+  ],
+  "post": [
+   "S_psd",
+   "closed_loop_stable",
+   "residual_small"
+  ],
+  "guards": {},
+  "coverage": {
+   "S_psd": "full",
+   "closed_loop_stable": "full",
+   "residual_small": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "S_symmetric"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 182
+  },
+  "methods": [
+   {
+    "operator": "control.design.lqr",
+    "method": "aeoi:lqr:sign-function+kform-newton-kleinman-dot2",
+    "expected": 89,
+    "executed": 89,
+    "numeric_pass": 80,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "control.design.pid",
+  "version": "0.5.0",
+  "profile": "profiles/10.13-composition-pid-stepinfo-pade.md",
+  "source": "rust/aeoi-control/src/pid.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:pid:closed-form",
+  "target": false,
+  "output": [
+   "system",
+   "realization",
+   "minimal",
+   "proper",
+   "parameters",
+   "composition"
+  ],
+  "post": [
+   "formula_matches",
+   "all_finite"
+  ],
+  "guards": {},
+  "coverage": {
+   "formula_matches": "test_points",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 37,
+   "skip": 4
+  },
+  "methods": [
+   {
+    "operator": "control.design.pid",
+    "method": "aeoi:pid:closed-form",
+    "expected": 11,
+    "executed": 11,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "control.design.pidtune",
+  "version": "0.6.0",
+  "profile": "profiles/10.16-pidtune.md",
+  "source": "rust/aeoi-control/src/pidtune.rs",
+  "line": 18,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:pidtune:frequency-point",
+  "target": false,
+  "output": [
+   "type",
+   "controller",
+   "gains",
+   "gains_standard",
+   "target",
+   "achieved",
+   "closed_loop_poles",
+   "design"
+  ],
+  "post": [
+   "target_met",
+   "closed_loop_stable",
+   "sub_operator_checks",
+   "all_finite"
+  ],
+  "guards": {
+   "target_met": [
+    "/controller",
+    "/gains",
+    "/gains_standard"
+   ],
+   "sub_operator_checks": [
+    "/achieved"
+   ]
+  },
+  "coverage": {
+   "target_met": "full",
+   "closed_loop_stable": "full",
+   "sub_operator_checks": "sampled",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "spot_checked": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 77,
+   "skip": 6
+  },
+  "methods": [
+   {
+    "operator": "control.design.pidtune",
+    "method": "aeoi:pidtune:frequency-point",
+    "expected": 34,
+    "executed": 34,
+    "numeric_pass": 24,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 20,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "control.design.place",
+  "version": "0.4.1",
+  "profile": "profiles/10.11-place.md",
+  "source": "rust/aeoi-control/src/place.rs",
+  "line": 12,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:place:knv0-complex",
+  "target": false,
+  "output": [
+   "K",
+   "achieved_poles"
+  ],
+  "post": [
+   "poles_placed",
+   "conjugate_closed"
+  ],
+  "guards": {},
+  "coverage": {
+   "poles_placed": "full",
+   "conjugate_closed": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 50,
+   "pass": 10
+  },
+  "methods": [
+   {
+    "operator": "control.design.place",
+    "method": "aeoi:place:knv0-complex",
+    "expected": 28,
+    "executed": 28,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 25,
+    "complete": false
+   }
+  ],
+  "errors": 17,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "control.lti.balreal",
+  "version": "0.5.1",
+  "profile": "profiles/10.90-balreal.md",
+  "source": "rust/aeoi-control/src/balreal.rs",
+  "line": 21,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:balreal:ordered-schur-lyap-sqrt-balance",
+  "target": false,
+  "output": [
+   "system",
+   "g",
+   "TL",
+   "TR"
+  ],
+  "post": [
+   "balanced",
+   "block_diagonal",
+   "transform_invertible",
+   "all_finite"
+  ],
+  "guards": {
+   "balanced": [
+    "/system",
+    "/g"
+   ],
+   "block_diagonal": [
+    "/system",
+    "/g"
+   ],
+   "transform_invertible": [
+    "/system",
+    "/TL",
+    "/TR",
+    "/g"
+   ],
+   "all_finite": [
+    "/system",
+    "/g",
+    "/TL",
+    "/TR"
+   ]
+  },
+  "coverage": {
+   "balanced": "full",
+   "block_diagonal": "full",
+   "transform_invertible": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "verified": 4,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 53
+  },
+  "methods": [
+   {
+    "operator": "control.lti.balreal",
+    "method": "aeoi:balreal:ordered-schur-lyap-sqrt-balance",
+    "expected": 26,
+    "executed": 26,
+    "numeric_pass": 20,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 20,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "control.lti.bode",
+  "version": "0.3.1",
+  "profile": "profiles/10.01-bode.md",
+  "source": "rust/aeoi-control/src/bode.rs",
+  "line": 18,
+  "tolerance": "T3",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:bode:horner-or-complex-lu",
+  "target": false,
+  "output": [
+   "w",
+   "magnitude",
+   "phase"
+  ],
+  "post": [
+   "all_finite",
+   "frequencies_strictly_increasing"
+  ],
+  "guards": {},
+  "coverage": {
+   "all_finite": "full",
+   "frequencies_strictly_increasing": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 209
+  },
+  "methods": [
+   {
+    "operator": "control.lti.bode",
+    "method": "aeoi:bode:horner-or-complex-lu",
+    "expected": 104,
+    "executed": 104,
+    "numeric_pass": 100,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 3,
+  "python": {
+   "version": "0.3.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.lti.c2d",
+  "version": "0.4.2",
+  "profile": "profiles/10.08-c2d.md",
+  "source": "rust/aeoi-control/src/c2d.rs",
+  "line": 13,
+  "tolerance": "T2",
+  "bound": "a_priori",
+  "method": "aeoi:c2d:expm-pade13-or-tustin-lu",
+  "target": false,
+  "output": [
+   "system",
+   "method",
+   "effective_ts_for_formula"
+  ],
+  "post": [
+   "pole_mapping_consistent"
+  ],
+  "guards": {},
+  "coverage": {
+   "pole_mapping_consistent": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 107
+  },
+  "methods": [
+   {
+    "operator": "control.lti.c2d",
+    "method": "aeoi:c2d:expm-pade13-or-tustin-lu",
+    "expected": 50,
+    "executed": 50,
+    "numeric_pass": 45,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 21,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "control.lti.convert",
+  "version": "0.4.1",
+  "profile": "profiles/10.04-convert.md",
+  "source": "rust/aeoi-control/src/convert.rs",
+  "line": 9,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:convert:canonical-realization+companion-roots",
+  "target": false,
+  "output": [
+   "system",
+   "realization",
+   "minimal"
+  ],
+  "post": [
+   "response_consistent"
+  ],
+  "guards": {},
+  "coverage": {
+   "response_consistent": "test_points"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 156
+  },
+  "methods": [
+   {
+    "operator": "control.lti.convert",
+    "method": "aeoi:convert:canonical-realization+companion-roots",
+    "expected": 76,
+    "executed": 76,
+    "numeric_pass": 74,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 17,
+  "errors_observed": 3,
+  "python": {
+   "version": "0.4.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.lti.d2c",
+  "version": "0.5.1",
+  "profile": "profiles/10.92-d2c.md",
+  "source": "rust/aeoi-control/src/d2c.rs",
+  "line": 20,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:d2c:logm-hold-or-tustin-lu",
+  "target": false,
+  "output": [
+   "system",
+   "method",
+   "effective_ts_for_formula"
+  ],
+  "post": [
+   "pole_mapping_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "pole_mapping_consistent": [
+    "/system"
+   ],
+   "all_finite": [
+    "/system",
+    "/method",
+    "/effective_ts_for_formula"
+   ]
+  },
+  "coverage": {
+   "pole_mapping_consistent": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "error": 1,
+   "verified": 4
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 77
+  },
+  "methods": [
+   {
+    "operator": "control.lti.d2c",
+    "method": "aeoi:d2c:logm-hold-or-tustin-lu",
+    "expected": 35,
+    "executed": 35,
+    "numeric_pass": 25,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 24,
+  "errors_observed": 9,
+  "python": null
+ },
+ {
+  "id": "control.lti.dcgain",
+  "version": "0.5.1",
+  "profile": "profiles/10.55-dcgain.md",
+  "source": "rust/aeoi-control/src/dcgain.rs",
+  "line": 14,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:dcgain:exact-cancellation-or-lu+zpk-limit",
+  "target": false,
+  "output": [
+   "dcgain",
+   "evaluated_at",
+   "method"
+  ],
+  "post": [
+   "residual_small",
+   "freqresp_agrees"
+  ],
+  "guards": {
+   "residual_small": [
+    "/dcgain"
+   ],
+   "freqresp_agrees": [
+    "/dcgain"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full",
+   "freqresp_agrees": "full"
+  },
+  "na": [
+   "residual_small",
+   "freqresp_agrees"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 75
+  },
+  "methods": [
+   {
+    "operator": "control.lti.dcgain",
+    "method": "aeoi:dcgain:exact-cancellation-or-lu+zpk-limit",
+    "expected": 37,
+    "executed": 37,
+    "numeric_pass": 35,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "control.lti.feedback",
+  "version": "0.5.0",
+  "profile": "profiles/10.13-composition-pid-stepinfo-pade.md",
+  "source": "rust/aeoi-control/src/connect.rs",
+  "line": 25,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:feedback:polynomial-or-block",
+  "target": false,
+  "output": [
+   "system",
+   "realization",
+   "minimal",
+   "proper",
+   "composition"
+  ],
+  "post": [
+   "response_consistent",
+   "sample_times_equal",
+   "all_finite"
+  ],
+  "guards": {
+   "response_consistent": [
+    "/system"
+   ]
+  },
+  "coverage": {
+   "response_consistent": "test_points",
+   "sample_times_equal": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 20,
+   "pass": 15
+  },
+  "methods": [
+   {
+    "operator": "control.lti.feedback",
+    "method": "aeoi:feedback:polynomial-or-block",
+    "expected": 13,
+    "executed": 13,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 10,
+    "complete": false
+   }
+  ],
+  "errors": 18,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "control.lti.impulse",
+  "version": "0.4.2",
+  "profile": "profiles/10.09-impulse.md",
+  "source": "rust/aeoi-control/src/step.rs",
+  "line": 25,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:impulse:zoh-expm-pade13-recursion",
+  "target": false,
+  "output": [
+   "t",
+   "y",
+   "n_grid_points",
+   "direct_feedthrough"
+  ],
+  "post": [
+   "all_finite"
+  ],
+  "guards": {},
+  "coverage": {
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "asymptotically_stable",
+   "auto_grid"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 54,
+   "pass": 8
+  },
+  "methods": [
+   {
+    "operator": "control.lti.impulse",
+    "method": "aeoi:impulse:zoh-expm-pade13-recursion",
+    "expected": 29,
+    "executed": 29,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 27,
+    "complete": false
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "control.lti.lsim",
+  "version": "0.7.0",
+  "profile": "profiles/10.15-lsim.md",
+  "source": "rust/aeoi-control/src/lsim.rs",
+  "line": 22,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lsim:block-expm-pade13-recursion",
+  "target": false,
+  "output": [
+   "t",
+   "y",
+   "x",
+   "n_grid_points",
+   "interpolation",
+   "realization"
+  ],
+  "post": [
+   "all_finite",
+   "half_step_consistent"
+  ],
+  "guards": {
+   "half_step_consistent": [
+    "/y",
+    "/x"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "half_step_consistent": "sampled"
+  },
+  "na": [],
+  "diagnostics": [
+   "asymptotically_stable"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "spot_checked": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 99,
+   "skip": 3
+  },
+  "methods": [
+   {
+    "operator": "control.lti.lsim",
+    "method": "aeoi:lsim:block-expm-pade13-recursion",
+    "expected": 47,
+    "executed": 47,
+    "numeric_pass": 29,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 20,
+  "errors_observed": 8,
+  "python": null
+ },
+ {
+  "id": "control.lti.minreal",
+  "version": "0.5.1",
+  "profile": "profiles/10.91-minreal.md",
+  "source": "rust/aeoi-control/src/minreal.rs",
+  "line": 17,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:minreal:kalman-svd-or-polezero-cancel",
+  "target": false,
+  "output": [
+   "system",
+   "U",
+   "removed",
+   "tolerance"
+  ],
+  "post": [
+   "minimal",
+   "response_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "minimal": [
+    "/system",
+    "/removed"
+   ],
+   "response_consistent": [
+    "/system"
+   ],
+   "all_finite": [
+    "/system",
+    "/U",
+    "/removed",
+    "/tolerance"
+   ]
+  },
+  "coverage": {
+   "minimal": "full",
+   "response_consistent": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "transformation_valid"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "error": 1,
+   "verified": 4
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 74
+  },
+  "methods": [
+   {
+    "operator": "control.lti.minreal",
+    "method": "aeoi:minreal:kalman-svd-or-polezero-cancel",
+    "expected": 35,
+    "executed": 35,
+    "numeric_pass": 30,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "control.lti.nichols",
+  "version": "0.5.0",
+  "profile": "profiles/10.96-nichols.md",
+  "source": "rust/aeoi-control/src/nichols.rs",
+  "line": 24,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:nichols:freq-pipeline+bode-phase",
+  "target": false,
+  "output": [
+   "w",
+   "magnitude_db",
+   "phase_deg",
+   "h",
+   "critical_point"
+  ],
+  "post": [
+   "all_finite",
+   "frequencies_strictly_increasing"
+  ],
+  "guards": {
+   "all_finite": [
+    "/magnitude_db",
+    "/phase_deg",
+    "/h"
+   ],
+   "frequencies_strictly_increasing": [
+    "/w"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "frequencies_strictly_increasing": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 43
+  },
+  "methods": [
+   {
+    "operator": "control.lti.nichols",
+    "method": "aeoi:nichols:freq-pipeline+bode-phase",
+    "expected": 21,
+    "executed": 21,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 20,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "control.lti.nyquist",
+  "version": "0.5.2",
+  "profile": "profiles/10.54-nyquist.md",
+  "source": "rust/aeoi-control/src/nyquist.rs",
+  "line": 18,
+  "tolerance": "T3",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle",
+  "target": false,
+  "output": [
+   "w",
+   "real",
+   "imag",
+   "encirclements",
+   "open_loop_unstable_poles",
+   "closed_loop_unstable_poles",
+   "closed_loop_stable",
+   "boundary_poles",
+   "contour"
+  ],
+  "post": [
+   "all_finite",
+   "frequencies_strictly_increasing",
+   "winding_consistent"
+  ],
+  "guards": {
+   "all_finite": [
+    "/real",
+    "/imag"
+   ],
+   "winding_consistent": [
+    "/encirclements",
+    "/open_loop_unstable_poles",
+    "/closed_loop_unstable_poles",
+    "/closed_loop_stable"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "frequencies_strictly_increasing": "full",
+   "winding_consistent": "sampled"
+  },
+  "na": [
+   "winding_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "spot_checked": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 97
+  },
+  "methods": [
+   {
+    "operator": "control.lti.nyquist",
+    "method": "aeoi:nyquist:freqresp-pipeline+closed-loop-roots+argument-principle",
+    "expected": 48,
+    "executed": 48,
+    "numeric_pass": 44,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.1",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.lti.pade",
+  "version": "0.4.0",
+  "profile": "profiles/10.13-composition-pid-stepinfo-pade.md",
+  "source": "rust/aeoi-control/src/pade.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:pade:golub-van-loan-11.3.1",
+  "target": false,
+  "output": [
+   "system",
+   "realization",
+   "minimal",
+   "proper",
+   "approximation",
+   "composition"
+  ],
+  "post": [
+   "taylor_matched",
+   "dc_is_one",
+   "all_finite"
+  ],
+  "guards": {},
+  "coverage": {
+   "taylor_matched": "full",
+   "dc_is_one": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 21
+  },
+  "methods": [
+   {
+    "operator": "control.lti.pade",
+    "method": "aeoi:pade:golub-van-loan-11.3.1",
+    "expected": 10,
+    "executed": 10,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 6,
+  "errors_observed": 2,
+  "python": null
+ },
+ {
+  "id": "control.lti.parallel",
+  "version": "0.4.0",
+  "profile": "profiles/10.13-composition-pid-stepinfo-pade.md",
+  "source": "rust/aeoi-control/src/connect.rs",
+  "line": 24,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:parallel:polynomial-or-block",
+  "target": false,
+  "output": [
+   "system",
+   "realization",
+   "minimal",
+   "proper",
+   "composition"
+  ],
+  "post": [
+   "response_consistent",
+   "sample_times_equal",
+   "all_finite"
+  ],
+  "guards": {
+   "response_consistent": [
+    "/system"
+   ]
+  },
+  "coverage": {
+   "response_consistent": "test_points",
+   "sample_times_equal": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 16,
+   "pass": 10
+  },
+  "methods": [
+   {
+    "operator": "control.lti.parallel",
+    "method": "aeoi:parallel:polynomial-or-block",
+    "expected": 11,
+    "executed": 11,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 8,
+    "complete": false
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "control.lti.poles_zeros",
+  "version": "0.6.0",
+  "profile": "profiles/10.05-poles_zeros.md",
+  "source": "rust/aeoi-control/src/poles_zeros.rs",
+  "line": 16,
+  "tolerance": "T2",
+  "bound": "none",
+  "method": "aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren",
+  "target": true,
+  "output": [
+   "poles",
+   "zeros",
+   "zero_definition",
+   "dcgain",
+   "natural_frequency",
+   "damping_ratio",
+   "stable"
+  ],
+  "post": [
+   "stability_proved"
+  ],
+  "guards": {
+   "stability_proved": [
+    "/stable"
+   ]
+  },
+  "coverage": {
+   "stability_proved": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "dcgain_finite",
+   "stable"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "verified": 4,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 100
+  },
+  "methods": [
+   {
+    "operator": "control.lti.poles_zeros",
+    "method": "aeoi:poles-zeros:balanced-qr+emami-naeini-van-dooren",
+    "expected": 48,
+    "executed": 48,
+    "numeric_pass": 46,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "control.lti.series",
+  "version": "0.5.0",
+  "profile": "profiles/10.13-composition-pid-stepinfo-pade.md",
+  "source": "rust/aeoi-control/src/connect.rs",
+  "line": 23,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:series:polynomial-or-block",
+  "target": false,
+  "output": [
+   "system",
+   "realization",
+   "minimal",
+   "proper",
+   "composition"
+  ],
+  "post": [
+   "response_consistent",
+   "sample_times_equal",
+   "all_finite"
+  ],
+  "guards": {
+   "response_consistent": [
+    "/system"
+   ]
+  },
+  "coverage": {
+   "response_consistent": "test_points",
+   "sample_times_equal": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 18,
+   "pass": 10
+  },
+  "methods": [
+   {
+    "operator": "control.lti.series",
+    "method": "aeoi:series:polynomial-or-block",
+    "expected": 12,
+    "executed": 12,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 9,
+    "complete": false
+   }
+  ],
+  "errors": 17,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "control.lti.step",
+  "version": "0.5.0",
+  "profile": "profiles/10.02-step.md",
+  "source": "rust/aeoi-control/src/step.rs",
+  "line": 21,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:step:zoh-expm-pade13-recursion",
+  "target": false,
+  "output": [
+   "t",
+   "y",
+   "n_grid_points",
+   "info",
+   "units"
+  ],
+  "post": [
+   "all_finite",
+   "stability_proved"
+  ],
+  "guards": {
+   "stability_proved": [
+    "/info"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "stability_proved": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "asymptotically_stable",
+   "auto_grid"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 179
+  },
+  "methods": [
+   {
+    "operator": "control.lti.step",
+    "method": "aeoi:step:zoh-expm-pade13-recursion",
+    "expected": 89,
+    "executed": 89,
+    "numeric_pass": 85,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.3.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.lti.stepinfo",
+  "version": "0.5.0",
+  "profile": "profiles/10.13-composition-pid-stepinfo-pade.md",
+  "source": "rust/aeoi-control/src/stepinfo.rs",
+  "line": 14,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:stepinfo:zoh-grid-metrics",
+  "target": false,
+  "output": [
+   "definition",
+   "stable",
+   "n_grid_points",
+   "info"
+  ],
+  "post": [
+   "samples_finite",
+   "settling_matches_definition",
+   "stability_proved"
+  ],
+  "guards": {
+   "stability_proved": [
+    "/stable",
+    "/info"
+   ]
+  },
+  "coverage": {
+   "samples_finite": "full",
+   "settling_matches_definition": "full",
+   "stability_proved": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": false,
+  "cf": {
+   "skip": 12,
+   "pass": 9
+  },
+  "methods": [
+   {
+    "operator": "control.lti.stepinfo",
+    "method": "aeoi:stepinfo:zoh-grid-metrics",
+    "expected": 7,
+    "executed": 7,
+    "numeric_pass": 0,
+    "failed": 0,
+    "skipped": 6,
+    "complete": false
+   }
+  ],
+  "errors": 19,
+  "errors_observed": 2,
+  "python": null
+ },
+ {
+  "id": "control.math.care",
+  "version": "0.5.3",
+  "profile": "profiles/10.47-care.md",
+  "source": "rust/aeoi-control/src/are.rs",
+  "line": 10,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:care:sign-function+kform-newton-kleinman-dot2",
+  "target": false,
+  "output": [
+   "X",
+   "K",
+   "L",
+   "weight_psd"
+  ],
+  "post": [
+   "X_psd",
+   "closed_loop_stable",
+   "residual_small"
+  ],
+  "guards": {},
+  "coverage": {
+   "X_psd": "full",
+   "closed_loop_stable": "full",
+   "residual_small": "full"
+  },
+  "na": [
+   "X_psd"
+  ],
+  "diagnostics": [
+   "X_symmetric"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 66
+  },
+  "methods": [
+   {
+    "operator": "control.math.care",
+    "method": "aeoi:care:sign-function+kform-newton-kleinman-dot2",
+    "expected": 31,
+    "executed": 31,
+    "numeric_pass": 25,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 18,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.5.2",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.math.dare",
+  "version": "0.5.2",
+  "profile": "profiles/10.48-dare.md",
+  "source": "rust/aeoi-control/src/are.rs",
+  "line": 11,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:dare:sda+newton-hewer",
+  "target": false,
+  "output": [
+   "X",
+   "K",
+   "L",
+   "weight_psd"
+  ],
+  "post": [
+   "X_psd",
+   "closed_loop_stable",
+   "residual_small"
+  ],
+  "guards": {},
+  "coverage": {
+   "X_psd": "full",
+   "closed_loop_stable": "full",
+   "residual_small": "full"
+  },
+  "na": [
+   "X_psd"
+  ],
+  "diagnostics": [
+   "X_symmetric"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 64
+  },
+  "methods": [
+   {
+    "operator": "control.math.dare",
+    "method": "aeoi:dare:sda+newton-hewer",
+    "expected": 30,
+    "executed": 30,
+    "numeric_pass": 25,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 18,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.5.1",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "control.math.lyap",
+  "version": "0.6.1",
+  "profile": "profiles/10.10-lyap.md",
+  "source": "rust/aeoi-control/src/lyap.rs",
+  "line": 14,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lyap:complex-schur-bartels-stewart+dot2-refinement",
+  "target": false,
+  "output": [
+   "X"
+  ],
+  "post": [
+   "residual_small"
+  ],
+  "guards": {},
+  "coverage": {
+   "residual_small": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "A_stable",
+   "X_psd",
+   "X_symmetric"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 90
+  },
+  "methods": [
+   {
+    "operator": "control.math.lyap",
+    "method": "aeoi:lyap:complex-schur-bartels-stewart+dot2-refinement",
+    "expected": 43,
+    "executed": 43,
+    "numeric_pass": 41,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 2,
+  "python": {
+   "version": "0.6.1",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "fit.nonlinear.lsqcurvefit",
+  "version": "0.9.0",
+  "profile": "profiles/10.62-lsqcurvefit.md",
+  "source": "rust/aeoi-numeric/src/lsq.rs",
+  "line": 16,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lsqcurvefit:levenberg-marquardt-ad-jacobian",
+  "target": false,
+  "output": [
+   "x",
+   "solution",
+   "residual",
+   "resnorm",
+   "yfit",
+   "iterations",
+   "evaluations",
+   "damping",
+   "jacobian",
+   "p0_effective",
+   "bounds_used",
+   "active_bounds",
+   "lambda"
+  ],
+  "post": [
+   "residual_small",
+   "feasible",
+   "all_finite"
+  ],
+  "guards": {
+   "residual_small": [
+    "/x",
+    "/solution",
+    "/residual",
+    "/resnorm",
+    "/yfit",
+    "/active_bounds",
+    "/lambda"
+   ],
+   "feasible": [
+    "/x",
+    "/bounds_used",
+    "/active_bounds"
+   ],
+   "all_finite": [
+    "/x",
+    "/residual",
+    "/resnorm",
+    "/yfit"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full",
+   "feasible": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 49
+  },
+  "methods": [
+   {
+    "operator": "fit.nonlinear.lsqcurvefit",
+    "method": "aeoi:lsqcurvefit:levenberg-marquardt-ad-jacobian",
+    "expected": 21,
+    "executed": 21,
+    "numeric_pass": 17,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 10,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "fit.poly.deconv",
+  "version": "0.6.0",
+  "profile": "profiles/10.89-deconv.md",
+  "source": "rust/aeoi-numeric/src/deconv.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:deconv:polynomial-long-division",
+  "target": false,
+  "output": [
+   "q",
+   "r"
+  ],
+  "post": [
+   "reconstruction_small",
+   "all_finite"
+  ],
+  "guards": {
+   "reconstruction_small": [
+    "/q",
+    "/r"
+   ],
+   "all_finite": [
+    "/q",
+    "/r"
+   ]
+  },
+  "coverage": {
+   "reconstruction_small": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 59
+  },
+  "methods": [
+   {
+    "operator": "fit.poly.deconv",
+    "method": "aeoi:deconv:polynomial-long-division",
+    "expected": 29,
+    "executed": 29,
+    "numeric_pass": 17,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 15,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "fit.poly.polyfit",
+  "version": "0.5.0",
+  "profile": "profiles/10.21-polyfit.md",
+  "source": "rust/aeoi-numeric/src/polyfit.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:polyfit:vandermonde-householder-qr",
+  "target": false,
+  "output": [
+   "p",
+   "degree",
+   "scaling",
+   "mu",
+   "residual_norm",
+   "dof",
+   "std_errors"
+  ],
+  "post": [
+   "backward_stable",
+   "all_finite"
+  ],
+  "guards": {
+   "backward_stable": [
+    "/p",
+    "/std_errors"
+   ]
+  },
+  "coverage": {
+   "backward_stable": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 52
+  },
+  "methods": [
+   {
+    "operator": "fit.poly.polyfit",
+    "method": "aeoi:polyfit:vandermonde-householder-qr",
+    "expected": 24,
+    "executed": 24,
+    "numeric_pass": 14,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 8,
+  "python": null
+ },
+ {
+  "id": "fit.poly.polyval",
+  "version": "0.5.0",
+  "profile": "profiles/10.33-polyval.md",
+  "source": "rust/aeoi-numeric/src/polynomial.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "rigorous",
+  "method": "aeoi:polyval:compensated-horner",
+  "target": false,
+  "output": [
+   "y",
+   "error_bound",
+   "condition",
+   "degree",
+   "mu"
+  ],
+  "post": [
+   "horner_consistent"
+  ],
+  "guards": {
+   "horner_consistent": [
+    "/y",
+    "/error_bound"
+   ]
+  },
+  "coverage": {
+   "horner_consistent": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 41
+  },
+  "methods": [
+   {
+    "operator": "fit.poly.polyval",
+    "method": "aeoi:polyval:compensated-horner",
+    "expected": 20,
+    "executed": 20,
+    "numeric_pass": 11,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "fit.poly.residue",
+  "version": "0.6.0",
+  "profile": "profiles/10.88-residue.md",
+  "source": "rust/aeoi-numeric/src/residue.rs",
+  "line": 17,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:residue:roots-mpoles-laurent",
+  "target": false,
+  "output": [
+   "r",
+   "p",
+   "k"
+  ],
+  "post": [
+   "reconstruction_small",
+   "all_finite"
+  ],
+  "guards": {
+   "reconstruction_small": [
+    "/r",
+    "/p",
+    "/k"
+   ],
+   "all_finite": [
+    "/r",
+    "/p",
+    "/k"
+   ]
+  },
+  "coverage": {
+   "reconstruction_small": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 65
+  },
+  "methods": [
+   {
+    "operator": "fit.poly.residue",
+    "method": "aeoi:residue:roots-mpoles-laurent",
+    "expected": 32,
+    "executed": 32,
+    "numeric_pass": 21,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 17,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "fit.poly.roots",
+  "version": "0.11.0",
+  "profile": "profiles/10.34-roots.md",
+  "source": "rust/aeoi-numeric/src/polynomial.rs",
+  "line": 19,
+  "tolerance": "T2",
+  "bound": "rigorous",
+  "method": "aeoi:roots:companion-eig-newton-inclusion",
+  "target": true,
+  "output": [
+   "roots",
+   "error_radius",
+   "multiplicity",
+   "degree",
+   "real_count",
+   "all_real",
+   "zero_roots",
+   "leading_zeros_removed"
+  ],
+  "post": [
+   "backward_stable",
+   "radii_finite"
+  ],
+  "guards": {
+   "backward_stable": [
+    "/roots",
+    "/error_radius"
+   ],
+   "radii_finite": [
+    "/error_radius",
+    "/multiplicity"
+   ]
+  },
+  "coverage": {
+   "backward_stable": "full",
+   "radii_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "verified": 4,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 41
+  },
+  "methods": [
+   {
+    "operator": "fit.poly.roots",
+    "method": "aeoi:roots:companion-eig-newton-inclusion",
+    "expected": 20,
+    "executed": 20,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.5.0",
+   "target": true,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "interp.grid.interp1",
+  "version": "0.6.0",
+  "profile": "profiles/10.20-interp1.md",
+  "source": "rust/aeoi-numeric/src/interp1.rs",
+  "line": 17,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:interp1:piecewise",
+  "target": false,
+  "output": [
+   "yq",
+   "method",
+   "extrapolation",
+   "out_of_range_count"
+  ],
+  "post": [
+   "all_finite",
+   "pieces_interpolate",
+   "spline_c2",
+   "local_bounds"
+  ],
+  "guards": {
+   "pieces_interpolate": [
+    "/yq"
+   ],
+   "spline_c2": [
+    "/yq"
+   ],
+   "local_bounds": [
+    "/yq"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "pieces_interpolate": "full",
+   "spline_c2": "full",
+   "local_bounds": "full"
+  },
+  "na": [
+   "spline_c2",
+   "local_bounds"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 142
+  },
+  "methods": [
+   {
+    "operator": "interp.grid.interp1",
+    "method": "aeoi:interp1:piecewise",
+    "expected": 67,
+    "executed": 67,
+    "numeric_pass": 55,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 15,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.6.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "interp.grid.interp2",
+  "version": "0.5.0",
+  "profile": "profiles/10.76-interp2.md",
+  "source": "rust/aeoi-numeric/src/interp2.rs",
+  "line": 16,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:interp2:row-then-column",
+  "target": false,
+  "output": [
+   "vq",
+   "method",
+   "query",
+   "extrapolation",
+   "out_of_range_count",
+   "layout"
+  ],
+  "post": [
+   "all_finite",
+   "local_bounds",
+   "pieces_interpolate"
+  ],
+  "guards": {
+   "local_bounds": [
+    "/vq"
+   ],
+   "pieces_interpolate": [
+    "/vq"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "local_bounds": "full",
+   "pieces_interpolate": "full"
+  },
+  "na": [
+   "local_bounds",
+   "pieces_interpolate"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 66
+  },
+  "methods": [
+   {
+    "operator": "interp.grid.interp2",
+    "method": "aeoi:interp2:row-then-column",
+    "expected": 28,
+    "executed": 28,
+    "numeric_pass": 21,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "interp.grid.spline",
+  "version": "0.6.0",
+  "profile": "profiles/10.75-spline.md",
+  "source": "rust/aeoi-numeric/src/pp.rs",
+  "line": 16,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:spline:pp-not-a-knot-clamped-pchip",
+  "target": false,
+  "output": [
+   "pp",
+   "slopes",
+   "method",
+   "end_conditions",
+   "yq",
+   "dyq",
+   "d2yq",
+   "derivatives",
+   "extrapolation",
+   "out_of_range_count"
+  ],
+  "post": [
+   "all_finite",
+   "pieces_interpolate",
+   "spline_c2",
+   "local_bounds"
+  ],
+  "guards": {
+   "pieces_interpolate": [
+    "/pp",
+    "/slopes",
+    "/yq",
+    "/dyq",
+    "/d2yq"
+   ],
+   "spline_c2": [
+    "/pp",
+    "/slopes",
+    "/yq",
+    "/dyq",
+    "/d2yq"
+   ],
+   "local_bounds": [
+    "/yq"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "pieces_interpolate": "full",
+   "spline_c2": "full",
+   "local_bounds": "full"
+  },
+  "na": [
+   "spline_c2",
+   "local_bounds"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 79,
+   "skip": 1
+  },
+  "methods": [
+   {
+    "operator": "interp.grid.spline",
+    "method": "aeoi:spline:pp-not-a-knot-clamped-pchip",
+    "expected": 35,
+    "executed": 35,
+    "numeric_pass": 27,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "interp.scattered.griddata",
+  "version": "0.6.0",
+  "profile": "profiles/10.98-griddata.md",
+  "source": "rust/aeoi-numeric/src/griddata.rs",
+  "line": 7,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:griddata:exact-delaunay-or-nearest",
+  "target": false,
+  "output": [
+   "vq",
+   "method",
+   "outside_count"
+  ],
+  "post": [
+   "local_bounds"
+  ],
+  "guards": {
+   "local_bounds": [
+    "/vq"
+   ]
+  },
+  "coverage": {
+   "local_bounds": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 27
+  },
+  "methods": [
+   {
+    "operator": "interp.scattered.griddata",
+    "method": "aeoi:griddata:exact-delaunay-or-nearest",
+    "expected": 11,
+    "executed": 11,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 6,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "linalg.decomp.chol",
+  "version": "0.5.0",
+  "profile": "profiles/10.44-chol.md",
+  "source": "rust/aeoi-numeric/src/decomp.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:chol:column",
+  "target": false,
+  "output": [
+   "R",
+   "triangle",
+   "asymmetry"
+  ],
+  "post": [
+   "reconstructs",
+   "all_finite"
+  ],
+  "guards": {
+   "reconstructs": [
+    "/R"
+   ]
+  },
+  "coverage": {
+   "reconstructs": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 2,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 28
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.chol",
+    "method": "aeoi:chol:column",
+    "expected": 12,
+    "executed": 12,
+    "numeric_pass": 7,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.decomp.eig",
+  "version": "0.10.0",
+  "profile": "profiles/10.22-eig.md",
+  "source": "rust/aeoi-numeric/src/eig.rs",
+  "line": 22,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:eig:symmetric-jacobi-or-schur-backsubstitution",
+  "target": true,
+  "output": [
+   "values",
+   "vectors",
+   "structure",
+   "ordering"
+  ],
+  "post": [
+   "residual_small",
+   "orthonormal",
+   "all_finite"
+  ],
+  "guards": {
+   "residual_small": [
+    "/values",
+    "/vectors"
+   ],
+   "orthonormal": [
+    "/vectors"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full",
+   "orthonormal": "full",
+   "all_finite": "full"
+  },
+  "na": [
+   "orthonormal"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "verified": 4,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 63
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.eig",
+    "method": "aeoi:eig:symmetric-jacobi-or-schur-backsubstitution",
+    "expected": 28,
+    "executed": 28,
+    "numeric_pass": 22,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "linalg.decomp.geig",
+  "version": "0.5.1",
+  "profile": "profiles/10.85-geig.md",
+  "source": "rust/aeoi-numeric/src/geig.rs",
+  "line": 18,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:geig:qz-eispack",
+  "target": false,
+  "output": [
+   "values",
+   "vectors",
+   "alpha",
+   "beta",
+   "structure",
+   "ordering"
+  ],
+  "post": [
+   "residual_small"
+  ],
+  "guards": {
+   "residual_small": [
+    "/values",
+    "/vectors"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 80
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.geig",
+    "method": "aeoi:geig:qz-eispack",
+    "expected": 38,
+    "executed": 38,
+    "numeric_pass": 28,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "linalg.decomp.lu",
+  "version": "0.5.0",
+  "profile": "profiles/10.42-lu.md",
+  "source": "rust/aeoi-numeric/src/decomp.rs",
+  "line": 17,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lu:partial-pivoting",
+  "target": false,
+  "output": [
+   "L",
+   "U",
+   "perm",
+   "perm_sign",
+   "growth_factor",
+   "zero_pivot"
+  ],
+  "post": [
+   "reconstructs",
+   "all_finite"
+  ],
+  "guards": {
+   "reconstructs": [
+    "/L",
+    "/U",
+    "/perm"
+   ]
+  },
+  "coverage": {
+   "reconstructs": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 29
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.lu",
+    "method": "aeoi:lu:partial-pivoting",
+    "expected": 14,
+    "executed": 14,
+    "numeric_pass": 10,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "linalg.decomp.qr",
+  "version": "0.5.0",
+  "profile": "profiles/10.43-qr.md",
+  "source": "rust/aeoi-numeric/src/decomp.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:qr:householder-signfix",
+  "target": false,
+  "output": [
+   "Q",
+   "R",
+   "mode",
+   "sign_convention"
+  ],
+  "post": [
+   "reconstructs",
+   "orthonormal",
+   "all_finite"
+  ],
+  "guards": {
+   "reconstructs": [
+    "/Q",
+    "/R"
+   ],
+   "orthonormal": [
+    "/Q"
+   ]
+  },
+  "coverage": {
+   "reconstructs": "full",
+   "orthonormal": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 30
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.qr",
+    "method": "aeoi:qr:householder-signfix",
+    "expected": 13,
+    "executed": 13,
+    "numeric_pass": 9,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.decomp.schur",
+  "version": "0.5.1",
+  "profile": "profiles/10.57-schur.md",
+  "source": "rust/aeoi-numeric/src/schur.rs",
+  "line": 14,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:schur:francis-dlanv2-rsf2csf",
+  "target": false,
+  "output": [
+   "U",
+   "T",
+   "form",
+   "values"
+  ],
+  "post": [
+   "reconstructs",
+   "orthogonal",
+   "unitary",
+   "all_finite",
+   "quasi_triangular"
+  ],
+  "guards": {
+   "reconstructs": [
+    "/U",
+    "/T",
+    "/values"
+   ],
+   "orthogonal": [
+    "/U"
+   ],
+   "unitary": [
+    "/U"
+   ],
+   "all_finite": [
+    "/U",
+    "/T",
+    "/values"
+   ],
+   "quasi_triangular": [
+    "/T"
+   ]
+  },
+  "coverage": {
+   "reconstructs": "full",
+   "orthogonal": "full",
+   "unitary": "full",
+   "all_finite": "full",
+   "quasi_triangular": "full"
+  },
+  "na": [
+   "orthogonal",
+   "unitary"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 48
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.schur",
+    "method": "aeoi:schur:francis-dlanv2-rsf2csf",
+    "expected": 22,
+    "executed": 22,
+    "numeric_pass": 20,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "linalg.decomp.svd",
+  "version": "0.8.0",
+  "profile": "profiles/10.23-svd.md",
+  "source": "rust/aeoi-numeric/src/svd.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:svd:one-sided-jacobi",
+  "target": true,
+  "output": [
+   "s",
+   "U",
+   "V",
+   "mode",
+   "rank",
+   "rank_tol",
+   "cond2"
+  ],
+  "post": [
+   "reconstructs",
+   "orthonormal_u",
+   "orthonormal_v",
+   "all_finite"
+  ],
+  "guards": {
+   "reconstructs": [
+    "/s",
+    "/U",
+    "/V",
+    "/rank",
+    "/cond2"
+   ],
+   "orthonormal_u": [
+    "/U"
+   ],
+   "orthonormal_v": [
+    "/V"
+   ]
+  },
+  "coverage": {
+   "reconstructs": "full",
+   "orthonormal_u": "full",
+   "orthonormal_v": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 44
+  },
+  "methods": [
+   {
+    "operator": "linalg.decomp.svd",
+    "method": "aeoi:svd:one-sided-jacobi",
+    "expected": 20,
+    "executed": 20,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "linalg.func.expm",
+  "version": "0.5.0",
+  "profile": "profiles/10.56-expm.md",
+  "source": "rust/aeoi-numeric/src/expm.rs",
+  "line": 13,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:expm:scaling-squaring-pade13",
+  "target": false,
+  "output": [
+   "E",
+   "method",
+   "squarings",
+   "condition_estimate"
+  ],
+  "post": [
+   "residual_small",
+   "all_finite"
+  ],
+  "guards": {
+   "residual_small": [
+    "/E"
+   ],
+   "all_finite": [
+    "/E"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 47
+  },
+  "methods": [
+   {
+    "operator": "linalg.func.expm",
+    "method": "aeoi:expm:scaling-squaring-pade13",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 19,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "linalg.func.logm",
+  "version": "0.5.2",
+  "profile": "profiles/10.84-logm.md",
+  "source": "rust/aeoi-numeric/src/matfun.rs",
+  "line": 26,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:logm:schur-inverse-scaling-squaring",
+  "target": false,
+  "output": [
+   "L",
+   "exitflag",
+   "iterations",
+   "principal",
+   "residual",
+   "method"
+  ],
+  "post": [
+   "inverse_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "inverse_consistent": [
+    "/L",
+    "/residual"
+   ],
+   "all_finite": [
+    "/L",
+    "/residual"
+   ]
+  },
+  "coverage": {
+   "inverse_consistent": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 59
+  },
+  "methods": [
+   {
+    "operator": "linalg.func.logm",
+    "method": "aeoi:logm:schur-inverse-scaling-squaring",
+    "expected": 29,
+    "executed": 29,
+    "numeric_pass": 22,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "linalg.func.sqrtm",
+  "version": "0.5.1",
+  "profile": "profiles/10.83-sqrtm.md",
+  "source": "rust/aeoi-numeric/src/matfun.rs",
+  "line": 25,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:sqrtm:schur-bjorck-hammarling",
+  "target": false,
+  "output": [
+   "X",
+   "residual",
+   "method",
+   "singular"
+  ],
+  "post": [
+   "residual_small",
+   "all_finite"
+  ],
+  "guards": {
+   "residual_small": [
+    "/X",
+    "/residual"
+   ],
+   "all_finite": [
+    "/X",
+    "/residual"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 57
+  },
+  "methods": [
+   {
+    "operator": "linalg.func.sqrtm",
+    "method": "aeoi:sqrtm:schur-bjorck-hammarling",
+    "expected": 28,
+    "executed": 28,
+    "numeric_pass": 22,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "linalg.matrix.cond",
+  "version": "0.5.0",
+  "profile": "profiles/10.41-cond.md",
+  "source": "rust/aeoi-numeric/src/subspace.rs",
+  "line": 22,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:cond:svd-or-lu-inverse",
+  "target": false,
+  "output": [
+   "cond",
+   "rcond",
+   "p",
+   "relative_error_estimate"
+  ],
+  "post": [
+   "decomposition_checked"
+  ],
+  "guards": {
+   "decomposition_checked": [
+    "/cond",
+    "/rcond"
+   ]
+  },
+  "coverage": {
+   "decomposition_checked": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 30
+  },
+  "methods": [
+   {
+    "operator": "linalg.matrix.cond",
+    "method": "aeoi:cond:svd-or-lu-inverse",
+    "expected": 13,
+    "executed": 13,
+    "numeric_pass": 10,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "linalg.matrix.det",
+  "version": "0.5.0",
+  "profile": "profiles/10.36-det.md",
+  "source": "rust/aeoi-numeric/src/matrix.rs",
+  "line": 22,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:det:lu-scaled-product",
+  "target": false,
+  "output": [
+   "det",
+   "sign",
+   "log_abs_det",
+   "relative_error_estimate",
+   "zero_within_error",
+   "method"
+  ],
+  "post": [
+   "significant"
+  ],
+  "guards": {
+   "significant": [
+    "/det",
+    "/sign",
+    "/log_abs_det"
+   ]
+  },
+  "coverage": {
+   "significant": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 1,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 47
+  },
+  "methods": [
+   {
+    "operator": "linalg.matrix.det",
+    "method": "aeoi:det:lu-scaled-product",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 18,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.matrix.inv",
+  "version": "0.9.0",
+  "profile": "profiles/10.35-inv.md",
+  "source": "rust/aeoi-numeric/src/matrix.rs",
+  "line": 21,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:inv:lu-refine",
+  "target": true,
+  "output": [
+   "X",
+   "kappa1",
+   "rcond",
+   "method",
+   "refinement_steps"
+  ],
+  "post": [
+   "backward_stable",
+   "forward_error_below_one",
+   "all_finite"
+  ],
+  "guards": {
+   "backward_stable": [
+    "/X"
+   ],
+   "forward_error_below_one": [
+    "/X"
+   ]
+  },
+  "coverage": {
+   "backward_stable": "full",
+   "forward_error_below_one": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 2,
+   "error": 1,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 50
+  },
+  "methods": [
+   {
+    "operator": "linalg.matrix.inv",
+    "method": "aeoi:inv:lu-refine",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "linalg.matrix.norm",
+  "version": "0.5.0",
+  "profile": "profiles/10.40-norm.md",
+  "source": "rust/aeoi-numeric/src/subspace.rs",
+  "line": 21,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:norm:compensated-or-svd",
+  "target": false,
+  "output": [
+   "norm",
+   "p",
+   "treated_as",
+   "relative_error_bound"
+  ],
+  "post": [
+   "decomposition_checked",
+   "all_finite"
+  ],
+  "guards": {
+   "decomposition_checked": [
+    "/norm"
+   ]
+  },
+  "coverage": {
+   "decomposition_checked": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 44
+  },
+  "methods": [
+   {
+    "operator": "linalg.matrix.norm",
+    "method": "aeoi:norm:compensated-or-svd",
+    "expected": 20,
+    "executed": 20,
+    "numeric_pass": 16,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.matrix.pinv",
+  "version": "0.5.0",
+  "profile": "profiles/10.39-pinv.md",
+  "source": "rust/aeoi-numeric/src/subspace.rs",
+  "line": 20,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:pinv:jacobi-svd",
+  "target": false,
+  "output": [
+   "X",
+   "rank",
+   "tol",
+   "tol_source",
+   "cond_r"
+  ],
+  "post": [
+   "svd_reconstructs",
+   "rank_well_separated",
+   "penrose"
+  ],
+  "guards": {
+   "svd_reconstructs": [
+    "/X",
+    "/rank",
+    "/cond_r"
+   ],
+   "rank_well_separated": [
+    "/X",
+    "/rank",
+    "/cond_r"
+   ],
+   "penrose": [
+    "/X"
+   ]
+  },
+  "coverage": {
+   "svd_reconstructs": "full",
+   "rank_well_separated": "full",
+   "penrose": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "unverified": 1,
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 31
+  },
+  "methods": [
+   {
+    "operator": "linalg.matrix.pinv",
+    "method": "aeoi:pinv:jacobi-svd",
+    "expected": 15,
+    "executed": 15,
+    "numeric_pass": 12,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 4,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok_with_warnings",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.subspace.basis",
+  "version": "0.5.0",
+  "profile": "profiles/10.38-basis.md",
+  "source": "rust/aeoi-numeric/src/subspace.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:basis:jacobi-svd",
+  "target": false,
+  "output": [
+   "rank",
+   "tol",
+   "tol_source",
+   "s",
+   "smallest_kept",
+   "largest_dropped",
+   "orth",
+   "null"
+  ],
+  "post": [
+   "svd_reconstructs",
+   "rank_well_separated",
+   "orthonormal",
+   "null_residual"
+  ],
+  "guards": {
+   "svd_reconstructs": [
+    "/rank",
+    "/s",
+    "/orth",
+    "/null"
+   ],
+   "rank_well_separated": [
+    "/rank",
+    "/orth",
+    "/null"
+   ],
+   "orthonormal": [
+    "/orth",
+    "/null"
+   ],
+   "null_residual": [
+    "/null"
+   ]
+  },
+  "coverage": {
+   "svd_reconstructs": "full",
+   "rank_well_separated": "full",
+   "orthonormal": "full",
+   "null_residual": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 33
+  },
+  "methods": [
+   {
+    "operator": "linalg.subspace.basis",
+    "method": "aeoi:basis:jacobi-svd",
+    "expected": 16,
+    "executed": 16,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "linalg.subspace.rank",
+  "version": "0.5.0",
+  "profile": "profiles/10.37-rank.md",
+  "source": "rust/aeoi-numeric/src/subspace.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:rank:jacobi-svd",
+  "target": false,
+  "output": [
+   "rank",
+   "tol",
+   "tol_source",
+   "s",
+   "smallest_kept",
+   "largest_dropped"
+  ],
+  "post": [
+   "svd_reconstructs",
+   "rank_well_separated"
+  ],
+  "guards": {
+   "svd_reconstructs": [
+    "/rank",
+    "/s",
+    "/smallest_kept",
+    "/largest_dropped"
+   ],
+   "rank_well_separated": [
+    "/rank",
+    "/smallest_kept",
+    "/largest_dropped"
+   ]
+  },
+  "coverage": {
+   "svd_reconstructs": "full",
+   "rank_well_separated": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "unverified": 1,
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 37
+  },
+  "methods": [
+   {
+    "operator": "linalg.subspace.rank",
+    "method": "aeoi:rank:jacobi-svd",
+    "expected": 18,
+    "executed": 18,
+    "numeric_pass": 14,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.system.lstsq",
+  "version": "0.10.0",
+  "profile": "profiles/10.58-lstsq.md",
+  "source": "rust/aeoi-numeric/src/subspace.rs",
+  "line": 528,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lstsq:jacobi-svd-minnorm",
+  "target": true,
+  "output": [
+   "X",
+   "residual_norms",
+   "rank",
+   "tol",
+   "tol_source",
+   "cond_r"
+  ],
+  "post": [
+   "svd_reconstructs",
+   "rank_well_separated",
+   "residual_small",
+   "min_norm"
+  ],
+  "guards": {
+   "svd_reconstructs": [
+    "/X",
+    "/rank",
+    "/cond_r"
+   ],
+   "rank_well_separated": [
+    "/X",
+    "/rank",
+    "/cond_r",
+    "/residual_norms"
+   ],
+   "residual_small": [
+    "/X"
+   ],
+   "min_norm": [
+    "/X"
+   ]
+  },
+  "coverage": {
+   "svd_reconstructs": "full",
+   "rank_well_separated": "full",
+   "residual_small": "full",
+   "min_norm": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 6,
+  "claims": {
+   "verified": 3,
+   "unverified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 47
+  },
+  "methods": [
+   {
+    "operator": "linalg.system.lstsq",
+    "method": "aeoi:lstsq:jacobi-svd-minnorm",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 21,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 2,
+  "python": {
+   "version": "0.5.0",
+   "target": true,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "linalg.system.solve",
+  "version": "0.10.0",
+  "profile": "profiles/10.19-linsolve.md",
+  "source": "rust/aeoi-numeric/src/linsolve.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:linsolve:lu-refine-or-householder-qr",
+  "target": true,
+  "output": [
+   "x",
+   "residual_norm",
+   "method",
+   "shape",
+   "refinement_steps"
+  ],
+  "post": [
+   "backward_stable",
+   "all_finite"
+  ],
+  "guards": {
+   "backward_stable": [
+    "/x"
+   ]
+  },
+  "coverage": {
+   "backward_stable": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 7,
+  "claims": {
+   "verified": 5,
+   "error": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 93
+  },
+  "methods": [
+   {
+    "operator": "linalg.system.solve",
+    "method": "aeoi:linsolve:lu-refine-or-householder-qr",
+    "expected": 43,
+    "executed": 43,
+    "numeric_pass": 27,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 15,
+  "errors_observed": 9,
+  "python": {
+   "version": "0.6.0",
+   "target": true,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "nonlinear.root.fzero",
+  "version": "0.5.0",
+  "profile": "profiles/10.26-fzero.md",
+  "source": "rust/aeoi-numeric/src/roots.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:fzero:brent-zeroin",
+  "target": false,
+  "output": [
+   "x",
+   "fx",
+   "bracket",
+   "iterations",
+   "evaluations"
+  ],
+  "post": [
+   "sign_change",
+   "not_a_pole",
+   "all_finite"
+  ],
+  "guards": {
+   "sign_change": [
+    "/x",
+    "/fx"
+   ],
+   "not_a_pole": [
+    "/x",
+    "/fx"
+   ]
+  },
+  "coverage": {
+   "sign_change": "full",
+   "not_a_pole": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 2,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 55
+  },
+  "methods": [
+   {
+    "operator": "nonlinear.root.fzero",
+    "method": "aeoi:fzero:brent-zeroin",
+    "expected": 24,
+    "executed": 24,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 10,
+  "errors_observed": 7,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "nonlinear.system.fsolve",
+  "version": "0.5.0",
+  "profile": "profiles/10.27-fsolve.md",
+  "source": "rust/aeoi-numeric/src/roots.rs",
+  "line": 20,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:fsolve:dogleg-ad-jacobian",
+  "target": false,
+  "output": [
+   "x",
+   "solution",
+   "residual",
+   "iterations",
+   "evaluations",
+   "jacobian"
+  ],
+  "post": [
+   "newton_step_small",
+   "all_finite"
+  ],
+  "guards": {
+   "newton_step_small": [
+    "/x",
+    "/solution"
+   ]
+  },
+  "coverage": {
+   "newton_step_small": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 37
+  },
+  "methods": [
+   {
+    "operator": "nonlinear.system.fsolve",
+    "method": "aeoi:fsolve:dogleg-ad-jacobian",
+    "expected": 18,
+    "executed": 18,
+    "numeric_pass": 9,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 10,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "ode.bvp.solve",
+  "version": "0.8.0",
+  "profile": "profiles/10.99-bvp.md",
+  "source": "rust/aeoi-numeric/src/bvp.rs",
+  "line": 9,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:bvp:lobatto3a",
+  "target": false,
+  "output": [
+   "jacobian_rcond",
+   "mesh",
+   "y",
+   "yp",
+   "tol",
+   "max_defect",
+   "boundary_residual",
+   "method"
+  ],
+  "post": [
+   "boundary_satisfied",
+   "defect_small",
+   "well_conditioned",
+   "all_finite"
+  ],
+  "guards": {
+   "well_conditioned": [
+    "/y",
+    "/yp"
+   ],
+   "boundary_satisfied": [
+    "/y",
+    "/yp"
+   ],
+   "defect_small": [
+    "/y",
+    "/yp"
+   ],
+   "all_finite": [
+    "/y",
+    "/yp"
+   ]
+  },
+  "coverage": {
+   "boundary_satisfied": "full",
+   "defect_small": "sampled",
+   "well_conditioned": "sampled",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "spot_checked": 3,
+   "error": 1,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 26
+  },
+  "methods": [
+   {
+    "operator": "ode.bvp.solve",
+    "method": "aeoi:bvp:lobatto3a",
+    "expected": 11,
+    "executed": 11,
+    "numeric_pass": 6,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 9,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "ode.ivp.solve",
+  "version": "0.7.0",
+  "profile": "profiles/10.18-ode.md",
+  "source": "rust/aeoi-numeric/src/ode.rs",
+  "line": 15,
+  "tolerance": "T4",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:ode:adaptive",
+  "target": false,
+  "output": [
+   "t",
+   "y",
+   "states",
+   "stats",
+   "tolerance",
+   "global_error",
+   "method"
+  ],
+  "post": [
+   "all_finite",
+   "tolerance_consistent"
+  ],
+  "guards": {
+   "tolerance_consistent": [
+    "/y"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "tolerance_consistent": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 5,
+  "claims": {
+   "error": 1,
+   "verified": 2,
+   "unverified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 113,
+   "skip": 1
+  },
+  "methods": [
+   {
+    "operator": "ode.ivp.solve",
+    "method": "aeoi:ode:adaptive",
+    "expected": 49,
+    "executed": 49,
+    "numeric_pass": 30,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 15,
+  "errors_observed": 9,
+  "python": null
+ },
+ {
+  "id": "optim.linear.intlinprog",
+  "version": "0.6.0",
+  "profile": "profiles/10.87-intlinprog.md",
+  "source": "rust/aeoi-numeric/src/intlinprog.rs",
+  "line": 13,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:intlinprog:branch-and-bound-simplex",
+  "target": false,
+  "output": [
+   "x",
+   "fval",
+   "relative_gap",
+   "absolute_gap",
+   "optimal",
+   "nodes",
+   "lp_iterations",
+   "bounds_used",
+   "intcon",
+   "integer_tolerance",
+   "relative_gap_tolerance",
+   "max_nodes"
+  ],
+  "post": [
+   "primal_feasible",
+   "integer_feasible",
+   "proven_optimal",
+   "all_finite"
+  ],
+  "guards": {
+   "primal_feasible": [
+    "/x",
+    "/fval"
+   ],
+   "integer_feasible": [
+    "/x",
+    "/fval"
+   ],
+   "all_finite": [
+    "/x",
+    "/fval",
+    "/relative_gap",
+    "/absolute_gap"
+   ],
+   "proven_optimal": []
+  },
+  "coverage": {
+   "primal_feasible": "full",
+   "integer_feasible": "full",
+   "proven_optimal": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 2,
+   "error": 1,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 98
+  },
+  "methods": [
+   {
+    "operator": "optim.linear.intlinprog",
+    "method": "aeoi:intlinprog:branch-and-bound-simplex",
+    "expected": 44,
+    "executed": 44,
+    "numeric_pass": 24,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 18,
+  "errors_observed": 9,
+  "python": null
+ },
+ {
+  "id": "optim.linear.linprog",
+  "version": "0.5.0",
+  "profile": "profiles/10.28-linprog.md",
+  "source": "rust/aeoi-numeric/src/optim.rs",
+  "line": 13,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:linprog:two-phase-simplex-bland",
+  "target": false,
+  "output": [
+   "x",
+   "fval",
+   "lambda",
+   "iterations",
+   "bounds_used"
+  ],
+  "post": [
+   "kkt",
+   "all_finite"
+  ],
+  "guards": {
+   "kkt": [
+    "/x",
+    "/fval",
+    "/lambda"
+   ]
+  },
+  "coverage": {
+   "kkt": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 33
+  },
+  "methods": [
+   {
+    "operator": "optim.linear.linprog",
+    "method": "aeoi:linprog:two-phase-simplex-bland",
+    "expected": 16,
+    "executed": 16,
+    "numeric_pass": 9,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 10,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "optim.local.fmincon",
+  "version": "0.5.0",
+  "profile": "profiles/10.29-fmincon.md",
+  "source": "rust/aeoi-numeric/src/optim.rs",
+  "line": 14,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:fmincon:sqp-bfgs-ad",
+  "target": false,
+  "output": [
+   "x",
+   "solution",
+   "fval",
+   "lambda",
+   "iterations",
+   "evaluations",
+   "first_order_optimality",
+   "constraint_violation"
+  ],
+  "post": [
+   "kkt",
+   "all_finite"
+  ],
+  "guards": {
+   "kkt": [
+    "/x",
+    "/solution",
+    "/fval",
+    "/lambda"
+   ]
+  },
+  "coverage": {
+   "kkt": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 33
+  },
+  "methods": [
+   {
+    "operator": "optim.local.fmincon",
+    "method": "aeoi:fmincon:sqp-bfgs-ad",
+    "expected": 13,
+    "executed": 13,
+    "numeric_pass": 7,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "optim.local.fminsearch",
+  "version": "0.6.0",
+  "profile": "profiles/10.30-fminsearch.md",
+  "source": "rust/aeoi-numeric/src/optim.rs",
+  "line": 15,
+  "tolerance": "T3",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:fminsearch:nelder-mead-lagarias",
+  "target": false,
+  "output": [
+   "x",
+   "solution",
+   "fval",
+   "iterations",
+   "evaluations",
+   "tolerances"
+  ],
+  "post": [
+   "probe_local_minimum",
+   "all_finite"
+  ],
+  "guards": {
+   "probe_local_minimum": [
+    "/x",
+    "/solution",
+    "/fval"
+   ]
+  },
+  "coverage": {
+   "probe_local_minimum": "sampled",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "spot_checked": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 27
+  },
+  "methods": [
+   {
+    "operator": "optim.local.fminsearch",
+    "method": "aeoi:fminsearch:nelder-mead-lagarias",
+    "expected": 10,
+    "executed": 10,
+    "numeric_pass": 5,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 9,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "optim.local.fminunc",
+  "version": "0.5.0",
+  "profile": "profiles/10.78-fminunc.md",
+  "source": "rust/aeoi-numeric/src/fminunc.rs",
+  "line": 16,
+  "tolerance": "T2",
+  "bound": "none",
+  "method": "aeoi:fminunc:bfgs-strong-wolfe-ad",
+  "target": false,
+  "output": [
+   "x",
+   "solution",
+   "fval",
+   "gradient",
+   "first_order_optimality",
+   "hessian",
+   "iterations",
+   "evaluations",
+   "exit_reason",
+   "tolerances"
+  ],
+  "post": [
+   "first_order_optimal",
+   "not_saddle",
+   "all_finite"
+  ],
+  "guards": {
+   "first_order_optimal": [
+    "/x",
+    "/solution",
+    "/fval"
+   ],
+   "not_saddle": [
+    "/x",
+    "/solution",
+    "/fval"
+   ]
+  },
+  "coverage": {
+   "first_order_optimal": "full",
+   "not_saddle": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 1,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 41
+  },
+  "methods": [
+   {
+    "operator": "optim.local.fminunc",
+    "method": "aeoi:fminunc:bfgs-strong-wolfe-ad",
+    "expected": 14,
+    "executed": 14,
+    "numeric_pass": 9,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "optim.lsq.lsqlin",
+  "version": "0.5.0",
+  "profile": "profiles/10.63-lsqlin.md",
+  "source": "rust/aeoi-numeric/src/lsq.rs",
+  "line": 17,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lsqlin:equivalent-qp-active-set",
+  "target": false,
+  "output": [
+   "x",
+   "resnorm",
+   "residual",
+   "lambda",
+   "iterations",
+   "bounds_used"
+  ],
+  "post": [
+   "kkt",
+   "residual_matches",
+   "all_finite"
+  ],
+  "guards": {
+   "kkt": [
+    "/x",
+    "/lambda"
+   ],
+   "residual_matches": [
+    "/x",
+    "/resnorm",
+    "/residual"
+   ],
+   "all_finite": [
+    "/x",
+    "/resnorm",
+    "/residual"
+   ]
+  },
+  "coverage": {
+   "kkt": "full",
+   "residual_matches": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 23
+  },
+  "methods": [
+   {
+    "operator": "optim.lsq.lsqlin",
+    "method": "aeoi:lsqlin:equivalent-qp-active-set",
+    "expected": 11,
+    "executed": 11,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "optim.lsq.lsqnonlin",
+  "version": "0.9.0",
+  "profile": "profiles/10.61-lsqnonlin.md",
+  "source": "rust/aeoi-numeric/src/lsq.rs",
+  "line": 15,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
+  "target": false,
+  "output": [
+   "x",
+   "solution",
+   "residual",
+   "resnorm",
+   "iterations",
+   "evaluations",
+   "damping",
+   "jacobian",
+   "x0_effective",
+   "bounds_used",
+   "active_bounds",
+   "lambda"
+  ],
+  "post": [
+   "residual_small",
+   "feasible",
+   "all_finite"
+  ],
+  "guards": {
+   "residual_small": [
+    "/x",
+    "/solution",
+    "/residual",
+    "/resnorm",
+    "/active_bounds",
+    "/lambda"
+   ],
+   "feasible": [
+    "/x",
+    "/bounds_used",
+    "/active_bounds"
+   ],
+   "all_finite": [
+    "/x",
+    "/residual",
+    "/resnorm"
+   ]
+  },
+  "coverage": {
+   "residual_small": "full",
+   "feasible": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 63
+  },
+  "methods": [
+   {
+    "operator": "optim.lsq.lsqnonlin",
+    "method": "aeoi:lsqnonlin:levenberg-marquardt-ad-jacobian",
+    "expected": 31,
+    "executed": 31,
+    "numeric_pass": 27,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 10,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "optim.quadratic.quadprog",
+  "version": "0.5.1",
+  "profile": "profiles/10.45-quadprog.md",
+  "source": "rust/aeoi-numeric/src/minimize.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:quadprog:active-set",
+  "target": false,
+  "output": [
+   "x",
+   "fval",
+   "lambda",
+   "iterations",
+   "bounds_used",
+   "symmetrized"
+  ],
+  "post": [
+   "kkt",
+   "all_finite"
+  ],
+  "guards": {
+   "kkt": [
+    "/x",
+    "/fval",
+    "/lambda"
+   ]
+  },
+  "coverage": {
+   "kkt": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 27
+  },
+  "methods": [
+   {
+    "operator": "optim.quadratic.quadprog",
+    "method": "aeoi:quadprog:active-set",
+    "expected": 13,
+    "executed": 13,
+    "numeric_pass": 7,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 10,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.1",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "optim.scalar.fminbnd",
+  "version": "0.6.0",
+  "profile": "profiles/10.46-fminbnd.md",
+  "source": "rust/aeoi-numeric/src/minimize.rs",
+  "line": 19,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:fminbnd:brent",
+  "target": false,
+  "output": [
+   "x",
+   "fval",
+   "interval",
+   "final_bracket",
+   "iterations",
+   "evaluations",
+   "tol_x",
+   "max_evaluations",
+   "best_probe"
+  ],
+  "post": [
+   "probe_local_minimum",
+   "grid_probe",
+   "all_finite"
+  ],
+  "guards": {
+   "probe_local_minimum": [
+    "/x",
+    "/fval"
+   ],
+   "grid_probe": [
+    "/x",
+    "/fval"
+   ]
+  },
+  "coverage": {
+   "probe_local_minimum": "sampled",
+   "grid_probe": "sampled",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "spot_checked": 1,
+   "unverified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 40
+  },
+  "methods": [
+   {
+    "operator": "optim.scalar.fminbnd",
+    "method": "aeoi:fminbnd:brent",
+    "expected": 15,
+    "executed": 15,
+    "numeric_pass": 9,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.6.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "pde.parabolic.pdepe",
+  "version": "0.9.0",
+  "profile": "profiles/10.100-pdepe.md",
+  "source": "rust/aeoi-numeric/src/pdepe.rs",
+  "line": 14,
+  "tolerance": "T4",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:pdepe:finite-volume-bdf",
+  "target": false,
+  "output": [
+   "x",
+   "t",
+   "m",
+   "u",
+   "method",
+   "space_error_estimate",
+   "time_error_estimate",
+   "n_steps",
+   "rtol",
+   "atol",
+   "units"
+  ],
+  "post": [
+   "initial_consistent",
+   "time_consistent",
+   "space_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "space_consistent": [
+    "/u"
+   ],
+   "initial_consistent": [
+    "/u"
+   ],
+   "time_consistent": [
+    "/u"
+   ],
+   "all_finite": [
+    "/u",
+    "/time_error_estimate",
+    "/space_error_estimate"
+   ]
+  },
+  "coverage": {
+   "initial_consistent": "full",
+   "time_consistent": "sampled",
+   "space_consistent": "sampled",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "unverified": 2,
+   "spot_checked": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 41
+  },
+  "methods": [
+   {
+    "operator": "pde.parabolic.pdepe",
+    "method": "aeoi:pdepe:finite-volume-bdf",
+    "expected": 15,
+    "executed": 15,
+    "numeric_pass": 6,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 9,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "signal.design.butter",
+  "version": "0.5.0",
+  "profile": "profiles/10.24-butter.md",
+  "source": "rust/aeoi-numeric/src/butter.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:butter:prototype-zpk-bilinear",
+  "target": false,
+  "output": [
+   "z",
+   "p",
+   "k",
+   "sos",
+   "b",
+   "a",
+   "system",
+   "type",
+   "order",
+   "domain",
+   "cutoff"
+  ],
+  "post": [
+   "stable",
+   "edge_gain",
+   "sos_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "stable": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "edge_gain": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "sos_consistent": [
+    "/sos"
+   ]
+  },
+  "coverage": {
+   "stable": "full",
+   "edge_gain": "full",
+   "sos_consistent": "test_points",
+   "all_finite": "full"
+  },
+  "na": [
+   "sos_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 70
+  },
+  "methods": [
+   {
+    "operator": "signal.design.butter",
+    "method": "aeoi:butter:prototype-zpk-bilinear",
+    "expected": 33,
+    "executed": 33,
+    "numeric_pass": 20,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "signal.design.cheby1",
+  "version": "0.5.0",
+  "profile": "profiles/10.52-cheby1.md",
+  "source": "rust/aeoi-numeric/src/butter.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:cheby1:prototype-zpk-bilinear",
+  "target": false,
+  "output": [
+   "z",
+   "p",
+   "k",
+   "sos",
+   "b",
+   "a",
+   "system",
+   "type",
+   "order",
+   "domain",
+   "cutoff",
+   "passband_ripple_db",
+   "edge_meaning"
+  ],
+  "post": [
+   "stable",
+   "edge_gain",
+   "sos_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "stable": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "edge_gain": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "sos_consistent": [
+    "/sos"
+   ]
+  },
+  "coverage": {
+   "stable": "full",
+   "edge_gain": "full",
+   "sos_consistent": "test_points",
+   "all_finite": "full"
+  },
+  "na": [
+   "sos_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 50
+  },
+  "methods": [
+   {
+    "operator": "signal.design.cheby1",
+    "method": "aeoi:cheby1:prototype-zpk-bilinear",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 17,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "signal.design.cheby2",
+  "version": "0.5.0",
+  "profile": "profiles/10.53-cheby2.md",
+  "source": "rust/aeoi-numeric/src/butter.rs",
+  "line": 20,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:cheby2:prototype-zpk-bilinear",
+  "target": false,
+  "output": [
+   "z",
+   "p",
+   "k",
+   "sos",
+   "b",
+   "a",
+   "system",
+   "type",
+   "order",
+   "domain",
+   "cutoff",
+   "stopband_attenuation_db",
+   "edge_meaning"
+  ],
+  "post": [
+   "stable",
+   "edge_gain",
+   "sos_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "stable": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "edge_gain": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "sos_consistent": [
+    "/sos"
+   ]
+  },
+  "coverage": {
+   "stable": "full",
+   "edge_gain": "full",
+   "sos_consistent": "test_points",
+   "all_finite": "full"
+  },
+  "na": [
+   "sos_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 50
+  },
+  "methods": [
+   {
+    "operator": "signal.design.cheby2",
+    "method": "aeoi:cheby2:prototype-zpk-bilinear",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 17,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "signal.design.ellip",
+  "version": "0.5.0",
+  "profile": "profiles/10.95-ellip.md",
+  "source": "rust/aeoi-numeric/src/butter.rs",
+  "line": 21,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:ellip:prototype-zpk-bilinear",
+  "target": false,
+  "output": [
+   "z",
+   "p",
+   "k",
+   "sos",
+   "b",
+   "a",
+   "system",
+   "type",
+   "order",
+   "domain",
+   "cutoff",
+   "passband_ripple_db",
+   "stopband_attenuation_db",
+   "edge_meaning",
+   "stopband_edge",
+   "transition_ratio"
+  ],
+  "post": [
+   "stable",
+   "edge_gain",
+   "sos_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "stable": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "edge_gain": [
+    "/z",
+    "/p",
+    "/k",
+    "/sos",
+    "/b",
+    "/a",
+    "/system"
+   ],
+   "sos_consistent": [
+    "/sos"
+   ]
+  },
+  "coverage": {
+   "stable": "full",
+   "edge_gain": "full",
+   "sos_consistent": "test_points",
+   "all_finite": "full"
+  },
+  "na": [
+   "sos_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 54
+  },
+  "methods": [
+   {
+    "operator": "signal.design.ellip",
+    "method": "aeoi:ellip:prototype-zpk-bilinear",
+    "expected": 25,
+    "executed": 25,
+    "numeric_pass": 16,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 8,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "signal.design.fir1",
+  "version": "0.5.0",
+  "profile": "profiles/10.64-fir1.md",
+  "source": "rust/aeoi-numeric/src/fir1.rs",
+  "line": 11,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:fir1:windowed-sinc",
+  "target": false,
+  "output": [
+   "b",
+   "order",
+   "type",
+   "window",
+   "window_symmetry",
+   "scaled",
+   "cutoff_normalized"
+  ],
+  "post": [
+   "all_finite",
+   "linear_phase",
+   "passband_gain"
+  ],
+  "guards": {
+   "all_finite": [
+    "/b"
+   ],
+   "linear_phase": [
+    "/b"
+   ],
+   "passband_gain": [
+    "/b"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "linear_phase": "full",
+   "passband_gain": "full"
+  },
+  "na": [
+   "linear_phase",
+   "passband_gain"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 47
+  },
+  "methods": [
+   {
+    "operator": "signal.design.fir1",
+    "method": "aeoi:fir1:windowed-sinc",
+    "expected": 20,
+    "executed": 20,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 16,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "signal.design.freqz",
+  "version": "0.5.0",
+  "profile": "profiles/10.51-freqz.md",
+  "source": "rust/aeoi-numeric/src/zerophase.rs",
+  "line": 18,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:freqz:horner",
+  "target": false,
+  "output": [
+   "h",
+   "w",
+   "f",
+   "magnitude_db",
+   "phase",
+   "grid",
+   "error_bound"
+  ],
+  "post": [
+   "all_finite"
+  ],
+  "guards": {
+   "all_finite": [
+    "/h",
+    "/magnitude_db",
+    "/phase"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 32,
+   "skip": 3
+  },
+  "methods": [
+   {
+    "operator": "signal.design.freqz",
+    "method": "aeoi:freqz:horner",
+    "expected": 14,
+    "executed": 14,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "signal.filter.conv",
+  "version": "0.5.0",
+  "profile": "profiles/10.68-conv.md",
+  "source": "rust/aeoi-numeric/src/conv.rs",
+  "line": 14,
+  "tolerance": "T1",
+  "bound": "rigorous",
+  "method": "aeoi:conv:direct-dot2",
+  "target": false,
+  "output": [
+   "c",
+   "shape",
+   "full_length",
+   "offset"
+  ],
+  "post": [
+   "all_finite"
+  ],
+  "guards": {
+   "all_finite": [
+    "/c"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 42
+  },
+  "methods": [
+   {
+    "operator": "signal.filter.conv",
+    "method": "aeoi:conv:direct-dot2",
+    "expected": 19,
+    "executed": 19,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "signal.filter.filter",
+  "version": "0.5.1",
+  "profile": "profiles/10.25-filter.md",
+  "source": "rust/aeoi-numeric/src/filter.rs",
+  "line": 12,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:filter:transposed-direct-form-ii",
+  "target": false,
+  "output": [
+   "y",
+   "zf",
+   "form"
+  ],
+  "post": [
+   "difference_equation",
+   "all_finite"
+  ],
+  "guards": {
+   "difference_equation": [
+    "/y",
+    "/zf"
+   ]
+  },
+  "coverage": {
+   "difference_equation": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 49
+  },
+  "methods": [
+   {
+    "operator": "signal.filter.filter",
+    "method": "aeoi:filter:transposed-direct-form-ii",
+    "expected": 24,
+    "executed": 24,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "signal.filter.filtfilt",
+  "version": "0.5.1",
+  "profile": "profiles/10.50-filtfilt.md",
+  "source": "rust/aeoi-numeric/src/zerophase.rs",
+  "line": 17,
+  "tolerance": "T2",
+  "bound": "none",
+  "method": "aeoi:filtfilt:matlab-odd",
+  "target": false,
+  "output": [
+   "y",
+   "form",
+   "pad_length",
+   "padding"
+  ],
+  "post": [
+   "difference_equation",
+   "all_finite"
+  ],
+  "guards": {
+   "difference_equation": [
+    "/y"
+   ]
+  },
+  "coverage": {
+   "difference_equation": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 31
+  },
+  "methods": [
+   {
+    "operator": "signal.filter.filtfilt",
+    "method": "aeoi:filtfilt:matlab-odd",
+    "expected": 15,
+    "executed": 15,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "signal.measure.findpeaks",
+  "version": "0.5.0",
+  "profile": "profiles/10.67-findpeaks.md",
+  "source": "rust/aeoi-numeric/src/findpeaks.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:findpeaks:matlab-definitions",
+  "target": false,
+  "output": [
+   "peaks",
+   "indices",
+   "locations",
+   "location_unit",
+   "prominences",
+   "widths",
+   "width_bounds",
+   "width_clipped",
+   "width_reference",
+   "sort",
+   "min_peak_height_effective",
+   "n_local_maxima"
+  ],
+  "post": [
+   "peaks_are_local_maxima",
+   "filters_satisfied",
+   "widths_bracket_peaks"
+  ],
+  "guards": {
+   "peaks_are_local_maxima": [
+    "/peaks",
+    "/indices",
+    "/locations",
+    "/prominences",
+    "/widths",
+    "/width_bounds"
+   ],
+   "filters_satisfied": [
+    "/peaks",
+    "/indices",
+    "/locations",
+    "/prominences",
+    "/widths",
+    "/width_bounds"
+   ],
+   "widths_bracket_peaks": [
+    "/widths",
+    "/width_bounds"
+   ]
+  },
+  "coverage": {
+   "peaks_are_local_maxima": "full",
+   "filters_satisfied": "full",
+   "widths_bracket_peaks": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 80
+  },
+  "methods": [
+   {
+    "operator": "signal.measure.findpeaks",
+    "method": "aeoi:findpeaks:matlab-definitions",
+    "expected": 32,
+    "executed": 32,
+    "numeric_pass": 26,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "signal.rate.decimate",
+  "version": "0.5.0",
+  "profile": "profiles/10.94-decimate.md",
+  "source": "rust/aeoi-numeric/src/decimate.rs",
+  "line": 16,
+  "tolerance": "T2",
+  "bound": "a_priori",
+  "method": "aeoi:decimate:cheby1-sos-filtfilt",
+  "target": false,
+  "output": [
+   "y",
+   "r",
+   "input_length",
+   "output_length",
+   "channels",
+   "filter_order",
+   "passband_ripple_db",
+   "cutoff_normalized",
+   "filter_form"
+  ],
+  "post": [
+   "all_finite",
+   "length_consistent"
+  ],
+  "guards": {
+   "all_finite": [
+    "/y"
+   ],
+   "length_consistent": [
+    "/y",
+    "/r",
+    "/input_length",
+    "/output_length",
+    "/channels"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "length_consistent": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 35
+  },
+  "methods": [
+   {
+    "operator": "signal.rate.decimate",
+    "method": "aeoi:decimate:cheby1-sos-filtfilt",
+    "expected": 17,
+    "executed": 17,
+    "numeric_pass": 11,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "signal.rate.resample",
+  "version": "0.5.0",
+  "profile": "profiles/10.81-resample.md",
+  "source": "rust/aeoi-numeric/src/resample.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:resample:firls-kaiser-upfirdn",
+  "target": false,
+  "output": [
+   "y",
+   "p",
+   "q",
+   "p_given",
+   "q_given",
+   "n",
+   "beta",
+   "filter",
+   "filter_length",
+   "delay",
+   "leading_zeros",
+   "input_length",
+   "output_length",
+   "channels",
+   "sample_rate_hz",
+   "input_sample_rate_hz"
+  ],
+  "post": [
+   "all_finite",
+   "filter_normalized",
+   "upfirdn_spot_check"
+  ],
+  "guards": {
+   "upfirdn_spot_check": [
+    "/y"
+   ],
+   "filter_normalized": [
+    "/y",
+    "/filter"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "filter_normalized": "full",
+   "upfirdn_spot_check": "sampled"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "spot_checked": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 45
+  },
+  "methods": [
+   {
+    "operator": "signal.rate.resample",
+    "method": "aeoi:resample:firls-kaiser-upfirdn",
+    "expected": 19,
+    "executed": 19,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "signal.spectral.fft",
+  "version": "0.6.0",
+  "profile": "profiles/10.17-fft.md",
+  "source": "rust/aeoi-numeric/src/fft.rs",
+  "line": 16,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:fft:kernels-mixed-radix",
+  "target": false,
+  "output": [
+   "X",
+   "frequency",
+   "n",
+   "direction",
+   "normalization",
+   "sides",
+   "input_length",
+   "frequency_resolution",
+   "dimension",
+   "n2",
+   "input_shape",
+   "frequency_row",
+   "frequency_row_resolution"
+  ],
+  "post": [
+   "parseval",
+   "dft_spot_check",
+   "all_finite"
+  ],
+  "guards": {
+   "parseval": [
+    "/X"
+   ],
+   "dft_spot_check": [
+    "/X",
+    "/frequency",
+    "/frequency_row"
+   ]
+  },
+  "coverage": {
+   "parseval": "full",
+   "dft_spot_check": "sampled",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "spot_checked": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 142
+  },
+  "methods": [
+   {
+    "operator": "signal.spectral.fft",
+    "method": "aeoi:fft:kernels-mixed-radix",
+    "expected": 62,
+    "executed": 62,
+    "numeric_pass": 51,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 6,
+  "python": {
+   "version": "0.6.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "signal.spectral.hilbert",
+  "version": "0.5.0",
+  "profile": "profiles/10.71-hilbert.md",
+  "source": "rust/aeoi-numeric/src/tfa.rs",
+  "line": 21,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:hilbert:fft-analytic-signal",
+  "target": false,
+  "output": [
+   "z",
+   "envelope",
+   "phase",
+   "inst_frequency",
+   "n",
+   "sample_rate_hz",
+   "phase_unit"
+  ],
+  "post": [
+   "all_finite",
+   "real_part_matches",
+   "one_sided_spectrum"
+  ],
+  "guards": {
+   "all_finite": [
+    "/z",
+    "/envelope",
+    "/phase",
+    "/inst_frequency"
+   ],
+   "real_part_matches": [
+    "/z",
+    "/envelope",
+    "/phase",
+    "/inst_frequency"
+   ],
+   "one_sided_spectrum": [
+    "/z",
+    "/envelope",
+    "/phase",
+    "/inst_frequency"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "real_part_matches": "full",
+   "one_sided_spectrum": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 25
+  },
+  "methods": [
+   {
+    "operator": "signal.spectral.hilbert",
+    "method": "aeoi:hilbert:fft-analytic-signal",
+    "expected": 12,
+    "executed": 12,
+    "numeric_pass": 8,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "signal.spectral.pwelch",
+  "version": "0.6.0",
+  "profile": "profiles/10.65-pwelch.md",
+  "source": "rust/aeoi-numeric/src/pwelch.rs",
+  "line": 17,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:pwelch:welch-periodogram",
+  "target": false,
+  "output": [
+   "pxx",
+   "frequency",
+   "sides",
+   "scaling",
+   "window",
+   "window_symmetry",
+   "segment_length",
+   "noverlap",
+   "nfft",
+   "n_segments",
+   "sample_rate_hz",
+   "method"
+  ],
+  "post": [
+   "all_finite",
+   "psd_nonnegative",
+   "power_matches"
+  ],
+  "guards": {
+   "all_finite": [
+    "/pxx",
+    "/frequency"
+   ],
+   "psd_nonnegative": [
+    "/pxx"
+   ],
+   "power_matches": [
+    "/pxx"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "psd_nonnegative": "full",
+   "power_matches": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 51
+  },
+  "methods": [
+   {
+    "operator": "signal.spectral.pwelch",
+    "method": "aeoi:pwelch:welch-periodogram",
+    "expected": 22,
+    "executed": 22,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "signal.spectral.spectrogram",
+  "version": "0.5.0",
+  "profile": "profiles/10.70-spectrogram.md",
+  "source": "rust/aeoi-numeric/src/tfa.rs",
+  "line": 20,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:spectrogram:stft-periodograms",
+  "target": false,
+  "output": [
+   "s",
+   "p",
+   "frequency",
+   "time",
+   "sides",
+   "scaling",
+   "window",
+   "window_symmetry",
+   "segment_length",
+   "noverlap",
+   "nfft",
+   "n_segments",
+   "sample_rate_hz"
+  ],
+  "post": [
+   "all_finite",
+   "psd_nonnegative",
+   "segment_power_matches"
+  ],
+  "guards": {
+   "all_finite": [
+    "/s",
+    "/p"
+   ],
+   "psd_nonnegative": [
+    "/p"
+   ],
+   "segment_power_matches": [
+    "/s",
+    "/p"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "psd_nonnegative": "full",
+   "segment_power_matches": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 28
+  },
+  "methods": [
+   {
+    "operator": "signal.spectral.spectrogram",
+    "method": "aeoi:spectrogram:stft-periodograms",
+    "expected": 12,
+    "executed": 12,
+    "numeric_pass": 7,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "signal.spectral.xcorr",
+  "version": "0.5.0",
+  "profile": "profiles/10.69-xcorr.md",
+  "source": "rust/aeoi-numeric/src/conv.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "rigorous",
+  "method": "aeoi:xcorr:direct-dot2",
+  "target": false,
+  "output": [
+   "r",
+   "lags",
+   "maxlag",
+   "scale",
+   "autocorrelation",
+   "length",
+   "zero_padded"
+  ],
+  "post": [
+   "all_finite",
+   "normalized_bounded"
+  ],
+  "guards": {
+   "all_finite": [
+    "/r"
+   ],
+   "normalized_bounded": [
+    "/r"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "normalized_bounded": "full"
+  },
+  "na": [
+   "normalized_bounded"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "verified": 2,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 50
+  },
+  "methods": [
+   {
+    "operator": "signal.spectral.xcorr",
+    "method": "aeoi:xcorr:direct-dot2",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 16,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "stats.describe.cov",
+  "version": "0.5.0",
+  "profile": "profiles/10.72-cov.md",
+  "source": "rust/aeoi-numeric/src/stats2.rs",
+  "line": 14,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:cov:two-pass-dot2",
+  "target": false,
+  "output": [
+   "matrix",
+   "kind",
+   "means",
+   "n_observations",
+   "n_rows_omitted",
+   "n_variables",
+   "two_vectors",
+   "normalization",
+   "nanflag"
+  ],
+  "post": [
+   "symmetric",
+   "positive_semidefinite",
+   "correlation_bounded"
+  ],
+  "guards": {
+   "symmetric": [
+    "/matrix"
+   ],
+   "positive_semidefinite": [
+    "/matrix"
+   ],
+   "correlation_bounded": [
+    "/matrix"
+   ]
+  },
+  "coverage": {
+   "symmetric": "full",
+   "positive_semidefinite": "full",
+   "correlation_bounded": "full"
+  },
+  "na": [
+   "positive_semidefinite",
+   "correlation_bounded"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 47
+  },
+  "methods": [
+   {
+    "operator": "stats.describe.cov",
+    "method": "aeoi:cov:two-pass-dot2",
+    "expected": 18,
+    "executed": 18,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "stats.describe.histcounts",
+  "version": "0.5.0",
+  "profile": "profiles/10.73-histcounts.md",
+  "source": "rust/aeoi-numeric/src/stats2.rs",
+  "line": 15,
+  "tolerance": "T1",
+  "bound": "none",
+  "method": "aeoi:histcounts:explicit-bins",
+  "target": false,
+  "output": [
+   "values",
+   "counts",
+   "edges",
+   "bin",
+   "normalization",
+   "edges_source",
+   "n_counted",
+   "n_nan",
+   "n_below",
+   "n_above",
+   "normalization_denominator"
+  ],
+  "post": [
+   "counts_conserved"
+  ],
+  "guards": {
+   "counts_conserved": [
+    "/values",
+    "/counts",
+    "/bin"
+   ]
+  },
+  "coverage": {
+   "counts_conserved": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 42
+  },
+  "methods": [
+   {
+    "operator": "stats.describe.histcounts",
+    "method": "aeoi:histcounts:explicit-bins",
+    "expected": 19,
+    "executed": 19,
+    "numeric_pass": 12,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 14,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "stats.describe.moments",
+  "version": "0.6.0",
+  "profile": "profiles/10.59-moments.md",
+  "source": "rust/aeoi-numeric/src/stats.rs",
+  "line": 12,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:moments:compensated-neumaier-dot2",
+  "target": false,
+  "output": [
+   "mean",
+   "std",
+   "var",
+   "n_used",
+   "nanflag",
+   "normalization",
+   "dim",
+   "skewness",
+   "kurtosis",
+   "mode",
+   "mode_count",
+   "bias_correction"
+  ],
+  "post": [
+   "moments_consistent",
+   "all_finite",
+   "higher_moments_resolved"
+  ],
+  "guards": {
+   "higher_moments_resolved": [
+    "/skewness",
+    "/kurtosis"
+   ]
+  },
+  "coverage": {
+   "moments_consistent": "full",
+   "all_finite": "full",
+   "higher_moments_resolved": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 74
+  },
+  "methods": [
+   {
+    "operator": "stats.describe.moments",
+    "method": "aeoi:moments:compensated-neumaier-dot2",
+    "expected": 32,
+    "executed": 32,
+    "numeric_pass": 30,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 3,
+  "python": null
+ },
+ {
+  "id": "stats.describe.quantile",
+  "version": "0.5.0",
+  "profile": "profiles/10.60-quantile.md",
+  "source": "rust/aeoi-numeric/src/stats.rs",
+  "line": 13,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:quantile:matlab-type5-hazen",
+  "target": false,
+  "output": [
+   "median",
+   "quantiles",
+   "probabilities",
+   "method",
+   "n_used",
+   "nanflag",
+   "dim"
+  ],
+  "post": [
+   "median_is_quantile_half",
+   "all_finite"
+  ],
+  "guards": {},
+  "coverage": {
+   "median_is_quantile_half": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 2,
+  "claims": {
+   "error": 1,
+   "verified": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 42
+  },
+  "methods": [
+   {
+    "operator": "stats.describe.quantile",
+    "method": "aeoi:quantile:matlab-type5-hazen",
+    "expected": 19,
+    "executed": 19,
+    "numeric_pass": 15,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 5,
+  "python": {
+   "version": "0.5.0",
+   "target": false,
+   "status": "ok",
+   "assessment": null
+  }
+ },
+ {
+  "id": "stats.distribution.eval",
+  "version": "0.5.0",
+  "profile": "profiles/10.79-distribution.md",
+  "source": "rust/aeoi-numeric/src/distfun.rs",
+  "line": 14,
+  "tolerance": "T1",
+  "bound": "none",
+  "method": "aeoi:dist:ibeta-igamma-erfc-loader",
+  "target": false,
+  "output": [
+   "values",
+   "distribution",
+   "parameters",
+   "function",
+   "tail",
+   "support",
+   "discrete"
+  ],
+  "post": [
+   "all_finite",
+   "complement_consistent",
+   "inverse_consistent"
+  ],
+  "guards": {
+   "complement_consistent": [
+    "/values"
+   ],
+   "inverse_consistent": [
+    "/values"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "complement_consistent": "full",
+   "inverse_consistent": "full"
+  },
+  "na": [
+   "complement_consistent",
+   "inverse_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "verified": 3,
+   "error": 1
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 91,
+   "skip": 1
+  },
+  "methods": [
+   {
+    "operator": "stats.distribution.eval",
+    "method": "aeoi:dist:ibeta-igamma-erfc-loader",
+    "expected": 44,
+    "executed": 44,
+    "numeric_pass": 37,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 4,
+  "python": null
+ },
+ {
+  "id": "stats.doseresponse.bmd",
+  "version": "0.8.0",
+  "profile": "profiles/10.97-bmd.md",
+  "source": "rust/aeoi-numeric/src/doseresponse.rs",
+  "line": 15,
+  "tolerance": "T2",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood",
+  "target": false,
+  "output": [
+   "direction",
+   "direction_source",
+   "bmr",
+   "models",
+   "selected_model",
+   "selection",
+   "bmd",
+   "bmdl",
+   "bmdu",
+   "bmd_within_observed_range",
+   "confidence_level",
+   "bmdl_bmdu_definition",
+   "profile",
+   "units"
+  ],
+  "post": [
+   "bmd_found",
+   "lof_pass",
+   "selection_consistent",
+   "all_finite"
+  ],
+  "guards": {
+   "bmd_found": [
+    "/bmd"
+   ],
+   "lof_pass": [
+    "/selected_model",
+    "/models",
+    "/bmd"
+   ],
+   "selection_consistent": [
+    "/selected_model",
+    "/selection",
+    "/models"
+   ],
+   "all_finite": [
+    "/bmd",
+    "/bmdl",
+    "/bmdu",
+    "/models"
+   ]
+  },
+  "coverage": {
+   "bmd_found": "full",
+   "lof_pass": "full",
+   "selection_consistent": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [
+   "bmd_leq_bmdu",
+   "bmd_within_observed_range",
+   "bmdl_leq_bmd",
+   "profile_bracketed"
+  ],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 68
+  },
+  "methods": [
+   {
+    "operator": "stats.doseresponse.bmd",
+    "method": "aeoi:bmd:bmds-continuous-restricted-mle+profile-likelihood",
+    "expected": 28,
+    "executed": 28,
+    "numeric_pass": 17,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 7,
+  "python": null
+ },
+ {
+  "id": "stats.multivariate.pca",
+  "version": "0.5.0",
+  "profile": "profiles/10.82-pca.md",
+  "source": "rust/aeoi-numeric/src/pca.rs",
+  "line": 17,
+  "tolerance": "T1",
+  "bound": "a_posteriori_heuristic",
+  "method": "aeoi:pca:svd",
+  "target": false,
+  "output": [
+   "coeff",
+   "score",
+   "latent",
+   "tsquared",
+   "explained",
+   "mu",
+   "num_components",
+   "components_total",
+   "rank",
+   "dof",
+   "centered",
+   "n_used",
+   "rows_removed"
+  ],
+  "post": [
+   "coeff_orthonormal",
+   "reconstruction",
+   "latent_sorted",
+   "explained_sums_to_100"
+  ],
+  "guards": {
+   "coeff_orthonormal": [
+    "/coeff",
+    "/score"
+   ],
+   "reconstruction": [
+    "/coeff",
+    "/score",
+    "/latent"
+   ],
+   "latent_sorted": [
+    "/latent",
+    "/explained"
+   ],
+   "explained_sums_to_100": [
+    "/explained"
+   ]
+  },
+  "coverage": {
+   "coeff_orthonormal": "full",
+   "reconstruction": "full",
+   "latent_sorted": "full",
+   "explained_sums_to_100": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 39
+  },
+  "methods": [
+   {
+    "operator": "stats.multivariate.pca",
+    "method": "aeoi:pca:svd",
+    "expected": 16,
+    "executed": 16,
+    "numeric_pass": 10,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 13,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "stats.regression.fitlm",
+  "version": "0.5.0",
+  "profile": "profiles/10.86-fitlm.md",
+  "source": "rust/aeoi-numeric/src/fitlm.rs",
+  "line": 19,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:fitlm:scaled-qr-refined",
+  "target": false,
+  "output": [
+   "b",
+   "std_errors",
+   "t",
+   "p_values",
+   "terms",
+   "has_intercept",
+   "r_squared",
+   "adjusted_r_squared",
+   "rmse",
+   "sse",
+   "sst",
+   "ssr",
+   "dof",
+   "n_parameters",
+   "f_statistic",
+   "f_p_value",
+   "rows_used",
+   "skipped_rows"
+  ],
+  "post": [
+   "backward_stable",
+   "statistics_resolved",
+   "all_finite"
+  ],
+  "guards": {
+   "backward_stable": [
+    "/b",
+    "/std_errors",
+    "/t",
+    "/p_values"
+   ],
+   "statistics_resolved": [
+    "/std_errors",
+    "/t",
+    "/p_values",
+    "/rmse",
+    "/r_squared",
+    "/adjusted_r_squared",
+    "/f_statistic",
+    "/f_p_value"
+   ]
+  },
+  "coverage": {
+   "backward_stable": "full",
+   "statistics_resolved": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 4,
+  "claims": {
+   "error": 1,
+   "verified": 3
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 50
+  },
+  "methods": [
+   {
+    "operator": "stats.regression.fitlm",
+    "method": "aeoi:fitlm:scaled-qr-refined",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 6,
+  "python": null
+ },
+ {
+  "id": "stats.regression.regress",
+  "version": "0.5.0",
+  "profile": "profiles/10.77-regress.md",
+  "source": "rust/aeoi-numeric/src/regress.rs",
+  "line": 17,
+  "tolerance": "T1",
+  "bound": "a_priori",
+  "method": "aeoi:regress:scaled-qr-refined",
+  "target": false,
+  "output": [
+   "b",
+   "bint",
+   "r",
+   "rint",
+   "stats",
+   "stats_vector",
+   "std_errors",
+   "t",
+   "p_values",
+   "dof",
+   "rows_used",
+   "alpha",
+   "t_critical",
+   "has_constant",
+   "outliers"
+  ],
+  "post": [
+   "backward_stable",
+   "statistics_resolved",
+   "all_finite"
+  ],
+  "guards": {
+   "backward_stable": [
+    "/b",
+    "/bint",
+    "/std_errors",
+    "/t",
+    "/p_values"
+   ],
+   "statistics_resolved": [
+    "/bint",
+    "/std_errors",
+    "/t",
+    "/p_values",
+    "/rint",
+    "/outliers",
+    "/stats",
+    "/stats_vector"
+   ]
+  },
+  "coverage": {
+   "backward_stable": "full",
+   "statistics_resolved": "full",
+   "all_finite": "full"
+  },
+  "na": [],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 40
+  },
+  "methods": [
+   {
+    "operator": "stats.regression.regress",
+    "method": "aeoi:regress:scaled-qr-refined",
+    "expected": 18,
+    "executed": 18,
+    "numeric_pass": 13,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 12,
+  "errors_observed": 5,
+  "python": null
+ },
+ {
+  "id": "stats.test.ttest",
+  "version": "0.5.0",
+  "profile": "profiles/10.80-ttest.md",
+  "source": "rust/aeoi-numeric/src/ttest.rs",
+  "line": 14,
+  "tolerance": "T1",
+  "bound": "none",
+  "method": "aeoi:ttest:student-welch",
+  "target": false,
+  "output": [
+   "h",
+   "p",
+   "ci",
+   "tstat",
+   "df",
+   "sd",
+   "estimate",
+   "null_value",
+   "n",
+   "test",
+   "tail",
+   "alpha",
+   "vartype"
+  ],
+  "post": [
+   "all_finite",
+   "decision_consistent"
+  ],
+  "guards": {
+   "decision_consistent": [
+    "/h",
+    "/p",
+    "/ci"
+   ]
+  },
+  "coverage": {
+   "all_finite": "full",
+   "decision_consistent": "full"
+  },
+  "na": [
+   "decision_consistent"
+  ],
+  "diagnostics": [],
+  "unknown_guard_roots": [],
+  "examples": 3,
+  "claims": {
+   "error": 1,
+   "verified": 2
+  },
+  "numeric": true,
+  "cf": {
+   "pass": 56,
+   "skip": 3
+  },
+  "methods": [
+   {
+    "operator": "stats.test.ttest",
+    "method": "aeoi:ttest:student-welch",
+    "expected": 23,
+    "executed": 23,
+    "numeric_pass": 16,
+    "failed": 0,
+    "skipped": 0,
+    "complete": true
+   }
+  ],
+  "errors": 11,
+  "errors_observed": 5,
+  "python": null
+ }
+]

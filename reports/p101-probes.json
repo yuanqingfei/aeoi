@@ -1,0 +1,7529 @@
+{
+ "composition": [
+  {
+   "test": "incumbent",
+   "status": "error",
+   "steps": 1,
+   "error": {
+    "code": "unreliable_source",
+    "step": 1,
+    "detail": {
+     "source": 0,
+     "from": "/x",
+     "to": "/x"
+    }
+   }
+  },
+  {
+   "test": 1e-08,
+   "status": "ok",
+   "steps": 2,
+   "assessment": {
+    "target_relative_error": 1e-08,
+    "norm": "matrix_1",
+    "field": "/X",
+    "input_basis": "binary64",
+    "verdict": "satisfied",
+    "recommended_action": "check_other_guards",
+    "verification": "exact_rational",
+    "relative_error_rounded": 6.055761952500853e-17,
+    "estimate_kind": "first_order"
+   },
+   "source": "verified",
+   "effective": "verified"
+  },
+  {
+   "test": 1e-18,
+   "status": "ok",
+   "steps": 2,
+   "assessment": {
+    "target_relative_error": 1e-18,
+    "norm": "matrix_1",
+    "field": "/X",
+    "input_basis": "binary64",
+    "verdict": "violated",
+    "recommended_action": "reject",
+    "verification": "exact_rational",
+    "relative_error_rounded": 6.055761952500853e-17,
+    "estimate_kind": "first_order"
+   },
+   "source": "verified",
+   "effective": "verified"
+  },
+  {
+   "test": null,
+   "status": "ok",
+   "steps": 2,
+   "assessment": null,
+   "source": "verified",
+   "effective": "verified"
+  },
+  {
+   "test": "budget",
+   "status": "ok",
+   "steps": 2,
+   "assessment": {
+    "target_relative_error": 1e-18,
+    "norm": "matrix_1",
+    "field": "/X",
+    "input_basis": "binary64",
+    "verdict": "inconclusive",
+    "recommended_action": "independent_verification",
+    "reason": "dimension_limit",
+    "estimate_kind": "first_order"
+   },
+   "source": "verified",
+   "effective": "verified"
+  },
+  {
+   "test": "blocked",
+   "status": "error",
+   "steps": 1,
+   "effective": null,
+   "error": "unreliable_source"
+  },
+  {
+   "test": "boundary",
+   "status": "ok",
+   "steps": 2,
+   "effective": "verified",
+   "error": null
+  }
+ ],
+ "stability": [
+  {
+   "case": 1,
+   "den": [
+    1.0,
+    1.4147809768276745,
+    3.862197355873858,
+    5.464163347844476
+   ],
+   "truth": true,
+   "op": "control.lti.step",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": true,
+   "proof": true,
+   "claim": "verified",
+   "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.DOMAIN.NOT_SETTLED"
+   ]
+  },
+  {
+   "case": 1,
+   "den": [
+    1.0,
+    1.4147809768276745,
+    3.862197355873858,
+    5.464163347844476
+   ],
+   "truth": true,
+   "op": "control.lti.stepinfo",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": true,
+   "proof": true,
+   "claim": "verified",
+   "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.ACCURACY.GRID_TOO_COARSE",
+    "W.DOMAIN.NOT_SETTLED"
+   ]
+  },
+  {
+   "case": 1,
+   "den": [
+    1.0,
+    1.4147809768276745,
+    3.862197355873858,
+    5.464163347844476
+   ],
+   "truth": true,
+   "op": "control.lti.lsim",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": false,
+   "proof": null,
+   "claim": "spot_checked",
+   "warnings": [
+    "W.DOMAIN.UNSTABLE_SYSTEM"
+   ]
+  },
+  {
+   "case": 1,
+   "den": [
+    1.0,
+    1.4147809768276745,
+    3.862197355873858,
+    5.464163347844476
+   ],
+   "truth": true,
+   "op": "control.analysis.ctrb_obsv",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": false,
+   "proof": null,
+   "claim": "verified",
+   "warnings": [
+    "W.DOMAIN.REALIZATION_DEPENDENT",
+    "W.DOMAIN.GRAMIAN_UNDEFINED"
+   ]
+  },
+  {
+   "case": 1,
+   "den": [
+    1.0,
+    1.4147809768276745,
+    3.862197355873858,
+    5.464163347844476
+   ],
+   "truth": true,
+   "op": "control.lti.poles_zeros",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": true,
+   "proof": true,
+   "claim": "verified",
+   "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+   ]
+  },
+  {
+   "case": 1,
+   "den": [
+    1.0,
+    1.4147809768276745,
+    3.862197355873858,
+    5.464163347844476
+   ],
+   "truth": true,
+   "op": "control.lti.impulse",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": false,
+   "proof": null,
+   "claim": "verified",
+   "warnings": [
+    "W.DOMAIN.UNSTABLE_SYSTEM"
+   ]
+  },
+  {
+   "case": 2,
+   "den": [
+    1.0,
+    4.931023723353537,
+    1080.8463048369872,
+    5329.678770450194
+   ],
+   "truth": false,
+   "op": "control.lti.step",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": false,
+   "proof": true,
+   "claim": "verified",
+   "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.DOMAIN.UNSTABLE_SYSTEM",
+    "W.ACCURACY.GRID_TOO_COARSE"
+   ]
+  },
+  {
+   "case": 2,
+   "den": [
+    1.0,
+    4.931023723353537,
+    1080.8463048369872,
+    5329.678770450194
+   ],
+   "truth": false,
+   "op": "control.lti.stepinfo",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": false,
+   "proof": true,
+   "claim": "verified",
+   "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED",
+    "W.ACCURACY.GRID_TOO_COARSE",
+    "W.DOMAIN.UNSTABLE_SYSTEM"
+   ]
+  },
+  {
+   "case": 2,
+   "den": [
+    1.0,
+    4.931023723353537,
+    1080.8463048369872,
+    5329.678770450194
+   ],
+   "truth": false,
+   "op": "control.lti.lsim",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": true,
+   "proof": null,
+   "claim": "spot_checked",
+   "warnings": [
+    "W.ACCURACY.GRID_TOO_COARSE"
+   ]
+  },
+  {
+   "case": 2,
+   "den": [
+    1.0,
+    4.931023723353537,
+    1080.8463048369872,
+    5329.678770450194
+   ],
+   "truth": false,
+   "op": "control.analysis.ctrb_obsv",
+   "status": "error",
+   "error": "E.NUMERICAL.SINGULAR",
+   "flag": null,
+   "proof": null,
+   "claim": null,
+   "warnings": [
+    "W.DOMAIN.REALIZATION_DEPENDENT"
+   ]
+  },
+  {
+   "case": 2,
+   "den": [
+    1.0,
+    4.931023723353537,
+    1080.8463048369872,
+    5329.678770450194
+   ],
+   "truth": false,
+   "op": "control.lti.poles_zeros",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": false,
+   "proof": true,
+   "claim": "verified",
+   "warnings": [
+    "W.NUMERICAL.ILL_CONDITIONED"
+   ]
+  },
+  {
+   "case": 2,
+   "den": [
+    1.0,
+    4.931023723353537,
+    1080.8463048369872,
+    5329.678770450194
+   ],
+   "truth": false,
+   "op": "control.lti.impulse",
+   "status": "ok_with_warnings",
+   "error": null,
+   "flag": true,
+   "proof": null,
+   "claim": "verified",
+   "warnings": [
+    "W.ACCURACY.GRID_TOO_COARSE"
+   ]
+  }
+ ],
+ "examples": [
+  {
+   "id": "calculus.diff.gradient",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.diff.gradient",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.diff.gradient",
+   "request": "request.matrix.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.diff.gradient",
+   "request": "request.nonuniform.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.integral",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.NON_FINITE_EVALUATION",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.integral",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "tolerance_met": true,
+    "refinement_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.integral",
+   "request": "request.singular.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "tolerance_met": true,
+    "refinement_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.integral2",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.EXPRESSION",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.integral2",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "tolerance_met": true,
+    "refinement_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "all_finite"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.integral2",
+   "request": "request.region.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "tolerance_met": true,
+    "refinement_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "all_finite"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.trapz",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "calculus.quadrature.trapz",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.ctrb_obsv",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.2",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.ctrb_obsv",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pbh_agrees_ctrb": true,
+    "pbh_agrees_obsv": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.ctrb_obsv",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pbh_agrees_ctrb": true,
+    "pbh_agrees_obsv": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.loopsens",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.2",
+   "expected": "error",
+   "error": "E.VALIDATION.SCHEMA",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.loopsens",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "closed_loop_identity": true,
+    "stability_consistent": true,
+    "all_finite": true,
+    "sub_operator_checks": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.margin",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.2",
+   "expected": "error",
+   "error": "E.DOMAIN.MIMO_NOT_SUPPORTED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.margin",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "grid_audit_clean": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "closed_loop_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.margin",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "grid_audit_clean": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "closed_loop_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.rlocus",
+   "request": "request.discrete.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "shape_consistent": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.rlocus",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SCHEMA",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.rlocus",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "shape_consistent": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.analysis.rlocus",
+   "request": "request.k.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "shape_consistent": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.dlqr",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.2",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_STABILIZABLE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.dlqr",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "S_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "S_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.dlqr",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "S_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "S_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.kalman",
+   "request": "request.discrete.json",
+   "status": "ok",
+   "version": "0.5.3",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "P_psd": true,
+    "estimator_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "P_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.kalman",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.3",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_DETECTABLE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.kalman",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.3",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "P_psd": true,
+    "estimator_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "P_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.lqr",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_STABILIZABLE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.lqr",
+   "request": "request.ill_conditioned_R.json",
+   "status": "ok_with_warnings",
+   "version": "0.6.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "S_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "S_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.lqr",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "S_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "S_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.lqr",
+   "request": "request.units.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "S_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "S_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.pid",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.pid",
+   "request": "request.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "formula_matches": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.pidtune",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.DOMAIN.TARGET_NOT_ACHIEVABLE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.pidtune",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "target_met": true,
+    "closed_loop_stable": true,
+    "sub_operator_checks": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.pidtune",
+   "request": "request.pi.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "target_met": true,
+    "closed_loop_stable": true,
+    "sub_operator_checks": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.place",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.1",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_CONTROLLABLE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.place",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "poles_placed": true,
+    "conjugate_closed": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.design.place",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.4.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "poles_placed": true,
+    "conjugate_closed": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.balreal",
+   "request": "request.discrete.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "balanced": true,
+    "block_diagonal": true,
+    "transform_invertible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.balreal",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.NONMINIMAL_REALIZATION",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.balreal",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "balanced": true,
+    "block_diagonal": true,
+    "transform_invertible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.balreal",
+   "request": "request.tf.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.1",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "balanced": true,
+    "block_diagonal": true,
+    "transform_invertible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.balreal",
+   "request": "request.unstable.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.1",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "balanced": true,
+    "block_diagonal": true,
+    "transform_invertible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.bode",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.3.1",
+   "expected": "error",
+   "error": "E.DOMAIN.IMPROPER_SYSTEM",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.bode",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.3.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.bode",
+   "request": "request.ss_nonsymmetric.json",
+   "status": "ok",
+   "version": "0.3.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.c2d",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.2",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.c2d",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pole_mapping_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.c2d",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pole_mapping_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.convert",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.1",
+   "expected": "error",
+   "error": "E.DOMAIN.MIMO_NOT_SUPPORTED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.convert",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.convert",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.4.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.d2c",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.d2c",
+   "request": "request.foh.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pole_mapping_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.d2c",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pole_mapping_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.d2c",
+   "request": "request.tf.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pole_mapping_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.d2c",
+   "request": "request.tustin.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "pole_mapping_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.dcgain",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.IMPROPER_SYSTEM",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.dcgain",
+   "request": "request.integrator.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.1",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": null,
+    "freqresp_agrees": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "residual_small",
+    "freqresp_agrees"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.dcgain",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": null,
+    "freqresp_agrees": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "residual_small"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.dcgain",
+   "request": "request.ss_mimo.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "freqresp_agrees": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.feedback",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.ALGEBRAIC_LOOP",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.feedback",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true,
+    "sample_times_equal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.feedback",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true,
+    "sample_times_equal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.impulse",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.2",
+   "expected": "error",
+   "error": "E.VALIDATION.GRID",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.impulse",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable",
+    "auto_grid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.impulse",
+   "request": "request.nonsymmetric.json",
+   "status": "ok_with_warnings",
+   "version": "0.4.2",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable",
+    "auto_grid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.lsim",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.7.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.lsim",
+   "request": "request.initial.json",
+   "status": "ok",
+   "version": "0.7.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "half_step_consistent": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.lsim",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.7.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "half_step_consistent": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.lsim",
+   "request": "request.ss_x0.json",
+   "status": "ok",
+   "version": "0.7.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "half_step_consistent": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.minreal",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.IMPROPER_SYSTEM",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.minreal",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "minimal": true,
+    "response_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "transformation_valid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.minreal",
+   "request": "request.mimo_tf.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.1",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "minimal": true,
+    "response_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "transformation_valid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.minreal",
+   "request": "request.tf.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "minimal": true,
+    "response_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "transformation_valid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.minreal",
+   "request": "request.tol.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "minimal": true,
+    "response_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "transformation_valid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nichols",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.MIMO_NOT_SUPPORTED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nichols",
+   "request": "request.hz.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nichols",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nichols",
+   "request": "request.wrapped.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nyquist",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.2",
+   "expected": "error",
+   "error": "E.NUMERICAL.POLE_ON_GRID",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nyquist",
+   "request": "request.integrator.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true,
+    "winding_consistent": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.nyquist",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "frequencies_strictly_increasing": true,
+    "winding_consistent": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.pade",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SCHEMA",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.pade",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "taylor_matched": true,
+    "dc_is_one": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.parallel",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.4.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.parallel",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.4.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true,
+    "sample_times_equal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.parallel",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.4.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true,
+    "sample_times_equal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.poles_zeros",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "dcgain_finite",
+    "stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.poles_zeros",
+   "request": "request.boundary.json",
+   "status": "ok_with_warnings",
+   "version": "0.6.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.poles_zeros",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.DOMAIN.DEGENERATE_SYSTEM",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.poles_zeros",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "dcgain_finite",
+    "stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.poles_zeros",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "dcgain_finite",
+    "stable"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.series",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.SAMPLE_TIME_MISMATCH",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.series",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true,
+    "sample_times_equal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.series",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "response_consistent": true,
+    "sample_times_equal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.step",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.RESOURCE.COMPUTE_LIMIT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.step",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable",
+    "auto_grid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.step",
+   "request": "request.units.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "asymptotically_stable",
+    "auto_grid"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.stepinfo",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.stepinfo",
+   "request": "request.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "samples_finite": true,
+    "settling_matches_definition": true,
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.lti.stepinfo",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "samples_finite": true,
+    "settling_matches_definition": true,
+    "stability_proved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.care",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.3",
+   "expected": "error",
+   "error": "E.DOMAIN.HAMILTONIAN_IMAG_AXIS_EIG",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.care",
+   "request": "request.indefinite.json",
+   "status": "ok",
+   "version": "0.5.3",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "X_psd": null,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "X_psd"
+   ],
+   "diagnostics": [
+    "X_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.care",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.3",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "X_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "X_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.dare",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.2",
+   "expected": "error",
+   "error": "E.DOMAIN.SYMPLECTIC_UNIT_CIRCLE_EIG",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.dare",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "X_psd": true,
+    "closed_loop_stable": true,
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "X_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.lyap",
+   "request": "request.discrete_near_unit.json",
+   "status": "ok",
+   "version": "0.6.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "A_stable",
+    "X_psd",
+    "X_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.lyap",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.1",
+   "expected": "error",
+   "error": "E.DOMAIN.LYAP_SINGULAR",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.lyap",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "A_stable",
+    "X_psd",
+    "X_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "control.math.lyap",
+   "request": "request.nonsymmetric.json",
+   "status": "ok",
+   "version": "0.6.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "A_stable",
+    "X_psd",
+    "X_symmetric"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.nonlinear.lsqcurvefit",
+   "request": "request.bounded.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "feasible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.nonlinear.lsqcurvefit",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.9.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.nonlinear.lsqcurvefit",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "feasible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.deconv",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.ZERO_DENOMINATOR",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.deconv",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstruction_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.deconv",
+   "request": "request.leading_zeros.json",
+   "status": "ok_with_warnings",
+   "version": "0.6.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstruction_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.deconv",
+   "request": "request.proper.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstruction_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.polyfit",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.UNDERDETERMINED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.polyfit",
+   "request": "request.ill.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.polyfit",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.polyval",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.DTYPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.polyval",
+   "request": "request.ill.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "horner_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.polyval",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "horner_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.residue",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.ZERO_DENOMINATOR",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.residue",
+   "request": "request.improper.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstruction_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.residue",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstruction_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.residue",
+   "request": "request.repeated.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstruction_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.roots",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.11.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "backward_stable": true,
+    "radii_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.roots",
+   "request": "request.cluster-review.json",
+   "status": "ok_with_warnings",
+   "version": "0.11.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "backward_stable": true,
+    "radii_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.roots",
+   "request": "request.cluster.json",
+   "status": "ok_with_warnings",
+   "version": "0.11.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "radii_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.roots",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.11.0",
+   "expected": "error",
+   "error": "E.DOMAIN.ZERO_POLYNOMIAL",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "fit.poly.roots",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.11.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "radii_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp1",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.DOMAIN.EXTRAPOLATION_REQUIRED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp1",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "pieces_interpolate": true,
+    "spline_c2": null,
+    "local_bounds": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "spline_c2"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp1",
+   "request": "request.makima.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "pieces_interpolate": true,
+    "spline_c2": null,
+    "local_bounds": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "spline_c2",
+    "local_bounds"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp1",
+   "request": "request.spline.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "pieces_interpolate": true,
+    "spline_c2": true,
+    "local_bounds": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "local_bounds"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp2",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp2",
+   "request": "request.grid.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "local_bounds": null,
+    "pieces_interpolate": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "local_bounds"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.interp2",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "local_bounds": true,
+    "pieces_interpolate": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "pieces_interpolate"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.spline",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.spline",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "pieces_interpolate": true,
+    "spline_c2": true,
+    "local_bounds": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "local_bounds"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.spline",
+   "request": "request.makima.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "pieces_interpolate": true,
+    "spline_c2": null,
+    "local_bounds": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "spline_c2",
+    "local_bounds"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.grid.spline",
+   "request": "request.pchip.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "pieces_interpolate": true,
+    "spline_c2": null,
+    "local_bounds": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "spline_c2"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.scattered.griddata",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.GRID",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.scattered.griddata",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "local_bounds": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "interp.scattered.griddata",
+   "request": "request.nearest.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "local_bounds": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.chol",
+   "request": "request.asymmetric.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.NOT_SYMMETRIC",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.chol",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_POSITIVE_DEFINITE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.chol",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.eig",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "residual_small": true,
+    "orthonormal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.eig",
+   "request": "request.defective.json",
+   "status": "ok_with_warnings",
+   "version": "0.10.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "orthonormal": null,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "orthonormal"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.eig",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.10.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.eig",
+   "request": "request.general.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "orthonormal": null,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "orthonormal"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.eig",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "orthonormal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.geig",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.geig",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.geig",
+   "request": "request.singular_b.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.lu",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.lu",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.lu",
+   "request": "request.singular.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.qr",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.qr",
+   "request": "request.full.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "orthonormal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.qr",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "orthonormal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.schur",
+   "request": "request.complex.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "orthogonal": null,
+    "unitary": true,
+    "all_finite": true,
+    "quasi_triangular": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "orthogonal"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.schur",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.schur",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "orthogonal": true,
+    "unitary": null,
+    "all_finite": true,
+    "quasi_triangular": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "unitary"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.svd",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "reconstructs": true,
+    "orthonormal_u": true,
+    "orthonormal_v": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.svd",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.8.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.svd",
+   "request": "request.full.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "orthonormal_u": true,
+    "orthonormal_v": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.decomp.svd",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "reconstructs": true,
+    "orthonormal_u": true,
+    "orthonormal_v": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.expm",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.OVERFLOW",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.expm",
+   "request": "request.jordan.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.expm",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.logm",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.2",
+   "expected": "error",
+   "error": "E.DOMAIN.NO_LOGARITHM",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.logm",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.2",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "inverse_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.logm",
+   "request": "request.negative.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.2",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "inverse_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.sqrtm",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.NO_SQUARE_ROOT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.sqrtm",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.sqrtm",
+   "request": "request.negative.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.func.sqrtm",
+   "request": "request.singular.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.1",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.cond",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.cond",
+   "request": "request.ill.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "decomposition_checked": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.cond",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "decomposition_checked": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.det",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.det",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "significant": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.det",
+   "request": "request.singular.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "significant": false
+   },
+   "claim": "unverified",
+   "failed": [
+    "significant"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/det",
+    "/sign",
+    "/log_abs_det"
+   ],
+   "warning_fields": [
+    [
+     "/det",
+     "/sign",
+     "/log_abs_det"
+    ]
+   ]
+  },
+  {
+   "id": "linalg.matrix.inv",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "backward_stable": true,
+    "forward_error_below_one": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.inv",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.9.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.SINGULAR",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.inv",
+   "request": "request.ill.json",
+   "status": "ok_with_warnings",
+   "version": "0.9.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "forward_error_below_one": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "forward_error_below_one"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/X"
+   ],
+   "warning_fields": [
+    [
+     "/X"
+    ]
+   ]
+  },
+  {
+   "id": "linalg.matrix.inv",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "forward_error_below_one": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.norm",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.norm",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "decomposition_checked": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.norm",
+   "request": "request.matrix.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "decomposition_checked": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.pinv",
+   "request": "request.ambiguous.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": false,
+    "penrose": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "rank_well_separated"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/X",
+    "/rank",
+    "/cond_r"
+   ],
+   "warning_fields": [
+    [
+     "/X",
+     "/rank",
+     "/cond_r"
+    ]
+   ]
+  },
+  {
+   "id": "linalg.matrix.pinv",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.matrix.pinv",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": true,
+    "penrose": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.subspace.basis",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.DTYPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.subspace.basis",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": true,
+    "orthonormal": true,
+    "null_residual": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.subspace.rank",
+   "request": "request.ambiguous.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": false
+   },
+   "claim": "unverified",
+   "failed": [
+    "rank_well_separated"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/rank",
+    "/smallest_kept",
+    "/largest_dropped"
+   ],
+   "warning_fields": [
+    [
+     "/rank",
+     "/smallest_kept",
+     "/largest_dropped"
+    ]
+   ]
+  },
+  {
+   "id": "linalg.subspace.rank",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.subspace.rank",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.lstsq",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": true,
+    "residual_small": true,
+    "min_norm": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.lstsq",
+   "request": "request.cutoff.json",
+   "status": "ok_with_warnings",
+   "version": "0.10.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": true,
+   "verdict": "violated",
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": false,
+    "residual_small": true,
+    "min_norm": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "rank_well_separated"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/X",
+    "/rank",
+    "/cond_r",
+    "/residual_norms"
+   ],
+   "warning_fields": [
+    [
+     "/X",
+     "/rank",
+     "/cond_r",
+     "/residual_norms"
+    ]
+   ]
+  },
+  {
+   "id": "linalg.system.lstsq",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.10.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.lstsq",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": true,
+    "residual_small": true,
+    "min_norm": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.lstsq",
+   "request": "request.rank-review.json",
+   "status": "ok_with_warnings",
+   "version": "0.10.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": false,
+    "residual_small": true,
+    "min_norm": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "rank_well_separated"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/X",
+    "/rank",
+    "/cond_r",
+    "/residual_norms"
+   ],
+   "warning_fields": [
+    [
+     "/X",
+     "/rank",
+     "/cond_r",
+     "/residual_norms"
+    ]
+   ]
+  },
+  {
+   "id": "linalg.system.lstsq",
+   "request": "request.underdetermined.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "svd_reconstructs": true,
+    "rank_well_separated": true,
+    "residual_small": true,
+    "min_norm": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.accuracy.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.10.0",
+   "expected": "error",
+   "error": "E.DOMAIN.UNDERDETERMINED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.fallback.json",
+   "status": "ok_with_warnings",
+   "version": "0.10.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": true,
+   "verdict": "satisfied",
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.ill.json",
+   "status": "ok_with_warnings",
+   "version": "0.10.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.lsq.json",
+   "status": "ok",
+   "version": "0.10.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "linalg.system.solve",
+   "request": "request.rank-review.json",
+   "status": "error",
+   "version": "0.10.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.RANK_UNRELIABLE",
+   "target": true,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "nonlinear.root.fzero",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.NO_SIGN_CHANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "nonlinear.root.fzero",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "sign_change": true,
+    "not_a_pole": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "nonlinear.root.fzero",
+   "request": "request.pole.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "sign_change": true,
+    "not_a_pole": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "not_a_pole"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/x",
+    "/fx"
+   ],
+   "warning_fields": [
+    [
+     "/x",
+     "/fx"
+    ]
+   ]
+  },
+  {
+   "id": "nonlinear.root.fzero",
+   "request": "request.x0.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "sign_change": true,
+    "not_a_pole": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "nonlinear.system.fsolve",
+   "request": "request.double_root.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "newton_step_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "nonlinear.system.fsolve",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.LOCAL_MINIMUM",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "nonlinear.system.fsolve",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "newton_step_small": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.bvp.solve",
+   "request": "request.coupled.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "boundary_satisfied": true,
+    "defect_small": true,
+    "well_conditioned": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.bvp.solve",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.8.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.bvp.solve",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "boundary_satisfied": true,
+    "defect_small": true,
+    "well_conditioned": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.bvp.solve",
+   "request": "request.oscillatory.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "boundary_satisfied": true,
+    "defect_small": true,
+    "well_conditioned": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.bvp.solve",
+   "request": "request.resonance.json",
+   "status": "ok_with_warnings",
+   "version": "0.8.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "boundary_satisfied": true,
+    "defect_small": true,
+    "well_conditioned": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "well_conditioned"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/y",
+    "/yp"
+   ],
+   "warning_fields": [
+    [
+     "/y",
+     "/yp"
+    ]
+   ]
+  },
+  {
+   "id": "ode.ivp.solve",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.7.0",
+   "expected": "error",
+   "error": "E.VALIDATION.EXPRESSION",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.ivp.solve",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.7.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "tolerance_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.ivp.solve",
+   "request": "request.ode15s.json",
+   "status": "ok",
+   "version": "0.7.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "tolerance_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "ode.ivp.solve",
+   "request": "request.ode23.json",
+   "status": "ok_with_warnings",
+   "version": "0.7.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "tolerance_consistent": false
+   },
+   "claim": "unverified",
+   "failed": [
+    "tolerance_consistent"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/y"
+   ],
+   "warning_fields": [
+    [
+     "/y"
+    ]
+   ]
+  },
+  {
+   "id": "ode.ivp.solve",
+   "request": "request.vdp.json",
+   "status": "ok_with_warnings",
+   "version": "0.7.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "tolerance_consistent": false
+   },
+   "claim": "unverified",
+   "failed": [
+    "tolerance_consistent"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/y"
+   ],
+   "warning_fields": [
+    [
+     "/y"
+    ]
+   ]
+  },
+  {
+   "id": "optim.linear.intlinprog",
+   "request": "request.binary.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "primal_feasible": true,
+    "integer_feasible": true,
+    "proven_optimal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.linear.intlinprog",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.DOMAIN.INFEASIBLE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.linear.intlinprog",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "primal_feasible": true,
+    "integer_feasible": true,
+    "proven_optimal": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.linear.intlinprog",
+   "request": "request.limit.json",
+   "status": "ok_with_warnings",
+   "version": "0.6.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "primal_feasible": true,
+    "integer_feasible": true,
+    "proven_optimal": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "proven_optimal"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": [
+    []
+   ]
+  },
+  {
+   "id": "optim.linear.linprog",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.UNBOUNDED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.linear.linprog",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "kkt": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fmincon",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.NO_CONVERGENCE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fmincon",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "kkt": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fminsearch",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.NO_CONVERGENCE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fminsearch",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "probe_local_minimum": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fminunc",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.UNBOUNDED",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fminunc",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "first_order_optimal": true,
+    "not_saddle": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.local.fminunc",
+   "request": "request.saddle.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "first_order_optimal": true,
+    "not_saddle": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "not_saddle"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/x",
+    "/solution",
+    "/fval"
+   ],
+   "warning_fields": [
+    [
+     "/x",
+     "/solution",
+     "/fval"
+    ]
+   ]
+  },
+  {
+   "id": "optim.lsq.lsqlin",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_POSITIVE_DEFINITE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.lsq.lsqlin",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "kkt": true,
+    "residual_matches": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.lsq.lsqnonlin",
+   "request": "request.bounded.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "feasible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.lsq.lsqnonlin",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.9.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.NON_FINITE_EVALUATION",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.lsq.lsqnonlin",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "feasible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.lsq.lsqnonlin",
+   "request": "request.scaled.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "residual_small": true,
+    "feasible": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.quadratic.quadprog",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.NOT_POSITIVE_DEFINITE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.quadratic.quadprog",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "kkt": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.scalar.fminbnd",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.scalar.fminbnd",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "probe_local_minimum": true,
+    "grid_probe": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "optim.scalar.fminbnd",
+   "request": "request.valleys.json",
+   "status": "ok_with_warnings",
+   "version": "0.6.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "probe_local_minimum": true,
+    "grid_probe": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "grid_probe"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/x",
+    "/fval"
+   ],
+   "warning_fields": [
+    [
+     "/x",
+     "/fval"
+    ]
+   ]
+  },
+  {
+   "id": "pde.parabolic.pdepe",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.9.0",
+   "expected": "error",
+   "error": "E.VALIDATION.GRID",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "pde.parabolic.pdepe",
+   "request": "request.json",
+   "status": "ok_with_warnings",
+   "version": "0.9.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "initial_consistent": true,
+    "time_consistent": true,
+    "space_consistent": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "space_consistent"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/u"
+   ],
+   "warning_fields": [
+    [
+     "/u"
+    ]
+   ]
+  },
+  {
+   "id": "pde.parabolic.pdepe",
+   "request": "request.robin.json",
+   "status": "ok",
+   "version": "0.9.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "initial_consistent": true,
+    "time_consistent": true,
+    "space_consistent": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "pde.parabolic.pdepe",
+   "request": "request.units.json",
+   "status": "ok_with_warnings",
+   "version": "0.9.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "initial_consistent": true,
+    "time_consistent": true,
+    "space_consistent": false,
+    "all_finite": true
+   },
+   "claim": "unverified",
+   "failed": [
+    "space_consistent"
+   ],
+   "null": [],
+   "diagnostics": [],
+   "fields": [
+    "/u"
+   ],
+   "warning_fields": [
+    [
+     "/u"
+    ]
+   ]
+  },
+  {
+   "id": "signal.design.butter",
+   "request": "request.analog.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": null,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "sos_consistent"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.butter",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.butter",
+   "request": "request.ill.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.butter",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.cheby1",
+   "request": "request.analog.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": null,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "sos_consistent"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.cheby1",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SCHEMA",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.cheby1",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.cheby2",
+   "request": "request.bandstop.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.cheby2",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.ABOVE_NYQUIST",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.cheby2",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.ellip",
+   "request": "request.analog.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": null,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "sos_consistent"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.ellip",
+   "request": "request.bandpass.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.ellip",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.ellip",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "stable": true,
+    "edge_gain": true,
+    "sos_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.fir1",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.DOMAIN.ABOVE_NYQUIST",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.fir1",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "linear_phase": true,
+    "passband_gain": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.freqz",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.NUMERICAL.POLE_ON_GRID",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.freqz",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.design.freqz",
+   "request": "request.zero.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.conv",
+   "request": "request.cancel.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.conv",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.conv",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.conv",
+   "request": "request.same.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filter",
+   "request": "request.ba.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "difference_equation": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filter",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.VALIDATION.ZERO_DENOMINATOR",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filter",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "difference_equation": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filter",
+   "request": "request.unstable.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.1",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "difference_equation": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filtfilt",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.1",
+   "expected": "error",
+   "error": "E.DOMAIN.NO_STEADY_STATE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filtfilt",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "difference_equation": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.filter.filtfilt",
+   "request": "request.sos.json",
+   "status": "ok",
+   "version": "0.5.1",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "difference_equation": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.measure.findpeaks",
+   "request": "request.all.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "peaks_are_local_maxima": true,
+    "filters_satisfied": true,
+    "widths_bracket_peaks": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.measure.findpeaks",
+   "request": "request.clipped.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "peaks_are_local_maxima": true,
+    "filters_satisfied": true,
+    "widths_bracket_peaks": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.measure.findpeaks",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.measure.findpeaks",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "peaks_are_local_maxima": true,
+    "filters_satisfied": true,
+    "widths_bracket_peaks": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.decimate",
+   "request": "request.constant.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "length_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.decimate",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SCHEMA",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.decimate",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "length_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.decimate",
+   "request": "request.multi.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "length_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.resample",
+   "request": "request.audio.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "filter_normalized": true,
+    "upfirdn_spot_check": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.resample",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.NON_FINITE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.rate.resample",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "filter_normalized": true,
+    "upfirdn_spot_check": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.fft",
+   "request": "request.complex.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "parseval": true,
+    "dft_spot_check": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.fft",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.fft",
+   "request": "request.fft2.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "parseval": true,
+    "dft_spot_check": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.fft",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "parseval": true,
+    "dft_spot_check": true,
+    "all_finite": true
+   },
+   "claim": "spot_checked",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.hilbert",
+   "request": "request.chirp.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "real_part_matches": true,
+    "one_sided_spectrum": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.hilbert",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.DTYPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.hilbert",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "real_part_matches": true,
+    "one_sided_spectrum": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.pwelch",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.pwelch",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "psd_nonnegative": true,
+    "power_matches": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.pwelch",
+   "request": "request.periodogram.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "psd_nonnegative": true,
+    "power_matches": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.spectrogram",
+   "request": "request.defaults.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "psd_nonnegative": true,
+    "segment_power_matches": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.spectrogram",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.spectrogram",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "psd_nonnegative": true,
+    "segment_power_matches": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.xcorr",
+   "request": "request.auto.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "normalized_bounded": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "normalized_bounded"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.xcorr",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "signal.spectral.xcorr",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "normalized_bounded": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.cov",
+   "request": "request.cov.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "symmetric": true,
+    "positive_semidefinite": true,
+    "correlation_bounded": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "correlation_bounded"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.cov",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.cov",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "symmetric": true,
+    "positive_semidefinite": true,
+    "correlation_bounded": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.cov",
+   "request": "request.omitrows.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "symmetric": true,
+    "positive_semidefinite": true,
+    "correlation_bounded": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.histcounts",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.histcounts",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "counts_conserved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.histcounts",
+   "request": "request.pdf.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "counts_conserved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.moments",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.6.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.moments",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "moments_consistent": true,
+    "all_finite": true,
+    "higher_moments_resolved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.moments",
+   "request": "request.omitnan.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "moments_consistent": true,
+    "all_finite": true,
+    "higher_moments_resolved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.moments",
+   "request": "request.shape.json",
+   "status": "ok",
+   "version": "0.6.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "moments_consistent": true,
+    "all_finite": true,
+    "higher_moments_resolved": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.quantile",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.OPTION_CONFLICT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.describe.quantile",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "median_is_quantile_half": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.distribution.eval",
+   "request": "request.discrete.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "complement_consistent": null,
+    "inverse_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "complement_consistent"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.distribution.eval",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.distribution.eval",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "complement_consistent": null,
+    "inverse_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "complement_consistent"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.distribution.eval",
+   "request": "request.upper_tail.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "complement_consistent": true,
+    "inverse_consistent": null
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [
+    "inverse_consistent"
+   ],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.doseresponse.bmd",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.8.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANGE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.doseresponse.bmd",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "bmd_found": true,
+    "lof_pass": true,
+    "selection_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "bmd_leq_bmdu",
+    "bmd_within_observed_range",
+    "bmdl_leq_bmd",
+    "profile_bracketed"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.doseresponse.bmd",
+   "request": "request.units.json",
+   "status": "ok",
+   "version": "0.8.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "bmd_found": true,
+    "lof_pass": true,
+    "selection_consistent": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [
+    "bmd_leq_bmdu",
+    "bmd_within_observed_range",
+    "bmdl_leq_bmd",
+    "profile_bracketed"
+   ],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.multivariate.pca",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.NON_FINITE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.multivariate.pca",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "coeff_orthonormal": true,
+    "reconstruction": true,
+    "latent_sorted": true,
+    "explained_sums_to_100": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.multivariate.pca",
+   "request": "request.missing.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "coeff_orthonormal": true,
+    "reconstruction": true,
+    "latent_sorted": true,
+    "explained_sums_to_100": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.fitlm",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANK_DEFICIENT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.fitlm",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "statistics_resolved": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.fitlm",
+   "request": "request.nan_rows.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "statistics_resolved": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.fitlm",
+   "request": "request.no_intercept.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "statistics_resolved": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.regress",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.RANK_DEFICIENT",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.regress",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "statistics_resolved": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.regression.regress",
+   "request": "request.no_constant.json",
+   "status": "ok_with_warnings",
+   "version": "0.5.0",
+   "expected": "ok_with_warnings",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "backward_stable": true,
+    "statistics_resolved": true,
+    "all_finite": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.test.ttest",
+   "request": "request.error.json",
+   "status": "error",
+   "version": "0.5.0",
+   "expected": "error",
+   "error": "E.VALIDATION.SHAPE",
+   "target": false,
+   "verdict": null,
+   "post": {},
+   "claim": null,
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.test.ttest",
+   "request": "request.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "decision_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  },
+  {
+   "id": "stats.test.ttest",
+   "request": "request.welch.json",
+   "status": "ok",
+   "version": "0.5.0",
+   "expected": "ok",
+   "error": null,
+   "target": false,
+   "verdict": null,
+   "post": {
+    "all_finite": true,
+    "decision_consistent": true
+   },
+   "claim": "verified",
+   "failed": [],
+   "null": [],
+   "diagnostics": [],
+   "fields": [],
+   "warning_fields": []
+  }
+ ]
+}
