@@ -23,7 +23,7 @@ Let m, n and k denote rows, columns and right-hand sides, d=min(m,n), p the effe
 
 |复核 / Check|基础工作量 / Base units|
 |---|---:|
-|inv|2n³|
+|inv|2n³，分块时 / for direct sums 2n² + 2Σb³|
 |solve, lstsq|n(n+k)(m+2n)|
 |独立秩 / rank only|mnd|
 |eig|d⁴|
@@ -34,7 +34,17 @@ Let m, n and k denote rows, columns and right-hand sides, d=min(m,n), p the effe
 
 Take the inclusive bit span b across set bits of coefficients, RHS, candidate values (including real and imaginary parts) and 1, excluding the target. Multiply the base units by ceil(b/128)². Above 1,500,000 units abstain with work_budget. Accuracy assessments expose the estimate, bit span and limits in review_budget. Admission still requires a successful proof. Work units are deterministic proxies, not time guarantees.
 
-## 结构证明 / Structured certificates
+## 逆矩阵分块复核 / Block inverse review
+
+25–64 阶仍优先尝试残差界。需精确消元时，25–128 阶对 A 的非零图求连通分量，只要 Aᵢⱼ 或 Aⱼᵢ 非零就连接 i 和 j。与 eig 复用同一分块逻辑，inv 无须对称。单块沿用原路径。多块时按实际块大小 b 计费，2n² 覆盖结构识别和返回值扫描，位宽仍计完整 A、X 和 1。
+
+Orders 25–64 retain the residual test first. For exact elimination at orders 25–128, connect i and j if either direction in A is nonzero. Share component detection with eig without requiring symmetry. Keep the dense path for one component. Otherwise charge by block size b plus 2n² for detection and candidate scanning. The bit span covers all of A, X and 1.
+
+每块用原无分数消元得到逆 B/d。对块内第 j 列，真值列和为 Σᵢ|Bᵢⱼ|/|d|，误差列和为 Σᵢ|dXᵢⱼ−Bᵢⱼ|/|d| 加上该列块外所有 |Xᵢⱼ|。分别在全矩阵上取最大误差列和及最大真值列和，再以精确有理数比较比值和目标。两列可以分属不同块。
+
+Reuse fraction-free elimination to obtain B/d per block. For each column, divide the absolute numerator sum by |d| for the reference norm contribution. Divide the absolute sum of dX−B inside the block by |d| and add all off-block absolute candidate entries for the error contribution. Take the two global maxima independently before comparing their ratio to the target using exact arithmetic.
+
+## 谱与根的结构证明 / Structured certificates for spectra and roots
 
 仅当常规 eig 或 roots 估算超过工作量上限时才考虑下列替代估算。仍用相同的 128 上限、位宽乘数和 1,500,000 单位预算。准入后仍须证明，证据不足保留未决。结构从实际输入识别。
 

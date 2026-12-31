@@ -7,28 +7,7 @@ pub(super) fn components(a: &[f64], n: usize) -> Option<Vec<Vec<usize>>> {
     if (0..a.len()).any(|i| a[i] != a[i % n * n + i / n]) {
         return None;
     }
-    let mut seen = vec![false; n];
-    let mut blocks = Vec::new();
-    for i in 0..n {
-        if seen[i] {
-            continue;
-        }
-        seen[i] = true;
-        let mut block = vec![i];
-        let mut next = 0;
-        while next < block.len() {
-            let row = block[next];
-            for j in 0..n {
-                if !seen[j] && a[row * n + j] != 0. {
-                    seen[j] = true;
-                    block.push(j);
-                }
-            }
-            next += 1;
-        }
-        blocks.push(block);
-    }
-    (blocks.len() > 1).then_some(blocks)
+    crate::kernels::diagonal_blocks(a, n)
 }
 
 pub(super) fn factors(a: &[Z], n: usize, blocks: &[Vec<usize>]) -> Vec<Vec<Z>> {

@@ -25,17 +25,38 @@ pub fn review_inverse(
     target: f64,
     review: &mut AccuracyReview,
 ) -> Result<(bool, f64), &'static str> {
+    review.block_proof = false;
+    let blocks = if review.enabled && (25..=AccuracyReview::SIZE_LIMIT).contains(&n)
+        && a.len() == n * n && x.len() == n * n
+    {
+        crate::kernels::diagonal_blocks(a, n)
+    } else {
+        None
+    };
     review.admit(
         n,
         "dimension_limit",
-        || 2 * n * n * n,
+        || match &blocks {
+            Some(parts) => 2 * n * n + 2 * parts.iter().map(|b| b.len().pow(3)).sum::<usize>(),
+            None => 2 * n * n * n,
+        },
         a.iter().chain(x).copied(),
     )?;
     if n == 0 || a.len() != n * n || x.len() != n * n || target < 0.0 {
         return Err("invalid_input");
     }
+    let limit = Q::from_float(target).ok_or("non_finite")?;
+    if let Some(parts) = blocks {
+        let answer = compare_blocks(a, x, n, &parts, limit)?;
+        review.block_proof = true;
+        return Ok(answer);
+    }
+    let (rows, d) = inverse_rows(a, n)?;
+    compare(&rows, &d, x, n, limit)
+}
+
+fn inverse_rows(a: &[f64], n: usize) -> Result<(Vec<Vec<BigInt>>, BigInt), &'static str> {
     let rational = |v| Q::from_float(v).ok_or("non_finite");
-    let limit = rational(target)?;
     // Clear powers-of-two denominators by row. Fraction-free elimination on
     // [D A | D] gives [d I | B] with A B = d I, including after pivot swaps.
     let mut rows = Vec::with_capacity(n);
@@ -58,7 +79,56 @@ pub fn review_inverse(
     if pivots.len() != n {
         return Err("singular");
     }
-    compare(&rows, &d, x, n, limit)
+    Ok((rows, d))
+}
+
+// Each inverse block has its own signed denominator. The largest error
+// column and largest reference column can belong to different blocks.
+fn compare_blocks(
+    a: &[f64],
+    x: &[f64],
+    n: usize,
+    parts: &[Vec<usize>],
+    limit: Q,
+) -> Result<(bool, f64), &'static str> {
+    let mut diff = Q::zero();
+    let mut norm = Q::zero();
+    let mut member = vec![false; n];
+    for indices in parts {
+        let b = indices.len();
+        let mut block = Vec::with_capacity(b * b);
+        for &i in indices {
+            member[i] = true;
+            block.extend(indices.iter().map(|&j| a[i * n + j]));
+        }
+        let (rows, d) = inverse_rows(&block, b)?;
+        for (j, &col) in indices.iter().enumerate() {
+            let mut reference = BigInt::zero();
+            let mut error = Q::zero();
+            for (i, &row) in indices.iter().enumerate() {
+                let numerator = &rows[i][b + j];
+                reference += numerator.abs();
+                let value = Q::from_float(x[row * n + col]).ok_or("non_finite")?;
+                error += (value * &d - numerator).abs();
+            }
+            error /= d.abs();
+            // Outside this block the reference is exactly zero, but X
+            // is a candidate and must be checked across the whole column.
+            for row in 0..n {
+                let value = x[row * n + col];
+                if !member[row] && value != 0.0 {
+                    error += Q::from_float(value.abs()).ok_or("non_finite")?;
+                }
+            }
+            diff = diff.max(error);
+            norm = norm.max(Q::new(reference, d.abs()));
+        }
+        for &i in indices {
+            member[i] = false;
+        }
+    }
+    let err = diff / norm;
+    Ok((err <= limit, err.to_f64().unwrap_or(f64::INFINITY)))
 }
 
 // Fraction-free Gauss-Jordan on a rectangular coefficient block and any RHS.
@@ -592,6 +662,61 @@ fn compare(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn inverse_blocks_use_global_columns_and_all_candidate_entries() {
+        let n = 25;
+        let mut a = vec![0.; n*n];
+        let mut x = a.clone();
+        for i in 0..n {
+            a[i*n+i] = 1.;
+            x[i*n+i] = 1.;
+        }
+        // Interleaved upper triangular block: ignoring the one-way edge is unsound.
+        a[24] = 0.5;
+        x[24] = -0.5;
+        a[n+1] = -0.125;
+        x[n+1] = -8.;
+        // ||A^-1||_1 = 8 in column 1. The maximum error is in column 24,
+        // including two contributions from outside the block.
+        x[24] += 0.25;
+        x[2*n+24] = -0.25;
+        x[3*n+24] = 0.5;
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(review_inverse(&a, &x, n, 0.125, &mut review), Ok((true, 0.125)));
+        assert!(review.block_proof());
+        assert_eq!(review_inverse(&a, &x, n, 0.124, &mut AccuracyReview::automatic()), Ok((false, 0.125)));
+        x[2*n+24] = f64::INFINITY;
+        assert_eq!(review_inverse(&a, &x, n, 1., &mut AccuracyReview::automatic()), Err("non_finite"));
+        x[2*n+24] = 0.;
+        a[24*n+24] = 0.;
+        assert_eq!(review_inverse(&a, &x, n, 1., &mut AccuracyReview::automatic()), Err("singular"));
+    }
+
+    #[test]
+    fn inverse_blocks_match_dense_with_pivots_and_enforce_limits() {
+        let n = 32;
+        let mut a = vec![0.; n*n];
+        let mut x = a.clone();
+        for i in 0..n/2 {
+            let j = i+n/2;
+            a[i*n+j] = 3.;
+            a[j*n+i] = -2.;
+            a[j*n+j] = i as f64;
+            x[i*n+j] = -0.5;
+            x[j*n+i] = 1./3.;
+            x[i*n+i] = i as f64 / 6.;
+        }
+        let (rows, d) = inverse_rows(&a, n).unwrap();
+        let dense = compare(&rows, &d, &x, n, Q::zero());
+        assert_eq!(review_inverse(&a, &x, n, 0., &mut AccuracyReview::automatic()), dense);
+        assert_eq!(assess_inverse(&a, &x, n, 0.), Err("dimension_limit"));
+        assert_eq!(review_inverse(&[], &[], 129, 0., &mut AccuracyReview::automatic()), Err("dimension_limit"));
+        let mut big = vec![0.; 128*128];
+        for i in 0..128 { big[129*i] = 1.; }
+        big[0] = f64::from_bits(1);
+        assert_eq!(review_inverse(&big, &big, 128, 1., &mut AccuracyReview::automatic()), Err("work_budget"));
+    }
+
     #[test]
     fn exact_system_checks() {
         // Independent RHS, relative matrix 1-norm and exact equality at target.

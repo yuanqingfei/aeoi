@@ -40,6 +40,33 @@ pub mod dist;
 pub mod quasi;
 pub mod delaunay;
 
+// Connected components under simultaneous row/column permutation.
+// Even one nonzero in either direction joins the two indices.
+fn diagonal_blocks(a: &[f64], n: usize) -> Option<Vec<Vec<usize>>> {
+    let mut seen = vec![false; n];
+    let mut blocks = Vec::new();
+    for i in 0..n {
+        if seen[i] {
+            continue;
+        }
+        seen[i] = true;
+        let mut block = vec![i];
+        let mut next = 0;
+        while next < block.len() {
+            let row = block[next];
+            for j in 0..n {
+                if !seen[j] && (a[row * n + j] != 0. || a[j * n + row] != 0.) {
+                    seen[j] = true;
+                    block.push(j);
+                }
+            }
+            next += 1;
+        }
+        blocks.push(block);
+    }
+    (blocks.len() > 1).then_some(blocks)
+}
+
 /// One bounded escalation per assessment. The default keeps the original
 /// single-pass API available to callers with the smaller work budget.
 #[derive(Default)]

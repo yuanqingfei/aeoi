@@ -175,6 +175,9 @@ impl Operator for Inv {
             } else {
                 assessment("/X", target, review_inverse(&i.a, &x_all, n, target, &mut review), &review)
             };
+            if review.block_proof() {
+                assessment["recheck"]["certificate"] = json!("inverse_blocks");
+            }
             assessment["estimate_kind"] = json!("first_order");
             ctx.check()?;
             trust["error_estimate"]["accuracy_assessment"] = assessment;

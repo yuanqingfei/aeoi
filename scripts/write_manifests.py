@@ -869,7 +869,7 @@ minv=man("linalg.matrix.inv","Matrix inverse","Inverse of a real square matrix (
  SQ_ERR+["E.NUMERICAL.SINGULAR"]+TAIL_ERR,["W.NUMERICAL.ILL_CONDITIONED","W.PERFORMANCE.SPARSE_DENSIFIED"],
  sparse={"/A":{"policy":"densify","max_dense_elements":1000000}},ver=V422,backend=BACK_NUM("matrix::inv"))
 minv_in=ins("linalg.matrix.inv",{"A":M,"target_relative_error":{"type":"number","minimum":0,
- "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact verification through order 24, then residual bounds or budgeted exact review. An estimate alone cannot establish failure."},
+ "description":"Optional relative matrix 1-norm tolerance for X. Read trust.error_estimate.accuracy_assessment.verdict: satisfied, violated or inconclusive. Exact verification through order 24, then residual bounds or budgeted exact review including block inverses. An estimate alone cannot establish failure."},
  "refinement":{"enum":["auto","none"],"default":"auto","x-aeoi-provenance":"convention"}},["A"],
  {"x-aeoi-shape-constraints":["A: [n, n]，n ≥ 1"]},ver=V422)
 minv_out=outs("linalg.matrix.inv",{"X":dict(M,description="A⁻¹，[n, n]"),
@@ -3018,6 +3018,8 @@ for op,(m,i,o) in ALL_OPS.items():
     if op=="linalg.system.solve": m["version"]=_bump_minor_reset(m["version"])  # LS-10: opt-in exact fallback
     if op == "fit.poly.roots":
         m["version"]=_bump_minor_reset(m["version"])
+    if op == "linalg.matrix.inv":
+        m["version"]=_bump_minor_reset(m["version"])  # Exact block inverse certificates
     if op in ("fit.poly.roots", "linalg.decomp.eig"):
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]["description"] += (

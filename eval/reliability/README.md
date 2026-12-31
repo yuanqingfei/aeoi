@@ -1,5 +1,9 @@
 # 精度判断与模型采纳实验
 
+## P7.3 · 分块逆矩阵
+
+[报告与复现命令](../../reports/p7-inverse.md)。p7_inverse.py 使用 1d6c827 作为旧版，先测 7 题，再用 --full 复测 504 题。--stats 可直接从报告重算计时。全程离线。
+
 ## P7.1 和 P7.2 · 结构证明
 
 [回归和复现](../../reports/p7-structured.md)使用 p7_structured.py 对比 ec2237a 和当前二进制，先跑 63 题，再用 --full 跑完整 504 题。p7_structure_controls.py 另测置换块和三环根。均离线。回放下面原 P7 的模型答卷需使用原二进制。
