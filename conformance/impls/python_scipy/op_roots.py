@@ -15,7 +15,7 @@ import aeoi_kernels as K
 from aeoi_common import Fail
 
 OP_ID = "fit.poly.roots"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 METHOD_ID = "pyscipy:roots:balanced-companion-francis-qr+newton+inclusion"
 MAX_DEGREE = 500
 
@@ -160,6 +160,9 @@ class Roots(C.Operator):
     OP_ID = OP_ID
     VERSION = VERSION
     MANIFEST = _manifest()
+    # The shared schema also describes options this implementation does not have. Accepting
+    # them silently would break AC-1 / F-3, so they are not offered.
+    MANIFEST["input_schema"]["properties"].pop("target_relative_error")
 
     def prepare(self, args):
         a = C.read_array(args["p"], "/p", allowed=("f64", "i64"), max_elements=10 ** 6)

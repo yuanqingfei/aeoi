@@ -18,7 +18,7 @@ import aeoi_common as C
 from aeoi_common import Fail
 
 OP_ID = "linalg.system.solve"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 METHOD_ID = "pyscipy:linsolve:lu-pp+exactdot-refine.householder-qr"
 MAX_DIM = 2000
 MAX_RHS = 1000
@@ -228,6 +228,10 @@ class LinSolve(C.Operator):
     OP_ID = OP_ID
     VERSION = VERSION
     MANIFEST = _manifest()
+    # The shared schema also describes options this implementation does not have. Accepting
+    # them silently would break AC-1 / F-3, so they are not offered.
+    MANIFEST["input_schema"]["properties"].pop("target_relative_error")
+    MANIFEST["input_schema"]["properties"].pop("fallback")
 
     def prepare(self, args):
         A = C.read_array(args["A"], "/A", allowed=("f64", "i64"), max_elements=MAX_DIM * MAX_DIM)

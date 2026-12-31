@@ -13,7 +13,7 @@ import op_rank as RK
 from aeoi_common import Fail
 
 OP_ID = "linalg.system.lstsq"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 METHOD_ID = "pyscipy:lstsq:hestenes-jacobi-svd"
 MAX_DIM = 1000  # LM-1 (same as the profile; this impl's pinv currently uses 500)
 
@@ -92,6 +92,9 @@ class Lstsq(C.Operator):
     OP_ID = OP_ID
     VERSION = VERSION
     MANIFEST = _manifest()
+    # The shared schema also describes options this implementation does not have. Accepting
+    # them silently would break AC-1 / F-3, so they are not offered.
+    MANIFEST["input_schema"]["properties"].pop("target_relative_error")
 
     def prepare(self, args):
         # LM-1 uses the same shape rules as rank for A, but the dimension cap is 1000

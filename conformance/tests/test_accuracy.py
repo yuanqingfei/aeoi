@@ -93,6 +93,31 @@ class Accuracy(unittest.TestCase):
         self.assertLess(a2*b1,c0)
         self.assertIn("does not certify /stable",reply["content"][0]["text"])
 
+    def test_every_implementation_keeps_its_offer(self):
+        """AC-1: a tool that lists the target answers it. Any other tool rejects the field (F-3)."""
+        for cmd in ([ROOT/"rust/target/release/aeoi-mcp"],
+                    [sys.executable, ROOT/"conformance/impls/python_scipy/server.py"]):
+            def rpc(messages):
+                raw = subprocess.check_output(cmd,input=b"".join(json.dumps(m).encode()+b"\n" for m in messages),timeout=300)
+                return {r["id"]:r["result"] for r in map(json.loads,raw.splitlines())}
+            offers = {}
+            for t in rpc([dict(jsonrpc="2.0",id=0,method="tools/list",params={})])[0]["tools"]:
+                op = t["name"].replace("_",".",2)
+                if (ROOT/"examples"/op/"request.json").exists():
+                    offers[op] = (t["name"], "target_relative_error" in t["inputSchema"].get("properties",{}))
+            self.assertGreaterEqual(len(offers),30)
+            messages = [dict(jsonrpc="2.0",id=i,method="tools/call",params=dict(name=name,
+                             arguments=dict(read(ROOT/"examples"/op/"request.json"),target_relative_error=1e-3)))
+                        for i,(op,(name,_)) in enumerate(offers.items())]
+            replies = rpc(messages)
+            for i,(op,(_,offered)) in enumerate(offers.items()):
+                env = replies[i]["structuredContent"]
+                with self.subTest(impl=str(cmd[-1]),op=op):
+                    if offered:
+                        check(messages[i]["params"]["arguments"],env,fields[op])
+                    else:
+                        self.assertEqual(env["error"]["code"],"E.VALIDATION.SCHEMA")
+
     def test_scope(self):
         for op,field in fields.items():
             d = ROOT/"examples"/op
