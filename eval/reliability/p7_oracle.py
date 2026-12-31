@@ -63,7 +63,7 @@ def reference(row, obj):
     return h.match(got,ref,t)
 
 
-def evaluate(pair):
+def evaluate(pair, oracle=reference):
     row, raw = pair
     env = raw.pop("env")
     raw.pop("summary")
@@ -87,7 +87,7 @@ def evaluate(pair):
     for dps in (120,200):
         try:
             with mp.workdps(dps):
-                met = bool(reference(row,obj))
+                met = bool(oracle(row,obj))
         except Exception as exc:
             if dps == 200:
                 raw["unknown"] = type(exc).__name__ + " " + str(exc)[:100]

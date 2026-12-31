@@ -1,5 +1,9 @@
 # 精度判断与模型采纳实验
 
+## P8 · 1,008 道盲测
+
+[冻结方案](p8-protocol.md)与[结果和复现](../../reports/p8-1008.md)。p8_measure.py 计时，p8_oracle.py 独立核验，p8_stats.py 汇总，p8_model.py --replay 重建请求。只用 --live 才会计费。模型日志包含支付错误及未发送记录，不能视作 4032 份答卷。
+
 ## P7.4 · 截断与原问题
 
 [报告与复现](../../reports/p7-lstsq.md)。p7_lstsq.py 用 c38c472 作为旧版，默认先测 12 题，--full 跑全部 504 题。独立比较原始参考与截断参考，cutoff_met 仅为离线核验结果。

@@ -15,9 +15,9 @@ HASH = "abf076be7bd0915d418b76eb93041509b04a763ccfc6643bc18d3e4c039824af"
 ROOT = Path("reports/p7-local.jsonl")
 
 
-def frozen():
-    raw = DEST.read_bytes().replace(b"\r\n", b"\n")
-    if hashlib.sha256(raw).hexdigest() != HASH:
+def frozen(path=DEST, digest=HASH):
+    raw = path.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Panel changed")
     return {r["id"]: r for r in map(json.loads, raw.splitlines())}
 
@@ -40,9 +40,9 @@ def code(env):
     return (env.get("error") or {}).get("code")
 
 
-def measure(out):
-    rows = list(frozen().values())
-    random.Random(70504).shuffle(rows)
+def measure(out, panel=None, seed=70504):
+    rows = list((frozen() if panel is None else panel).values())
+    random.Random(seed).shuffle(rows)
     with out.open("x") as f, subprocess.Popen([SERVER], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
         for row in rows[:10]:
             call(proc, message(row))
