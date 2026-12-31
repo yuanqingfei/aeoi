@@ -76,6 +76,7 @@ pub struct AccuracyReview {
     trigger: Option<&'static str>,
     pub(super) system_rank: Option<usize>,
     block_proof: bool,
+    sturm_proof: bool,
     root_proof: Option<&'static str>,
 }
 
@@ -91,6 +92,11 @@ impl AccuracyReview {
 
     pub fn block_proof(&self) -> bool {
         self.block_proof
+    }
+
+    /// Exact tridiagonal Sturm counts certified the eigenvalue comparison.
+    pub fn sturm_proof(&self) -> bool {
+        self.sturm_proof
     }
 
     /// Additional certificate for polynomial roots.

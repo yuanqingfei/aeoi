@@ -4,7 +4,7 @@
   "dry_run": false,
   "operator": {
     "id": "linalg.decomp.eig",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
@@ -120,7 +120,7 @@
     "method": {
       "id": "aeoi:eig:symmetric-jacobi-or-schur-backsubstitution",
       "routine": "eig::eig",
-      "provenance": "aeoi://operators/linalg.decomp.eig/0.9.0/manifest#/provenance"
+      "provenance": "aeoi://operators/linalg.decomp.eig/0.10.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -179,11 +179,11 @@
       }
     },
     "fingerprint": {
-      "request": "sha256:03639c3a9a8f9752e4f1e26b802e037e156cfa34a760b50ddbffa0509867c23f",
-      "result": "sha256:7a83011aae99b08ac4e6bcdd20665636f3f6e420940bc801c31d86a30db0389d",
+      "request": "sha256:be32d11b9f8c5c6ee20cc83eed2fe0e6739d7bd4e0af580529a99e65d86de331",
+      "result": "sha256:bf020eef05ca11580227e72f518f602436b5e9dba43023b8a9d1eeae4e34c529",
       "output_hash": "sha256:2071dc1c66f539d4f0240027233a910da07f5068fb5bd5b95e389b109096d4f2",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of linalg.decomp.eig@0.9.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of linalg.decomp.eig@0.10.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
       "build": "aeoi-numeric 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",

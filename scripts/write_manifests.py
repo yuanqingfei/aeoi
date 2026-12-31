@@ -3030,6 +3030,10 @@ for op,(m,i,o) in ALL_OPS.items():
         i["properties"]["target_relative_error"]["description"] += (
             " Sparse polynomials may use disjoint relative disks." if op=="fit.poly.roots"
             else " Symmetric blocks may use global root counts.")
+    if op == "linalg.decomp.eig":
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]["description"] += (
+            " Real symmetric tridiagonal inputs may use exact Sturm counts.")
     # v0.5.7: E-12 evidence scope is visible on the wire.
     if op in (BV, PDE, "control.lti.lsim", "control.design.pidtune", "optim.scalar.fminbnd", "optim.local.fminsearch"):
         m["version"]=_bump_minor_reset(m["version"])

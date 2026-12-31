@@ -86,6 +86,15 @@ fn real_spectrum(factors: &[Vec<Z>], values: &[Q], t: &Q, squared: bool) -> Chec
             .map(|p| counts(p, at))
             .fold((0, 0), |(a, b), (c, d)| (a + c, b + d))
     };
+    ordered_spectrum(values, t, squared, count)
+}
+
+fn ordered_spectrum(
+    values: &[Q],
+    t: &Q,
+    squared: bool,
+    count: impl Fn(&Q) -> (usize, usize),
+) -> Check {
     // For t<1, admissible intervals have ordered endpoints. A feasible
     // bijection exists iff the sorted pairing works.
     for (i, v) in values.iter().enumerate() {
@@ -516,6 +525,8 @@ pub fn review_spectrum(
     review: &mut AccuracyReview,
 ) -> Check {
     review.block_proof = false;
+    review.sturm_proof = false;
+    let mut sturm = false;
     let d = m.min(n);
     let inputs = || {
         a.iter()
@@ -529,24 +540,30 @@ pub fn review_spectrum(
         inputs(),
     ) {
         Err("work_budget") if !svd && m == n && a.len() == n * n => {
-            let blocks = structured::components(a, n).ok_or("work_budget")?;
-            // Build each factor once and count at two endpoints per value.
-            review.admit(
-                n,
-                "dimension_limit",
-                || {
-                    n * n
-                        + blocks
-                            .iter()
-                            .map(|block| {
-                                let b = block.len();
-                                b.pow(4) + 2 * n * (b + 1).pow(2)
-                            })
-                            .sum::<usize>()
-                },
-                inputs(),
-            )?;
-            Some(blocks)
+            let blocks = structured::components(a, n);
+            let block_work = blocks.as_ref().map(|parts| {
+                n * n
+                    + parts
+                        .iter()
+                        .map(|block| {
+                            let b = block.len();
+                            b.pow(4) + 2 * n * (b + 1).pow(2)
+                        })
+                        .sum::<usize>()
+            });
+            // At most 2n rational endpoints with at most n steps each.
+            let sturm_work = 16 * n * n;
+            if block_work.map_or(true, |cost| sturm_work < cost)
+                && structured::symmetric_tridiagonal(a, n)
+            {
+                review.admit(n, "dimension_limit", || sturm_work, inputs())?;
+                sturm = true;
+                None
+            } else {
+                let cost = block_work.ok_or("work_budget")?;
+                review.admit(n, "dimension_limit", || cost, inputs())?;
+                blocks
+            }
         }
         result => {
             result?;
@@ -584,7 +601,13 @@ pub fn review_spectrum(
         }
         let mut real: Vec<_> = vals.into_iter().map(|v| v.0).collect();
         real.sort();
-        if let Some(blocks) = blocks {
+        if sturm {
+            let result = ordered_spectrum(&real, &t, false, |at| {
+                structured::sturm_counts(&matrix, d, at)
+            });
+            review.sturm_proof = result.is_ok();
+            result
+        } else if let Some(blocks) = blocks {
             let factors = structured::factors(&matrix, d, &blocks);
             let result = real_spectrum(&factors, &real, &t, false);
             if result.is_ok() {
@@ -716,6 +739,108 @@ mod tests {
         );
         assert_eq!(review.trigger(), Some("unresolved_disks"));
         assert_eq!(review.root_proof(), Some("cluster_count"));
+    }
+
+    #[test]
+    fn sturm_counts_match_characteristic_polynomial() {
+        // Include internal zero minors, signed couplings, repeated roots
+        // across independent chains, and rational endpoints of either sign.
+        for n in 1..=8 {
+            for seed in 0..16 {
+                let mut a = vec![Z::zero(); n * n];
+                for i in 0..n {
+                    a[i * n + i] = Z::from(((seed + i * i) % 5) as i32 - 2);
+                    if i > 0 {
+                        let b = Z::from(((seed * i + i + 2) % 7) as i32 - 3);
+                        a[i * n + i - 1] = b.clone();
+                        a[(i - 1) * n + i] = b;
+                    }
+                }
+                let p = polynomial(&a, n);
+                for num in -9..=9 {
+                    let at = Q::new(Z::from(num), Z::from(3));
+                    assert_eq!(structured::sturm_counts(&a, n, &at), counts(&p, &at));
+                }
+            }
+        }
+        // Two singletons and a 3-node path share the zero eigenvalue.
+        let mut a = vec![Z::zero(); 25];
+        for i in [1, 5, 7, 11] {
+            a[i] = Z::one();
+        }
+        assert_eq!(structured::sturm_counts(&a, 5, &Q::zero()), (1, 3));
+    }
+
+    #[test]
+    fn sturm_rejects_tiny_fill_and_preserves_limits() {
+        let n = 40;
+        let mut a = vec![0.; n * n];
+        for i in 1..n {
+            a[i * n + i - 1] = -0.5;
+            a[(i - 1) * n + i] = -0.5;
+        }
+        let values = real(&[0.; 40]);
+        let test = |a: &[f64], review: &mut AccuracyReview| {
+            review_spectrum(a, n, n, &values, false, 0., review)
+        };
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(test(&a, &mut review), Ok(false));
+        assert!(review.sturm_proof());
+        assert_eq!(review.budget(), Some((25600, 2)));
+        assert_eq!(
+            test(&a, &mut AccuracyReview::default()),
+            Err("dimension_limit")
+        );
+        a[2] = 1e-30;
+        a[2 * n] = a[2];
+        assert_eq!(
+            test(&a, &mut AccuracyReview::automatic()),
+            Err("work_budget")
+        );
+        a[2] = 0.;
+        a[2 * n] = 0.;
+        a[1] = 0.5;
+        assert_eq!(
+            test(&a, &mut AccuracyReview::automatic()),
+            Err("work_budget")
+        );
+        a[1] = -0.5;
+        a[0] = f64::from_bits(1);
+        assert_eq!(
+            test(&a, &mut AccuracyReview::automatic()),
+            Err("work_budget")
+        );
+        assert_eq!(
+            review_spectrum(
+                &[],
+                129,
+                129,
+                &[],
+                false,
+                0.,
+                &mut AccuracyReview::automatic()
+            ),
+            Err("dimension_limit")
+        );
+    }
+
+    #[test]
+    fn sturm_includes_both_closed_endpoints() {
+        let z = Z::zero();
+        let a = vec![z.clone(), Z::from(-2), Z::from(-2), z];
+        for (lo, hi) in [(-5, 3), (-3, 5)] {
+            let values = [
+                Q::new(Z::from(lo), Z::from(2)),
+                Q::new(Z::from(hi), Z::from(2)),
+            ];
+            let test = |den| {
+                ordered_spectrum(&values, &Q::new(Z::one(), Z::from(den)), false, |at| {
+                    structured::sturm_counts(&a, 2, at)
+                })
+            };
+            assert_eq!(test(4), Ok(true));
+            assert_eq!(test(5), Ok(false));
+        }
     }
 
     #[test]

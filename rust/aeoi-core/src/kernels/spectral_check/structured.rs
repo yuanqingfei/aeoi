@@ -25,6 +25,51 @@ pub(super) fn factors(a: &[Z], n: usize, blocks: &[Vec<usize>]) -> Vec<Vec<Z>> {
         .collect()
 }
 
+// Exact stored entries only. No thresholding or floating-point reduction.
+pub(super) fn symmetric_tridiagonal(a: &[f64], n: usize) -> bool {
+    a.iter().enumerate().all(|(ij, &x)| {
+        let (i, j) = (ij / n, ij % n);
+        if i.abs_diff(j) > 1 {
+            x == 0.
+        } else {
+            x == a[j * n + i]
+        }
+    })
+}
+
+// Return (# eigenvalues strictly below u/q, # equal). For each unreduced
+// chain use leading determinants of q*A-u*I, q>0. An internal zero has
+// neighbours of opposite signs, so omitting it preserves the variation.
+// A terminal zero is a simple eigenvalue of this chain. Restart at every
+// zero coupling so repeated eigenvalues in different chains add up.
+pub(super) fn sturm_counts(a: &[Z], n: usize, at: &Q) -> (usize, usize) {
+    let (u, q) = (at.numer(), at.denom());
+    let (mut below, mut equal) = (0, 0);
+    let (mut prev, mut det) = (Z::zero(), Z::one());
+    let mut negative = false;
+    for i in 0..n {
+        let mut next = (&a[i * n + i] * q - u) * &det;
+        if i > 0 {
+            let off = &a[i * n + i - 1] * q;
+            next -= &off * &off * &prev;
+        }
+        if !next.is_zero() {
+            below += usize::from(negative != next.is_negative());
+            negative = next.is_negative();
+        }
+        if i + 1 == n || a[i * n + i + 1].is_zero() {
+            equal += usize::from(next.is_zero());
+            prev = Z::zero();
+            det = Z::one();
+            negative = false;
+        } else {
+            prev = det;
+            det = next;
+        }
+    }
+    (below, equal)
+}
+
 fn mul((a, b): &(Z, Z), (c, d): &(Z, Z)) -> (Z, Z) {
     (a * c - b * d, a * d + b * c)
 }

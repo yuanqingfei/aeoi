@@ -1,5 +1,7 @@
 # 精度判断与模型采纳实验
 
+P8.2 用 `python3 eval/reliability/p82_sturm.py --base /path/to/e974b74/aeoi-mcp` 先比较 16 道三对角题，再加 `--full` 回归 1,008 题。只启动本地 MCP，见[报告](../../reports/p82-sturm.md)。
+
 ## P8.1 · 缺失证据
 
 [离线报告与复现](../../reports/p81-evidence.md)。p81_evidence.py 仅用标准库读取历史答卷，--baseline 可对比本地两个 MCP 版本。P8 旧摘要哈希须配合 --replay-server 指向原版。付费前遵循 [AGENTS.md](../../AGENTS.md) 的授权和预算规则。

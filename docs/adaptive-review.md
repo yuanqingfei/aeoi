@@ -60,6 +60,10 @@ Reuse fraction-free elimination to obtain B/d per block. For each column, divide
 
 These alternative estimates apply only when the ordinary eig or roots estimate exceeds the work limit. The same size cap, bit multiplier and work ceiling apply. Discover structure from the actual input and abstain if the proof fails.
 
+**eig · tridiagonal_sturm** 输入必须逐项对称且三条对角线以外全零。基础估算为 16n²（至多 2n 个端点，每个至多 n 步），与分块估算取较小者。对统一放大的整数矩阵及同尺度端点 u/q（q > 0），按零耦合分链，各链从 D₋₁ = 0、D₀ = 1 开始，令 Dₖ = (qaₖₖ − u)Dₖ₋₁ − (qaₖ,ₖ₋₁)²Dₖ₋₂，首步省略第二项。去掉零项后的变号数为严格小于端点的个数。链内零项的两邻项异号，末项为零则该链恰有一个特征值等于端点。各链求和，按下述全局序位检验。
+
+For exactly symmetric tridiagonal inputs, compare the base estimate 16n² (up to 2n endpoints and n steps each) with the block estimate and use the cheaper path. For the scaled integer matrix A and correspondingly scaled endpoint u/q with positive q, split at zero couplings. Compute the leading determinants of qA − uI by the recurrence above, starting at 1. Ignoring zeros, sign changes count strictly smaller eigenvalues. Internal zeros have opposite-sign neighbours. Each chain ending in zero contributes one equality. Sum across chains before testing global ranks.
+
 **eig** 对精确对称的 n 阶矩阵，以非零元素连接行列下标，求无向连通分量。至少两块时，基础工作量为 n² + Σ[b⁴ + 2n(b+1)²]，b 为各块大小。同步置换不改变特征值。分块特征多项式的实根按重数并集即全谱。对每个排序候选值允许区间的两端点，分别将各块严格小于、等于该点的根数相加，用全局序位检验。不得按返回次序将候选值分给块。
 
 For an exactly symmetric matrix, form connected components of the nonzero graph. For two or more blocks of orders b charge n² + Σ[b⁴ + 2n(b+1)²]. Simultaneous permutation preserves the spectrum. Add strict and equality counts over the real-rooted factors at each interval endpoint before testing global order statistics, including repeated and interleaved eigenvalues.
