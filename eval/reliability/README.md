@@ -1,5 +1,7 @@
 # 精度判断与模型采纳实验
 
+P8.3 用 `python3 eval/reliability/p83_rings.py --base /path/to/82307c0/aeoi-mcp` 先比较 7 道四环 roots 题，再加 `--full` 回归 1,008 题。`--probe 600` 只用当前版本核验新构造的多项式并校准工作量。只启动本地 MCP，见[报告](../../reports/p83-rings.md)。
+
 P8.2 用 `python3 eval/reliability/p82_sturm.py --base /path/to/e974b74/aeoi-mcp` 先比较 16 道三对角题，再加 `--full` 回归 1,008 题。只启动本地 MCP，见[报告](../../reports/p82-sturm.md)。
 
 ## P8.1 · 缺失证据

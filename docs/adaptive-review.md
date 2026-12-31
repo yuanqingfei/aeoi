@@ -76,6 +76,12 @@ For degree n with s ≤ 4 nonzero coefficients charge 24n²s. After checking and
 
 Every possible match lies within relative radius t/(1−t). When eligible, strict constant dominance there disproves matching. At radius min(t/(1+t),1/(2n)), strict linear dominance gives one root by Rouché. Require all inner disks to be disjoint in the original coordinates. At zero tolerance require distinct exact simple roots for this acceptance path.
 
+**roots · quartic_power_disks** 仅当 s = 5 且指数恰为 0、k、2k、3k、4k 时，P(z) = Q(zᵏ)，Q 为四次式。基础工作量为 48n²。先用二进制幂求 zᵏ，再由它组合四个非常数项。C、D 和 B 仍用原指数 k、2k、3k、4k 计算，因此上述判据、半径限制和分离要求都不变，也不假定 Q 的四个根互异或模长不同。每个返回根用自身坐标的公分母求值，两边同乘 2 的幂不影响严格不等式；比较圆盘间距时还原到全体根的公共尺度。只要多出一个非零系数或间距不等，就不走此路径。
+
+48 是工作量估值，不是运算次数的推导。依据是共享 zᵏ 后每根只需约 2log₂k + 5 次复数大整数乘法，少于按 s = 5 逐项求幂。[实测](../reports/p83-rings.md)中每单位耗时低于 24n²s 路径，但它仍不预测毫秒数。
+
+Only when s = 5 with exponents exactly 0, k, 2k, 3k and 4k, P(z) = Q(zᵏ) for a quartic Q. Charge 48n². Compute zᵏ once by binary powering and combine it for the four nonconstant terms. C, D and B keep the original exponents, so the criteria, radius cap and separation test above are unchanged, and nothing is assumed about the roots of Q being distinct. Evaluate each candidate on its own dyadic denominator, which scales both sides of every strict inequality by the same power of two. Restore the common scale before comparing disks. Any extra nonzero coefficient or unequal spacing disables this path. The factor 48 is an estimate supported by measurement, not a derived operation count or a time guarantee.
+
 ## 根簇细化 / Cluster refinement
 
 对 [RT-9](../profiles/10.34-roots.md) 原有检查后仍未决的请求，另以 64p³ 为基础工作量，按上文位宽因子和同一上限决定是否允许追加证明。该检查也用于 24 次以内，超出预算时保留原有未决结论。已扩展次数的请求可先做紧模长界检查。根簇证明在每个不同的非零返回值以及满足 |Im z| ≤ t|Re z| 的共轭对中点尝试至多 5 个外盘和 9 个内盘。外盘从 t|c|/(1−t) 的向上界开始倍增，内盘从 t|c|/(1+t) 的向下界开始减半。无递归或无限重试。

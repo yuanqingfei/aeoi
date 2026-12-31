@@ -34,6 +34,10 @@ def run(args):
              and r["assessment"].get("reason")=="work_budget" and inputs[k]["reference"].get("chain")}
     if refs.keys()!=inputs.keys() or len(focus)!=16:
         raise ValueError("Unexpected P8 baseline")
+    paired(args,inputs,refs,focus,verify,"tridiagonal_sturm","values")
+
+
+def paired(args,inputs,refs,focus,verify,certificate,field):
     validator = Draft202012Validator(json.loads(Path("schemas/envelope.schema.json").read_bytes())
                                      ["$defs"]["AccuracyAssessment"])
     data = []
@@ -65,11 +69,11 @@ def run(args):
                 raise ValueError(("Baseline mismatch",case))
             if case in focus:
                 budget = a["review_budget"]
-                if (a["recheck"]["certificate"]!="tridiagonal_sturm"
+                if (a["recheck"]["certificate"]!=certificate
                         or budget["estimated_work"]>1_500_000
                         or a["verdict"] not in ("satisfied","violated")
-                        or not text.startswith("Accuracy of /values: "+a["verdict"])):
-                    raise ValueError(("Missing Sturm certificate",case))
+                        or not text.startswith("Accuracy of /"+field+": "+a["verdict"])):
+                    raise ValueError(("Missing "+certificate,case))
             elif a!=check(base):
                 raise ValueError(("Outside focus",case))
             data.append((row,dict(case=case,env=new,summary=text,ns=times,focus=case in focus)))
@@ -87,7 +91,7 @@ def run(args):
             raise ValueError(("Oracle disagreement",r["case"]))
     print(len(results),Counter(r["verdict"] for r in results))
     part = [r for r in results if r["focus"]]
-    print("Sturm",Counter(r["verdict"] for r in part))
+    print(certificate,Counter(r["verdict"] for r in part))
     old,new = [[median(r["ns"][i])/1e6 for r in part] for i in range(2)]
     for t in (old,new,[b-a for a,b in zip(old,new)]):
         print("ms sum, median, max",sum(t),median(t),max(t))

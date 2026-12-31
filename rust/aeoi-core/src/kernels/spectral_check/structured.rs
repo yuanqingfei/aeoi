@@ -77,9 +77,24 @@ fn mul((a, b): &(Z, Z), (c, d): &(Z, Z)) -> (Z, Z) {
 // Expand P(z(1+w)), retaining only the constant and linear coefficients.
 // For n*r <= 1/2, sum_{j>=2} binom(k,j) r^j <= k(k-1) r^2
 // by a geometric majorant. Clear the common dyadic denominator q^n.
-fn terms(nonzero: &[(usize, &Z)], z: &(Z, Z), q: &Z, n: usize) -> ((Z, Z), (Z, Z), Z) {
-    let mut powers = vec![z.clone()];
-    while 1usize << powers.len() <= n {
+fn terms(
+    nonzero: &[(usize, &Z)],
+    z: &(Z, Z),
+    q: &Z,
+    n: usize,
+    stride: usize,
+) -> ((Z, Z), (Z, Z), Z) {
+    // Left-to-right binary powering. Only the evaluation uses the
+    // compressed variable. Derivative and tail use the ORIGINAL degree.
+    let mut base = z.clone();
+    for i in (0..stride.ilog2()).rev() {
+        base = mul(&base, &base);
+        if (stride >> i) & 1 != 0 {
+            base = mul(&base, z);
+        }
+    }
+    let mut powers = vec![base];
+    while 1usize << powers.len() <= n / stride {
         let last = powers.last().unwrap();
         powers.push(mul(last, last));
     }
@@ -87,9 +102,12 @@ fn terms(nonzero: &[(usize, &Z)], z: &(Z, Z), q: &Z, n: usize) -> ((Z, Z), (Z, Z
     let mut d = c.clone();
     let mut tail = Z::zero();
     for &(k, coeff) in nonzero {
-        let mut term = (coeff * q.pow((n - k) as u32), Z::zero());
+        debug_assert_eq!(k % stride, 0);
+        // q is a power of two because every coordinate is binary64.
+        let shift = (q.bits() as usize - 1) * (n - k);
+        let mut term = (coeff << shift, Z::zero());
         for (i, power) in powers.iter().enumerate() {
-            if (k >> i) & 1 != 0 {
+            if ((k / stride) >> i) & 1 != 0 {
                 term = mul(&term, power);
             }
         }
@@ -102,9 +120,25 @@ fn terms(nonzero: &[(usize, &Z)], z: &(Z, Z), q: &Z, n: usize) -> ((Z, Z), (Z, Z
     (c, d, tail)
 }
 
+#[test]
+fn compressed_terms_preserve_original_degree_bounds() {
+    let q = Z::from(16);
+    for k in 7..=32 {
+        let coeffs = [3, -5, 2, 17, -9].map(Z::from);
+        let support: Vec<_> = coeffs.iter().enumerate().map(|(i, c)| (i * k, c)).collect();
+        for re in -8..=8 {
+            let z = (Z::from(re), Z::from(11 - re));
+            assert_eq!(
+                terms(&support, &z, &q, 4 * k, k),
+                terms(&support, &z, &q, 4 * k, 1)
+            );
+        }
+    }
+}
+
 // One strict constant dominance on an outer disk rules out any match.
 // To accept, all inner disks must contain one root and be disjoint.
-pub(super) fn sparse(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
+pub(super) fn sparse(p: &[Z], values: &[(Q, Q)], t: &Q, stride: usize) -> Check {
     let n = values.len();
     let nonzero: Vec<_> = p
         .iter()
@@ -123,8 +157,18 @@ pub(super) fn sparse(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
     let mut disks: Vec<((Z, Z), Z)> = Vec::new();
     let mut unresolved = false;
     for (x, y) in values {
-        let z = (x.numer() * (q / x.denom()), y.numer() * (q / y.denom()));
-        let (c, d, tail) = terms(&nonzero, &z, q, n);
+        // A tiny coordinate on one branch need not inflate all powers.
+        // Restore the common scale only for pairwise disk separation.
+        let local = if stride > 1 {
+            x.denom().max(y.denom())
+        } else {
+            q
+        };
+        let z = (
+            x.numer() * (local / x.denom()),
+            y.numer() * (local / y.denom()),
+        );
+        let (c, d, tail) = terms(&nonzero, &z, local, n, stride);
         let (cl, ch) = modulus(&c.0, &c.1, true);
         let (dl, dh) = modulus(&d.0, &d.1, true);
         let tail = tail << 128usize;
@@ -142,6 +186,8 @@ pub(super) fn sparse(p: &[Z], values: &[(Q, Q)], t: &Q) -> Check {
             unresolved = true;
         }
         // The L1 radius upper bound is used for separation only.
+        let shift = (q.bits() - local.bits()) as usize;
+        let z = (z.0 << shift, z.1 << shift);
         let r = (z.0.abs() + z.1.abs()) * inner.numer();
         if !unresolved
             && disks

@@ -3030,6 +3030,10 @@ for op,(m,i,o) in ALL_OPS.items():
         i["properties"]["target_relative_error"]["description"] += (
             " Sparse polynomials may use disjoint relative disks." if op=="fit.poly.roots"
             else " Symmetric blocks may use global root counts.")
+    if op == "fit.poly.roots":
+        m["version"]=_bump_minor_reset(m["version"])
+        i["properties"]["target_relative_error"]["description"] += (
+            " Five equally spaced terms may share powers for relative disk proofs.")
     if op == "linalg.decomp.eig":
         m["version"]=_bump_minor_reset(m["version"])
         i["properties"]["target_relative_error"]["description"] += (

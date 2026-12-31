@@ -11,36 +11,15 @@
 
 ## 接手入口
 
-### P8.3 交接中 · 2026-12-30
+### 下一步 · 待作者决定
 
-作者要求先做 7 道 roots 预算未决，再跑 1,008 题，**暂时禁止调用 DeepSeek**。作者随后要求交接。已完成两轮专项，**全量尚未运行**，没有后台任务。最后完成的代码里程碑为 P8.2 `82307c0`。本次仅提交交接说明，P8.3 仍在本机工作区。
+P8.3 已完成，没有未提交草稿，也没有后台任务。**仍禁止调用 DeepSeek 或其他付费模型**，除非作者另行授权。
 
-**先确认工作区**。在 `C:\D\projects\aeoi` 查看 `git status --short`。若已有 `eval/reliability/p83_rings.py` 和下述改动，直接继续，不要重复应用补丁。异机只拉 main 不含草稿，需一并取得本地 `p83-handoff-82307c0.patch`。在代码与 82307c0 一致的干净工作区先 `git apply --check p83-handoff-82307c0.patch`，通过后再 `git apply p83-handoff-82307c0.patch`。补丁含以下 10 个文件，勿把补丁本身或其他未跟踪文件一起提交。
-
-- `rust/aeoi-core/src/kernels/spectral_check.rs` 和同目录的 `spectral_check/structured.rs`。常规超预算且仅有五个非零项，指数为 0、k、2k、3k、4k 时复用 zᵏ。沿用 Rouché 相对盘，导数和余项用原指数。按单根清分母，比较盘间距时还原公共尺度。严格证明才能给出 `quartic_power_disks`，不假定四个半径互异。估算 48n² 乘已有位宽因子，维持 128 次和 150 万上限。48 是工作量估值，需在报告说明依据及局限。
-- `scripts/write_manifests.py`、`conformance/reference_versions.json`、`examples/fit.poly.roots/{manifest,input.schema}.json`。草稿版本 0.11.0，已由生成器更新，**响应示例和契约仍是 0.10.0**，提交前必须同步。
-- `eval/reliability/p82_sturm.py` 抽出共用 paired，`eval/reliability/p83_rings.py` 对照 `reports/p82-sturm.jsonl`。沿用冻结题库哈希、120 位解析因子核验，专项再由 200 位 mpmath 独立从系数求四次方程、展开全部分支、检查残差和按重数匹配。
-- `reports/p83-focus.jsonl` 为初版，`reports/p83-local.jsonl` 为优化版。各轮每版每题交替测 5 次，先算每题中位数，再算配对增量。两轮均 4 达标（100、128、136、144）、3 超标（124、132、140），冲突 0/7。增量中位数 3.46 → 1.75 ms，最大 48.96 → 15.00 ms。优化轮 7 题耗时中位数合计，旧版 20.21 ms，新版 47.88 ms。旧版直接未决。release 构建通过，aeoi-core 130、aeoi-numeric 128 项库测试通过。
-
-**下一步先跑全量**。以下命令在仓库根目录 WSL bash 运行。本机临时环境和旧版二进制可能随重启消失。若缺失，重建 P8 Python 环境，用独立目录从 82307c0 构建 release aeoi-mcp 作为 BASE，切勿用当前新版冒充基线。
-
-```bash
-set -e
-source /tmp/aeoi-testing/bin/activate
-BASE=/tmp/aeoi-four.nB0Alp/base
-test -x "$BASE"
-(cd rust && cargo build --offline --release -p aeoi-mcp -p aeoi-ops)
-out=$(mktemp -d)
-python3 eval/reliability/p83_rings.py --base "$BASE" --out "$out/focus.jsonl"
-python3 eval/reliability/p83_rings.py --base "$BASE" --full --out "$out/full.jsonl"
-echo "$out"
-```
-
-1. 核对 1,001 道非专项精度记录不变，全部结果、状态、警告和精度以外的 trust 不变，逐题与独立参考比对。若通过，预计 474 达标、520 超标、14 未决（994/1,008）。**这是推算，未实测**。保存全量 JSONL 和报告，区分回归与全新盲测。
-2. 更新 `profiles/10.34-roots.md`、`docs/adaptive-review.md` 双语说明。用 release aeoi-call 对 5 个 roots 请求重新生成响应，核对 status 和 result 不变，保留原 timing。运行生成器、示例校验、精度协议测试和六算子一致性套件，参照 AGENTS.md。补 CHANGELOG、实验 README 及本节，按文件提交、推送并检查 CI。
-3. 作者关心适用范围。105 个算子输入 schema 中只有 solve、lstsq、inv、eig、svd、roots 六个声明 `target_relative_error`。P8 覆盖率只针对这六个的样本。§4.6 的三态、证据和预算机制可复用，每个接入算子还需指定字段、度量、参考与零值规则并验证。共享求根内核的 `control.lti.poles_zeros` 尚未接入该证明。建议下一步先梳理同类算子的复用范围，避免逐个照搬或宣称全库覆盖。
+[精度目标的适用范围](roadmap/accuracy-scope.md)把 105 个算子归为已接入、可直接复用、需先定义参考、只需有理运算和不适合五类。建议下一项只做 `control.lti.poles_zeros` 的 `poles`（SISO tf 与 ss），先冻结新题再测。这会扩大规范的适用范围，动手前需作者同意。
 
 ### 已完成的里程碑
+
+P8.3 已完成[四环多项式的共享幂证明](reports/p83-rings.md)。`roots` 升到 0.11.0，证明名 `quartic_power_disks`，只在常规估算超预算且恰有五个等间距非零系数时启用，128 次与 150 万上限不变。基线 82307c0。7 道专项题 4 达标、3 超标；1,008 题 474 达标、520 超标、14 未决，冲突 0/994，其余 1,001 题不变。另用 600 个新构造多项式核验，568 个明确判断冲突 0。剩余未决：12 道超尺寸或次数、稠密 `p8-eig-106`、根盘未分离的 `p8-roots-098`。全程离线。作者本机的 `p83-handoff-82307c0.patch` 内容已全部并入，可以删除。
 
 P8.2 已完成[三对角精确 Sturm 复核](reports/p82-sturm.md)。先测 16 题，后回归 1,008 题，470 达标、517 超标、21 未决，明确判断冲突 0/987。eig 剩余两道超尺寸及稠密 p8-eig-106。维持 128 阶和 150 万工作量上限。全程离线，未调用模型。下一步建议 P8.3 先验证 7 道四环 roots 预算未决，再做全套本地回归。
 
@@ -68,7 +47,7 @@ P7 回归余 6 道 129 阶边界及 2 道根盘未决。旧实验重放请使用
 
 ### 当前可验证的状态
 
-- 线协议为 `aeoi/0.4`，核心精度判断见 [§4.6](spec-src.md)。本轮尚未正式发布。`solve`、`roots`、`lstsq`、`eig` 算子版本为 0.10.0，`inv` 为 0.9.0，`svd` 为 0.8.0。算子、规范草案、线协议分别版本化。
+- 线协议为 `aeoi/0.4`，核心精度判断见 [§4.6](spec-src.md)。本轮尚未正式发布。`roots` 算子版本为 0.11.0，`solve`、`lstsq`、`eig` 为 0.10.0，`inv` 为 0.9.0，`svd` 为 0.8.0。算子、规范草案、线协议分别版本化。
 - P4 之前的 [300 题回归](reports/extended-60.md)中 151 道达标、143 道超标、4 道未决、2 道保护性停止。294 个明确判断均与 120 位独立参考一致。**98% 是已知题的覆盖率**。这套题已用于开发，不再作为新盲测。上轮本地通过 284 项 Rust 测试、309 项六算子一致性检查和 2704 个 golden 请求校验。基线 [check](https://github.com/yuanqingfei/aeoi/actions/runs/52772364442) 和 [pages](https://github.com/yuanqingfei/aeoi/actions/runs/52772364501) 均通过。
 - [P0/P1 精确秩](reports/rank-14.md)区分数学秩和数值秩。[P3/P2 预算](docs/adaptive-review.md)先尝试低成本证明，再按形状、运算量与位宽决定是否精算。普通扩展上限 128，预算 1,500,000 单位，不保证毫秒时限。
 - P6 后旧 300 题只剩 `blind-lstsq-20/39/40` 因截断改变秩而未决。不要为提高覆盖率而取消截断或放宽目标。

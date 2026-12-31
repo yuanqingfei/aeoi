@@ -372,18 +372,23 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
             .copied()
             .chain(roots.iter().flat_map(|v| [v.re, v.im]))
     };
-    let sparse = match review.admit(n, "degree_limit", || 24 * n.pow(3), inputs()) {
+    let stride = match review.admit(n, "degree_limit", || 24 * n.pow(3), inputs()) {
         Err("work_budget") => {
             let terms = p.iter().filter(|&&v| v != 0.).count();
-            if terms > 4 {
+            if terms <= 4 {
+                review.admit(n, "degree_limit", || 24 * n * n * terms, inputs())?;
+                1
+            } else if terms == 5 && n % 4 == 0 && p.iter().step_by(n / 4).all(|&v| v != 0.) {
+                // Q(z^k): share z^k across the four nonconstant powers.
+                review.admit(n, "degree_limit", || 48 * n * n, inputs())?;
+                n / 4
+            } else {
                 return Err("work_budget");
             }
-            review.admit(n, "degree_limit", || 24 * n * n * terms, inputs())?;
-            true
         }
         result => {
             result?;
-            false
+            0
         }
     };
     if target >= 1. {
@@ -422,10 +427,14 @@ pub fn review_roots(p: &[f64], roots: &[C64], target: f64, review: &mut Accuracy
         let radius = t * root;
         return Ok(&dx * &dx + dy * dy <= &radius * &radius);
     }
-    if sparse {
-        let result = structured::sparse(&integers, &values, &t);
+    if stride != 0 {
+        let result = structured::sparse(&integers, &values, &t, stride);
         if result.is_ok() {
-            review.root_proof = Some("sparse_disks");
+            review.root_proof = Some(if stride == 1 {
+                "sparse_disks"
+            } else {
+                "quartic_power_disks"
+            });
         }
         return result;
     }
@@ -915,6 +924,44 @@ mod tests {
             ),
             Err("work_budget")
         );
+    }
+
+    #[test]
+    fn quartic_power_checks_branches_and_exact_support() {
+        // Q(y) = (y-1)(y-2)(y-3)(y-4). Use an odd stride.
+        let mut p = [0.; 61];
+        for (v, c) in p.iter_mut().step_by(15).zip([1., -10., 35., -50., 24.]) {
+            *v = c;
+        }
+        let mut roots = Vec::new();
+        for i in 1..=4 {
+            let r = aeoi_libm::libm::pow(i as f64, 1. / 15.);
+            for j in 0..15 {
+                let t = std::f64::consts::TAU * j as f64 / 15.;
+                roots.push(C64::new(r * aeoi_libm::libm::cos(t), r * aeoi_libm::libm::sin(t)));
+            }
+        }
+        let mut review = AccuracyReview::automatic();
+        assert_eq!(review_roots(&p, &roots, 1e-12, &mut review), Ok(true));
+        assert_eq!(review.root_proof(), Some("quartic_power_disks"));
+        assert_eq!(review.budget().unwrap().0, 48 * 60 * 60);
+        assert_eq!(assess_roots(&p, &roots, 1e-12), Err("degree_limit"));
+        let check = |p: &[f64], roots: &[C64]| {
+            review_roots(p, roots, 1e-12, &mut AccuracyReview::automatic())
+        };
+        p[1] = 1e-30;
+        assert_eq!(check(&p, &roots), Err("work_budget"));
+        p[1] = 0.;
+        p.swap(15, 16);
+        assert_eq!(check(&p, &roots), Err("work_budget"));
+        p.swap(15, 16);
+        p[15] = f64::from_bits(1);
+        assert_eq!(check(&p, &roots), Err("work_budget"));
+        p[15] = -10.;
+        roots[0] = roots[1];
+        assert_eq!(check(&p, &roots), Err("unresolved_disks"));
+        roots[0] = C64::new(1.1, 0.);
+        assert_eq!(check(&p, &roots), Ok(false));
     }
 
     #[test]
