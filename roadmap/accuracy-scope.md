@@ -30,7 +30,7 @@
 
 ## P9.1 后续
 
-[严格稳定性复核](../reports/p9-stability.md)已在 poles_zeros 0.6.0 完成。下一步建议先处理 step 传给 stepinfo 的稳定性判断，保留闭环算子的 NQ-2 语义。
+[严格稳定性复核](../reports/p9-stability.md)已在 poles_zeros 0.6.0 完成。[P9.2](../reports/p92-step.md) 将同一证明接入 step 和 stepinfo，保留闭环算子的 NQ-2 语义。
 
 ## P9 时的方案比较（历史）
 

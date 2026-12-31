@@ -104,6 +104,51 @@ mod tests {
     use super::*;
     use aeoi_core::HostCtx;
     #[test]
+    fn exact_step_decisions_auto_and_fallback() {
+        let reg = crate::registry();
+        let call = |op: &str, sys: Value, time: Value| {
+            let e = crate::find(&reg, op).unwrap().call(&json!({"system":sys,"time":time}), &HostCtx::default());
+            assert_ne!(e["status"], "error", "{}", e["error"]);
+            e
+        };
+        let auto = json!({"mode":"auto","unit":"s"});
+        let uniform = json!({"mode":"uniform","t_final":5.0,"dt":1.0,"unit":"s"});
+        let op = "control.lti.stepinfo";
+        let tf = |den: Value, ts: f64| json!({"kind":"tf","num":[1.0],"den":den,"ts":ts});
+        // P9.1 cases 2 and 3048. A false positive must not create metrics,
+        // and a false negative must not suppress the actual steady state.
+        let unstable = tf(json!([1.,4.931023723353537,1080.8463048369872,5329.678770450194]),0.);
+        let st = call("control.lti.step", unstable.clone(), auto.clone());
+        assert_eq!(st["trust"]["condition"]["stability"]["corrected"],true);
+        // ST-2 floors the sample count, so the last sample can precede the horizon.
+        let dt = st["trust"]["derived"]["dt"].as_f64().unwrap();
+        assert_eq!(st["result"]["n_grid_points"], step::grid_len(10., dt));
+        assert!(st["result"]["info"].is_null());
+        let si = call(op,unstable,uniform.clone());
+        assert_eq!(si["result"]["stable"],false);
+        assert_eq!(si["result"]["info"]["window_limited"],true);
+        assert!(si["result"]["info"]["steady_state"]["value"].is_null());
+        let stable = tf(json!([1.,0.24008677883207352,0.9999999999999999]),1.);
+        let si = call(op,stable.clone(),auto.clone());
+        assert_eq!(si["result"]["stable"],true);
+        assert_eq!(si["result"]["n_grid_points"],101);
+        assert!(si["result"]["info"]["steady_state"]["value"].is_number());
+        assert!(si["warnings"].as_array().unwrap().iter().any(|w| w["code"]=="W.NUMERICAL.ILL_CONDITIONED"));
+        let given = call(op,stable,json!({"mode":"auto","unit":"s","t_final":12.}));
+        assert_eq!(given["result"]["n_grid_points"],13);
+        let boundary = call(op,tf(json!([1.,-1.]),1.),uniform.clone());
+        assert_eq!(boundary["result"]["stable"],false);
+        // A pure delay is stable, but degree 40 exceeds the proof budget.
+        let mut den = vec![0.;41];
+        den[0] = 1.;
+        let unknown = call(op,tf(json!(den),1.),uniform);
+        assert_eq!(unknown["result"]["stable"],true);
+        assert_eq!(unknown["trust"]["condition"]["stability"]["reason"],"work_budget");
+        assert!(unknown["receipt"]["evidence"]["unreliable"].as_array().unwrap().contains(&json!("/stable")));
+        assert!(unknown["result"]["info"]["steady_state"]["value"].is_null());
+        assert!(unknown["result"]["info"]["peak"]["value"].is_number());
+    }
+    #[test]
     fn first_order_grid_and_unstable() {
         let reg = crate::registry();
         let call = |req: Value| crate::find(&reg, "control.lti.stepinfo").unwrap().call(&req, &HostCtx::default());
@@ -169,7 +214,7 @@ impl Operator for StepInfo {
     }
     fn execute(&self, i: In, ctx: &ExecCtx) -> Result<Output, OpError> {
         let out = Step::new().execute(i.sim, ctx)?;
-        let mut warnings: Vec<Warning> = out.warnings.into_iter().filter(|w| matches!(w.code.as_str(), "W.ACCURACY.AUTO_GRID" | "W.ACCURACY.GRID_TOO_COARSE" | "W.VALIDATION.LEADING_ZEROS_STRIPPED" | "W.PERFORMANCE.SPARSE_DENSIFIED")).collect();
+        let mut warnings: Vec<Warning> = out.warnings.into_iter().filter(|w| matches!(w.code.as_str(), "W.NUMERICAL.ILL_CONDITIONED" | "W.ACCURACY.AUTO_GRID" | "W.ACCURACY.GRID_TOO_COARSE" | "W.VALIDATION.LEADING_ZEROS_STRIPPED" | "W.PERFORMANCE.SPARSE_DENSIFIED")).collect();
         let yv = &out.result["y"]["value"]["data"];
         let tv = &out.result["t"]["value"]["data"];
         let y: Vec<f64> = yv.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
@@ -177,9 +222,10 @@ impl Operator for StepInfo {
         let shape: Vec<usize> = out.result["y"]["value"]["shape"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as usize).collect();
         let (ny, nu, n) = (shape[0], shape[1], shape[2]);
         let stable = out.trust["checks"]["asymptotically_stable"].as_bool().unwrap_or(false);
+        let proved = out.trust["checks"]["stability_proved"] == true;
         let dc = &out.trust["derived"]["dcgain"];
         let dc_at = |ii: usize, jj: usize| -> ChannelDc {
-            if !stable {
+            if !proved || !stable {
                 return ChannelDc::Undefined;
             }
             if dc.is_null() {
@@ -192,7 +238,7 @@ impl Operator for StepInfo {
                 _ => ChannelDc::Undefined,
             }
         };
-        if !stable {
+        if proved && !stable {
             warnings.push(Warning::new("W.DOMAIN.UNSTABLE_SYSTEM", "系统不是渐近稳定的。依赖稳态值的指标（上升、调节、超调、欠调）为 null；peak / peak_time 只在给定时间窗内，window_limited = true。").path("/system"));
         }
         let mut zero_dc = 0;
@@ -263,7 +309,7 @@ impl Operator for StepInfo {
             "n_grid_points": n,
             "info": info
         });
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": out.trust["residual"].clone(),
             "condition": {"dt": dt, "max_real_or_modulus": out.trust["condition"].get("max_real_pole").or_else(|| out.trust["condition"].get("max_pole_modulus")).cloned().unwrap_or(Value::Null)},
@@ -277,6 +323,8 @@ impl Operator for StepInfo {
             "credentials": Value::Null,
             "derived": {"dcgain": dc.clone(), "dt": dt}
         });
+        trust["condition"]["stability"] = out.trust["condition"]["stability"].clone();
+        trust["checks"]["stability_proved"] = json!(proved);
         Ok(Output { result, trust, warnings })
     }
 }

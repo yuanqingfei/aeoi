@@ -1,5 +1,7 @@
 # 精度判断与模型采纳实验
 
+P9.2 对照旧版 step 和 stepinfo。执行 `python3 eval/reliability/p92_step.py focus --out /tmp/p92-focus.jsonl`，通过后将 focus 改为 full 并使用新输出路径。见[基线及判分](../../reports/p92-step.md)。
+
 P9.1 用 `python3 eval/reliability/p9_stability_audit.py --verify` 核对严格稳定性、P9 冻结题及闭环对照。基线、阈值和限制见[专项报告](../../reports/p9-stability.md)。
 
 P9 是 `control.lti.poles_zeros` 的 240 道[冻结题](p9-protocol.md)。`python3 eval/reliability/p9_poles.py --before /path/to/5e9e9ab/aeoi-mcp` 对照基线并用 120 与 200 位参考判分，p9_boundary.py 搜索极点达标但 `stable` 错误的系统。均只在本地运行，见[报告](../../reports/p9-poles.md)。

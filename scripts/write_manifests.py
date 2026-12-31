@@ -2797,6 +2797,9 @@ COVERAGE[PDE]={"space_consistent":"sampled","initial_consistent":"full","time_co
 GUARDS[PDE]={"space_consistent":["/u"],"initial_consistent":["/u"],"time_consistent":["/u"],"all_finite":["/u","/time_error_estimate","/space_error_estimate"]}
 for op,c in COVERAGE.items(): RECEIPT[op]["coverage"]=c
 GUARDS["control.lti.poles_zeros"]={"stability_proved":["/stable"]}
+for step_op in ("control.lti.step","control.lti.stepinfo"):
+    RECEIPT[step_op]["postconditions"].append("stability_proved")
+    GUARDS[step_op]={"stability_proved":["/info"] if step_op=="control.lti.step" else ["/stable","/info"]}
 for op,g in GUARDS.items(): RECEIPT[op]["guards"]=g
 # v0.4.27: post-conditions that may be JSON null ("not applicable") when the profile says so (open question 26).
 NA_ALLOWED={
@@ -3060,6 +3063,13 @@ for op,(m,i,o) in ALL_OPS.items():
         if op=="control.lti.step":
             o["properties"]["y"]["oneOf"].append({"type":"object","additionalProperties":False,
                 "required":["channel_units","value"],"properties":{"channel_units":channels(),"value":{"$ref":C+"Matrix"}}})
+    if op in ("control.lti.step","control.lti.stepinfo"):
+        m["version"]=_bump_minor_reset(m["version"])
+        m["warnings"]=list(dict.fromkeys(m["warnings"]+["W.NUMERICAL.ILL_CONDITIONED"]))
+        m["description"] += (
+            " Strict stability is checked on the stored input. If unproved, the rounded flag is unreliable"
+            " and steady-state metrics are withheld. W.NUMERICAL.ILL_CONDITIONED on correction or boundary"
+            " distance <= max(available inclusion radius, 64 * 2^-52 * max(1, |pole|)).")
     m["determinism"]="bitwise"
     cred=m.get("credentials")
     if isinstance(cred,str) and "/credentials" in cred:

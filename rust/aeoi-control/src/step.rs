@@ -4,7 +4,8 @@ use crate::U;
 use aeoi_core::error::{ask_user, modify_input, OpError, Warning};
 use aeoi_core::kernels::timeresp::hold;
 use aeoi_core::linalg::{norm1, sort_poles};
-use aeoi_core::lti::{eigenvalues, parse_lti, SsData};
+use aeoi_core::lti::{eigenvalues, parse_lti, Lti, SsData};
+use crate::poles_zeros::stability_review;
 use aeoi_core::matrix::{complex_vector, dense_real, dense_real_nd};
 use aeoi_core::{num, ExecCtx, HostCtx, Operator, OperatorMeta, Output};
 use nalgebra::{DMatrix, DVector};
@@ -31,7 +32,16 @@ impl Default for Step {
     }
 }
 
+// An automatic grid needs the decision before simulation. Keep it for
+// execution. For explicit grids defer review until after validation.
+enum Stability {
+    Pending(Lti),
+    Reviewed(bool, Value, Vec<Warning>),
+    Impulse,
+}
+
 pub struct StepInput {
+    stability: Stability,
     pub ss: SsData,
     pub kind: &'static str,
     pub dt: f64,
@@ -73,15 +83,27 @@ impl Operator for Step {
         let (ny, nu) = (ss.c.nrows(), ss.b.ncols());
         let tm = &args["time"];
         let auto = tm["mode"] == "auto";
+        let kind = sys.kind();
+        let mut stability = Stability::Impulse;
         let (t_final, dt) = if auto {
-            let p = eigenvalues(&ss.a);
+            let mut p = eigenvalues(&ss.a);
+            let use_decay = if self.impulse {
+                true
+            } else {
+                sort_poles(&mut p);
+                let mut notices = Vec::new();
+                let (stable, proof) = stability_review(&sys, &p, &mut notices);
+                let usable = stable && proof["proved"] == true && proof["near_boundary"] == false;
+                stability = Stability::Reviewed(stable, proof, notices);
+                usable
+            };
             let given = tm.get("t_final").and_then(|x| x.as_f64());
             if ss.ts > 0.0 {
                 let rho = p.iter().map(|z| z.norm()).fold(0.0, f64::max);
-                let tf = given.unwrap_or(if rho < 1.0 && rho > 0.0 { (7.0 * ss.ts / -rho.ln()).max(10.0 * ss.ts) } else { 100.0 * ss.ts });
+                let tf = given.unwrap_or(if use_decay && rho < 1.0 && rho > 0.0 { (7.0 * ss.ts / -rho.ln()).max(10.0 * ss.ts) } else { 100.0 * ss.ts });
                 (tf, ss.ts)
             } else {
-                let stable = p.iter().all(|z| z.re < 0.0);
+                let stable = use_decay && p.iter().all(|z| z.re < 0.0);
                 let slow = p.iter().map(|z| z.re.abs()).fold(f64::INFINITY, f64::min);
                 let fast = p.iter().map(|z| z.norm()).fold(0.0, f64::max);
                 let tf = given.unwrap_or(if stable && !p.is_empty() { (7.0 / slow).clamp(1e-6, 1e6) } else { 10.0 });
@@ -93,6 +115,9 @@ impl Operator for Step {
                 (tf, dt)
             }
         } else {
+            if !self.impulse {
+                stability = Stability::Pending(sys);
+            }
             (tm["t_final"].as_f64().unwrap(), tm["dt"].as_f64().unwrap())
         };
         if auto {
@@ -149,7 +174,8 @@ impl Operator for Step {
         Ok((
             StepInput {
                 ss,
-                kind: sys.kind(),
+                kind,
+                stability,
                 dt,
                 n,
                 auto,
@@ -241,7 +267,20 @@ impl Operator for Step {
         // stability & dc gain
         let mut poles = eigenvalues(&ss.a);
         sort_poles(&mut poles);
-        let stable = if continuous { poles.iter().all(|p| p.re < 0.0) } else { poles.iter().all(|p| p.norm() < 1.0) };
+        let (stable, proof) = match inp.stability {
+            Stability::Reviewed(stable, proof, notices) => {
+                warnings.extend(notices);
+                (stable, proof)
+            }
+            Stability::Pending(sys) => {
+                ctx.check()?;
+                let decision = stability_review(&sys, &poles, &mut warnings);
+                ctx.check()?;
+                decision
+            }
+            Stability::Impulse => (poles.iter().all(|p| if continuous { p.re < 0. } else { p.norm() < 1. }), Value::Null),
+        };
+        let proved = inp.impulse || proof["proved"] == true;
         let max_re = poles.iter().map(|p| if continuous { p.re } else { p.norm() }).fold(f64::NEG_INFINITY, f64::max);
         let dcgain: Option<DMatrix<f64>> = if nx == 0 {
             Some(ss.d.clone())
@@ -250,9 +289,14 @@ impl Operator for Step {
             let m = aeoi_core::kernels::freqresp::dc_system_matrix(&ss.a, if continuous { 0.0 } else { 1.0 });
             aeoi_core::kernels::freqresp::dc_solve(&m, &ss.b, &ss.c, &ss.d).map(|(_, g)| g).filter(|g| g.iter().all(|v| v.is_finite()))
         };
-        if !stable {
+        if proved && !stable {
             let what = if inp.impulse { "脉冲响应不衰减或发散" } else { "阶跃响应发散或不收敛，step_info 置为 null" };
-            warnings.push(Warning::new("W.DOMAIN.UNSTABLE_SYSTEM", format!("系统不是渐近稳定的（{} = {:.6}），{what}。", if continuous { "最大极点实部" } else { "最大极点模" }, max_re)).path("/system"));
+            let message = if inp.impulse {
+                format!("系统不是渐近稳定的（{} = {:.6}），{what}。", if continuous { "最大极点实部" } else { "最大极点模" }, max_re)
+            } else {
+                "已证明输入系统不满足严格渐近稳定条件，阶跃稳态指标置为 null。".to_string()
+            };
+            warnings.push(Warning::new("W.DOMAIN.UNSTABLE_SYSTEM", message).path("/system"));
         }
         let fast = poles.iter().map(|p| p.norm()).fold(0.0, f64::max);
         if continuous && fast > 0.0 && dt > 0.1 / fast {
@@ -271,14 +315,14 @@ impl Operator for Step {
                     let inf = dcgain.as_ref().map(|g| g[(i, j)]);
                     let yy = &y[(i * nu + j) * n..(i * nu + j + 1) * n];
                     let v = match inf {
-                        Some(inf) if stable && inf != 0.0 => {
+                        Some(inf) if proved && stable && inf != 0.0 => {
                             let r = step_info(yy, &tvec, inf, inp.rise, inp.settle);
                             if r["settling_time"]["value"].is_null() {
                                 not_settled += 1;
                             }
                             r
                         }
-                        Some(inf) if stable && inf == 0.0 => {
+                        Some(inf) if proved && stable && inf == 0.0 => {
                             zero_dc += 1;
                             Value::Null
                         }
@@ -288,7 +332,7 @@ impl Operator for Step {
                 }
                 rows.push(Value::Array(row));
             }
-            if stable && dcgain.is_none() {
+            if proved && stable && dcgain.is_none() {
                 warnings.push(Warning::new("W.DOMAIN.INFINITE_DC_GAIN", "DC 增益无穷或无法计算，step_info 置为 null。").path("/system"));
             }
             if zero_dc > 0 {
@@ -325,7 +369,7 @@ impl Operator for Step {
         } else {
             json!({"t": t_out, "y": y_out, "n_grid_points": n, "info": info_val})
         };
-        let trust = json!({
+        let mut trust = json!({
             "convergence": {"applicable": false},
             "residual": if continuous && nx > 0 { json!({"final_state_rel_discrepancy": num(discrepancy.unwrap()), "definition": "‖x_{N−1}(逐步递推) − x(t_end)(一次性 expm 直接计算)‖₂ / ‖x(t_end)‖₂，取所有输入通道最大值"}) } else { Value::Null },
             "condition": {"norm1_A_dt": norm1(&ss.a) * dt, "expm_squarings": squarings, "realization": if inp.kind == "ss" {"given ss"} else {"controllable canonical form (scipy tf2ss convention)"}, if continuous {"max_real_pole"} else {"max_pole_modulus"}: num(max_re)},
@@ -336,6 +380,10 @@ impl Operator for Step {
             "credentials": Value::Null,
             "derived": {"dcgain": dcgain.as_ref().map(dense_real).unwrap_or(Value::Null), "poles": complex_vector(&poles), "dt": dt, "t_end": t_end}
         });
+        if !inp.impulse {
+            trust["condition"]["stability"] = proof;
+            trust["checks"]["stability_proved"] = json!(proved);
+        }
         Ok(Output { result, trust, warnings })
     }
 }

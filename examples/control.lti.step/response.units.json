@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.step",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": null,
   "result": {
@@ -160,7 +160,16 @@
       "norm1_A_dt": 0.75,
       "expm_squarings": 0,
       "realization": "given ss",
-      "max_real_pole": -1.0
+      "max_real_pole": -1.0,
+      "stability": {
+        "source": "A",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": false,
+        "corrected": false
+      }
     },
     "error_estimate": {
       "y_abs": 1.7145363678203291e-15,
@@ -171,7 +180,8 @@
     "checks": {
       "asymptotically_stable": true,
       "all_finite": true,
-      "auto_grid": false
+      "auto_grid": false,
+      "stability_proved": true
     },
     "accuracy_grade": "B",
     "credentials": null,
@@ -209,7 +219,7 @@
     "uncertainty": {
       "numerical": {
         "status": "not_estimated",
-        "reason": "混合单位的通道没有统一的绝对误差尺度。"
+        "reason": "Channels with mixed units have no single absolute error scale."
       },
       "discretization": {
         "status": "diagnostic",
@@ -221,15 +231,15 @@
       },
       "measurement": {
         "status": "not_estimated",
-        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
       },
       "statistical": {
         "status": "not_estimated",
-        "reason": "没有可报告的统计区间。"
+        "reason": "There is no statistical interval to report."
       },
       "model": {
         "status": "not_estimated",
-        "reason": "没有独立的模型偏差或候选模型差异估计。"
+        "reason": "There is no separate estimate of model bias or of the spread across candidate models."
       }
     }
   },
@@ -238,7 +248,7 @@
     "method": {
       "id": "aeoi:step:zoh-expm-pade13-recursion",
       "routine": "step::simulate (expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.step/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.step/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -278,7 +288,8 @@
     "evidence": {
       "claim": "verified",
       "postconditions": {
-        "all_finite": true
+        "all_finite": true,
+        "stability_proved": true
       },
       "failed": [],
       "convergence": null,
@@ -288,7 +299,7 @@
       "uncertainty": {
         "numerical": {
           "status": "not_estimated",
-          "reason": "混合单位的通道没有统一的绝对误差尺度。"
+          "reason": "Channels with mixed units have no single absolute error scale."
         },
         "discretization": {
           "status": "diagnostic",
@@ -300,27 +311,27 @@
         },
         "measurement": {
           "status": "not_estimated",
-          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+          "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
         },
         "statistical": {
           "status": "not_estimated",
-          "reason": "没有可报告的统计区间。"
+          "reason": "There is no statistical interval to report."
         },
         "model": {
           "status": "not_estimated",
-          "reason": "没有独立的模型偏差或候选模型差异估计。"
+          "reason": "There is no separate estimate of model bias or of the spread across candidate models."
         }
       }
     },
     "fingerprint": {
-      "request": "sha256:bd34e12a76c4c5eafaf2b40a6bfd98b4cd4b96cbce6b9afdc354f413feff59a5",
-      "result": "sha256:233e1e06f3db4f8484dc764ac2c6fe42798eeaa792debe5e10ef9d6425f8ccc9",
+      "request": "sha256:d006daa2030079337e1ed49e3f623f282d5682264ecde1245433844e1a1997d3",
+      "result": "sha256:e1693f9e5d2ee1c01095e924db06a9ff118f3aee016c6053d17082e7ab4c32bf",
       "output_hash": "sha256:9404d3260d1dbd16a66ee79d623911639366520fd0b185331e3fc10c9951c136",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.step@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.step@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.stepinfo",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "title": "Step-response metrics",
-  "description": "Give step-response metrics on an explicit time grid: rise time, settling time, overshoot, undershoot, peak, peak time, and steady-state value. Thresholds have spec defaults. For a channel that is unstable or does not settle inside the window, metrics that depend on the steady state are set to null, and the peak is still given.",
+  "description": "Give step-response metrics on an explicit time grid: rise time, settling time, overshoot, undershoot, peak, peak time, and steady-state value. Thresholds have spec defaults. For a channel that is unstable or does not settle inside the window, metrics that depend on the steady state are set to null, and the peak is still given. Strict stability is checked on the stored input. If unproved, the rounded flag is unreliable and steady-state metrics are withheld. W.NUMERICAL.ILL_CONDITIONED on correction or boundary distance <= max(available inclusion radius, 64 * 2^-52 * max(1, |pole|)).",
   "category": "analysis",
   "tags": [
     "time-domain",
@@ -96,7 +96,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.stepinfo/0.4.2/credentials",
+  "credentials": "aeoi://operators/control.lti.stepinfo/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -126,7 +126,8 @@
     "W.ACCURACY.GRID_TOO_COARSE",
     "W.ACCURACY.AUTO_GRID",
     "W.VALIDATION.LEADING_ZEROS_STRIPPED",
-    "W.PERFORMANCE.SPARSE_DENSIFIED"
+    "W.PERFORMANCE.SPARSE_DENSIFIED",
+    "W.NUMERICAL.ILL_CONDITIONED"
   ],
   "mcp": {
     "tool_name": "control_lti_stepinfo",
@@ -176,7 +177,14 @@
     },
     "postconditions": [
       "samples_finite",
-      "settling_matches_definition"
-    ]
+      "settling_matches_definition",
+      "stability_proved"
+    ],
+    "guards": {
+      "stability_proved": [
+        "/stable",
+        "/info"
+      ]
+    }
   }
 }

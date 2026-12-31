@@ -141,7 +141,7 @@ impl Operator for PolesZeros {
     }
 }
 
-fn stability_review(sys: &Lti, poles: &[C64], warnings: &mut Vec<Warning>) -> (bool, Value) {
+pub(crate) fn stability_review(sys: &Lti, poles: &[C64], warnings: &mut Vec<Warning>) -> (bool, Value) {
     use aeoi_core::kernels::spectral_check::stability;
     let disc = sys.ts() > 0.;
     let rounded = poles.iter().all(|p| if disc { p.norm() < 1. } else { p.re < 0. });

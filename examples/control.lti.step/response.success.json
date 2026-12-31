@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.lti.step",
-    "version": "0.4.0",
-    "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
+    "version": "0.5.0",
+    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0"
   },
   "request_id": "req-step-001",
   "result": {
@@ -108,7 +108,16 @@
       "norm1_A_dt": 0.04,
       "expm_squarings": 0,
       "realization": "controllable canonical form (scipy tf2ss convention)",
-      "max_real_pole": -0.6
+      "max_real_pole": -0.6,
+      "stability": {
+        "source": "denominator",
+        "method": "routh",
+        "proved": true,
+        "reason": null,
+        "rounded_stable": true,
+        "near_boundary": false,
+        "corrected": false
+      }
     },
     "error_estimate": {
       "y_abs": 1.525102307752513e-13,
@@ -119,7 +128,8 @@
     "checks": {
       "asymptotically_stable": true,
       "all_finite": true,
-      "auto_grid": false
+      "auto_grid": false,
+      "stability_proved": true
     },
     "accuracy_grade": "B",
     "credentials": null,
@@ -172,15 +182,15 @@
       },
       "measurement": {
         "status": "not_estimated",
-        "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+        "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
       },
       "statistical": {
         "status": "not_estimated",
-        "reason": "没有可报告的统计区间。"
+        "reason": "There is no statistical interval to report."
       },
       "model": {
         "status": "not_estimated",
-        "reason": "没有独立的模型偏差或候选模型差异估计。"
+        "reason": "There is no separate estimate of model bias or of the spread across candidate models."
       }
     }
   },
@@ -189,7 +199,7 @@
     "method": {
       "id": "aeoi:step:zoh-expm-pade13-recursion",
       "routine": "step::simulate (expm Padé-13 + recursion)",
-      "provenance": "aeoi://operators/control.lti.step/0.4.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.lti.step/0.5.0/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -229,7 +239,8 @@
     "evidence": {
       "claim": "verified",
       "postconditions": {
-        "all_finite": true
+        "all_finite": true,
+        "stability_proved": true
       },
       "failed": [],
       "convergence": null,
@@ -255,27 +266,27 @@
         },
         "measurement": {
           "status": "not_estimated",
-          "reason": "没有仪器校准或测量误差模型。样本标准差不能替代测量不确定度。"
+          "reason": "There is no instrument-calibration or measurement-error model. A sample standard deviation is not a measurement uncertainty."
         },
         "statistical": {
           "status": "not_estimated",
-          "reason": "没有可报告的统计区间。"
+          "reason": "There is no statistical interval to report."
         },
         "model": {
           "status": "not_estimated",
-          "reason": "没有独立的模型偏差或候选模型差异估计。"
+          "reason": "There is no separate estimate of model bias or of the spread across candidate models."
         }
       }
     },
     "fingerprint": {
-      "request": "sha256:15c80e8ae90522d4d061d6c1b3e72beb56a102c90aab64bca0d415d1b64d938e",
-      "result": "sha256:a9c263747b130683e27e7f7679e4d1cfb1ad1a40dd2c38cdf6d5a663cbfa92a3",
+      "request": "sha256:09b7570dc42ba748c8d0bd0c06269eafed2ec5c6f8f8b0e150cbb41857f2f697",
+      "result": "sha256:7475f7f5f3a69257bbc5209e24f6adc3952851e3121e6a5b509720c0f9aa1938",
       "output_hash": "sha256:f8bed5cefb591bf6b9870f25990c51d2a3760d8dc61a1c81bd656cdde39f1406",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.lti.step@0.4.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.lti.step@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.5.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
+      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.0",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

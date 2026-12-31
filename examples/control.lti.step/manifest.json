@@ -1,9 +1,9 @@
 {
   "spec": "aeoi/0.4",
   "id": "control.lti.step",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Step response",
-  "description": "Compute the unit-step response of an LTI system on a uniform time grid (a unit step applied to each input channel separately), and report the step-response metrics.",
+  "description": "Compute the unit-step response of an LTI system on a uniform time grid (a unit step applied to each input channel separately), and report the step-response metrics. Strict stability is checked on the stored input. If unproved, the rounded flag is unreliable and steady-state metrics are withheld. W.NUMERICAL.ILL_CONDITIONED on correction or boundary distance <= max(available inclusion radius, 64 * 2^-52 * max(1, |pole|)).",
   "category": "analysis",
   "tags": [
     "time-domain",
@@ -102,7 +102,7 @@
     "target": "A",
     "current": "B"
   },
-  "credentials": "aeoi://operators/control.lti.step/0.4.0/credentials",
+  "credentials": "aeoi://operators/control.lti.step/0.5.0/credentials",
   "errors": [
     "E.VALIDATION.SCHEMA",
     "E.VALIDATION.SHAPE",
@@ -132,7 +132,8 @@
     "W.ACCURACY.GRID_TOO_COARSE",
     "W.ACCURACY.AUTO_GRID",
     "W.VALIDATION.LEADING_ZEROS_STRIPPED",
-    "W.PERFORMANCE.SPARSE_DENSIFIED"
+    "W.PERFORMANCE.SPARSE_DENSIFIED",
+    "W.NUMERICAL.ILL_CONDITIONED"
   ],
   "mcp": {
     "tool_name": "control_lti_step",
@@ -176,7 +177,13 @@
       "bound_kind": "a_posteriori_heuristic"
     },
     "postconditions": [
-      "all_finite"
-    ]
+      "all_finite",
+      "stability_proved"
+    ],
+    "guards": {
+      "stability_proved": [
+        "/info"
+      ]
+    }
   }
 }
