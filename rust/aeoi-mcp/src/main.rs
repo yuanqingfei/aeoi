@@ -12,6 +12,8 @@ use aeoi_core::{schema, HostCtx};
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 
+mod cutoff;
+
 const SUPPORTED: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 struct Server {
@@ -136,19 +138,17 @@ impl Server {
             None => summary,
         };
         let assessment = &env["trust"]["error_estimate"]["accuracy_assessment"];
+        let cutoff = cutoff::evidence(&env, &args);
         let field = assessment["field"].as_str().unwrap_or("/X");
         let summary = match assessment["verdict"].as_str() {
             Some(verdict) if assessment["reference_problem"] == "original_minimum_norm" => {
-                let cutoff = &env["trust"]["error_estimate"]["rank_assessment"]["cutoff_review"];
                 let basis = if verdict == "inconclusive" {
                     format!("Request independent verification ({}).", assessment["reason"])
                 } else {
                     format!("Exact comparison with target {}, relative matrix 1-norm error {} (rounded).",
                             assessment["target_relative_error"], assessment["relative_error_rounded"])
                 };
-                let rank = cutoff["verdict"].as_str().map(|v|
-                    format!(" Retained rank vs cutoff: {v}.")).unwrap_or_default();
-                format!("Accuracy of {field}: {verdict}. Original untruncated minimum-norm problem only. {basis}{rank} Check truncated residual, minimum norm and rank guards separately. {summary}")
+                format!("Accuracy of {field}: {verdict}. Original untruncated minimum-norm problem only. {basis} Check truncated residual, minimum norm and rank guards separately. {summary}")
             }
             Some(verdict) if assessment["scope"] == "values_only" => {
                 let basis = if verdict == "inconclusive" {
@@ -172,11 +172,19 @@ impl Server {
                 assessment["relative_error_rounded"], assessment["target_relative_error"]),
             _ => summary,
         };
-        ok(id, json!({
+        let summary = match &cutoff {
+            Some(detail) => format!("{summary} {}", cutoff::summary(detail)),
+            None => summary,
+        };
+        let mut result = json!({
             "content": [{"type": "text", "text": summary}, {"type": "text", "text": serde_json::to_string(&env).unwrap()}],
             "structuredContent": env,
             "isError": is_error,
-        }))
+        });
+        if let Some(detail) = cutoff {
+            result["_meta"] = json!({"aeoi/cutoff_review":detail});
+        }
+        ok(id, result)
     }
 
     fn resources_list(&self) -> Value {

@@ -1,5 +1,9 @@
 # 精度判断与模型采纳实验
 
+## P8.1 · 缺失证据
+
+[离线报告与复现](../../reports/p81-evidence.md)。p81_evidence.py 仅用标准库读取历史答卷，--baseline 可对比本地两个 MCP 版本。P8 旧摘要哈希须配合 --replay-server 指向原版。付费前遵循 [AGENTS.md](../../AGENTS.md) 的授权和预算规则。
+
 ## P8 · 1,008 道盲测
 
 [冻结方案](p8-protocol.md)与[结果和复现](../../reports/p8-1008.md)。p8_measure.py 计时，p8_oracle.py 独立核验，p8_stats.py 汇总，p8_model.py --replay 重建请求。只用 --live 才会计费。模型日志包含支付错误及未发送记录，不能视作 4032 份答卷。

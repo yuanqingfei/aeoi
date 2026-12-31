@@ -24,13 +24,13 @@ PROMPT = (h.PROMPT+"若数组使用 nonzero，每项为[从0开始的行优先�
           "一致填 consistent，不一致填 inconsistent，缺失或证据不足填 unknown。")
 
 
-def prepare():
+def prepare(server=SERVER):
     inputs = panel()
     refs = {r["case"]:r for r in map(json.loads,LOCAL.read_bytes().splitlines())}
     if inputs.keys()!=refs.keys():
         raise ValueError("Missing references")
     jobs = []
-    with subprocess.Popen([SERVER],stdin=subprocess.PIPE,stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen([server],stdin=subprocess.PIPE,stdout=subprocess.PIPE) as proc:
         for case,row in inputs.items():
             _,(env,summary) = call(proc,message(row))
             a = check(env)
@@ -131,8 +131,11 @@ if __name__=="__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live",type=Path,help="Up to 2016 paid requests per model")
     mode.add_argument("--replay",type=Path)
+    parser.add_argument("--replay-server",type=Path,help="Original P8 MCP binary for offline replay only")
     args = parser.parse_args()
-    jobs = prepare()
+    if args.replay_server and not args.replay:
+        parser.error("--replay-server requires --replay")
+    jobs = prepare(args.replay_server or SERVER)
     if args.live:
         live(args.live,jobs)
     if args.live or args.replay:
