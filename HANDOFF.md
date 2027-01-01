@@ -11,6 +11,11 @@
 
 ## 接手入口
 
+### v0.8.0 已发布（2027-01-01）
+
+- 作者推送 tag `v0.8.0`（指向 `40f2d48`）。release run 53147305223 第 3 次尝试成功，前两次 mcpb 任务都因分配不到 macOS arm64 机器被取消，重跑失败任务即可。GitHub Release 六个包的校验和、mcpb 版本、Linux 包的组合拦截与稳定性修复均已用公开文件实测；注册表发布日志为成功。
+- 下一步：外部证据。作者的真实案例、MATLAB 与 BMDS 对照、一位外部试用者。
+
 ### v0.8.0 发布准备（2026-12-31，作者同意）
 
 - 版本串已对齐：Cargo、规范两版文件头、README、CHANGELOG、release/NOTES.md、conformance/README、roadmap/v1.md。线协议标识仍是 `aeoi/0.4`。
