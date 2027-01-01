@@ -3083,6 +3083,8 @@ for op,(m,i,o) in ALL_OPS.items():
             if op=="control.analysis.ctrb_obsv" else
             " Strict stability is checked on the stored input: read trust.checks.asymptotically_stable together with"
             " trust.condition.stability.proved.")
+    if op=="control.analysis.ctrb_obsv":
+        m["version"]=_bump_patch(m["version"])  # a Gramian that cannot be resolved is null, no longer an error
     if op=="control.lti.dcgain":
         m["version"]=_bump_patch(m["version"])  # E-11: no applicable check is unchecked, not verified
     m["determinism"]="bitwise"

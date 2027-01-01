@@ -1,4 +1,10 @@
-AEOI reference implementation: an MCP server for engineering computation whose results carry accuracy, post-condition checks and replayable receipts. v0.7.0 has 105 operators covering the 115 most common MATLAB functions of the target list (control, signal processing, linear algebra, optimization, fitting, calculus, ODEs and PDEs, statistics and dose-response). New in this release: capability negotiation at `initialize` (spec 8.6), a Python SDK for building your own conforming server, and a second implementation that now independently covers 30 operators. What changed in this version: the Changelog (chapter 13) of [`spec-v0.4.md`](https://github.com/yuanqingfei/aeoi/blob/main/spec-v0.4.md). Reference values come from python-control, numpy, scipy and mpmath, not from MATLAB.
+AEOI reference implementation: an MCP server for engineering computation whose results carry accuracy, post-condition checks and replayable receipts. v0.8.0 has 105 operators covering the 115 most common MATLAB functions of the target list (control, signal processing, linear algebra, optimization, fitting, calculus, ODEs and PDEs, statistics and dose-response).
+
+**Upgrade recommended.** v0.7.0 could report an unstable system as stable, sometimes without a warning, when its poles lie extremely close to the stability boundary. Poles, step, step info, lsim, impulse and controllability analysis now decide strict stability by exact proof and say so when they have none.
+
+Also new: an optional accuracy target (`target_relative_error`) on seven operators, answered with satisfied, violated or inconclusive; multi-step plans stop before using a result shown to miss its target and list every step's warnings at the top; an opt-in exact fallback for overdetermined systems. Operator versions changed, so receipts and composition chains recorded with v0.7.0 may need to be recorded again.
+
+Full list of changes: [`CHANGELOG.md`](https://github.com/yuanqingfei/aeoi/blob/main/CHANGELOG.md). Reference values come from python-control, numpy, scipy and mpmath, not from MATLAB.
 
 ## Install
 

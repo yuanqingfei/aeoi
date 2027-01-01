@@ -4,8 +4,8 @@
   "dry_run": false,
   "operator": {
     "id": "control.analysis.ctrb_obsv",
-    "version": "0.5.0",
-    "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
+    "version": "0.5.1",
+    "build": "aeoi-control 0.8.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1"
   },
   "request_id": "req-ctrb_obsv-003-nonsym",
   "result": {
@@ -162,7 +162,7 @@
     "method": {
       "id": "aeoi:ctrb-obsv:krylov-svd-rank+pbh+bartels-stewart-gramian",
       "routine": "ctrb_obsv::analyze",
-      "provenance": "aeoi://operators/control.analysis.ctrb_obsv/0.5.0/manifest#/provenance"
+      "provenance": "aeoi://operators/control.analysis.ctrb_obsv/0.5.1/manifest#/provenance"
     },
     "assumptions": [
       {
@@ -206,14 +206,14 @@
       "credentials": null
     },
     "fingerprint": {
-      "request": "sha256:d06e53c1fee1dac358d72d0739a64daf2453077f1874d470513152fe7665d83f",
-      "result": "sha256:ecf2b50b7d389ca804604f75a7a68b8265c298330bd2a34d14348adb8f3ec1bd",
+      "request": "sha256:3bc7cfe63deb780b11952687c010f90fe509a7abb70b0eb2134f5d0df5d73c78",
+      "result": "sha256:22e3f5d3af7c68e6f4cd56982918eb1d3bfc2e25c7f8f5d9276a2ef1b021c088",
       "output_hash": "sha256:969893373de982f233670ca1ab22aa5b071817814f94a802cfebc290742d8276",
       "scheme": "request = sha256(JCS({operator, version, input_hash})); result = sha256(JCS({request, output_hash}))",
-      "stable_across": "request: all platforms and builds of control.analysis.ctrb_obsv@0.5.0; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
+      "stable_across": "request: all platforms and builds of control.analysis.ctrb_obsv@0.5.1; result: same build + platform guaranteed (bitwise, P-7), other platforms only when the result is bitwise equal"
     },
     "replay": {
-      "build": "aeoi-control 0.7.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
+      "build": "aeoi-control 0.8.0+nogit nalgebra-0.33 matrixmultiply-0.3.11-portable libm-0.2.16 rustc-1.100.1",
       "platform": "x86_64-linux",
       "libm": "rust-libm 0.2.16",
       "verify": {

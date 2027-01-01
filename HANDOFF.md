@@ -11,6 +11,14 @@
 
 ## 接手入口
 
+### v0.8.0 发布准备（2026-12-31，作者同意）
+
+- 版本串已对齐：Cargo、规范两版文件头、README、CHANGELOG、release/NOTES.md、conformance/README、roadmap/v1.md。线协议标识仍是 `aeoi/0.4`。
+- `linalg.system.solve` 的 `fallback` 缺省保持 `none`（作者 2026-12-31 确认）。
+- ctrb_obsv 0.5.1：解不出 Gramian 时只置空 `gramians`，秩照常返回。旧行为整次报 `E.NUMERICAL.SINGULAR`，该码未在 manifest 声明。
+- **打 tag 前必须先有一次成功的 release 试运行**（workflow_dispatch，五平台，不发布），再由作者打 tag `v0.8.0`。会话的 git 代理推不了 tag。
+- 发布后：把仓库里的 `aeoi-engineering-compute` 技能提给作者更新账户版本；然后转向外部证据（作者的真实案例、MATLAB 与 BMDS 对照、一位外部试用者），不再扩展精度证明，也不做 v1.0 冻结。
+
 ### P10.2 已完成（2026-12-31）
 
 作者采纳对 P10.1 的复核意见，要求按小修执行，不做影子验收、严格模式协商或五层协议。已完成 A 至 E，见[报告](reports/p102-fixes.md)。
@@ -71,7 +79,7 @@ P7 回归余 6 道 129 阶边界及 2 道根盘未决。旧实验重放请使用
 
 ### 当前可验证的状态
 
-- 线协议为 `aeoi/0.4`，核心精度判断见 [§4.6](spec-src.md)。本轮尚未正式发布。`roots` 算子版本为 0.11.0，`poles_zeros` 为 0.5.0，`solve`、`lstsq`、`eig` 为 0.10.0，`inv` 为 0.9.0，`svd` 为 0.8.0。算子、规范草案、线协议分别版本化。
+- 线协议为 `aeoi/0.4`，核心精度判断见 [§4.6](spec-src.md)。本轮尚未正式发布。`roots` 算子版本为 0.11.0，`poles_zeros` 为 0.6.0，`solve`、`lstsq`、`eig` 为 0.10.0，`inv` 为 0.9.0，`svd` 为 0.8.0。算子、规范草案、线协议分别版本化。
 - P4 之前的 [300 题回归](reports/extended-60.md)中 151 道达标、143 道超标、4 道未决、2 道保护性停止。294 个明确判断均与 120 位独立参考一致。**98% 是已知题的覆盖率**。这套题已用于开发，不再作为新盲测。上轮本地通过 284 项 Rust 测试、309 项六算子一致性检查和 2704 个 golden 请求校验。基线 [check](https://github.com/yuanqingfei/aeoi/actions/runs/52772364442) 和 [pages](https://github.com/yuanqingfei/aeoi/actions/runs/52772364501) 均通过。
 - [P0/P1 精确秩](reports/rank-14.md)区分数学秩和数值秩。[P3/P2 预算](docs/adaptive-review.md)先尝试低成本证明，再按形状、运算量与位宽决定是否精算。普通扩展上限 128，预算 1,500,000 单位，不保证毫秒时限。
 - P6 后旧 300 题只剩 `blind-lstsq-20/39/40` 因截断改变秩而未决。不要为提高覆盖率而取消截断或放宽目标。

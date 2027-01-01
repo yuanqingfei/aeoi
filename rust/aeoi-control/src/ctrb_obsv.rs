@@ -126,23 +126,28 @@ impl Operator for CtrbObsv {
             if !stable {
                 warnings.push(Warning::new("W.DOMAIN.GRAMIAN_UNDEFINED", if proved { "已证明系统不满足严格渐近稳定条件，无限时域 Gramian 不存在，gramians 置为 null。" } else { "浮点极点显示系统不是渐近稳定的（未取得证明），gramians 置为 null。" }).path("/gramians"));
                 Value::Null
-            } else if proof["rounded_stable"] == false {
-                // The Gramian exists, but its size is set by a margin that binary64 eigenvalues cannot resolve.
-                warnings.push(Warning::new("W.NUMERICAL.ILL_CONDITIONED", "系统已证明严格稳定，Gramian 存在；但稳定余量小于双精度特征值的分辨力，无法给出可信数值，gramians 置为 null。").path("/gramians"));
-                Value::Null
             } else {
                 let kind = if continuous { LyapKind::Continuous } else { LyapKind::Discrete };
                 let qc = &ss.b * ss.b.transpose();
                 let qo = ss.c.transpose() * &ss.c;
-                let (wc, ic) = lyap_bs(&ss.a, &qc, kind).map_err(|_| OpError::new("E.NUMERICAL.SINGULAR", "Gramian 的 Lyapunov 方程数值奇异。", "系统极点过于接近稳定边界。").path("/system"))?;
-                let (wo, io) = lyap_bs(&ss.a.transpose(), &qo, kind).map_err(|_| OpError::new("E.NUMERICAL.SINGULAR", "Gramian 的 Lyapunov 方程数值奇异。", "系统极点过于接近稳定边界。").path("/system"))?;
-                let wc = (&wc + wc.transpose()) * 0.5;
-                let wo = (&wo + wo.transpose()) * 0.5;
-                let (rcn, rcs) = lyap_residual(&ss.a, &qc, &wc, kind);
-                let (ron, ros) = lyap_residual(&ss.a.transpose(), &qo, &wo, kind);
-                gram_trust = json!({"controllability_rel_residual": rcn / rcs.max(f64::MIN_POSITIVE), "observability_rel_residual": ron / ros.max(f64::MIN_POSITIVE),
-                    "separation_min": num(ic.separation.min(io.separation)), "definition": "‖A W + W Aᵀ + BBᵀ‖_F / (2‖A‖_F‖W‖_F + ‖BBᵀ‖_F)（离散：‖A W Aᵀ − W + BBᵀ‖_F / (‖A‖²‖W‖+‖W‖+‖BBᵀ‖)），可观同理"});
-                json!({"controllability": dense_real(&wc), "observability": dense_real(&wo)})
+                // Too close to the boundary for binary64: only the Gramians are withheld, ranks and minimality stand.
+                let solved = if proof["rounded_stable"] == false {
+                    None
+                } else {
+                    lyap_bs(&ss.a, &qc, kind).ok().zip(lyap_bs(&ss.a.transpose(), &qo, kind).ok())
+                };
+                if let Some(((wc, ic), (wo, io))) = solved {
+                    let wc = (&wc + wc.transpose()) * 0.5;
+                    let wo = (&wo + wo.transpose()) * 0.5;
+                    let (rcn, rcs) = lyap_residual(&ss.a, &qc, &wc, kind);
+                    let (ron, ros) = lyap_residual(&ss.a.transpose(), &qo, &wo, kind);
+                    gram_trust = json!({"controllability_rel_residual": rcn / rcs.max(f64::MIN_POSITIVE), "observability_rel_residual": ron / ros.max(f64::MIN_POSITIVE),
+                        "separation_min": num(ic.separation.min(io.separation)), "definition": "‖A W + W Aᵀ + BBᵀ‖_F / (2‖A‖_F‖W‖_F + ‖BBᵀ‖_F)（离散：‖A W Aᵀ − W + BBᵀ‖_F / (‖A‖²‖W‖+‖W‖+‖BBᵀ‖)），可观同理"});
+                    json!({"controllability": dense_real(&wc), "observability": dense_real(&wo)})
+                } else {
+                    warnings.push(Warning::new("W.NUMERICAL.ILL_CONDITIONED", if proved { "系统已证明严格稳定，Gramian 存在；但稳定余量小于双精度计算的分辨力，无法给出可信数值，gramians 置为 null。秩与最小性不受影响。" } else { "系统极点过于接近稳定边界，Gramian 的 Lyapunov 方程数值奇异，gramians 置为 null。秩与最小性不受影响。" }).path("/gramians"));
+                    Value::Null
+                }
             }
         } else {
             Value::Null
@@ -220,6 +225,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A proved stable system whose Lyapunov equation is singular in binary64 used to fail as a whole.
+    #[test]
+    fn unresolvable_gramian_keeps_the_ranks() {
+        let a = json!({"dtype": "f64", "shape": [2, 2], "data": [-1e-17, 0.0, 0.0, -1.0]});
+        let sys = json!({"kind": "ss", "A": a, "B": {"dtype": "f64", "shape": [2, 1], "data": [1.0, 1.0]},
+                         "C": {"dtype": "f64", "shape": [1, 2], "data": [1.0, 1.0]},
+                         "D": {"dtype": "f64", "shape": [1, 1], "data": [0.0]}, "ts": 0.0});
+        let e = call("control.analysis.ctrb_obsv", json!({"system": sys, "gramians": true}));
+        assert_eq!(e["status"], "ok_with_warnings", "{}", e["error"]);
+        assert_eq!(e["trust"]["checks"]["asymptotically_stable"], true);
+        assert!(e["result"]["gramians"].is_null());
+        assert_eq!(e["result"]["ctrb"]["rank"], 2);
+        assert_eq!(e["result"]["obsv"]["rank"], 2);
+        assert!(e["warnings"].as_array().unwrap().iter().any(|w| w["code"] == "W.NUMERICAL.ILL_CONDITIONED" && w["path"] == "/gramians"));
     }
 
     /// Without a proof only what depends on stability is withheld from reuse.

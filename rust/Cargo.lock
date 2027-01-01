@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "aeoi-bridge"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-control",
  "aeoi-core",
@@ -17,7 +17,7 @@ dependencies = [
 
 [[package]]
 name = "aeoi-control"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-core",
  "base64 0.22.1",
@@ -28,7 +28,7 @@ dependencies = [
 
 [[package]]
 name = "aeoi-core"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-libm",
  "base64 0.22.1",
@@ -46,14 +46,14 @@ dependencies = [
 
 [[package]]
 name = "aeoi-libm"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "libm",
 ]
 
 [[package]]
 name = "aeoi-mcp"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-control",
  "aeoi-core",
@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "aeoi-numeric"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-core",
  "aeoi-libm",
@@ -73,7 +73,7 @@ dependencies = [
 
 [[package]]
 name = "aeoi-ops"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-control",
  "aeoi-core",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "aeoi-wasm"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-bridge",
  "aeoi-control",
@@ -97,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "aeoi-web"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aeoi-bridge",
  "aeoi-control",

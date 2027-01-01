@@ -6,7 +6,7 @@
 >
 > **Maintenance mode**: no new operators are planned after v0.7.0. Bug reports are welcome. Read the [known limitations](#maintenance) before relying on results for formal decisions.
 
-AEOI 是面向 AI Agent 的工程计算接口规范（当前草案 v0.8.0，已发布 v0.7.0，线协议 `aeoi/0.4`），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
+AEOI 是面向 AI Agent 的工程计算接口规范（当前版本 v0.8.0，线协议 `aeoi/0.4`），叠加在 MCP 之上；仓库里同时有它的 Rust 参考实现，以一个 MCP stdio 服务器提供。
 
 让 AI 做工程计算，难点不在"算出一个数"，而在于知道这个数能不能信。AEOI 的每个算子除了返回结果，还要说明：
 
@@ -84,7 +84,7 @@ v0.5.0 的 111 个函数由 101 个 AEOI 算子提供（几个 MATLAB 函数可�
 
 ## 安装与使用
 
-**最新正式发布是 [v0.7.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.7.0)（2026-12-21），覆盖 115 项、105 个算子（含 BMD）、45 个内核，并带[能力协商](spec-v0.4.md#sec-8-6)与[第三方 SDK](sdk/python/README.md)**（上一个是 v0.5.0，101 个算子）。线协议标识仍是 `aeoi/0.4`：v0.4 以来的新增都是可选的（§9.2 G-7）。
+**最新正式发布是 [v0.8.0](https://github.com/yuanqingfei/aeoi/releases/tag/v0.8.0)，覆盖 115 项、105 个算子（含 BMD）、45 个内核。这一版新增[精度目标](spec-v0.4.md#sec-4-6)和[组合计划的精度拦截](spec-v0.4.md#sec-4-4)，并修正贴近稳定边界时的稳定性误报**（上一个是 v0.7.0）。线协议标识仍是 `aeoi/0.4`：v0.4 以来的新增都是可选的（§9.2 G-7）。
 
 - **Claude Desktop（macOS、Windows）**：从 Releases 下载 `aeoi.mcpb`，双击安装。双击没反应时，在 设置 → 桌面应用（Desktop app）→ Extensions 旁的"管理" → 高级设置 → 安装扩展（Install Extension…）里选中它；也可以直接把文件拖进窗口。注意不是"插件"页。
 - **任何 MCP 客户端**（Claude Code、Cursor、VS Code 等）：下载对应平台的压缩包，把 `aeoi-mcp` 登记为 stdio 服务器，例如 `claude mcp add aeoi -- /path/to/aeoi-mcp`；Cursor、VS Code 在各自的 MCP 配置里写 `{"command": "/path/to/aeoi-mcp"}`。也已登记在官方 MCP 注册表（`io.github.yuanqingfei/aeoi`）。
@@ -158,7 +158,7 @@ v0.7.0 之后，项目转入维护。
 
 - **没有与 MATLAB 实跑比对**。约定按 MATLAB 文档确定，参考值来自 python-control、numpy、scipy 和 mpmath。
 - **BMD 没有与 EPA BMDS 的实际输出比对**。参考值是按 BMDS 定义独立复算的。补上对照之前，不要把 `stats.doseresponse.bmd` 用于正式的风险评估结论。
-- **多数规范要求没有自动检查**。502 条强制要求中，88 条有自动检查，412 条登记为人工核验（不代表已经通过），2 条有缺口，见[规范可验证性](reports/verification.md)。
+- **多数规范要求没有自动检查**。504 条强制要求中，91 条有自动检查，411 条登记为人工核验（不代表已经通过），2 条有缺口，见[规范可验证性](reports/verification.md)。
 - **9 个算子没有数值一致性规则**。105 个算子中有 96 个（91.4%）有规则，其余名单见[一致性套件](conformance/README.md)。
 - **独立性有限**。第二实现只覆盖 30 个算子，且与 SDK 一样出自本项目，目前没有已知的第三方实现。
 - **`verified` 不是数学证明**。它表示声明的数值检查已通过；请同时查看警告和 `receipt.evidence.unreliable`。

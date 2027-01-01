@@ -47,6 +47,12 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - `claim` 有四档：`verified` > `spot_checked` > `unverified` / `unchecked`。
   - `unreliable` 列出**不可依赖的结果字段**，以 JSON Pointer 给出（如 `/X`）。这些字段的数值不能当作可靠答案报给用户，只能说“算出来了但不可靠”，并解释原因。
 - 收到 `W.EVIDENCE.POSTCONDITION_FAILED` 时，说明结果没有通过验证。
+- **需要保证精度时**，给 solve、lstsq、inv、eig、svd、roots、poles_zeros 加 `target_relative_error`（v0.8.0 起），再看 `trust.error_estimate.accuracy_assessment.verdict`：
+  - `satisfied`：达标，但仍要看警告和 `unreliable`。
+  - `violated`：已证明超标，不要采用该字段。
+  - `inconclusive`：证据不足，要独立复核，不能说成达标。
+- **稳定性**：把 `stable` 或 `trust.checks.asymptotically_stable` 与 `trust.condition.stability.proved` 一起看。`proved` 为 false 时不要下稳定性结论。
+- **多步计算用 `aeoi_compose`**，不要手抄上一步的数。先看顶层 `status`、`effective_claim` 和 `notices`。`accuracy_violated` 表示源步骤没达到精度目标，计划已停止；不要删掉目标重跑来绕过它。
 - 返回错误时：
   - 读 `error.code`、`message`、`agent_hint`、`details.path`。
   - `remediation` 里的 `modify_input` 带有 JSON Patch。补丁只要不改变物理含义（`requires_user_confirmation: false`），就可以直接应用后重试；要求用户确认的补丁先问用户。
@@ -72,7 +78,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
   - regress 不自动加截距：X 要自己带一列全 1（同 MATLAB）；精确拟合时统计量会被标为不可依赖。
   - fitlm 默认自动加截距（`intercept = false` 可关闭），X 不要自带常数列；含 NaN 的行整行跳过。`intercept = false` 时 R² 的 SST 用 `Σy²`、F 对比零模型（MATLAB 的无截距约定）；精确拟合或极端病态时 `statistics_resolved = false`，标准误、t、p、R²、F 不可依赖。不返回残差、预测区间或模型对象。
   - intlinprog 的 `intcon` 是从 1 起算的列下标；变量缺省无界（同 MATLAB，不是 scipy 的 0）；本实现只做纯分支定界（无 cuts / presolve）。达到 `max_nodes` / `exec.timeout_ms` 且已有整数可行解时会返回 `optimal = false`、claim 为 `unverified`，此时 `fval` 不是已证明的最小值；整数容差缺省 1e-5、相对间隙容差缺省 1e-4。
-  - residue 只做正向 `[r,p,k]=residue(b,a)`，不返回重数 e；极点按 roots 顺序、重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次。非精确重极点簇会返回 r/p/k 但 `residues_resolved = false`、claim `unverified`（精确零根不算簇）；高次/病态分式不要依赖留数。deconv 是两输入多项式长除法（u 被除式、v 除式，不是信号最小二乘反卷积），前导 0 会被去掉并警告；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)。
+  - residue 只做正向 `[r,p,k]=residue(b,a)`，不返回重数 e；极点按 roots 顺序、重极点相邻，同一重极点的留数按 1/(s−p)、1/(s−p)² … 从低次到高次。近重极点按相对 1e-3 分组（同 MATLAB `mpoles`），重构检查不过时 claim 为 `unverified`；高次/病态分式不要依赖留数。deconv 是两输入多项式长除法（u 被除式、v 除式，不是信号最小二乘反卷积），`u` 的前导 0 保留，长度同 MATLAB；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)。
   - balreal 只平衡严格稳定部分（连续 Re λ < 0，离散 |λ| < 1）；不稳定和边界（虚轴 / 单位圆）模态不做平衡，排在稳定块之后，g 对应位置为 `"Inf"`，并警告 `W.DOMAIN.UNSTABLE_SYSTEM`。输出用当前 MATLAB 的 `TL` / `TR`（不是旧 `T` / `Ti`）；它们不是逐元素唯一的。输入必须最小，否则 `E.DOMAIN.NONMINIMAL_REALIZATION`；MIMO tf 的块对角实现通常非最小，需要先给最小 ss。非 ss 输入会发 `W.DOMAIN.REALIZATION_DEPENDENT`。
   - minreal 保持输入表示：ss→ss、SISO tf→tf、zpk→zpk；MIMO tf 先转块对角实现再最小化并返回 ss（发 `W.DOMAIN.REALIZATION_DEPENDENT`）。输出 `U`（仅 ss / MIMO tf 的 Kalman 正交变换）、`removed`（删去状态数或对消零极对数）、`tolerance`（缺省 sqrt(eps)，相对；可传 `tol`）。零分子视为零系统并删去全部分母极点；`U` 不唯一，不要逐元素比较。
   - d2c 接受离散系统（ts > 0）；连续输入报 `E.DOMAIN.NOT_DISCRETE`。方法 zoh（缺省）/foh/tustin；tustin 可配 `prewarp_frequency`；不实现 matched。zoh/foh 要求 A_d 无零特征值、无负实轴特征值，否则报 `E.DOMAIN.NO_REAL_CONTINUOUS_EQUIVALENT`（可改用 tustin）；tustin 要求 A_d + I 可逆。输出 `method`、`effective_ts_for_formula` 与连续 `system`（ts = 0）。
