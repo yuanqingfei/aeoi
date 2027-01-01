@@ -117,7 +117,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | 工具 | MATLAB | 必填 | 要点 |
 |---|---|---|---|
 | control_lti_convert | tf / ss / zpk | system, to | 在三种表示之间互转，并给出转换残差 |
-| control_lti_poles_zeros | pole / zero / damp | system | 给出极点、不变零点、DC 增益、每个极点的 ωn 与 ζ。0.5.0 起可设 `target_relative_error` 核验极点；达标不代表 `stable` 正确，极点贴近边界时要如实说明 |
+| control_lti_poles_zeros | pole / zero / damp | system | 给出极点、不变零点、DC 增益、每个极点的 ωn 与 ζ。可设 `target_relative_error` 核验极点；`stable` 要与 `trust.condition.stability.proved` 一起看 |
 | control_lti_dcgain | dcgain | system | 有积分器的通道为 "Inf" / "-Inf"，0/0 为 "NaN" |
 | control_lti_bode | bode | system, frequency | 幅值单位 dB，相位单位 deg；支持 MIMO 和离散系统 |
 | control_lti_nyquist | nyquist | system, frequency | SISO 时另给 Nyquist 判据 P、Z、N 和闭环稳定性 |
@@ -133,7 +133,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | control_lti_feedback | feedback | plant（可再给 controller、sensor） | 结果是闭环 T，不要把它送给 margin |
 | control_analysis_margin | margin / allmargin | system | 输入是开环系统；给出 GM、PM、稳定裕度和各交越频率 |
 | control_analysis_loopsens | loopsens | plant | 一步给出 L、T、S、裕度、闭环极点和阶跃指标 |
-| control_analysis_ctrb_obsv | ctrb / obsv / gram | system | 用数值秩判断可控、可观，并用 PBH 交叉核对 |
+| control_analysis_ctrb_obsv | ctrb / obsv / gram | system | 用数值秩判断可控、可观，并用 PBH 交叉核对；`gramians = true` 另给 Gramian，不稳定或解不出时为 null |
 | control_design_pid | pid / pidstd | Kp | parallel 与 standard 形式的字段不能混用；不用的项直接省略，不要填 0 |
 | control_design_pidtune | pidtune | plant, type, wc_rad_s | 按给定的穿越频率和相位裕度整定 PI 或 PID |
 | control_design_place | place | A, B, poles | 多输入时用 KNV 鲁棒极点配置 |
@@ -197,8 +197,8 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | fit_poly_polyval | polyval | p, x | 补偿 Horner；可带 polyfit 返回的 mu |
 | fit_poly_roots | roots | p | 每个根带包含半径；重根和密集根簇单独报告 |
 | fit_poly_polyfit | polyfit | x, y, degree | 病态时建议用 center_scale |
-| fit_poly_residue | residue | b, a | 仅正向 r/p/k；重复极点簇 `residues_resolved = false`（unverified）；重极点按低次到高次 |
-| fit_poly_deconv | deconv | u, v | 两输入长除法；去前导 0；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)；无 least-squares |
+| fit_poly_residue | residue | b, a | 仅正向 r/p/k；近重极点按相对 1e-3 分组；重极点按低次到高次 |
+| fit_poly_deconv | deconv | u, v | 两输入长除法；保留 u 的前导 0；q 长 max(1, len(u)−len(v)+1)，r 补零到 len(u)；无 least-squares |
 | fit_nonlinear_lsqcurvefit | lsqcurvefit | parameters, expression, xdata, ydata, p0；可选 lb, ub | 列缩放 LM（无界）/ 投影 LM + 活动集（有界）；p0 越界投影到界内；回显 p0_effective / bounds_used / active_bounds / lambda |
 | interp_grid_interp1 | interp1 | x, y, xq | 方法有 linear、nearest、previous、next、pchip、makima（修正 Akima，平坦段不过冲）、spline |
 | interp_grid_spline | spline / pchip / makima | x, y | 返回 pp 形式（breaks、coefs 最高次在前，同 mkpp）与节点斜率；spline 可给 end_slopes（固定端点斜率）；给 xq 时求值，derivatives = 1、2 另给导数 |
@@ -215,7 +215,7 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | calculus_quadrature_trapz | trapz / cumtrapz | y + (x 或 dx) | 累积积分用 cumulative = true |
 | calculus_diff_gradient | gradient | f + (x 或 dx)，矩阵另需 (y 或 dy) | MATLAB 公式：非等距坐标只有一阶精度；矩阵给 gx（= FX）、gy（= FY） |
 | ode_bvp_solve | bvp4c | mesh, guess, rhs, bc | 两点边界残差用 a1…an、b1…bn；初猜按节点排成行。残差只在有限点抽查，振荡问题需独立加密网格复核 |
-| pde_parabolic_pdepe | pdepe | x, t, c, f, s, initial, left, right | 一维标量，flux 沿正 x 方向。u 的行是时间，列是空间。时间误差不含空间离散误差，需另做空间网格加密 |
+| pde_parabolic_pdepe | pdepe | x, t, c, f, s, initial, left, right | 一维标量，flux 沿正 x 方向。u 的行是时间，列是空间。另给时间误差与空间误差估计，空间分辨率不足时 /u 被标为不可依赖 |
 | ode_ivp_solve | ode45 / ode23 / ode15s | states, rhs, initial, t_span | 默认 ode45，刚性显式形式指定 method=ode15s；无质量矩阵或 DAE |
 
 ### 优化（9）
@@ -226,7 +226,6 @@ AEOI 是一个 MCP 服务器（Claude Desktop 扩展 `aeoi.mcpb`，或 `aeoi-mcp
 | optim_quadratic_quadprog | quadprog | H, f | H 必须正定 |
 | optim_lsq_lsqlin | lsqlin | C, d | C 必须列满秩 |
 | optim_lsq_lsqnonlin | lsqnonlin | unknowns, residuals, x0；可选 lb, ub | 列缩放 LM（无界）/ 投影 LM + 活动集（有界）；x0 越界投影到界内；回显 x0_effective / bounds_used / active_bounds / lambda |
-| stats_doseresponse_bmd | —（BMDS / fastbmdR 流程） | dose；n+mean+sd 或 response；可选 bmr, direction, models, lof_threshold, confidence_level | 8 个受限连续模型；LOF + 全参数 AIC 选模；BMD 正根 + profile BMDL/BMDU；BMR 定义与选模回显；无根 / 无合格模型显式报错 |
 | optim_local_fmincon | fmincon | unknowns, objective, x0 | SQP；用 KKT 残差验证 |
 | optim_local_fminsearch | fminsearch | unknowns, objective, x0 | Nelder–Mead，不需要导数 |
 | optim_local_fminunc | fminunc | unknowns, objective, x0 | BFGS，梯度由自动微分；收敛后检查不是鞍点；目标低于 −1e20 报无下界 |
